@@ -84,6 +84,8 @@ const AWAY_MIN = 60;
  * Önceki oyun sunucuda yeniden oynanıyor (yeni hesaba en çok bir günlük pay).
  */
 const REGISTER_AFTER = 60;
+/** Sunucuyla model farklıyken (Tur 82) eşitleme en çok bu aralıkla yeniden deneniyor (ms). */
+const MODEL_RETRY = 60_000;
 
 export type LeagueStatus = 'unconfigured' | 'connecting' | 'unnamed' | 'ready';
 
@@ -119,6 +121,12 @@ export class GameStore {
   notificationsDenied = false;
   /** Sunucuya ulaşılamıyor (internet yok): oyun cihazda sürüyor ve kaydediliyor, bağlanınca eşitleniyor. */
   offline = false;
+  /**
+   * Sunucunun modeli bu sürümünkinden farklı (Tur 82, 409 `model`): `client` bu
+   * sürüm eski (sayfayı yenile ya da uygulamayı güncelle), `server` sunucu eski
+   * (dağıtılmayı bekliyor). Günlük saklı, oyun cihazda sürüyor; şerit söylüyor.
+   */
+  modelGap: 'client' | 'server' | null = null;
   /** Kayıt başka bir örnekte açıldı: bu örnek durdu, kayda ve sunucuya bir daha yazmıyor. */
   superseded = false;
 
@@ -132,6 +140,10 @@ export class GameStore {
   private syncing = false;
   private registering = false;
   private lastSync = 0;
+  /** Model farkında sonraki deneme (ms). */
+  private modelRetryAt = 0;
+  /** Kayıt ucu IP'nin saatlik sınırında (429): sessiz hesap bu zamana dek denenmiyor (ms). */
+  private registerRetryAt = 0;
   private timer: ReturnType<typeof setInterval> | null = null;
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly owner = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -456,7 +468,7 @@ export class GameStore {
         await this.refresh();
         return;
       }
-      if (this.registering || (!force && this.state.clock < REGISTER_AFTER)) return;
+      if (this.registering || (!force && (this.state.clock < REGISTER_AFTER || Date.now() < this.registerRetryAt))) return;
       // Hesap açmak günlük göndermiyor: bu arada eski örneğin geç yazımı alınırsa (`epoch`) açılan hesap kullanılmıyor.
       this.registering = true;
       const epoch = this.epoch;
@@ -476,6 +488,15 @@ export class GameStore {
     } catch (error) {
       // Ağ yok: sonraki eşitlemede yeniden.
       this.failed(error, startedAt);
+      // IP'nin saatlik hesap sınırı (paylaşılan ağ): söylenen zamana dek yeniden açılmıyor, oyun cihazda sürüyor.
+      if (error instanceof LeagueError && error.status === 429) {
+        const retryAfter = Number((error.body as { retryAfter?: unknown }).retryAfter);
+        this.registerRetryAt = Date.now() + (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : MODEL_RETRY);
+        if (force) {
+          this.problem = 'league.error.busy';
+          this.changed();
+        }
+      }
     } finally {
       this.registering = false;
       this.registration = null;
@@ -544,6 +565,7 @@ export class GameStore {
     try {
       const save = await this.league.loadSave();
       this.reached(true);
+      this.modelGap = null;
       if (epoch !== this.epoch) return;
       // Hesap açıldı ama sürüm kaydedilmeden sayfa kapandı: sunucu hâlâ sıfırda, buradaki günlük onun üstünde.
       if (this.base === null && save.version === 0) {
@@ -571,6 +593,8 @@ export class GameStore {
     }
     if (this.syncing || this.isScenario || !this.league.account || this.base === null) return;
     if (this.game.journal.pending === 0 || !this.owns()) return;
+    // Sunucuyla model farklı: dakikada bir yeniden (her 30 saniyede ve her eylemde değil).
+    if (this.modelGap !== null && Date.now() < this.modelRetryAt) return;
     this.syncing = true;
     this.diverged = true;
     this.lastSync = Date.now();
@@ -586,6 +610,7 @@ export class GameStore {
     try {
       const result = await this.league.sync(this.base, batch, ops, rest, keepalive);
       const wasOffline = this.reached(true);
+      this.modelGap = null;
       this.inflight = null;
       // Bu arada hesap ya da oyun değişti (taşıma kodu, silme): yanıt eski hesabın.
       // Gönderilenler (oyun değişmediyse) yeni hesaba sürümüyle gidip uzlaşıyor.
@@ -605,7 +630,12 @@ export class GameStore {
     } catch (error) {
       // Sunucu kesin yanıt verdiyse (4xx) gönderim düştü; ağ ya da sunucu hatasında
       // belirsiz: kayıtlar donuk ve kimlik saklı kalıyor, sonraki gönderim aynısı.
-      const certain = error instanceof LeagueError && error.status >= 400 && error.status < 500;
+      // Model farkı (409 `model`, Tur 82) da belirsiz sayılıyor: sunucu gönderime bakmadan
+      // geri çevirdi. Bu, yanıtı kaybolmuş (uygulanmış olabilecek) bir gönderimin tekrarıysa
+      // kimliği korunmalı: uyuşunca aynı kimlikle gidiyor, sunucu "zaten uygulandı" diyebiliyor;
+      // yeni kimlikle gitse kayıtlar ikinci kez uygulanırdı (Codex #112).
+      const model = error instanceof LeagueError && error.status === 409 && error.code.startsWith('model');
+      const certain = error instanceof LeagueError && error.status >= 400 && error.status < 500 && !model;
       this.failed(error, startedAt);
       // Yanıtı belirsiz gönderimin tekrarına sunucu "bilinmiyor" dedi (arada başka cihazdan çok
       // gönderim geçti, kimlik artık listede yok): o kayıtlar uygulanmış olabilir, yeniden
@@ -637,6 +667,11 @@ export class GameStore {
       this.toast(t('sync.replaced'));
       this.save();
       if (this.game.journal.pending > 0) setTimeout(() => void this.sync(), 2_100);
+    } else if (error.status === 409 && error.code.startsWith('model')) {
+      // Sunucunun modeli başka (Tur 82): günlük oynatılmadı ve saklı (4xx: kayıtlar geri bırakıldı),
+      // oyun cihazda sürüyor. Şerit söylüyor; dakikada bir yeniden.
+      this.modelGap = error.code === 'model:client' ? 'client' : 'server';
+      this.modelRetryAt = Date.now() + MODEL_RETRY;
     } else if (error.status === 429) {
       // Bir öncekine çok yakın (ör. eşitlemenin hemen ardından arka plana geçildi): biraz sonra yeniden.
       setTimeout(() => void this.sync(), 2_100);
@@ -883,6 +918,11 @@ export class GameStore {
     if (error.code === 'full') return 'league.error.full';
     if (error.code === 'limit') return 'league.error.limit';
     if (error.status === 404 && error.code === 'code') return 'league.error.code';
+    // Tur 82: adsız hesap özel lige giremiyor; kayıt sınırı; sunucuyla model farkı.
+    if (error.code === 'unnamed') return 'league.error.unnamed';
+    if (error.status === 429 && error.code === 'busy') return 'league.error.busy';
+    if (error.code === 'model:client') return 'league.error.update';
+    if (error.code === 'model:server') return 'league.error.serverUpdating';
     return 'league.error.network';
   }
 

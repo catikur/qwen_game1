@@ -16,6 +16,7 @@ içinde.
 | İkincil kategori | Games → Strategy |
 | Gizlilik politikası | https://catikur.github.io/qwen_game1/lite/privacy.html |
 | Destek adresi | https://catikur.github.io/qwen_game1/lite/support.html |
+| Hesap silme sayfası (inceleme notunda da anılabilir) | https://catikur.github.io/qwen_game1/lite/delete-account.html; uygulamada Lig → Hesabı sil |
 | Destek e-postası | info@conforcus.com (destek ve gizlilik sayfalarında da bu) |
 | Pazarlama adresi (isteğe bağlı) | https://catikur.github.io/qwen_game1/lite/support.html |
 | Telif | © 2026 Conforcus |

@@ -11,6 +11,7 @@ import {
   Building2,
   ChartLine,
   Clock,
+  CloudCog,
   Flag,
   Flame,
   Gift,
@@ -21,6 +22,7 @@ import {
   Map as MapIcon,
   Megaphone,
   Package,
+  RefreshCw,
   Settings as SettingsIcon,
   Sparkles,
   Star,
@@ -188,6 +190,40 @@ export function OfflineBanner() {
           <b>{t('sync.offline')}</b>
           <span className="muted"> · {t('sync.offlineBody')}</span>
         </span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Sunucuyla model farklı (Tur 82, 409 `model`): bu sürüm eskiyse sayfayı yenile
+ * (Android'de uygulamayı güncelle), sunucu eskiyse bekle. İkisinde de oyun
+ * cihazda sürüyor, günlük saklı; uyuşunca eşitleniyor.
+ */
+export function ModelBanner() {
+  const store = useStore();
+  const gap = store.modelGap;
+  if (gap === null || store.offline) return null;
+  const web = store.league.platform === 'web';
+  return (
+    <div style={{ padding: '0 14px 8px' }}>
+      <div
+        className="row"
+        role="status"
+        data-testid="model-band"
+        data-gap={gap}
+        style={{ gap: 8, padding: '7px 12px', borderRadius: 14, background: 'var(--card)', border: '1px solid var(--card-border)', fontSize: 12 }}
+      >
+        {gap === 'client' ? <RefreshCw size={15} strokeWidth={2.6} style={{ flex: 'none' }} /> : <CloudCog size={15} strokeWidth={2.6} style={{ flex: 'none' }} />}
+        <span className="grow">
+          <b>{t(gap === 'client' ? 'sync.modelClient' : 'sync.modelServer')}</b>
+          <span className="muted"> · {t(gap === 'client' ? (web ? 'sync.modelClientWeb' : 'sync.modelClientApp') : 'sync.modelServerBody')}</span>
+        </span>
+        {gap === 'client' && web && (
+          <button type="button" className="link" onClick={() => location.reload()} data-testid="model-reload" style={{ flex: 'none', fontWeight: 800 }}>
+            {t('sync.reload')}
+          </button>
+        )}
       </div>
     </div>
   );

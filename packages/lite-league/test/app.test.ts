@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CHAIN_IDS, LEAGUE, advance, buy, divisionMoves, newGame, weekId, weekStart, type LeagueReport, type LiteState } from '../../lite-model/src/index';
+import { CHAIN_IDS, LEAGUE, advance, buy, divisionMoves, modelId, newGame, weekId, weekStart, type LeagueReport, type LiteState } from '../../lite-model/src/index';
 import { cleanName, handle, offensiveName, rollover } from '../src/app';
 import type { Db } from '../src/db';
 import { fakePki, type FakeDevice } from './fake-attest';
@@ -93,7 +93,7 @@ test('küfür süzgeci: tek sözcük ve kök, rakamlı yazım; masum adlar geçi
 test('kayıt ve kimlik: token olmadan, yanlış tokenla girilmiyor', async () => {
   const db = memoryDb();
   const health = await call(db, THURSDAY, 'GET', '/v1/health');
-  assert.deepEqual(health.body, { ok: true, week: '2026-W42', seed: 1, verify: 1, daily: 1, friends: 1 });
+  assert.deepEqual(health.body, { ok: true, week: '2026-W42', seed: 1, verify: 1, daily: 1, friends: 1, lite: modelId() });
   assert.equal((await call(db, THURSDAY, 'POST', '/v1/players', { name: 'x' })).status, 400);
   const me = await signUp(db, THURSDAY, 'Atilla');
   assert.equal((await call(db, THURSDAY, 'GET', '/v1/league')).status, 401);
@@ -315,14 +315,15 @@ test('App Attest: onaysız, yeniden oynatılan, değiştirilmiş gönderim ve sa
   const stolen = await call(db, THURSDAY, 'POST', '/v1/attest', { keyId: device.keyId, attestation: device.attest(oc.body.challenge), challenge: oc.body.challenge }, otherAccount);
   assert.equal(stolen.body.error, 'attest-key');
 
-  // Yeni kurulum: yeni anahtar eskisinin yerini alıyor; eski anahtarla gönderim geçmiyor.
+  // İkinci cihaz ya da yeni kurulum: yeni anahtar ekleniyor, eskisi de geçerli kalıyor
+  // (Tur 82: hesabın en yeni dört anahtarı; `contract.test.ts`).
   const fresh = await attest(db, THURSDAY, me);
   const old = await call(db, THURSDAY + 240_000, 'POST', '/v1/reports', report(state, THURSDAY, 800), me, {
     'x-attest-key': device.keyId,
     'x-attest-assertion': device.assert(JSON.stringify(report(state, THURSDAY, 800))),
   });
-  assert.deepEqual(old.body, { error: 'attest' });
-  assert.equal((await call(db, THURSDAY + 300_000, 'POST', '/v1/reports', report(state, THURSDAY, 800), fresh)).status, 200);
+  assert.equal(old.status, 200, JSON.stringify(old.body));
+  assert.equal((await call(db, THURSDAY + 300_000, 'POST', '/v1/reports', report(state, THURSDAY, 900), fresh)).status, 200);
 });
 
 test('özel lig: kur, koda katıl, sırala, ayrıl', async () => {

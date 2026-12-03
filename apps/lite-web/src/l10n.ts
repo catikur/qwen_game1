@@ -18,6 +18,15 @@ const trWeb: Record<string, string> = {
   'sync.offline': 'Çevrimdışı',
   'sync.offlineBody': 'oyun bu cihazda sürüyor ve kaydediliyor; internet gelince eşitlenir.',
   'sync.backOnline': 'İnternet geldi; çevrimdışı ilerlemen eşitlendi.',
+  // Tur 82: sunucuyla model farkı (409 `model`).
+  'sync.modelClient': 'Yeni sürüm var',
+  'sync.modelClientWeb': 'sayfayı yenile; ilerlemen bu cihazda saklı, yenileyince eşitlenir.',
+  'sync.modelClientApp': 'uygulamayı Google Play\'den güncelle; ilerlemen bu cihazda saklı, güncelleyince eşitlenir.',
+  'sync.modelServer': 'Sunucu güncelleniyor',
+  'sync.modelServerBody': 'oyun bu cihazda sürüyor ve kaydediliyor; sunucu hazır olunca eşitlenir.',
+  'sync.reload': 'Yenile',
+  'league.error.update': 'Lig için oyunun yeni sürümü gerekiyor: sayfayı yenile. İlerlemen bu cihazda saklı.',
+  'league.error.serverUpdating': 'Lig sunucusu güncelleniyor; biraz sonra yeniden dene.',
   'league.joinBody': 'Oyunun sunucuda kayıtlı. Bir şirket adı seçince haftalık ligde ve yıldız tablosunda görünürsün.',
   'league.deleteBody': 'Adın, puanların, özel lig üyeliklerin ve oyun kaydın sunucudan kalıcı olarak silinir; bu cihazda oyun baştan başlar.',
   'instance.title': 'Oyun başka bir pencerede açık',
@@ -33,6 +42,14 @@ const enWeb: Record<string, string> = {
   'sync.offline': 'Offline',
   'sync.offlineBody': 'the game keeps going and saving on this device, and syncs when you’re back online.',
   'sync.backOnline': 'Back online; your offline progress was synced.',
+  'sync.modelClient': 'New version available',
+  'sync.modelClientWeb': 'reload the page; your progress is kept on this device and syncs after the reload.',
+  'sync.modelClientApp': 'update the app from Google Play; your progress is kept on this device and syncs after the update.',
+  'sync.modelServer': 'Server update in progress',
+  'sync.modelServerBody': 'the game keeps going and saving on this device, and syncs once the server is ready.',
+  'sync.reload': 'Reload',
+  'league.error.update': 'The league needs the new version of the game: reload the page. Your progress is kept on this device.',
+  'league.error.serverUpdating': 'The league server is being updated; try again in a bit.',
   'league.joinBody': 'Your game is saved on the server. Pick a company name to appear in the weekly league and the stars leaderboard.',
   'league.deleteBody': 'Your name, scores, private league memberships and game save are permanently removed from the server; the game starts over on this device.',
   'instance.title': 'The game is open in another window',
@@ -43,9 +60,11 @@ const enWeb: Record<string, string> = {
 /** Android kabuğu (L11): telefona özgü cümleler. */
 const trAndroid: Record<string, string> = {
   'settings.notifications.denied': 'Bildirim izni kapalı. Telefonun Ayarlar → Uygulamalar → CapitalForge Lite → Bildirimler bölümünden açabilirsin.',
+  'league.error.update': 'Lig için uygulamanın yeni sürümü gerekiyor; Google Play\'den güncelle. İlerlemen bu cihazda saklı.',
 };
 const enAndroid: Record<string, string> = {
   'settings.notifications.denied': 'Notifications are off. Turn them on in your phone’s Settings → Apps → CapitalForge Lite → Notifications.',
+  'league.error.update': 'The league needs the new version of the app; update it from Google Play. Your progress is kept on this device.',
 };
 const android = (globalThis as { Capacitor?: { getPlatform?: () => string } }).Capacitor?.getPlatform?.() === 'android';
 

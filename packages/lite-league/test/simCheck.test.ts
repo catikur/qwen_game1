@@ -5,9 +5,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simFingerprint } from '../../core/src/league';
+import { modelId } from '../../lite-model/src/index';
 import { handle, type Options } from '../src/app';
 import { APPLE_ATTEST } from '../src/attest';
-import { simCheck, simReport } from '../scripts/simCheck';
+import { liteCheck, liteReport, simCheck, simReport } from '../scripts/simCheck';
 import { memoryDb } from './sqlite';
 import { TEST_SIM, TRUSTING } from './trust';
 
@@ -90,4 +91,44 @@ test('simülasyon denetimi: main\'de eski sunucu hata, PR\'da uyarı; okunamayan
   }
   assert.match(simReport({ status: 'different', live: OTHER_SIM }, TEST_SIM, true).line, new RegExp(`canlı ${OTHER_SIM}, depo ${TEST_SIM}`));
   for (const strict of [true, false]) assert.equal(simReport({ status: 'unreachable', detail: 'HTTP 503' }, TEST_SIM, strict).code, 1);
+});
+
+test('Lite modelinin denetimi (Tur 82): aynı, farklı, eski sunucu, okunamayan; dağıtımdan sonra bekliyor', async () => {
+  const local = modelId();
+  assert.deepEqual(await liteCheck('https://lig.test', local, server()), { status: 'same', live: local });
+  const other = '2.0123456789abcdef';
+  assert.deepEqual(await liteCheck('https://lig.test/', local, server({ ...TRUSTING, model: { version: 2, fingerprint: '0123456789abcdef' } })), { status: 'different', live: other });
+  // Tur 82'den eski sunucunun sağlık yanıtında `lite` yok.
+  const old = (async () => Response.json({ ok: true, week: '2026-W42', seed: 1, verify: 1, daily: 1, friends: 1 })) as typeof fetch;
+  assert.deepEqual(await liteCheck('https://lig.test', local, old), { status: 'old' });
+  const down = (async () => {
+    throw new TypeError('fetch failed');
+  }) as typeof fetch;
+  assert.equal((await liteCheck('https://lig.test', local, down)).status, 'unreachable');
+  const page = (async () => new Response('<html>', { status: 200 })) as typeof fetch;
+  assert.equal((await liteCheck('https://lig.test', local, page)).status, 'unreachable');
+  assert.deepEqual(await liteCheck('https://lig.test', local, (async () => new Response('{}', { status: 503 })) as typeof fetch), { status: 'unreachable', detail: 'HTTP 503' });
+
+  let calls = 0;
+  const fresh = server();
+  const rolling = (async (input: string | URL | Request, init?: RequestInit) => (++calls <= 2 ? old(input, init) : fresh(input, init))) as typeof fetch;
+  const waits: number[] = [];
+  assert.deepEqual(await liteCheck('https://lig.test', local, rolling, { attempts: 5, delayMs: 10, sleep: async (ms) => void waits.push(ms) }), { status: 'same', live: local });
+  assert.deepEqual(waits, [10, 10]);
+});
+
+test('Lite modelinin denetimi: main\'de fark ve eski sunucu hata, PR\'da uyarı; okunamayan her yerde hata', () => {
+  const local = modelId();
+  assert.deepEqual(liteReport({ status: 'same', live: local }, local, true).code, 0);
+  for (const result of [{ status: 'different', live: '2.0123456789abcdef' }, { status: 'old' }] as const) {
+    const strict = liteReport(result, local, true);
+    assert.equal(strict.code, 1);
+    assert.ok(strict.line.startsWith('::error::'), strict.line);
+    assert.match(strict.line, /Run workflow/);
+    const pr = liteReport(result, local, false);
+    assert.equal(pr.code, 0);
+    assert.ok(pr.line.startsWith('::warning::'), pr.line);
+  }
+  assert.match(liteReport({ status: 'different', live: '2.0123456789abcdef' }, local, true).line, new RegExp(`canlı 2\\.0123456789abcdef, depo ${local.replace('.', '\\.')}`));
+  for (const strict of [true, false]) assert.equal(liteReport({ status: 'unreachable', detail: 'HTTP 503' }, local, strict).code, 1);
 });

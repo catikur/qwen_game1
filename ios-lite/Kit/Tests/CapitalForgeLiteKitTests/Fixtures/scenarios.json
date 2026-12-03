@@ -1,5 +1,9 @@
 {
  "generatedBy": "packages/lite-model/test/write-fixtures.ts — elle düzenlenmez",
+ "model": {
+  "version": 1,
+  "fingerprint": "715b431c8dd229da"
+ },
  "rates": [
   [
    0,

@@ -107,6 +107,23 @@ sınamıyor.
   karşılaştırıyor (`packages/lite-league/scripts/simCheck.ts`): `main`'de
   fark iş akışını kırmızıya çeviriyor. Sunucu dağıtılmadıkça bu kırmızı
   kalıyor; düzeltmesi dağıtmak.
+- Lite modelinin izi `GET /v1/health`'in `lite` alanında (Tur 82,
+  `packages/lite-model/src/version.ts`). Aynı adım onu da depodakiyle
+  karşılaştırıyor; `main`'de fark ya da alanın yokluğu (Tur 82'den eski
+  sunucu) kırmızı.
+- **Lite modeline dokunan değişiklikte sıra: önce sunucu, sonra web ve
+  Android, en son iOS.** İstemci her istekte modelinin izini söylüyor;
+  sunucu farklıysa 409 `model` dönüyor:
+  - Sunucu yeni, istemci eski (`client`): web "Yeni sürüm var · sayfayı
+    yenile" şeridini gösteriyor, Android ve iOS "uygulamayı güncelle"
+    diyor. İlerleme cihazda saklı, güncelleyince eşitleniyor. iOS
+    mağazada yayımlanana dek eski iOS'un lig gönderimi bu mesajla bekliyor.
+  - Sunucu eski, istemci yeni (`server`): istemci "Sunucu güncelleniyor"
+    diyor, günlüğü saklayıp dakikada bir yeniden deniyor.
+  - Pages her birleşmede kendiliğinden çıkıyor: sunucu elle dağıtılıyorsa
+    birleşmeden hemen sonra dağıt (ya da `LITE_LEAGUE_AUTODEPLOY=true`).
+  - Modelin sürümü `version.ts`'te bir artıyor; `version.test.ts` izi
+    denetliyor ve ne yapılacağını adım adım söylüyor.
 - Sunucu tarayıcı isteklerini yalnız oyunun kökenlerinden kabul ediyor:
   Pages adresi ve masaüstü penceresinin kökeni
   (`packages/lite-league/src/http.ts`). Oyun başka bir adrese taşınırsa

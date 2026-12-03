@@ -149,7 +149,7 @@ export function publicCompanyName(name: string): boolean {
  * kimseyi izlemiyor, bir saatten eskisi her yazımda siliniyor. Cloudflare
  * her isteğe `cf-connecting-ip` koyuyor; başlık yoksa (yerel sunucu) sınır yok.
  */
-export async function limit(db: Db, request: Request, kind: 'account' | 'run' | 'league' | 'sim', cap: number, now: number): Promise<void> {
+export async function limit(db: Db, request: Request, kind: 'account' | 'player' | 'run' | 'league' | 'sim', cap: number, now: number): Promise<void> {
   const ip = request.headers.get('cf-connecting-ip');
   if (!ip) return;
   const hour = Math.floor(now / HOUR);

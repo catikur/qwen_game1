@@ -289,6 +289,14 @@ struct LeagueSheet: View {
                 }
                 .glassCard(padding: 10)
             }
+            if league.needsName {
+                // Tur 82: özel ligde herkes adıyla görünüyor; adsız hesap kuramıyor ve katılamıyor (sunucu 409 `unnamed`).
+                Text(L10n.t("league.error.unnamed"))
+                    .font(Theme.text(12))
+                    .foregroundStyle(Theme.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 4)
+            }
             HStack(spacing: 8) {
                 field(L10n.t("league.createPlaceholder"), text: $newLeague)
                 Button {
@@ -299,8 +307,8 @@ struct LeagueSheet: View {
                 } label: {
                     Text(L10n.t("league.create")).font(Theme.display(13.5)).padding(.horizontal, 12).frame(minHeight: 40)
                 }
-                .buttonStyle(.glossy(newLeague.count >= 3 ? Theme.orange : nil, radius: 13))
-                .disabled(newLeague.count < 3 || league.busy)
+                .buttonStyle(.glossy(newLeague.count >= 3 && !league.needsName ? Theme.orange : nil, radius: 13))
+                .disabled(newLeague.count < 3 || league.busy || league.needsName)
             }
             .glassCard(padding: 10)
             HStack(spacing: 8) {
@@ -314,8 +322,8 @@ struct LeagueSheet: View {
                 } label: {
                     Text(L10n.t("league.joinCode")).font(Theme.display(13.5)).padding(.horizontal, 12).frame(minHeight: 40)
                 }
-                .buttonStyle(.glossy(code.count == 6 ? Theme.blue : nil, radius: 13))
-                .disabled(code.count != 6 || league.busy)
+                .buttonStyle(.glossy(code.count == 6 && !league.needsName ? Theme.blue : nil, radius: 13))
+                .disabled(code.count != 6 || league.busy || league.needsName)
             }
             .glassCard(padding: 10)
         }
@@ -402,10 +410,13 @@ struct LeagueSheet: View {
             Image(systemName: "person.crop.circle.fill")
                 .font(.system(size: 20))
                 .foregroundStyle(Theme.muted)
-            Text(league.account?.name ?? "")
-                .font(Theme.text(14, .heavy))
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(league.account?.name ?? "")
+                    .font(Theme.text(14, .heavy))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                accountId(league)
+            }
             Spacer(minLength: 4)
             Button(L10n.t("league.rename")) {
                 newName = league.account?.name ?? ""
@@ -432,10 +443,13 @@ struct LeagueSheet: View {
             Image(systemName: "person.crop.circle.fill")
                 .font(.system(size: 20))
                 .foregroundStyle(Theme.muted)
-            Text(L10n.t("league.unnamedAccount"))
-                .font(Theme.text(12))
-                .foregroundStyle(Theme.muted)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L10n.t("league.unnamedAccount"))
+                    .font(Theme.text(12))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(2)
+                accountId(league)
+            }
             Spacer(minLength: 4)
             Button(L10n.t("league.delete")) {
                 confirmDelete = true
@@ -446,6 +460,16 @@ struct LeagueSheet: View {
             .accessibilityIdentifier("league-delete")
         }
         .glassCard(padding: 10)
+    }
+
+    /// Hesap kimliğinin ilk 8 hanesi (Tur 82): uygulamaya erişemeyen oyuncu e-postayla
+    /// silme isterken hesabın kendisinin olduğunu bununla gösteriyor (`delete-account.html`).
+    private func accountId(_ league: LeagueService) -> some View {
+        Text(L10n.t("league.accountId", String((league.account?.id ?? "").prefix(8))))
+            .font(Theme.text(11))
+            .foregroundStyle(Theme.muted)
+            .textSelection(.enabled)
+            .accessibilityIdentifier("league-account-id")
     }
 
     private func field(_ placeholder: String, text: Binding<String>) -> some View {

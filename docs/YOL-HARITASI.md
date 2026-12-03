@@ -1,6 +1,6 @@
 # Capital — Yol Haritası
 
-> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 80). Biten işin ayrıntısı
+> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 82). Biten işin ayrıntısı
 > `docs/DURUM.md`'de; bu dosya önümüzdeki işin sırasını ve gerekçesini
 > tutuyor.
 
@@ -42,7 +42,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **5 · Platform ve topluluk** | Oyunun evi büyüsün | 66–70 | Masaüstü sürümü ve paylaşılabilir senaryolar var | **bitti** (Tur 70) |
 | **6 · Yayına hazırlık** | Steam'de 1.0 | 71–75 | Masaüstü bir uygulama gibi davranıyor, oyun kumandayla oynanıyor, Workshop ve skor tabloları Steam'de, 1.0 çıktı | **bitti** (Tur 75) |
 | **7 · İkinci şehir ve ticaret** | Şehirler birbirine bağlansın | 76–80 | İkinci şehrin kendi kimliği var, şehirler arasında mal akıyor, ticaret bir yol | **bitti** (Tur 80) |
-| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 (taslak) | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **sıradaki** (Tur 81 değerlendirme; öbür turlar ondan sonra) |
+| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **sürüyor** (81 ve 82 bitti; sıradaki 83 · Erişilebilirlik) |
 
 ### Faz 1 · Ürün temeli
 
@@ -326,18 +326,23 @@ Turlar (82–85 Tur 81'in ölçümünden; kullanıcı değiştirebilir):
   - Eksikler iki listede (`docs/DURUM.md`): sunucunun sözleşmesinde 7,
     oyuncunun gözünde 7.
 
-  — bu PR
-- **82 · Sunucunun sözleşmesi.**
-  - Lite modelinin izi `/v1/health`'te ve isteklerde; uyuşmazlıkta açık
-    hata. Dağıtım sırası: önce sunucu, sonra web.
-  - App Attest anahtarı cihaz başına.
-  - Kayıt ucunda IP başına sınır.
-  - Adsız hesabın saklama süresi.
-  - 409 `unnamed`'ın mesajı.
-  - Kullanıcı kararıyla: uygulamaya erişemeyenin silme yolu ve canlı
-    denetimin kapsamı.
+  — bitti (#111)
+- **82 · Sunucunun sözleşmesi.** Tur 81'in sunucu listesi kapandı.
+  - Lite modelinin izi (`packages/lite-model/src/version.ts`): sürüm ve
+    modelin davranışının özeti. `/v1/health`'te ve istemcinin isteklerinde;
+    farklıysa 409 `model`. Web "Yeni sürüm var · Yenile" ya da "Sunucu
+    güncelleniyor" şeridini gösteriyor, günlük cihazda saklı. Canlı denetim
+    izi depodakiyle karşılaştırıyor. Dağıtım sırası: önce sunucu.
+  - App Attest: hesabın en yeni dört cihaz anahtarı geçerli; aynı anahtarın
+    yeniden kanıtı sayacı sıfırlamıyor.
+  - Kayıt ucunda IP başına saatte 10 hesap, yalnız oyunun kökenleri.
+  - 180 gün girilmeyen adsız hesap siliniyor (gizlilik metninde).
+  - 409 `unnamed`'ın mesajı iki istemcide; iOS özel lig düğmelerini kapatıyor.
+  - Uygulamaya erişemeyenin silme yolu: `delete-account.html` (e-postayla
+    talep, kanıtı Lig penceresindeki hesap kimliği) ve yönetici yordamı
+    (`ios-lite/README.md`). Canlı denetim bugünkü gibi (kullanıcı kararı).
 
-  Sunucunun dağıtılması gerekecek (kullanıcıda).
+  Sunucu birleşmeden sonra dağıtılıyor. — bu PR
 - **83 · Erişilebilirlik.**
   - Metin boyu (iOS'ta Dynamic Type, web'de ölçek), renk körlüğüne uygun
     palet, hareketi azalt (şehrin canlanması da), ses düzeyleri.
@@ -376,8 +381,8 @@ yazılan.
 | **Faz 7'nin turları** | Faz 7 | **76 şehrin kimliği · 77 şehirler arası hat · 78 ticaretin fiyatı · 79 ticaretle zafer · 80 değerlendirme** (taslak, Tur 75; kullanıcı Tur 76'dan önce değiştirebilir) |
 | **Lite'ın platformları** | Faz 8 | **iOS, web ve Android, üçü birlikte** (üçü de aynı ligde; kullanıcı Tur 81'den önce daraltabilir) |
 | **Lite'a ana oyundan ne gelsin?** | Faz 8'in turları | **Tur 81 ölçtü:** önce sunucunun sözleşmesi (82), sonra erişilebilirlik (83) ve Almanca (84). Müzik, mevsim katmanı, şehir türleri ve ticaret taşınmıyor (kullanıcı değiştirebilir) |
-| **Lite'ta uygulamaya erişemeyenin silme yolu** (Play'in web bağlantısı kuralı) | Tur 82 | **e-postayla talep** (info@conforcus.com; Conforcus'un elle yürüteceği süreç). Seçenek: sunucuda bir silme sayfası. Kullanıcı Tur 82'den önce seçiyor |
-| **Lite'ta adsız hesabın saklama süresi** | Tur 82 | **180 gün girilmeyen adsız hesap siliniyor**; süre gizlilik metnine de giriyor. Kullanıcı değiştirebilir |
-| **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (denetim hesabı açıp siliyor). Seçenek: PR'da salt okunur, yazan adımlar yalnız `main`'de. Kullanıcı karar veriyor |
+| **Lite'ta uygulamaya erişemeyenin silme yolu** (Play'in web bağlantısı kuralı) | Tur 82 | **e-postayla talep** (kullanıcı, Tur 82): `delete-account.html`, info@conforcus.com, kanıtı uygulamanın gösterdiği hesap kimliği; Conforcus en geç 30 günde elle siliyor (`ios-lite/README.md`) |
+| **Lite'ta adsız hesabın saklama süresi** | Tur 82 | **180 gün girilmeyen adsız hesap siliniyor** (kullanıcı, Tur 82); gizlilik metninde ve silme sayfasında |
+| **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |
-| **Lig sunucusu her birleşmede kendiliğinden mi dağıtılsın?** | sunucu | **elle** (Tur 51, Codex #80). Tur 71'den beri canlı denetim eski simülasyonlu sunucuyu `main`'de kırmızıyla söylüyor; `LITE_LEAGUE_AUTODEPLOY=true` önerilir (`ios-lite/README.md`) |
+| **Lig sunucusu her birleşmede kendiliğinden mi dağıtılsın?** | sunucu | **elle** (Tur 51, Codex #80). Canlı denetim eski sunucuyu `main`'de kırmızıyla söylüyor: Tur 71'den beri simülasyonun izini, Tur 82'den beri Lite modelininkini. Sırlar 3 Aralık'ta girildi, sunucu o gün dağıtıldı. `LITE_LEAGUE_AUTODEPLOY=true` önerilir (`docs/YAYIN.md` §4) |

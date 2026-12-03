@@ -226,6 +226,10 @@ final class LeagueService {
                 attestor.reset()
             case 409 where code == "attest-key":
                 attestor.reset()
+            case 409 where code.hasPrefix("model"):
+                // Tur 82: sunucunun modeli başka. Uygulama eskiyse güncellemesi gerekiyor;
+                // sunucu eskiyse (dağıtılmadı) puan sonraki turlarda gidiyor. Oyun cihazda sürüyor.
+                problem = code == "model:client" ? "league.error.update" : "league.error.serverUpdating"
             case 422 where code.hasPrefix("attest"):
                 // Sunucu kanıtı reddetti: anahtar atılıyor (Apple), bu oturumda yeniden denenmiyor.
                 attestor.reset()
@@ -503,6 +507,11 @@ final class LeagueService {
             case "link-code": "link.error.code"
             case "full": "league.error.full"
             case "limit": "league.error.limit"
+            // Tur 82: adsız hesap özel lige giremiyor; kayıt ucunun saatlik sınırı; sunucuyla model farkı.
+            case "unnamed": "league.error.unnamed"
+            case "busy": "league.error.busy"
+            case "model:client": "league.error.update"
+            case "model:server": "league.error.serverUpdating"
             default: "league.error.network"
             }
         } catch {
@@ -525,6 +534,8 @@ final class LeagueService {
         request.timeoutInterval = 15
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if auth, let account { request.setValue("Bearer \(account.id).\(account.token)", forHTTPHeaderField: "Authorization") }
+        // Tur 82: modelin izi; sunucu modele bağlı uçlarda (kayıt, gönderim, taşıma) kendisininkiyle karşılaştırıyor.
+        request.setValue(LiteLeague.modelId, forHTTPHeaderField: "X-Lite-Model")
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
         request.httpBody = body
         let (data, response) = try await URLSession.shared.data(for: request)

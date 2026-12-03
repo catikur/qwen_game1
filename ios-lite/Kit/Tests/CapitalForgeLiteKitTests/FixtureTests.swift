@@ -25,6 +25,14 @@ final class FixtureTests: XCTestCase {
     private func chain(_ value: Any?) -> ChainId { ChainId(rawValue: value as? String ?? "")! }
     private func stage(_ value: Any?) -> Stage { Stage(rawValue: int(value))! }
 
+    /// Tur 82: uygulamanın sunucuya söylediği model izi TS'inkiyle (fikstürü yazan model) aynı.
+    func testModelVersionMatchesFixtures() throws {
+        let model = try XCTUnwrap(fixtures["model"] as? [String: Any])
+        XCTAssertEqual(LiteLeague.modelVersion, int(model["version"]), "LiteLeague.modelVersion, packages/lite-model/src/version.ts ile aynı olmalı")
+        XCTAssertEqual(LiteLeague.modelFingerprint, model["fingerprint"] as? String, "LiteLeague.modelFingerprint, packages/lite-model/src/version.ts ile aynı olmalı")
+        XCTAssertEqual(LiteLeague.modelId, "\(int(model["version"])).\(model["fingerprint"] as? String ?? "")")
+    }
+
     func testStageRates() throws {
         let rows = try XCTUnwrap(fixtures["rates"] as? [[Any]])
         XCTAssertFalse(rows.isEmpty)
