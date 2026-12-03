@@ -14,6 +14,14 @@ public enum LiteLeague {
     /// Bronz, Gümüş, Altın, Elmas (sunucu aynı anahtarları kullanıyor).
     public static let divisionKeys = ["bronze", "silver", "gold", "diamond"]
 
+    /// Modelin izi (Tur 82; `packages/lite-model/src/version.ts`'in `LITE_MODEL`'i).
+    /// Uygulama her istekte `X-Lite-Model` başlığıyla söylüyor; sunucu kendi modeli
+    /// başkaysa 409 `model` dönüyor. Fikstürün `model` alanıyla aynı olmalı (`FixtureTests`).
+    public static let modelVersion = 1
+    public static let modelFingerprint = "715b431c8dd229da"
+    /// İstekteki biçim: `1.715b431c8dd229da`.
+    public static var modelId: String { "\(modelVersion).\(modelFingerprint)" }
+
     static let dayMs = 86_400_000.0
 
     /// ISO 8601 hafta kimliği (UTC), ör. "2026-W42". Hafta pazartesi 00:00 UTC'de başlıyor.

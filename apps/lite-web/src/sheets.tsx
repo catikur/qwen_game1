@@ -349,6 +349,12 @@ export function LeagueSheet({ onClose }: { onClose: () => void }) {
                   </button>
                 </Glass>
               ))}
+              {status === 'unnamed' && (
+                // Özel ligde herkes adıyla görünüyor: adsız hesap kuramıyor ve katılamıyor (sunucu 409 `unnamed`).
+                <span className="muted" role="note" data-testid="league-private-unnamed" style={{ fontSize: 12, padding: '0 4px' }}>
+                  {t('league.error.unnamed')}
+                </span>
+              )}
               <Glass className="row" padding={10} style={{ gap: 8 }}>
                 <input className="field" placeholder={t('league.createPlaceholder')} value={newLeague} maxLength={24} onChange={(e) => setNewLeague(e.target.value)} disabled={status !== 'ready'} />
                 <Gloss gloss={newLeague.trim().length >= 3 && status === 'ready' ? 'orange' : null} radius={13} disabled={newLeague.trim().length < 3 || store.busy || status !== 'ready'} onClick={() => void store.createLeague(newLeague).then((ok) => ok && setNewLeague(''))} style={{ fontSize: 13.5, padding: '0 12px', minHeight: 40 }}>

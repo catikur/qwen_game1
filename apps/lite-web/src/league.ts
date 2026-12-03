@@ -3,8 +3,14 @@
  * haftalık lig ve özel ligler. iOS'tan farkı: oyun sunucuda. Hesap ilk
  * açılışta sessizce açılıyor (adsız); oyuncu ad verince lige katılıyor.
  * Hamleler günlük olarak gönderiliyor (`/v1/sync`), puanı sunucu hesaplıyor.
+ *
+ * Modelin izi (Tur 82): sunucunun oyunu yeniden oynattığı ya da verdiği
+ * isteklerde (`/v1/sync`, `/v1/save`, `/v1/link/claim`) istemcinin modeli
+ * söyleniyor; farklıysa sunucu 409 `model` dönüyor (`model:client` istemci eski,
+ * `model:server` sunucu eski). Gövdede ve GET'te sorguda: özel başlık henüz
+ * dağıtılmamış sunucunun CORS ön uçuşunu düşürürdü, fazladan alanı ise yok sayıyor.
  */
-import type { LiteState, SyncOp } from '@capital/lite-model';
+import { modelId, type LiteState, type SyncOp } from '@capital/lite-model';
 
 export type Platform = 'web' | 'android';
 
@@ -161,7 +167,7 @@ export class LeagueClient {
   }
 
   async loadSave(): Promise<ServerSave> {
-    return this.send('GET', 'v1/save');
+    return this.send('GET', `v1/save?model=${modelId()}`);
   }
 
   /** Sunucuya ulaşılıyor mu (hesapsız). */
@@ -170,7 +176,7 @@ export class LeagueClient {
   }
 
   sync(base: number, batch: string, ops: SyncOp[], rest: number, keepalive = false): Promise<SyncResponse> {
-    return this.send('POST', 'v1/sync', { base, batch, ops, rest }, { keepalive });
+    return this.send('POST', 'v1/sync', { base, batch, ops, rest, model: modelId() }, { keepalive });
   }
 
   /** Lige katıl ya da adı değiştir. */
@@ -213,7 +219,7 @@ export class LeagueClient {
 
   /** Kodla hesabı bu cihaza al: oyun ve lig buraya geçiyor. */
   async claimLink(code: string): Promise<ServerSave | null> {
-    const claimed = await this.send<Account & { save?: ServerSave }>('POST', 'v1/link/claim', { code, platform: this.platform }, { auth: false });
+    const claimed = await this.send<Account & { save?: ServerSave }>('POST', 'v1/link/claim', { code, platform: this.platform, model: modelId() }, { auth: false });
     this.account = { id: claimed.id, token: claimed.token, name: claimed.name };
     this.saveAccount();
     return claimed.save ?? null;

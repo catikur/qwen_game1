@@ -62,6 +62,7 @@ alt başlık, tam açıklama, anahtar kelimeler). Play'e özgü:
 | Ekran görüntüleri | `android-<n>.png` (1080 × 1920, başlıklı): CI "Lite web · uçtan uca ve kareler" çıktısındaki `play-*` kareleri, `node ios-lite/App/tools/store-shots.mjs <kareler> <çıktı>`; tablet için `tablet-mid.png` (1024 × 1366) |
 | Kategori | Oyun → Simülasyon |
 | Gizlilik politikası | https://catikur.github.io/qwen_game1/lite/privacy.html |
+| Hesap silme bağlantısı (Data safety → Data deletion) | https://catikur.github.io/qwen_game1/lite/delete-account.html |
 | İletişim | info@conforcus.com |
 | Reklam | Yok |
 
@@ -76,9 +77,14 @@ alt başlık, tam açıklama, anahtar kelimeler). Play'e özgü:
   için).
 - **Kişisel bilgiler → Kullanıcı kimlikleri** (rastgele hesap kimliği):
   uygulama işlevi; zorunlu.
-- Konum, cihaz kimliği, reklam kimliği, IP: **toplanmıyor.**
+- Konum, cihaz kimliği, reklam kimliği: **toplanmıyor.** IP adresi
+  saklanmıyor; kayıt ucunun saatlik sınırı için IP'nin saatle karıştırılmış
+  özeti en çok iki saat bir sayaçta duruyor (kötüye kullanımı önleme, Tur 82).
+  Play bunu geçici işleme sayıyor mu, yanıtta kullanıcı karar veriyor.
 - Aktarımda şifreli: **Evet** (HTTPS). Silme isteği: **Evet**, uygulamada
-  Lig → Hesabı sil (sunucudaki kayıt dahil her şey hemen siliniyor).
+  Lig → Hesabı sil (sunucudaki kayıt dahil her şey hemen siliniyor);
+  uygulamaya erişemeyen için e-postayla (silme bağlantısı yukarıda). Adsız
+  hesap 180 gün girilmezse kendiliğinden siliniyor.
 
 **İçerik derecelendirmesi (IARC):** şiddet, korku, kumar, cinsellik yok;
 kullanıcılar arası etkileşim yalnızca şirket ve lig adları (küfür

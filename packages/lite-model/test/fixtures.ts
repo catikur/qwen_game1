@@ -41,6 +41,7 @@ import {
   upgradeCost,
   weekId,
   weekStart,
+  LITE_MODEL,
   type ChainId,
   type CityRecord,
   type LiteState,
@@ -131,6 +132,8 @@ export interface Scenario {
 export interface Fixtures {
   /** Uyarı: elle düzenlenmez — `node tools/run-node-script.mjs packages/lite-model/test/write-fixtures.ts`. */
   generatedBy: string;
+  /** Tur 82: modelin izi (`LITE_MODEL`); Swift'teki sabit bununla denetleniyor. İzin hesabına girmiyor. */
+  model: { version: number; fingerprint: string };
   rates: Array<[Stage, number, number]>;
   costs: Array<[ChainId, Stage, number, number, number]>;
   affordable: Array<[number, ChainId, Stage, number, number]>;
@@ -408,6 +411,7 @@ export function buildFixtures(): Fixtures {
 
   return {
     generatedBy: 'packages/lite-model/test/write-fixtures.ts — elle düzenlenmez',
+    model: { version: LITE_MODEL.version, fingerprint: LITE_MODEL.fingerprint },
     rates,
     costs,
     affordable,

@@ -373,6 +373,49 @@ Kod şemadan önce giderse bir şey bozulmuyor: sağlık ucu `"friends":0` diyor
 oyun arkadaş liglerini göstermiyor, genel tablo ve Lite eskisi gibi; hesap
 silme ve haftalık temizlik yeni tabloları yoksa atlıyor.
 
+**Tur 82 (sunucunun sözleşmesi):** şema değişmedi; yalnız kod (3. adım ya da
+Actions → Lite lig sunucusu → Run workflow). Yeni kod:
+
+- `/v1/health`'te `"lite":"<sürüm>.<iz>"` (Lite modelinin izi). Modele bağlı
+  uçlar (`/v1/sync`, `/v1/save`, `/v1/reports`, `/v1/link/claim`) istemcinin
+  izini karşılaştırıyor; farklıysa 409 `model`. İzini söylemeyen eski istemci
+  sürüm 1 sayılıyor. Modele dokunan değişiklikte sıra: `docs/YAYIN.md` §4.
+- App Attest: hesabın en yeni dört cihaz anahtarı geçerli (kodla aynı hesabı
+  paylaşan iki iPhone birbirininkini düşürmüyor).
+- `POST /v1/players`: IP başına saatte 10 hesap (ana oyunun kayıt ucu gibi)
+  ve yalnız oyunun kökenleri. Paylaşılan ağda (okul, operatör NAT'ı) 11.
+  hesap sonraki saate kalıyor; web ve Android oyunu cihazda sürdürüp sonra
+  açıyor, ilk gün sunucuda yine sayılıyor.
+- Haftalık temizlik 180 gündür girilmeyen adsız Lite hesaplarını siliyor
+  (`profiles.at`; ana oyunun anonim hesapları hariç).
+
+**E-postayla hesap silme isteği** (uygulamaya erişemeyen oyuncu; Play'in web
+bağlantısı kuralı, sayfası `apps/lite-web/public/delete-account.html`).
+Conforcus elle yürütüyor, en geç 30 günde yanıt:
+
+1. D1 konsolunda (**Storage & Databases → D1 → capitalforge-lite-league →
+   Console**) hesabı bul. Yazılan şirket adıyla:
+
+   ```sql
+   SELECT p.id, p.name, p.created_at, f.platform, f.at FROM players p LEFT JOIN profiles f ON f.player_id = p.id WHERE p.name = 'Şirket Adı';
+   ```
+
+   `platform` cihaz türü, `at` son eşitleme ya da gönderim (ms). Birden çok
+   satır eşleşirse e-postadaki cihaz ve tarihle ayır, olmuyorsa oyuncuya
+   sor. Adsız hesap adla bulunamaz; 180 gün sonra kendiliğinden siliniyor.
+2. Sil (yalnız oyuncu satırı):
+
+   ```sql
+   DELETE FROM players WHERE id = 'kimlik';
+   ```
+
+   Hesap hemen kapanıyor: anahtarı geçmiyor, hiçbir tabloda görünmüyor.
+   Öbür satırları (kayıt, puanlar, lig üyelikleri, anahtarlar) pazartesi
+   cron'unun haftalık temizliği siliyor; kurduğu dolu ligin kuruculuğu en
+   eski üyeye geçiyor. Bu yordam `test/contract.test.ts`'te deneniyor.
+3. Oyuncuya yanıt ver. Silinen veri D1'in geri yükleme geçmişinde (Time
+   Travel) 30 gün daha duruyor; gizlilik metni ve silme sayfası bunu söylüyor.
+
 **Şema değişince:** `schema.sql`'i düzenle, sonra `pnpm lite:d1-sql` konsol
 dosyasını yeniden üretiyor. `test/consoleSql.test.ts` ikisinin eşit olduğunu,
 konsol dosyasının açıklamasız ve ASCII olduğunu, satır satır (iki kez de)

@@ -8,6 +8,11 @@
  * söylemiyordu. Denetim artık sunucunun izini (`GET /v1/seed/sim`) bu
  * deponun iziyle (`SERVER_REPLAY.sim()`, sunucunun kendi işlevi)
  * karşılaştırıyor. Komut satırı `sim-check.ts`.
+ *
+ * Tur 82: Lite modelinin izi de (`GET /v1/health`'in `lite` alanı, depoda
+ * `modelId()`). Farklıysa web/Android'in eşitlemesi ve iOS'un gönderimi 409
+ * `model` alıyor; alan yoksa sunucu Tur 82'den eski, istemcinin izini
+ * denetlemiyor.
  */
 
 export type SimCheck =
@@ -79,5 +84,61 @@ export function simReport(result: SimCheck, local: string, strict: boolean): { l
       };
     case 'unreachable':
       return { line: `::error::Lig sunucusunun simülasyon izi okunamadı: ${result.detail}`, code: 1 };
+  }
+}
+
+// ------------------------------------------------------------ Lite modelinin izi (Tur 82)
+
+export type LiteCheck =
+  | { status: 'same'; live: string }
+  | { status: 'different'; live: string }
+  /** `lite` alanı yok: Tur 82'den eski sunucu. */
+  | { status: 'old' }
+  | { status: 'unreachable'; detail: string };
+
+async function liveLite(url: string, fetcher: typeof fetch): Promise<LiteCheck | { lite: string }> {
+  let response: Response;
+  try {
+    response = await fetcher(`${url.replace(/\/+$/, '')}/v1/health`);
+  } catch (error) {
+    return { status: 'unreachable', detail: String(error) };
+  }
+  if (response.status !== 200) return { status: 'unreachable', detail: `HTTP ${response.status}` };
+  const body = (await response.json().catch(() => null)) as { ok?: unknown; lite?: unknown } | null;
+  if (body?.ok !== true) return { status: 'unreachable', detail: 'yanıt sağlık yanıtı değil' };
+  return typeof body.lite === 'string' ? { lite: body.lite } : { status: 'old' };
+}
+
+export async function liteCheck(url: string, local: string, fetcher: typeof fetch = fetch, options: SimCheckOptions = {}): Promise<LiteCheck> {
+  const attempts = Math.max(1, options.attempts ?? 1);
+  const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  let result: LiteCheck = { status: 'unreachable', detail: '' };
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const live = await liveLite(url, fetcher);
+    result = 'lite' in live ? { status: live.lite === local ? 'same' : 'different', live: live.lite } : live;
+    if (result.status === 'same') return result;
+    if (attempt < attempts) await sleep(options.delayMs ?? 10_000);
+  }
+  return result;
+}
+
+/** Sonucun CI satırı ve çıkış kodu: `simReport` gibi, katı kipte (main) fark ve eski sunucu hata, PR'da uyarı. */
+export function liteReport(result: LiteCheck, local: string, strict: boolean): { line: string; code: number } {
+  const level = strict ? '::error::' : '::warning::';
+  switch (result.status) {
+    case 'same':
+      return { line: `Lig sunucusunun Lite modeli depodakiyle aynı (${local}).`, code: 0 };
+    case 'different':
+      return {
+        line: `${level}Canlı sunucunun Lite modeli depodakinden farklı (canlı ${result.live}, depo ${local}): web/Android'in eşitlemesi ve iOS'un gönderimi 409 "model" alıyor, oyun cihazda bekliyor. ${UPDATE}`,
+        code: strict ? 1 : 0,
+      };
+    case 'old':
+      return {
+        line: `${level}Canlı sunucu Tur 82'den eski: Lite modelinin izini söylemiyor ve istemcininkini denetlemiyor (model değişirse web/Android'in oyunu sessizce düzeltilir). ${UPDATE}`,
+        code: strict ? 1 : 0,
+      };
+    case 'unreachable':
+      return { line: `::error::Lig sunucusunun Lite modeli okunamadı: ${result.detail}`, code: 1 };
   }
 }

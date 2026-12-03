@@ -19,6 +19,7 @@ import {
   LeagueCard,
   ManagerCard,
   MarketCard,
+  ModelBanner,
   NotifyPromptCard,
   OfflineBanner,
   visibleChains,
@@ -92,6 +93,7 @@ export function App() {
           <div className="side">
             {header}
             <OfflineBanner />
+            <ModelBanner />
             <EventBanner />
             {city('auto')}
           </div>
@@ -104,6 +106,7 @@ export function App() {
           <div style={layout === 'tabletPortrait' ? { maxWidth: 900, margin: '0 auto', width: '100%' } : undefined}>
             {header}
             <OfflineBanner />
+            <ModelBanner />
             <EventBanner />
           </div>
           {city(layout === 'phone' ? 214 : Math.min(460, height * 0.36))}

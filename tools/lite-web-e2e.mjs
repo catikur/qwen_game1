@@ -10,7 +10,9 @@
 // - aynı tarayıcıda ikinci sekme açılınca eskisi duruyor (tek örnek);
 // - yanıtı kaybolan eşitleme aynı kimlikle yineleniyor (ikinci kez uygulanmıyor);
 // - oyuncunun tarayıcısındaki hizmet çalışanı güncellenince çevrimdışı açılış
-//   sürüyor, adresi sabit değişen dosyalar (yazı tipleri) tazeleniyor.
+//   sürüyor, adresi sabit değişen dosyalar (yazı tipleri) tazeleniyor;
+// - sunucunun modeli başkaysa (Tur 82, 409 `model`) şerit çıkıyor, günlük
+//   saklı kalıyor, uyuşunca eşitleniyor; adsız hesap özel lig kuramıyor.
 // Ardından senaryo kareleri (SHOTS dizinine).
 //
 // Çalıştırma: node tools/lite-web-e2e.mjs [--shots-only] [--only=<kare adı öneki>]
@@ -104,6 +106,12 @@ async function show(page) {
 }
 
 const local = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('lite.save') ?? 'null'));
+/** Lite modelinin izi (`packages/lite-model/src/version.ts`): istemcinin isteklerde söylediği. */
+const MODEL_ID = (() => {
+  const match = /version: (\d+), fingerprint: '([0-9a-f]{16})'/.exec(readFileSync(join(ROOT, 'packages/lite-model/src/version.ts'), 'utf8'));
+  if (!match) throw new Error('version.ts: LITE_MODEL okunamadı');
+  return `${match[1]}.${match[2]}`;
+})();
 const accountOf = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('lite.league.account') ?? 'null'));
 
 async function e2e(browser) {
@@ -119,6 +127,11 @@ async function e2e(browser) {
   await page.click('[data-testid="league"]');
   const account = await wait(() => accountOf(page), 'sessiz hesap');
   check(account.name === '', 'lig açılınca adsız hesap açıldı');
+  // Tur 82: adsız hesap özel lig kuramıyor ve katılamıyor; nedeni yazıyor (sunucu 409 `unnamed`).
+  await page.getByRole('radio', { name: /Özel ligler/ }).click();
+  await page.locator('[data-testid="league-private-unnamed"]').waitFor({ timeout: 10_000 });
+  check((await page.getByText('önce lige bir adla katıl').count()) > 0, 'adsız hesapta özel lig için "önce adla katıl" yazıyor');
+  check(await page.getByRole('button', { name: 'Lig kur' }).isDisabled(), 'adsız hesapta "Lig kur" kapalı');
   await page.keyboard.press('Escape');
   // Fırının üç kademesine sırayla alım (parası yettikçe).
   for (let round = 0; round < 40; round++) {
@@ -248,6 +261,56 @@ async function e2e(browser) {
   await context.setOffline(false);
   await page.locator('[data-testid="offline"]').waitFor({ state: 'detached', timeout: 8_000 });
   check((await local(page)).ops.length === 0, 'gönderilecek bir şey yokken de şerit kapandı');
+
+  // Tur 82: sunucunun modeli başka (409 `model`). Sunucu eskiyse şerit "Sunucu güncelleniyor"; oyun
+  // cihazda sürüyor, günlük saklı, dakikada bir yeniden. Bu sürüm eskiyse "Yeni sürüm var · Yenile";
+  // yenileyince saklı günlük eşitleniyor ve durum yine sunucununkiyle bit bit aynı.
+  await show(page);
+  await page.waitForTimeout(2_500);
+  const claims = [];
+  let syncs = 0;
+  let gap = 'server';
+  const answer = (route) => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'model', reason: gap, model: '9.0123456789abcdef' }) });
+  const saveRoute = /\/v1\/save(\?|$)/;
+  await page.route('**/v1/sync', async (route) => {
+    syncs += 1;
+    claims.push(JSON.parse(route.request().postData() ?? '{}').model);
+    await answer(route);
+  });
+  await page.route(saveRoute, async (route) => {
+    claims.push(new URL(route.request().url()).searchParams.get('model'));
+    await answer(route);
+  });
+  await hide(page);
+  await wait(() => syncs >= 1, 'model farkıyla eşitleme');
+  await show(page);
+  await page.locator('[data-testid="model-band"][data-gap="server"]').waitFor({ timeout: 10_000 });
+  check(claims[0] === MODEL_ID, `eşitleme modelin izini söylüyor (${claims[0]})`);
+  check((await page.getByText('Sunucu güncelleniyor').count()) > 0, 'sunucu eskiyken "Sunucu güncelleniyor" şeridi');
+  await page.screenshot({ path: join(SHOTS, 'web-model-server.png') });
+  // Öne gelince sunucuya bakılıyor (GET /v1/save, o da farkı söylüyor); eşitleme ise dakikada bir.
+  await hide(page);
+  await page.waitForTimeout(1_500);
+  check(syncs === 1, 'model farkında eşitlemeyi hemen yeniden denemiyor (dakikada bir)');
+  check((await local(page)).ops.length > 0, 'model farkında günlük cihazda saklı');
+  await show(page);
+  gap = 'client';
+  await page.reload();
+  await page.locator('[data-testid="model-band"][data-gap="client"]').waitFor({ timeout: 10_000 });
+  check(claims.at(-1) === MODEL_ID, 'sunucudaki oyunu okurken de modelin izi (sorguda)');
+  check(await page.locator('[data-testid="model-reload"]').isVisible(), 'bu sürüm eskiyken "Yeni sürüm var · Yenile"');
+  await page.screenshot({ path: join(SHOTS, 'web-model-client.png') });
+  const pending = (await local(page)).ops.length;
+  check(pending > 0, `yenilemeden sonra da günlük saklı (${pending} kayıt)`);
+  await page.unroute('**/v1/sync');
+  await page.unroute(saveRoute);
+  await Promise.all([page.waitForEvent('load'), page.click('[data-testid="model-reload"]')]);
+  await page.locator('[data-testid="league"]').waitFor({ timeout: 10_000 });
+  await page.waitForTimeout(2_000);
+  check((await page.locator('[data-testid="model-band"]').count()) === 0, 'yenileyince (model uyuşuyor) şerit yok');
+  await hide(page);
+  await wait(async () => (await local(page))?.ops.length === 0, 'model uyuşunca eşitleme', 35_000);
+  check(JSON.stringify((await server('v1/save', account)).state) === JSON.stringify((await local(page)).state), 'model uyuşunca saklı günlük eşitlendi, durum bit bit aynı');
 
   // Lige katıl.
   await show(page);
