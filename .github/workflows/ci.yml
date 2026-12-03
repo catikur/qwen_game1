@@ -47,7 +47,10 @@ jobs:
   playtest:
     name: Tarayıcıda oynanış
     needs: check
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1'in Chromium'u Ubuntu 26.04'te kurulamıyor ("does not
+    # support chromium on ubuntu26.04-x64"); ubuntu-latest Aralık 2026'da oraya
+    # geçti. Masaüstü işi gibi 24.04'te (Tur 82).
+    runs-on: ubuntu-24.04
     # Tam koşu Tur 50'de 27 dk; sonra her tur bölüm ekledi. Tur 68'den beri
     # 45 dk'yı aşıp iptal oluyordu: main'de son bölümler hiç koşmuyordu
     # (iptal edilen koşu kırmızı değil gri görünüyor). PR'da duman koşusu.
@@ -86,7 +89,8 @@ jobs:
 
   lite-web:
     name: Lite web · uçtan uca ve kareler
-    runs-on: ubuntu-latest
+    # Playwright'ın Chromium'u için 24.04 (yukarıdaki oynanış işi gibi).
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
