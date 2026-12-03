@@ -10152,13 +10152,15 @@ adı olan hesaplar bu kurala girmiyor.
 **5. Uygulamaya erişemeyenin silme yolu.**
 - `apps/lite-web/public/delete-account.html`, iki dilde. İçinde:
   - uygulamadan silme;
-  - e-postayla talep: şirket adı, cihaz ve son oynama tarihi; en geç 30
-    gün;
+  - e-postayla talep: hesap kimliğinin ilk 8 hanesi (uygulama Lig
+    penceresinde, hesabın satırında gösteriyor), şirket adı ve cihaz; en
+    geç 30 gün. Şirket adı herkese açık; kimliği olmayan istek, başka bir
+    oyuncunun hesabını silmemek için yerine getirilmiyor (Codex #112);
   - adsız hesabın 180 günü;
   - neyin silindiği;
   - D1'in geri yükleme geçmişi: silinen veri orada 30 gün daha duruyor.
-- Yönetici yordamı `ios-lite/README.md`'de. Konsolda hesap bulunuyor ve
-  oyuncu satırı siliniyor. Hesap hemen kapanıyor, kalan satırları haftalık
+- Yönetici yordamı `ios-lite/README.md`'de. Konsolda hesap kimlikle
+  bulunuyor, ad ve cihaz denetleniyor, oyuncu satırı siliniyor. Hesap hemen kapanıyor, kalan satırları haftalık
   temizlik siliyor. Yordam testte deneniyor.
 - Play'in silme bağlantısı Android README'sinde. Gizlilik ve destek
   sayfaları silme sayfasına bağlanıyor.
@@ -10177,8 +10179,14 @@ yazılmıyor.
 **Doğrulama.**
 - Sunucunun bu tur yazılan 10 testi (`contract.test.ts`) değişiklikten
   önce 10/10 kırmızıydı, şimdi yeşil. 11. test yönetici yordamını deniyor.
+- Codex'in iki bulgusu (#112) düzeldi:
+  - e-postayla silmede sahiplik: hesap kimliği;
+  - model farkında geri çevrilen gönderimin kimliği korunuyor. Yanıtı
+    kaybolmuş bir gönderim uyuşunca aynı kimlikle gidiyor, sunucu "zaten
+    uygulandı" diyor; yeni kimlikle gitseydi hamleler iki kez uygulanırdı.
+    Uçtan uca testte deneniyor.
 - Birim testleri 1010/1010; Lite'ınkiler 198/198 (17'si bu turun).
-- Web/Android uçtan uca 50/50 (bu turun 11 kontrolüyle, yerel sunucu). Yeni
+- Web/Android uçtan uca 52/52 (bu turun 13 kontrolüyle, yerel sunucu). Yeni
   kareler: iki model şeridi (`web-model-server`, `web-model-client`).
 - Tip denetimi temiz.
 - iOS değişiklikleri CI'ın macOS işinde derleniyor ve deneniyor: Swift

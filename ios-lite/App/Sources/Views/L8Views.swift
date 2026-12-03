@@ -410,10 +410,13 @@ struct LeagueSheet: View {
             Image(systemName: "person.crop.circle.fill")
                 .font(.system(size: 20))
                 .foregroundStyle(Theme.muted)
-            Text(league.account?.name ?? "")
-                .font(Theme.text(14, .heavy))
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(league.account?.name ?? "")
+                    .font(Theme.text(14, .heavy))
+                    .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                accountId(league)
+            }
             Spacer(minLength: 4)
             Button(L10n.t("league.rename")) {
                 newName = league.account?.name ?? ""
@@ -440,10 +443,13 @@ struct LeagueSheet: View {
             Image(systemName: "person.crop.circle.fill")
                 .font(.system(size: 20))
                 .foregroundStyle(Theme.muted)
-            Text(L10n.t("league.unnamedAccount"))
-                .font(Theme.text(12))
-                .foregroundStyle(Theme.muted)
-                .lineLimit(2)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L10n.t("league.unnamedAccount"))
+                    .font(Theme.text(12))
+                    .foregroundStyle(Theme.muted)
+                    .lineLimit(2)
+                accountId(league)
+            }
             Spacer(minLength: 4)
             Button(L10n.t("league.delete")) {
                 confirmDelete = true
@@ -454,6 +460,16 @@ struct LeagueSheet: View {
             .accessibilityIdentifier("league-delete")
         }
         .glassCard(padding: 10)
+    }
+
+    /// Hesap kimliğinin ilk 8 hanesi (Tur 82): uygulamaya erişemeyen oyuncu e-postayla
+    /// silme isterken hesabın kendisinin olduğunu bununla gösteriyor (`delete-account.html`).
+    private func accountId(_ league: LeagueService) -> some View {
+        Text(L10n.t("league.accountId", String((league.account?.id ?? "").prefix(8))))
+            .font(Theme.text(11))
+            .foregroundStyle(Theme.muted)
+            .textSelection(.enabled)
+            .accessibilityIdentifier("league-account-id")
     }
 
     private func field(_ placeholder: String, text: Binding<String>) -> some View {

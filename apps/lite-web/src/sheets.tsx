@@ -200,6 +200,19 @@ export function MapSheet({ onClose }: { onClose: () => void }) {
 
 // ------------------------------------------------------------ lig
 
+/**
+ * Hesap kimliğinin ilk 8 hanesi (Tur 82): uygulamaya erişemeyen oyuncu e-postayla silme
+ * isterken hesabın kendisinin olduğunu bununla gösteriyor (`delete-account.html`). Ad
+ * herkese açık; kimlik yalnız bu pencerede.
+ */
+function AccountId({ id }: { id: string }) {
+  return (
+    <span className="muted" data-testid="league-account-id" style={{ fontSize: 11, userSelect: 'text', WebkitUserSelect: 'text' }}>
+      {t('league.accountId', id.slice(0, 8))}
+    </span>
+  );
+}
+
 type Tab = 'group' | 'private' | 'stars';
 
 const PLATFORM_ICON: Record<string, LucideIcon> = { ios: Smartphone, android: Smartphone, web: Globe };
@@ -408,8 +421,11 @@ export function LeagueSheet({ onClose }: { onClose: () => void }) {
                 </>
               ) : (
                 <>
-                  <span className="nowrap grow" style={{ fontSize: 14, fontWeight: 800 }}>
-                    {store.league.account.name}
+                  <span className="col grow" style={{ gap: 1, minWidth: 0 }}>
+                    <span className="nowrap" style={{ fontSize: 14, fontWeight: 800 }}>
+                      {store.league.account.name}
+                    </span>
+                    <AccountId id={store.league.account.id} />
                   </span>
                   <button type="button" className="link" onClick={() => setRenaming(store.league.account?.name ?? '')} disabled={store.busy}>
                     {t('league.rename')}
@@ -425,8 +441,11 @@ export function LeagueSheet({ onClose }: { onClose: () => void }) {
           {status === 'unnamed' && store.league.account && (
             <Glass className="row" padding={10} style={{ gap: 8 }}>
               <UserRound size={20} color="var(--muted)" />
-              <span className="grow muted" style={{ fontSize: 12.5 }}>
-                {t('league.unnamedAccount')}
+              <span className="col grow" style={{ gap: 1, minWidth: 0 }}>
+                <span className="muted" style={{ fontSize: 12.5 }}>
+                  {t('league.unnamedAccount')}
+                </span>
+                <AccountId id={store.league.account.id} />
               </span>
               <button type="button" className="link bad" onClick={() => setConfirmDelete(true)} disabled={store.busy} data-testid="league-delete">
                 {t('league.delete')}

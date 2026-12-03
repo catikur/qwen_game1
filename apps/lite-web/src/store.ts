@@ -630,7 +630,12 @@ export class GameStore {
     } catch (error) {
       // Sunucu kesin yanıt verdiyse (4xx) gönderim düştü; ağ ya da sunucu hatasında
       // belirsiz: kayıtlar donuk ve kimlik saklı kalıyor, sonraki gönderim aynısı.
-      const certain = error instanceof LeagueError && error.status >= 400 && error.status < 500;
+      // Model farkı (409 `model`, Tur 82) da belirsiz sayılıyor: sunucu gönderime bakmadan
+      // geri çevirdi. Bu, yanıtı kaybolmuş (uygulanmış olabilecek) bir gönderimin tekrarıysa
+      // kimliği korunmalı: uyuşunca aynı kimlikle gidiyor, sunucu "zaten uygulandı" diyebiliyor;
+      // yeni kimlikle gitse kayıtlar ikinci kez uygulanırdı (Codex #112).
+      const model = error instanceof LeagueError && error.status === 409 && error.code.startsWith('model');
+      const certain = error instanceof LeagueError && error.status >= 400 && error.status < 500 && !model;
       this.failed(error, startedAt);
       // Yanıtı belirsiz gönderimin tekrarına sunucu "bilinmiyor" dedi (arada başka cihazdan çok
       // gönderim geçti, kimlik artık listede yok): o kayıtlar uygulanmış olabilir, yeniden

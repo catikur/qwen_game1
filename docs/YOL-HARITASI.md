@@ -339,8 +339,8 @@ Turlar (82–85 Tur 81'in ölçümünden; kullanıcı değiştirebilir):
   - 180 gün girilmeyen adsız hesap siliniyor (gizlilik metninde).
   - 409 `unnamed`'ın mesajı iki istemcide; iOS özel lig düğmelerini kapatıyor.
   - Uygulamaya erişemeyenin silme yolu: `delete-account.html` (e-postayla
-    talep) ve yönetici yordamı (`ios-lite/README.md`). Canlı denetim
-    bugünkü gibi (kullanıcı kararı).
+    talep, kanıtı Lig penceresindeki hesap kimliği) ve yönetici yordamı
+    (`ios-lite/README.md`). Canlı denetim bugünkü gibi (kullanıcı kararı).
 
   Sunucu birleşmeden sonra dağıtılıyor. — bu PR
 - **83 · Erişilebilirlik.**
@@ -381,7 +381,7 @@ yazılan.
 | **Faz 7'nin turları** | Faz 7 | **76 şehrin kimliği · 77 şehirler arası hat · 78 ticaretin fiyatı · 79 ticaretle zafer · 80 değerlendirme** (taslak, Tur 75; kullanıcı Tur 76'dan önce değiştirebilir) |
 | **Lite'ın platformları** | Faz 8 | **iOS, web ve Android, üçü birlikte** (üçü de aynı ligde; kullanıcı Tur 81'den önce daraltabilir) |
 | **Lite'a ana oyundan ne gelsin?** | Faz 8'in turları | **Tur 81 ölçtü:** önce sunucunun sözleşmesi (82), sonra erişilebilirlik (83) ve Almanca (84). Müzik, mevsim katmanı, şehir türleri ve ticaret taşınmıyor (kullanıcı değiştirebilir) |
-| **Lite'ta uygulamaya erişemeyenin silme yolu** (Play'in web bağlantısı kuralı) | Tur 82 | **e-postayla talep** (kullanıcı, Tur 82): `delete-account.html`, info@conforcus.com, Conforcus en geç 30 günde elle siliyor (`ios-lite/README.md`) |
+| **Lite'ta uygulamaya erişemeyenin silme yolu** (Play'in web bağlantısı kuralı) | Tur 82 | **e-postayla talep** (kullanıcı, Tur 82): `delete-account.html`, info@conforcus.com, kanıtı uygulamanın gösterdiği hesap kimliği; Conforcus en geç 30 günde elle siliyor (`ios-lite/README.md`) |
 | **Lite'ta adsız hesabın saklama süresi** | Tur 82 | **180 gün girilmeyen adsız hesap siliniyor** (kullanıcı, Tur 82); gizlilik metninde ve silme sayfasında |
 | **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |

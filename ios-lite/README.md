@@ -391,18 +391,22 @@ Actions → Lite lig sunucusu → Run workflow). Yeni kod:
 
 **E-postayla hesap silme isteği** (uygulamaya erişemeyen oyuncu; Play'in web
 bağlantısı kuralı, sayfası `apps/lite-web/public/delete-account.html`).
-Conforcus elle yürütüyor, en geç 30 günde yanıt:
+Conforcus elle yürütüyor, en geç 30 günde yanıt. Sahipliğin kanıtı hesap
+kimliğinin ilk 8 hanesi: uygulama onu Lig penceresinde, hesabın satırında
+gösteriyor. Şirket adı herkese açık, tek başına kanıt değil (Codex #112).
 
 1. D1 konsolunda (**Storage & Databases → D1 → capitalforge-lite-league →
-   Console**) hesabı bul. Yazılan şirket adıyla:
+   Console**) hesabı e-postadaki kimlikle bul:
 
    ```sql
-   SELECT p.id, p.name, p.created_at, f.platform, f.at FROM players p LEFT JOIN profiles f ON f.player_id = p.id WHERE p.name = 'Şirket Adı';
+   SELECT p.id, p.name, p.created_at, f.platform, f.at FROM players p LEFT JOIN profiles f ON f.player_id = p.id WHERE p.id LIKE '1a2b3c4d%';
    ```
 
-   `platform` cihaz türü, `at` son eşitleme ya da gönderim (ms). Birden çok
-   satır eşleşirse e-postadaki cihaz ve tarihle ayır, olmuyorsa oyuncuya
-   sor. Adsız hesap adla bulunamaz; 180 gün sonra kendiliğinden siliniyor.
+   Tek satır gelmeli; ad (varsa) ve cihaz (`platform`) e-postayla uyuşmalı.
+   Kimlik yoksa, satır gelmiyorsa ya da uyuşmuyorsa silme: kimliğin Lig
+   penceresinde nerede göründüğünü yazıp yeniden iste. Kimliği bulamayan
+   oyuncuya: hesap başka cihaza taşındıysa oradan silebilir; adsız hesap
+   180 gün sonra kendiliğinden siliniyor.
 2. Sil (yalnız oyuncu satırı):
 
    ```sql

@@ -318,14 +318,15 @@ test('e-postayla silme (ios-lite/README.md): oyuncu satırı silinince hesap hem
   assert.equal(upload.status, 200, JSON.stringify(upload.body));
   assert.equal((await call(db, THURSDAY + 60_000, 'POST', '/v1/link', {}, me)).status, 201);
 
-  // Yönetici, D1 konsolunda: önce bul, sonra yalnız oyuncu satırını sil.
-  const found = await db.all<{ id: string }>(
-    'SELECT p.id AS id, p.name AS name, p.created_at AS created_at, f.platform AS platform, f.at AS at FROM players p LEFT JOIN profiles f ON f.player_id = p.id WHERE p.name = ?',
-    'Atilla',
+  // Yönetici, D1 konsolunda: e-postadaki kimlikle (uygulamanın gösterdiği ilk 8 hane) bul, adı denetle,
+  // sonra yalnız oyuncu satırını sil.
+  const found = await db.all<{ id: string; name: string; platform: string }>(
+    'SELECT p.id AS id, p.name AS name, p.created_at AS created_at, f.platform AS platform, f.at AS at FROM players p LEFT JOIN profiles f ON f.player_id = p.id WHERE p.id LIKE ?',
+    `${me.id.slice(0, 8)}%`,
   );
   assert.deepEqual(
-    found.map((row) => row.id),
-    [me.id],
+    found.map((row) => [row.id, row.name, row.platform]),
+    [[me.id, 'Atilla', 'ios']],
   );
   await db.run('DELETE FROM players WHERE id = ?', me.id);
 

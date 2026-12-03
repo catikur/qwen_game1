@@ -132,6 +132,8 @@ async function e2e(browser) {
   await page.locator('[data-testid="league-private-unnamed"]').waitFor({ timeout: 10_000 });
   check((await page.getByText('önce lige bir adla katıl').count()) > 0, 'adsız hesapta özel lig için "önce adla katıl" yazıyor');
   check(await page.getByRole('button', { name: 'Lig kur' }).isDisabled(), 'adsız hesapta "Lig kur" kapalı');
+  // E-postayla silme isteğinin kanıtı: hesap kimliğinin ilk 8 hanesi Lig penceresinde.
+  check((await page.locator('[data-testid="league-account-id"]').textContent())?.includes(account.id.slice(0, 8)), 'Lig penceresinde hesap kimliği (silme isteğinin kanıtı)');
   await page.keyboard.press('Escape');
   // Fırının üç kademesine sırayla alım (parası yettikçe).
   for (let round = 0; round < 40; round++) {
@@ -268,13 +270,16 @@ async function e2e(browser) {
   await show(page);
   await page.waitForTimeout(2_500);
   const claims = [];
+  const refused = [];
   let syncs = 0;
   let gap = 'server';
   const answer = (route) => route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ error: 'model', reason: gap, model: '9.0123456789abcdef' }) });
   const saveRoute = /\/v1\/save(\?|$)/;
   await page.route('**/v1/sync', async (route) => {
     syncs += 1;
-    claims.push(JSON.parse(route.request().postData() ?? '{}').model);
+    const body = JSON.parse(route.request().postData() ?? '{}');
+    claims.push(body.model);
+    refused.push(body.batch);
     await answer(route);
   });
   await page.route(saveRoute, async (route) => {
@@ -304,12 +309,20 @@ async function e2e(browser) {
   check(pending > 0, `yenilemeden sonra da günlük saklı (${pending} kayıt)`);
   await page.unroute('**/v1/sync');
   await page.unroute(saveRoute);
+  // Uyuşunca ilk gönderim geri çevrilenin kimliğiyle (yanıtı kaybolmuş olabilirdi: iki kez uygulanmasın).
+  const accepted = [];
+  await page.route('**/v1/sync', async (route) => {
+    accepted.push(JSON.parse(route.request().postData() ?? '{}').batch);
+    await route.continue();
+  });
   await Promise.all([page.waitForEvent('load'), page.click('[data-testid="model-reload"]')]);
   await page.locator('[data-testid="league"]').waitFor({ timeout: 10_000 });
   await page.waitForTimeout(2_000);
   check((await page.locator('[data-testid="model-band"]').count()) === 0, 'yenileyince (model uyuşuyor) şerit yok');
   await hide(page);
   await wait(async () => (await local(page))?.ops.length === 0, 'model uyuşunca eşitleme', 35_000);
+  await page.unroute('**/v1/sync');
+  check(accepted[0] === refused[0], `model farkında geri çevrilen gönderim uyuşunca aynı kimlikle gitti (${accepted[0]})`);
   check(JSON.stringify((await server('v1/save', account)).state) === JSON.stringify((await local(page)).state), 'model uyuşunca saklı günlük eşitlendi, durum bit bit aynı');
 
   // Lige katıl.
