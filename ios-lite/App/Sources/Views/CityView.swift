@@ -147,12 +147,16 @@ struct IslandCanvas: View {
         let palette = CityPalette(scheme, theme: Lite.cityTheme(state.city))
         // Tur 83: hareket azaltılmışsa (cihaz ya da Ayarlar) şehir donuk; durum değişince yeniden çiziliyor.
         let still = systemReduceMotion || store.settings.motion == .reduce
+        // Tur 83: zincir renkleri Canvas'ın içinde okunuyor (gözlenmiyor); palet
+        // değişince donuk şehir de yeniden çizilsin.
+        let colorBlind = Theme.colorBlind
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { timeline in
             Canvas { context, size in
                 let painter = IsoPainter(size: size, palette: palette, island: island, state: state)
                 painter.draw(in: &context, state: state, time: still ? Self.stillTime : timeline.date.timeIntervalSinceReferenceDate)
             }
         }
+        .id(colorBlind)
         // L9: fırsat balonu binanın üstünde.
         .overlay {
             GeometryReader { proxy in

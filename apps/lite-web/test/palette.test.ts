@@ -91,3 +91,19 @@ test('renk körlüğüne uygun palet iOS\'taki ile aynı (Theme.swift colorBlind
     assert.equal(parseInt(row![2]!, 16), tone.light, `${id} taban`);
   }
 });
+
+test('iOS: palet değişince kök görünüm yeniden kurulmuyor (gözlenen değer, Bugbot #113)', () => {
+  let dir = process.cwd();
+  while (!existsSync(join(dir, 'pnpm-workspace.yaml'))) dir = dirname(dir);
+  const read = (path: string) => readFileSync(join(dir, 'ios-lite/App/Sources', path), 'utf8');
+  // RootView'un kimliği yalnız dile bağlı: palet ada sayfasını ve kaydırmayı sıfırlamasın.
+  const ids = [...read('Views/RootView.swift').matchAll(/\.id\(([^)]*)\)/g)].map((match) => match[1]!);
+  assert.ok(ids.length > 0, 'RootView.swift: .id yok');
+  for (const id of ids) assert.doesNotMatch(id, /palette/, `RootView .id paleti içeriyor: ${id}`);
+  // Jetonlar gözlenen bir değerden okunuyor: okuyan görünüm palet değişince yeniden çiziliyor.
+  const theme = read('Theme.swift');
+  assert.match(theme, /@Observable\s+final class PaletteState\s*\{\s*var colorBlind = false/);
+  assert.match(theme, /static var colorBlind: Bool \{\s*get \{ paletteState\.colorBlind \}/);
+  // Şehir Canvas'ı rengi çizimde okuyor: donuk şehir de palet değişince yeniden çiziliyor.
+  assert.match(read('Views/CityView.swift'), /let colorBlind = Theme\.colorBlind[\s\S]*?\.id\(colorBlind\)/);
+});

@@ -1,6 +1,15 @@
+import Observation
 import SwiftUI
 import UIKit
 import CapitalForgeLiteKit
+
+/// Tur 83: renk körlüğüne uygun palet. Gözlenen bir değer: jetonu (`Theme.good`,
+/// `Theme.chainColors` …) okuyan her görünüm palet değişince yeniden çiziliyor.
+/// Kök görünüm yeniden kurulmuyor; ada sayfası ve kaydırma yerinde kalıyor.
+@Observable
+final class PaletteState {
+    var colorBlind = false
+}
 
 /// Görsel dil (L5): "Cam & Bulut". Gündüz parlak bir gökyüzü, gece yıldızlı
 /// bir lacivert; ikisi de cihazın açık/koyu moduna göre (Ayarlar'dan
@@ -13,9 +22,12 @@ import CapitalForgeLiteKit
 /// çizimi: orada ışık da değişiyor (`CityPalette`).
 enum Theme {
     /// Tur 83: renk körlüğüne uygun palet (Ayarlar; `AppSettings.palette` yazıyor).
-    /// Görünümler jetonları her çizimde okuyor; değişince kök görünüm yeniden kuruluyor
-    /// (`RootView`'daki `.id`).
-    nonisolated(unsafe) static var colorBlind = false
+    nonisolated(unsafe) static let paletteState = PaletteState()
+
+    static var colorBlind: Bool {
+        get { paletteState.colorBlind }
+        set { paletteState.colorBlind = newValue }
+    }
 
     // MARK: - Metin ve para
 
