@@ -330,9 +330,9 @@ struct SettingsSheet: View {
         .glassCard()
     }
 
-    /// Sayfa adresi; İngilizcede sayfanın İngilizce bölümüne.
+    /// Sayfa adresi; İngilizce ve Almancada sayfanın o dildeki bölümüne.
     private func page(_ name: String) -> URL {
-        URL(string: SettingsSheet.site + name + (L10n.lang == .tr ? "" : "#en"))!
+        URL(string: SettingsSheet.site + name + (L10n.lang == .tr ? "" : "#\(L10n.lang.rawValue)"))!
     }
 
     private func link(_ title: String, _ icon: String, _ colors: (Color, Color), _ url: URL) -> some View {

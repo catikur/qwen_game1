@@ -173,7 +173,7 @@ export class GameStore {
     const ephemeral = this.scenario !== null;
     this.settings = loadSettings(ephemeral);
     const lang = this.params.get('lang');
-    if (lang === 'tr' || lang === 'en') this.settings.language = lang;
+    if (lang === 'tr' || lang === 'en' || lang === 'de') this.settings.language = lang;
     const theme = this.params.get('theme');
     if (theme === 'day' || theme === 'night') this.settings.appearance = theme;
     // Tur 83: CI kareleri için erişilebilirlik tercihleri adresten (`?textSize=larger&palette=colorblind&motion=reduce`).

@@ -201,8 +201,8 @@ verelim mi?"). Reddedilirse bir daha sorulmuyor; Ayarlar'dan açılıyor.
    arzdan beri değişim, grafik. Halka arz açılınca teklif kartı görev kartının
    hemen altına çıkıyor.
 5. **Ayarlar** (başlıktaki dişli): görünüm (cihaz, gündüz, gece), dil (cihaz,
-   Türkçe, English), yazı boyu, renkler, hareket (Tur 83), ses ve düzeyi,
-   titreşim, bildirim, kaydı sıfırla (onaylı).
+   Türkçe, English, Deutsch), yazı boyu, renkler, hareket (Tur 83), ses ve
+   düzeyi, titreşim, bildirim, kaydı sıfırla (onaylı).
 
 ### 6.0 Erişilebilirlik (Tur 83)
 
@@ -223,6 +223,30 @@ verelim mi?"). Reddedilirse bir daha sorulmuyor; Ayarlar'dan açılıyor.
   değişince yeniden çiziliyor), balonlar sallanmıyor, geçişler kısalıyor.
 - **Ses düzeyi.** Ses açıkken Kısık, Orta, Yüksek (varsayılan Yüksek, önceki
   gibi).
+
+### 6.0.1 Diller (Tur 84)
+
+- **Üç dil:** Türkçe (temel), İngilizce, Almanca. Cihazın dili Türkçe ya da
+  Almanca değilse İngilizce. Ayarlar'dan elle de seçiliyor.
+- **Tek kaynak:** `ios-lite/App/Sources/L10n.swift`. Web ve Android derleme
+  anında okuyor (`virtual:l10n`); kendi farkları `apps/lite-web/src/l10nWeb.ts`.
+  Almancada eksik anahtar İngilizceden, o da yoksa Türkçeden geliyor.
+- **Almancanın kararları** (ana oyunun sözlüğüyle, `docs/CEVIRI.md`):
+  - hitap "du"; Kasse, Rivale, Anteil, Stadtrat, Börsengang, Bestenliste;
+  - kademe "Stufe", seviye "Level"; roller Rohstoff, Fertigung, Verkauf;
+  - görevler mastarla ve kısa: "Mühle bauen", "An die Börse gehen".
+- **Biçim:**
+  - ondalık virgül; birimler Tsd., Mio., Mrd., Bio., Brd.;
+  - ₺ sonda ("1,23 Mio. ₺");
+  - yüzde "45 %", araya bölünmeyen boşluk;
+  - süre "1 Std. 5 Min.".
+- **Sığmayan metin:** Almancanın birimleri Türkçeninkinden üç harf uzun.
+  - Web'de tek satırlık metin iOS'taki gibi önce küçülüyor, sonra üç nokta
+    (`Fit`). En çok küçülme: kasa %60, fiyat %60, zincir geliri %70, kademe
+    adı %75.
+  - 390 pikselde (iPhone 12–16) Almancada kesilen metin yok.
+- **Site sayfaları:** gizlilik, destek ve hesap silme sayfalarının Almanca
+  bölümü (`#de`); uygulama Almancada oraya bağlanıyor.
 
 ### 6.1 Görsel kimlik (L5): "Cam & Bulut"
 

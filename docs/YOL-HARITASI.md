@@ -1,6 +1,6 @@
 # Capital — Yol Haritası
 
-> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 83). Biten işin ayrıntısı
+> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 84). Biten işin ayrıntısı
 > `docs/DURUM.md`'de; bu dosya önümüzdeki işin sırasını ve gerekçesini
 > tutuyor.
 
@@ -42,7 +42,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **5 · Platform ve topluluk** | Oyunun evi büyüsün | 66–70 | Masaüstü sürümü ve paylaşılabilir senaryolar var | **bitti** (Tur 70) |
 | **6 · Yayına hazırlık** | Steam'de 1.0 | 71–75 | Masaüstü bir uygulama gibi davranıyor, oyun kumandayla oynanıyor, Workshop ve skor tabloları Steam'de, 1.0 çıktı | **bitti** (Tur 75) |
 | **7 · İkinci şehir ve ticaret** | Şehirler birbirine bağlansın | 76–80 | İkinci şehrin kendi kimliği var, şehirler arasında mal akıyor, ticaret bir yol | **bitti** (Tur 80) |
-| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **sürüyor** (81–83 bitti; sıradaki 84 · Almanca) |
+| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **sürüyor** (81–84 bitti; sıradaki 85 · değerlendirme) |
 
 ### Faz 1 · Ürün temeli
 
@@ -355,9 +355,17 @@ Turlar (82–85 Tur 81'in ölçümünden; kullanıcı değiştirebilir):
   - Ses düzeyi: Kısık, Orta, Yüksek.
   - Android: CI'da API 36 (Android 16) emülatör karesi.
 
-  — bu PR
+  — bitti (#113)
 - **84 · Üçüncü dil: Almanca.** iOS ve web/Android, mağaza metinleri üç
   dilde.
+  - Sözlük `L10n.swift`'te, ana oyunun terimleriyle; biçim Tsd./Mio./Mrd.,
+    "45 %", "1 Std. 5 Min.".
+  - Web'de sığmayan metin küçülüyor (iOS'un `minimumScaleFactor`'ı);
+    Almancada 390 pikselde kesilen metin yok.
+  - App Store ve Play metinleri, mağaza görsellerinin başlıkları, site
+    sayfaları üç dilde; iOS ve web Almanca kareleri.
+
+  — bu PR
 - **85 · Değerlendirme ve Faz 8 raporu.**
   - Mağaza paketleri: ekran görüntüleri üç dilde; gizlilik ve veri güvenliği
     yanıtları iki mağazada tutarlı.
@@ -392,6 +400,7 @@ yazılan.
 | **Lite'a ana oyundan ne gelsin?** | Faz 8'in turları | **Tur 81 ölçtü:** önce sunucunun sözleşmesi (82), sonra erişilebilirlik (83) ve Almanca (84). Müzik, mevsim katmanı, şehir türleri ve ticaret taşınmıyor (kullanıcı değiştirebilir) |
 | **Lite'ta uygulamaya erişemeyenin silme yolu** (Play'in web bağlantısı kuralı) | Tur 82 | **e-postayla talep** (kullanıcı, Tur 82): `delete-account.html`, info@conforcus.com, kanıtı uygulamanın gösterdiği hesap kimliği; Conforcus en geç 30 günde elle siliyor (`ios-lite/README.md`) |
 | **Lite'ta adsız hesabın saklama süresi** | Tur 82 | **180 gün girilmeyen adsız hesap siliniyor** (kullanıcı, Tur 82); gizlilik metninde ve silme sayfasında |
+| **Lite'ın Almancası: terimler ve hitap** | Tur 84 | **ana oyunun sözlüğü** (`docs/CEVIRI.md`): "du", Kasse, Rivale, Bestenliste; Lite'a özgü kademe "Stufe", seviye "Level", roller Rohstoff/Fertigung/Verkauf. Gizlilik, destek ve silme sayfalarına Almanca bölüm (varsayılan; kullanıcı değiştirebilir) |
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |

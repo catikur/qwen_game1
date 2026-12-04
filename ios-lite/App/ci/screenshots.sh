@@ -90,6 +90,16 @@ WAIT=24 shot en-islands -AppleLanguages "(en)" -liteScenario islands
 shot en-map -AppleLanguages "(en)" -liteScenario snow -liteMap
 shot tr-league-soon -AppleLanguages "(tr)" -liteScenario mid -liteLeagueSheet
 shot en-league -AppleLanguages "(en)" -liteScenario mid -liteLeague -liteLeagueSheet
+# Tur 84: Almanca (mağaza kareleri ve uzun metinlerin denetimi).
+shot de-mid -AppleLanguages "(de)" -liteScenario mid
+shot de-council -AppleLanguages "(de)" -liteScenario council
+shot de-deal -AppleLanguages "(de)" -liteScenario mid -liteDeal order
+WAIT=24 shot de-islands -AppleLanguages "(de)" -liteScenario islands
+shot de-listed -AppleLanguages "(de)" -liteScenario listed -liteScroll market
+shot de-map -AppleLanguages "(de)" -liteScenario snow -liteMap
+shot de-league -AppleLanguages "(de)" -liteScenario mid -liteLeague -liteLeagueSheet
+shot de-settings -AppleLanguages "(de)" -liteScenario mid -liteSettings
+shot de-a11y-larger -AppleLanguages "(de)" -liteScenario listed -liteTextSize larger -liteScroll market
 # Tur 83: erişilebilirlik. En büyük yazı (Ayarlar), renk körlüğüne uygun palet,
 # donuk şehir ve cihazın en büyük Dynamic Type'ı (uygulama onu en büyük üç boyda sınırlıyor).
 shot tr-a11y-larger -AppleLanguages "(tr)" -liteScenario listed -liteTextSize larger
@@ -169,7 +179,7 @@ if [ -n "$STORE_IPAD" ]; then
   xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --wifiBars 3 || true
   xcrun simctl ui "$UDID" appearance light || true
   xcrun simctl install "$UDID" "$APP"
-  for lang in tr en; do
+  for lang in tr en de; do
     shot "store-ipad-$lang-mid" -AppleLanguages "($lang)" -liteScenario mid
     shot "store-ipad-$lang-deal" -AppleLanguages "($lang)" -liteScenario late -liteDeal vip
     WAIT=24 shot "store-ipad-$lang-islands" -AppleLanguages "($lang)" -liteScenario islands

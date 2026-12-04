@@ -107,3 +107,15 @@ test('iOS: palet değişince kök görünüm yeniden kurulmuyor (gözlenen değe
   // Şehir Canvas'ı rengi çizimde okuyor: donuk şehir de palet değişince yeniden çiziliyor.
   assert.match(read('Views/CityView.swift'), /let colorBlind = Theme\.colorBlind[\s\S]*?\.id\(colorBlind\)/);
 });
+
+test('iOS: şehrin çatıları da renk körlüğüne uygun palette (web gibi)', () => {
+  let dir = process.cwd();
+  while (!existsSync(join(dir, 'pnpm-workspace.yaml'))) dir = dirname(dir);
+  const city = readFileSync(join(dir, 'ios-lite/App/Sources/Views/CityView.swift'), 'utf8');
+  // Web'in şehir paleti `chainColors`'ı kullanıyor; iOS'unki kendi tablosunu: önce uygun palete bakmalı.
+  const body = /func chain\(_ id: ChainId\) -> \(Color, Color\) \{([\s\S]*?)\n {4}\}/.exec(city)?.[1] ?? '';
+  assert.ok(body, 'CityView.swift: CityPalette.chain yok');
+  const guard = body.indexOf('if Theme.colorBlind, let pair = Theme.colorBlindChain[id]');
+  assert.ok(guard >= 0, 'CityPalette.chain renk körlüğüne uygun paleti okumuyor');
+  assert.ok(guard < body.indexOf('switch'), 'uygun palet standart tablodan önce okunmalı');
+});

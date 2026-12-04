@@ -53,7 +53,10 @@ pnpm --filter @capital/lite-android open   # Android Studio'da aç, ▶︎
 ## Mağaza bilgileri
 
 Metinler iOS ile ortak: `ios-lite/store/README.md` (ad, kısa açıklama için
-alt başlık, tam açıklama, anahtar kelimeler). Play'e özgü:
+alt başlık, tam açıklama, anahtar kelimeler), üç dilde. Play Console →
+mağaza girişi: varsayılan dil Türkçe (tr-TR), çeviriler English (United
+States) (en-US) ve Deutsch (de-DE); her dilin görselleri `store-shots.mjs`
+çıktısının `<dil>/` dizininde. Play'e özgü:
 
 | Alan | Değer |
 |---|---|

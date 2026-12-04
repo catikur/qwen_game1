@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Dil seçimi: cihaz dili ya da elle.
 enum LanguageChoice: String, CaseIterable, Identifiable {
-    case system, tr, en
+    case system, tr, en, de
     var id: String { rawValue }
 
     var lang: Lang {
@@ -12,6 +12,7 @@ enum LanguageChoice: String, CaseIterable, Identifiable {
         case .system: Lang.current
         case .tr: .tr
         case .en: .en
+        case .de: .de
         }
     }
 }

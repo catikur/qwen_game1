@@ -20,25 +20,25 @@ if (!input || !output) {
 
 /** Sıra mağazadaki sıra: ilk üçü en çok görülen. */
 const PHONE = [
-  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck' },
-  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city' },
-  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers' },
-  { shot: 'listed', tr: 'Halka arz et, borsada yüksel', en: 'Go public, climb the market' },
-  { shot: 'league', tr: 'Haftalık ligde yarış', en: 'Race in the weekly league' },
-  { shot: 'map', tr: 'Şehri sat, holdingini büyüt', en: 'Sell the city, grow your holding' },
+  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck', de: 'Bau deine Kette, stärk den Engpass' },
+  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city', de: 'Schnapp dir Angebote in der Stadt' },
+  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers', de: 'Erobere Inseln, bau Türme' },
+  { shot: 'listed', tr: 'Halka arz et, borsada yüksel', en: 'Go public, climb the market', de: 'Geh an die Börse, lass den Kurs steigen' },
+  { shot: 'league', tr: 'Haftalık ligde yarış', en: 'Race in the weekly league', de: 'Tritt in der Wochenliga an' },
+  { shot: 'map', tr: 'Şehri sat, holdingini büyüt', en: 'Sell the city, grow your holding', de: 'Verkauf die Stadt, bau deine Holding aus' },
 ];
 /** Play Store (L11): telefon 1080 × 1920; kareler web sürümünden (`play-<dil>-<ad>.png`). */
 const PLAY = [
-  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck' },
-  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city' },
-  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers' },
-  { shot: 'league', tr: 'iPhone, Android, tarayıcı: aynı lig', en: 'iPhone, Android, browser: one league' },
+  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck', de: 'Bau deine Kette, stärk den Engpass' },
+  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city', de: 'Schnapp dir Angebote in der Stadt' },
+  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers', de: 'Erobere Inseln, bau Türme' },
+  { shot: 'league', tr: 'iPhone, Android, tarayıcı: aynı lig', en: 'iPhone, Android, browser: one league', de: 'iPhone, Android, Browser: eine Liga' },
 ];
 const IPAD = [
-  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck' },
-  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city' },
-  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers' },
-  { shot: 'league', tr: 'Haftalık ligde yarış', en: 'Race in the weekly league' },
+  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck', de: 'Bau deine Kette, stärk den Engpass' },
+  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city', de: 'Schnapp dir Angebote in der Stadt' },
+  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers', de: 'Erobere Inseln, bau Türme' },
+  { shot: 'league', tr: 'Haftalık ligde yarış', en: 'Race in the weekly league', de: 'Tritt in der Wochenliga an' },
 ];
 
 const font = readFileSync(join(here, '..', 'Resources', 'Fonts', 'Fredoka-Bold.ttf')).toString('base64');
@@ -95,7 +95,7 @@ async function loadPlaywright() {
 const { chromium } = await loadPlaywright();
 const browser = await chromium.launch();
 let written = 0;
-for (const lang of ['tr', 'en']) {
+for (const lang of ['tr', 'en', 'de']) {
   mkdirSync(join(output, lang), { recursive: true });
   const jobs = [
     ...PHONE.map((spec, index) => ({ spec, index, file: join(input, `${lang}-${spec.shot}.png`), name: `iphone-${index + 1}`, width: 1290, height: 2796 })),
