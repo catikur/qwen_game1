@@ -86,7 +86,7 @@ enum Theme {
         if colorBlind, let pair = colorBlindChain[id] {
             return (Color(hex: pair.0), Color(hex: pair.1))
         }
-        switch id {
+        return switch id {
         case .bakery: (Color(light: 0xFFD25E, dark: 0xF2C24E), Color(light: 0xFFB020, dark: 0xD99A1C))
         case .coffee: (Color(light: 0xB47A4F, dark: 0xA06E48), Color(light: 0x8C5632, dark: 0x7A4E2E))
         case .fashion: (Color(light: 0xDA8BF0, dark: 0xC77EE3), Color(light: 0xB85DD6, dark: 0x9D52C2))
