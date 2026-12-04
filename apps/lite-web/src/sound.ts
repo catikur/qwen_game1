@@ -43,15 +43,23 @@ function buffer(ctx: AudioContext, cue: Cue): AudioBuffer {
   return out;
 }
 
-export function play(cue: Cue): void {
+let gain: GainNode | null = null;
+
+/** `level`: ses düzeyi 0–1 (Ayarlar, Tur 83). */
+export function play(cue: Cue, level = 1): void {
   try {
     context ??= new AudioContext();
     if (context.state === 'suspended') void context.resume();
+    if (!gain) {
+      gain = context.createGain();
+      gain.connect(context.destination);
+    }
+    gain.gain.value = Math.min(1, Math.max(0, level));
     // Yeni ses eskisini kesiyor: hızlı art arda alımlarda sesler birikmesin.
     playing?.stop();
     const source = context.createBufferSource();
     source.buffer = buffer(context, cue);
-    source.connect(context.destination);
+    source.connect(gain);
     source.start();
     playing = source;
   } catch {

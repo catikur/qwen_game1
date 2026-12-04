@@ -78,6 +78,8 @@ export function App() {
         height="100%"
         initialIsland={Number.isFinite(island) ? island : undefined}
         overlay={(args) => <DealLayer {...args} />}
+        still={store.reducedMotion}
+        paletteKey={store.settings.palette}
       />
     </div>
   );
@@ -91,10 +93,12 @@ export function App() {
       {layout === 'tabletLandscape' ? (
         <div className="app landscape">
           <div className="side">
-            {header}
-            <OfflineBanner />
-            <ModelBanner />
-            <EventBanner />
+            <div className="app-top">
+              {header}
+              <OfflineBanner />
+              <ModelBanner />
+              <EventBanner />
+            </div>
             {city('auto')}
           </div>
           <div className="col grow" style={{ paddingTop: 8, minHeight: 0 }}>
@@ -103,7 +107,7 @@ export function App() {
         </div>
       ) : (
         <div className="app">
-          <div style={layout === 'tabletPortrait' ? { maxWidth: 900, margin: '0 auto', width: '100%' } : undefined}>
+          <div className="app-top" style={layout === 'tabletPortrait' ? { maxWidth: 900, margin: '0 auto', width: '100%' } : undefined}>
             {header}
             <OfflineBanner />
             <ModelBanner />

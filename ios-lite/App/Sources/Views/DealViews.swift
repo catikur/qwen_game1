@@ -93,7 +93,10 @@ struct DealBubble: View {
     /// İlk birkaç fırsatta "Dokun!" ipucu.
     let hint: Bool
     let action: () -> Void
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(GameStore.self) private var store
+    /// Tur 83: cihazın ayarı ya da Ayarlar'daki "Hareket: Azalt".
+    private var reduceMotion: Bool { systemReduceMotion || store.settings.motion == .reduce }
 
     var body: some View {
         let style = DealStyle(deal)

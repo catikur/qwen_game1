@@ -335,7 +335,7 @@ export function ChainCard({ chain }: { chain: ChainId }) {
   const hasRetail = state.chains[chain].levels[2] > 0;
   const powered = gridPowered(state);
   return (
-    <Glass className="col" style={{ gap: 10 }} id={`chain-${chain}`}>
+    <Glass className="col chain-card" style={{ gap: 10 }} id={`chain-${chain}`}>
       <div className="row" style={{ gap: 9 }}>
         <ChainTile chain={chain} />
         <span className="display" style={{ fontSize: 20 }}>
@@ -350,7 +350,7 @@ export function ChainCard({ chain }: { chain: ChainId }) {
           {t('header.income', money(report.income))}
         </span>
       </div>
-      <div className="row" style={{ gap: 6, alignItems: 'stretch' }}>
+      <div className="stages">
         {STAGES.map((stage) => (
           <StageButton key={stage} chain={chain} stage={stage} bottleneck={hasRetail && report.bottleneck === stage} />
         ))}
@@ -451,9 +451,12 @@ export function HoldingCard({ onSell, onMap }: { onSell: () => void; onMap: () =
   const next = featuredChain(newGame(state.city + 1));
   return (
     <Glass className="col" style={{ gap: 9 }} id="holding">
-      <div className="row" style={{ gap: 10 }}>
+      {/* Büyük yazıda yıldız satırı alta geçiyor (başlığın üstüne binmesin). */}
+      <div className="row" style={{ gap: 10, flexWrap: 'wrap', rowGap: 6 }}>
         <IconTile icon={Building2} colors={[0xffe08a, 0xffb938]} />
-        <span className="display grow" style={{ fontSize: 18 }}>
+        {/* Taban içerik genişliği: `flex: 1` (taban 0) ile Chromium büyütülmüş
+            kartta başlığın genişliğini küçük hesaplıyor, Harita üstüne biniyordu. */}
+        <span className="display" style={{ fontSize: 18, flex: '1 0 auto' }}>
           {t('holding.title')}
         </span>
         <Gloss gloss="blue" radius={11} edge={3} onClick={onMap} testId="holding-map" style={{ fontSize: 12.5, padding: '0 10px', minHeight: 30 }}>
@@ -738,7 +741,7 @@ export function GoalCard() {
             ))}
           </span>
         </div>
-        <span className="display nowrap" style={{ fontSize: 16.5 }}>
+        <span className="display clamp2" style={{ fontSize: 16.5 }}>
           {goalTitle(goal.kind)}
         </span>
       </div>

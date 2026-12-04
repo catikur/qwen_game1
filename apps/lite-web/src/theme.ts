@@ -35,9 +35,35 @@ const CHAIN: Record<ChainId, [Dual, Dual]> = {
   aviation: [{ light: 0xff8fb8, dark: 0xf07faa }, { light: 0xf25d92, dark: 0xd95283 }],
 };
 
+/**
+ * Tur 83: renk körlüğüne uygun palet (iOS `Theme.swift`'teki `colorBlindChain` ile aynı).
+ * Okabe–Ito ve Paul Tol renklerinden, her görme türünde (kırmızı, yeşil, mavi körlüğü
+ * benzetimi) iki zincir arasındaki en küçük farkı en büyük yapan sekizli
+ * (`test/palette.test.ts`). İkinci ton taban renk, ilki %35 açığı; gece de aynı.
+ */
+const same = (hex: Rgb): Dual => ({ light: hex, dark: hex });
+export const COLORBLIND_CHAIN: Record<ChainId, [Dual, Dual]> = {
+  bakery: [same(0xf5ed84), same(0xf0e442)],
+  coffee: [same(0xb26f90), same(0x882255)],
+  fashion: [same(0xc885bd), same(0xaa4499)],
+  leather: [same(0xe49659), same(0xd55e00)],
+  tech: [same(0x7a6fb2), same(0x332288)],
+  energy: [same(0x59c0a4), same(0x009e73)],
+  auto: [same(0x91cef1), same(0x56b4e9)],
+  aviation: [same(0xefc159), same(0xe69f00)],
+};
+export const STANDARD_CHAIN = CHAIN;
+
+let colorBlind = false;
+
+/** Ayarlar'daki palet (`applySettings`). */
+export function setColorBlind(on: boolean): void {
+  colorBlind = on;
+}
+
 /** Zincirin iki tonlu rengi (ikon karosu, çatı, pay çubuğu): [açık, koyu]. */
 export function chainColors(id: ChainId, night: boolean): [Rgb, Rgb] {
-  const [a, b] = CHAIN[id];
+  const [a, b] = (colorBlind ? COLORBLIND_CHAIN : CHAIN)[id];
   return [pick(a, night), pick(b, night)];
 }
 

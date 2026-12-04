@@ -33,7 +33,7 @@ import { useStore } from './hooks';
 import { chainName, lang, t, upper } from './l10n';
 import type { LeagueRow, StarRow } from './league';
 import { isNative } from './native';
-import type { AppearanceChoice, LanguageChoice } from './settings';
+import type { AppearanceChoice, LanguageChoice, MotionChoice, PaletteChoice, TextSizeChoice, VolumeChoice } from './settings';
 import { ChainTile, Gloss, Glass, IconTile, Pill, PillPicker, Sheet, Switch } from './ui';
 
 const done = () => t('settings.done');
@@ -93,8 +93,24 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       <Section title={t('settings.language')}>
         <PillPicker<LanguageChoice> value={settings.language} options={['system', 'tr', 'en']} label={(o) => t(`settings.lang.${o}`)} onChange={(language) => store.updateSettings({ language })} />
       </Section>
+      {/* Tur 83: erişilebilirlik. */}
+      <Section title={t('settings.textSize')}>
+        <PillPicker<TextSizeChoice> value={settings.textSize} options={['normal', 'large', 'larger']} label={(o) => t(`settings.textSize.${o}`)} onChange={(textSize) => store.updateSettings({ textSize })} />
+      </Section>
+      <Section title={t('settings.palette')}>
+        <PillPicker<PaletteChoice> value={settings.palette} options={['standard', 'colorblind']} label={(o) => t(`settings.palette.${o}`)} onChange={(palette) => store.updateSettings({ palette })} />
+      </Section>
+      <Section title={t('settings.motion')}>
+        <PillPicker<MotionChoice> value={settings.motion} options={['system', 'reduce']} label={(o) => t(`settings.motion.${o}`)} onChange={(motion) => store.updateSettings({ motion })} />
+        <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>
+          {t('settings.motion.body')}
+        </span>
+      </Section>
       <Section>
         <ToggleRow title={t('settings.sound')} icon={Volume2} colors={[0xffa65c, 0xff7a2a]} checked={settings.sound} onChange={(sound) => store.updateSettings({ sound })} />
+        {settings.sound && (
+          <PillPicker<VolumeChoice> value={settings.volume} options={['low', 'medium', 'high']} label={(o) => t(`settings.volume.${o}`)} onChange={(volume) => store.updateSettings({ volume })} />
+        )}
         {canVibrate && (
           <>
             <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: 0 }} />
