@@ -201,7 +201,28 @@ verelim mi?"). Reddedilirse bir daha sorulmuyor; Ayarlar'dan açılıyor.
    arzdan beri değişim, grafik. Halka arz açılınca teklif kartı görev kartının
    hemen altına çıkıyor.
 5. **Ayarlar** (başlıktaki dişli): görünüm (cihaz, gündüz, gece), dil (cihaz,
-   Türkçe, English), ses, titreşim, bildirim, kaydı sıfırla (onaylı).
+   Türkçe, English), yazı boyu, renkler, hareket (Tur 83), ses ve düzeyi,
+   titreşim, bildirim, kaydı sıfırla (onaylı).
+
+### 6.0 Erişilebilirlik (Tur 83)
+
+- **Yazı boyu.** iOS'ta "Cihaz" Dynamic Type'ı izliyor; düzen bozulmasın diye
+  erişilebilirlik boyları (AX1–AX5) en büyük boyda (xxxLarge) duruyor. Normal,
+  Büyük (xxLarge) ve En büyük (xxxLarge) onu eziyor. Web ve Android'de
+  Normal, Büyük (×1,15), En büyük (×1,3): kartlar, şeritler ve pencereler
+  boşluklarıyla birlikte büyüyor (`zoom`). Başlık, şehir tuvali ve balonlar
+  ölçeksiz. Dar kartta (büyük yazı ya da küçük telefon) zincirin kademeleri
+  alt alta diziliyor, düğme sağda: fiyat kesilmiyor.
+- **Renkler.** "Renk körlüğüne uygun" palet: zincirlerin taban rengi Okabe–Ito
+  ve Paul Tol renklerinden. Kırmızı, yeşil ve mavi körlüğü benzetiminde iki
+  zincir arasındaki en küçük fark 10,5; standart palette 2,6–4,2
+  (`apps/lite-web/test/palette.test.ts`). İyi mavi, kötü turuncu; para yeşili
+  kasanın rengi olarak kalıyor.
+- **Hareket.** "Cihaz" cihazın "Hareketi azalt" ayarını izliyor; "Azalt" onu
+  eziyor. Azaltılınca şehir donuk (arabalar, uçak, kar duruyor; durum
+  değişince yeniden çiziliyor), balonlar sallanmıyor, geçişler kısalıyor.
+- **Ses düzeyi.** Ses açıkken Kısık, Orta, Yüksek (varsayılan Yüksek, önceki
+  gibi).
 
 ### 6.1 Görsel kimlik (L5): "Cam & Bulut"
 

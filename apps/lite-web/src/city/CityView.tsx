@@ -34,7 +34,14 @@ export interface CityViewProps {
   overlay?: CityOverlay;
   /** Açılışta gösterilecek ada (iOS `-liteIsland <n>`). */
   initialIsland?: number;
+  /** Tur 83: hareket azaltılmış: şehir donuk (arabalar, uçak, kar duruyor), yalnız durum değişince çiziliyor. */
+  still?: boolean;
+  /** Tur 83: palet değişince (renk körlüğüne uygun) donuk şehir de yeniden çizilsin. */
+  paletteKey?: string;
 }
+
+/** Donuk şehrin saati: arabalar ve uçak yolun ortasında. */
+const STILL_TIME = referenceTime(Date.UTC(2026, 0, 1, 12, 0, 30));
 
 // ------------------------------------------------------------ ada haritası yardımcıları
 
@@ -83,7 +90,7 @@ export function islandCaption(state: LiteState, current: number): string {
 
 // ------------------------------------------------------------ şehir
 
-export function CityView({ state, night, height, overlay, initialIsland = 0 }: CityViewProps) {
+export function CityView({ state, night, height, overlay, initialIsland = 0, still = false, paletteKey = '' }: CityViewProps) {
   const islands = useMemo(() => {
     const open: number[] = [];
     for (let island = 0; island < ISLAND_COUNT; island++) if (islandUnlocked(state, island)) open.push(island);
@@ -149,12 +156,12 @@ export function CityView({ state, night, height, overlay, initialIsland = 0 }: C
         <div className="city-pages" ref={scroller} onScroll={onScroll}>
           {islands.map((island) => (
             <div className="city-page" key={island}>
-              <IslandCanvas state={state} night={night} island={island} overlay={overlay} />
+              <IslandCanvas state={state} night={night} island={island} overlay={overlay} still={still} paletteKey={paletteKey} />
             </div>
           ))}
         </div>
       ) : (
-        <IslandCanvas state={state} night={night} island={0} overlay={overlay} />
+        <IslandCanvas state={state} night={night} island={0} overlay={overlay} still={still} paletteKey={paletteKey} />
       )}
       {showMap && <IslandMap state={state} night={night} page={page} onSelect={select} />}
     </div>
@@ -197,7 +204,21 @@ export function IslandMap({ state, night, page, onSelect }: { state: LiteState; 
 // ------------------------------------------------------------ ada tuvali
 
 /** Bir adanın canlı çizimi; üstünde isteğe bağlı katman (fırsat balonu). */
-export function IslandCanvas({ state, night, island, overlay }: { state: LiteState; night: boolean; island: number; overlay?: CityOverlay }) {
+export function IslandCanvas({
+  state,
+  night,
+  island,
+  overlay,
+  still = false,
+  paletteKey = '',
+}: {
+  state: LiteState;
+  night: boolean;
+  island: number;
+  overlay?: CityOverlay;
+  still?: boolean;
+  paletteKey?: string;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState<Size | null>(null);
@@ -206,14 +227,14 @@ export function IslandCanvas({ state, night, island, overlay }: { state: LiteSta
   const painter = useMemo(() => (size ? new IsoPainter(size, palette, island, state) : null), [size, palette, island, state]);
 
   // Döngünün okuduğu son değerler.
-  const live = useRef<{ painter: IsoPainter | null; state: LiteState }>({ painter, state });
+  const live = useRef<{ painter: IsoPainter | null; state: LiteState; still: boolean }>({ painter, state, still });
   /** Sayfa ekranda ve sekme açık mı; değilse durum değişince de çizilmiyor (görününce çiziliyor). */
   const showing = useRef(true);
   const drawn = useRef(false);
 
   const render = useCallback(() => {
     const el = canvas.current;
-    const { painter: current, state: latest } = live.current;
+    const { painter: current, state: latest, still: frozen } = live.current;
     if (!el || !current) return;
     const { width, height } = current.size;
     const dpr = window.devicePixelRatio || 1;
@@ -225,7 +246,7 @@ export function IslandCanvas({ state, night, island, overlay }: { state: LiteSta
     if (!ctx) return;
     ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    current.draw(ctx, latest, referenceTime());
+    current.draw(ctx, latest, frozen ? STILL_TIME : referenceTime());
     drawn.current = true;
   }, []);
 
@@ -249,11 +270,12 @@ export function IslandCanvas({ state, night, island, overlay }: { state: LiteSta
 
   // Durum ya da boyut değişince hemen çiz (tuvali boyutlamak onu siliyor).
   useLayoutEffect(() => {
-    live.current = { painter, state };
+    live.current = { painter, state, still };
     if (showing.current || !drawn.current) render();
-  }, [painter, state, render]);
+  }, [painter, state, still, paletteKey, render]);
 
   // Animasyon: en çok 30 kare/sn; sekme gizliyken ya da sayfa görünmüyorken duruyor.
+  // Hareket azaltılmışsa döngü yok: görününce bir kez, sonra durum değiştikçe çiziliyor.
   useEffect(() => {
     const el = host.current;
     if (!el) return;
@@ -269,7 +291,9 @@ export function IslandCanvas({ state, night, island, overlay }: { state: LiteSta
     const update = () => {
       const run = visible && document.visibilityState === 'visible';
       showing.current = run;
-      if (run && frame === 0) {
+      if (run && still) {
+        render();
+      } else if (run && frame === 0) {
         render();
         frame = requestAnimationFrame(tick);
       } else if (!run && frame !== 0) {
@@ -297,7 +321,7 @@ export function IslandCanvas({ state, night, island, overlay }: { state: LiteSta
       document.removeEventListener('visibilitychange', update);
       if (frame !== 0) cancelAnimationFrame(frame);
     };
-  }, [render]);
+  }, [render, still]);
 
   return (
     <div className="island-canvas" ref={host}>

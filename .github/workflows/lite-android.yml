@@ -36,7 +36,7 @@ jobs:
   android:
     name: Android · emülatör karesi, APK ve AAB
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -79,6 +79,24 @@ jobs:
             adb exec-out screencap -p > android-shots/android-mid.png
             adb shell pidof com.catikur.capitalforgelite
             adb logcat -d | grep -iE "Capacitor|chromium|FATAL" | tail -60 || true
+      # Tur 83: Android 15/16 (API 35+) hedef SDK 36'da kenardan kenara zorunlu:
+      # durum ve hareket çubuğu içeriğin üstüne biniyor mu (kare çıktıda).
+      - name: Emülatörde aç (Android 16, API 36)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: |
+            adb install -r apps/lite-android/android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell am start -W -n com.catikur.capitalforgelite/.MainActivity
+            sleep 30
+            mkdir -p android-shots
+            adb exec-out screencap -p > android-shots/android-36-mid.png
+            adb shell pidof com.catikur.capitalforgelite
+            adb logcat -d | grep -iE "Capacitor|chromium|FATAL" | tail -40 || true
       - uses: actions/upload-artifact@v5
         if: always()
         with:

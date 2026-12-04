@@ -50,8 +50,10 @@ final class SoundPlayer {
         }
     }
 
-    func play(_ cue: Cue) {
+    /// `volume`: ses düzeyi 0–1 (Ayarlar, Tur 83).
+    func play(_ cue: Cue, volume: Float = 1) {
         guard prepare(), let buffer = buffers[cue] else { return }
+        player.volume = max(0, min(1, volume))
         if !engine.isRunning {
             do { try engine.start() } catch { return }
         }

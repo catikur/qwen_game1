@@ -29,7 +29,7 @@ import {
 import { LeagueClient, LeagueError, type PrivateLeague, type Standings, type StarsBoard } from './league';
 import { mockLeague } from './mock';
 import { PRICE_INTERVAL, PRICE_LIMIT, buildScenario } from './scenario';
-import { applySettings, loadSettings, saveSettings, type Settings } from './settings';
+import { VOLUME_LEVEL, applySettings, loadSettings, reducedMotion, saveSettings, type Settings } from './settings';
 import { cancelNotifications, isNative, nativeHaptic, notificationPermission, onAppState, requestNotifications, scheduleNotifications } from './native';
 import { haptic, play, type Cue } from './sound';
 import { t } from './l10n';
@@ -176,7 +176,14 @@ export class GameStore {
     if (lang === 'tr' || lang === 'en') this.settings.language = lang;
     const theme = this.params.get('theme');
     if (theme === 'day' || theme === 'night') this.settings.appearance = theme;
+    // Tur 83: CI kareleri için erişilebilirlik tercihleri adresten (`?textSize=larger&palette=colorblind&motion=reduce`).
+    const textSize = this.params.get('textSize');
+    if (textSize === 'normal' || textSize === 'large' || textSize === 'larger') this.settings.textSize = textSize;
+    if (this.params.get('palette') === 'colorblind') this.settings.palette = 'colorblind';
+    if (this.params.get('motion') === 'reduce') this.settings.motion = 'reduce';
     applySettings(this.settings);
+    // Cihazın "hareketi azalt" ayarı oyun açıkken değişirse şehir hemen uysun.
+    if (typeof matchMedia !== 'undefined') matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change', () => this.changed());
     this.league = new LeagueClient(ephemeral ? '' : __LEAGUE_URL__, ephemeral);
 
     if (this.scenario !== null) {
@@ -216,6 +223,11 @@ export class GameStore {
 
   get isScenario(): boolean {
     return this.scenario !== null;
+  }
+
+  /** Tur 83: hareket azaltılmış mı (tercih ya da cihazın ayarı): şehir duruyor, balonlar sallanmıyor. */
+  get reducedMotion(): boolean {
+    return reducedMotion(this.settings);
   }
 
   get leagueStatus(): LeagueStatus {
@@ -891,7 +903,7 @@ export class GameStore {
   }
 
   private cue(cue: Cue): void {
-    if (this.settings.sound && !this.isScenario) play(cue);
+    if (this.settings.sound && !this.isScenario) play(cue, VOLUME_LEVEL[this.settings.volume]);
   }
 
   // ------------------------------------------------------------ lig

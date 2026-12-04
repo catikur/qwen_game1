@@ -244,8 +244,24 @@ struct SettingsSheet: View {
                     section(L10n.t("settings.language")) {
                         PillPicker(selection: $settings.language, options: LanguageChoice.allCases) { L10n.t("settings.lang.\($0.rawValue)") }
                     }
+                    // Tur 83: erişilebilirlik.
+                    section(L10n.t("settings.textSize")) {
+                        PillPicker(selection: $settings.textSize, options: TextSizeChoice.allCases) { L10n.t("settings.textSize.\($0.rawValue)") }
+                    }
+                    section(L10n.t("settings.palette")) {
+                        PillPicker(selection: $settings.palette, options: PaletteChoice.allCases) { L10n.t("settings.palette.\($0.rawValue)") }
+                    }
+                    section(L10n.t("settings.motion")) {
+                        PillPicker(selection: $settings.motion, options: MotionChoice.allCases) { L10n.t("settings.motion.\($0.rawValue)") }
+                        Text(L10n.t("settings.motion.body"))
+                            .font(Theme.text(11.5, .semibold))
+                            .foregroundStyle(Theme.muted)
+                    }
                     section(nil) {
                         toggle(L10n.t("settings.sound"), "speaker.wave.2.fill", (Color(hex: 0xFFA65C), Color(hex: 0xFF7A2A)), $settings.sound)
+                        if settings.sound {
+                            PillPicker(selection: $settings.volume, options: VolumeChoice.allCases) { L10n.t("settings.volume.\($0.rawValue)") }
+                        }
                         Divider().overlay(Theme.line)
                         toggle(L10n.t("settings.haptics"), "iphone.radiowaves.left.and.right", (Color(hex: 0xDA8BF0), Color(hex: 0xB85DD6)), $settings.haptics)
                         Divider().overlay(Theme.line)

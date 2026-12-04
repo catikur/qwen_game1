@@ -49,8 +49,8 @@ struct RootView: View {
         .statusBarHidden(rotatedPreview)
         .background { KeyboardShortcuts(store: store) }
         .task { await applyScenarioOrientation() }
-        // Dil değişince bütün metinler yeniden kurulsun.
-        .id(store.settings.language)
+        // Dil ya da palet (Tur 83) değişince bütün metinler ve renkler yeniden kurulsun.
+        .id("\(store.settings.language.rawValue)-\(store.settings.palette.rawValue)")
         .background(Theme.sky(scheme).ignoresSafeArea())
         .sensoryFeedback(trigger: store.purchases) { _, _ in haptics ? .selection : nil }
         .sensoryFeedback(trigger: store.refusals) { _, _ in haptics ? .warning : nil }

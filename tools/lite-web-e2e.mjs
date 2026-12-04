@@ -598,6 +598,11 @@ const SCENES = [
   ['tr-listed', '?scenario=listed&lang=tr&scroll=market'],
   ['tr-city2', '?scenario=city2&lang=tr'],
   ['tr-settings', '?scenario=mid&lang=tr&sheet=settings'],
+  // Tur 83: erişilebilirlik (en büyük yazı, renk körlüğüne uygun palet).
+  ['tr-a11y-larger', '?scenario=listed&lang=tr&textSize=larger&scroll=market'],
+  ['tr-a11y-settings', '?scenario=mid&lang=tr&textSize=larger&sheet=settings'],
+  ['tr-a11y-colorblind', '?scenario=islands&lang=tr&palette=colorblind'],
+  ['night-a11y-colorblind', '?scenario=islands&lang=tr&palette=colorblind&theme=night'],
   ['tr-islands', '?scenario=islands&lang=tr'],
   ['tr-island3', '?scenario=islands&lang=tr&island=3'],
   ['tr-skyline', '?scenario=skyline&lang=tr'],
@@ -648,6 +653,65 @@ async function shots(browser) {
   }
 }
 
+/**
+ * Tur 83: erişilebilirlik. Yazı boyu arayüzü büyütüyor (şehir değil) ve
+ * sayfa yana taşmıyor; renk körlüğüne uygun palet zincir rengini değiştiriyor;
+ * "Hareket: Azalt" şehri donduruyor; tercihler kayıtta kalıyor.
+ */
+async function accessibility(browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'tr-TR', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  const zoom = () => page.evaluate(() => getComputedStyle(document.querySelector('.cards-inner')).zoom);
+  const canvas = () => page.evaluate(() => document.querySelector('.city-host canvas')?.toDataURL() ?? '');
+  const bakeryTile = () => page.evaluate(() => getComputedStyle(document.querySelector('#chain-bakery span[style*="gradient"]') ?? document.body).backgroundImage);
+  // Senaryo: şehir kurulu, arabalar yolda (tercihler kayda yazılmıyor).
+  await page.goto(`${WEB}?scenario=mid&lang=tr`);
+  await page.waitForTimeout(1_500);
+  check((await zoom()) === '1', 'yazı boyu varsayılanı normal');
+  const moving = [await canvas()];
+  await page.waitForTimeout(400);
+  moving.push(await canvas());
+  check(moving[0] !== moving[1], 'şehir varsayılanda canlı');
+  const standardTile = await bakeryTile();
+
+  await page.click('[data-testid="settings"]');
+  await page.getByRole('radio', { name: 'En büyük', exact: true }).click();
+  check((await zoom()) === '1.3', 'En büyük: kartlar 1,3 ölçekte');
+  await page.getByRole('radio', { name: 'Renk körlüğüne uygun' }).click();
+  await page.getByRole('radio', { name: 'Azalt', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(600);
+  check((await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) === 0, 'en büyük yazıda sayfa yana taşmıyor');
+  check((await page.evaluate(() => getComputedStyle(document.querySelector('.stages')).flexDirection)) === 'column', 'en büyük yazıda kademeler alt alta (fiyat kesilmiyor)');
+  check((await page.evaluate(() => document.documentElement.dataset.palette)) === 'colorblind', 'renk körlüğüne uygun palet açık');
+  const friendlyTile = await bakeryTile();
+  check(friendlyTile !== standardTile && friendlyTile.includes('rgb(240, 228, 66)'), 'fırının rengi renk körlüğüne uygun palette');
+  // Donuk şehir: iki kare aynı (arabalar yerinde).
+  const still = [await canvas()];
+  await page.waitForTimeout(1_300);
+  still.push(await canvas());
+  check(still[0] === still[1], 'Hareket: Azalt — şehir donuk');
+  await page.screenshot({ path: join(SHOTS, 'web-a11y.png') });
+
+  // Gerçek oyunda tercihler kayıtta: yeniden açınca aynı.
+  await page.goto(WEB);
+  await page.waitForTimeout(1_200);
+  await page.click('[data-testid="settings"]');
+  await page.getByRole('radio', { name: 'Büyük', exact: true }).click();
+  await page.getByRole('radio', { name: 'Renk körlüğüne uygun' }).click();
+  await page.getByRole('radio', { name: 'Azalt', exact: true }).click();
+  await page.getByRole('radio', { name: 'Kısık', exact: true }).click();
+  await page.reload();
+  await page.waitForTimeout(1_200);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lite.settings') ?? '{}'));
+  check(stored.textSize === 'large' && stored.palette === 'colorblind' && stored.motion === 'reduce' && stored.volume === 'low', 'erişilebilirlik tercihleri kayıtta');
+  check((await zoom()) === '1.15' && (await page.evaluate(() => document.documentElement.dataset.motion)) === 'reduce', 'yeniden açınca yazı boyu ve hareket yerinde');
+  check(errors.length === 0, `sayfada hata yok${errors.length ? ': ' + errors.join(' | ') : ''}`);
+  await context.close();
+}
+
 let browser = null;
 try {
   await start(process.execPath, ['tools/run-node-script.mjs', 'packages/lite-league/test/local-server.ts', String(LEAGUE_PORT)]);
@@ -657,6 +721,7 @@ try {
   if (!shotsOnly) {
     await e2e(browser);
     await unnamedDelete(browser);
+    await accessibility(browser);
     await workerUpdate(browser);
   }
   await shots(browser);

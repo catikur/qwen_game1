@@ -136,15 +136,21 @@ struct IslandMap: View {
 struct IslandCanvas: View {
     @Environment(GameStore.self) private var store
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     let island: Int
+
+    /// Tur 83: donuk şehrin saati (arabalar ve uçak yolun ortasında; web `STILL_TIME` ile aynı an).
+    static let stillTime = Date(timeIntervalSince1970: 1_767_268_830).timeIntervalSinceReferenceDate
 
     var body: some View {
         let state = store.state
         let palette = CityPalette(scheme, theme: Lite.cityTheme(state.city))
-        TimelineView(.animation(minimumInterval: 1.0 / 30)) { timeline in
+        // Tur 83: hareket azaltılmışsa (cihaz ya da Ayarlar) şehir donuk; durum değişince yeniden çiziliyor.
+        let still = systemReduceMotion || store.settings.motion == .reduce
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { timeline in
             Canvas { context, size in
                 let painter = IsoPainter(size: size, palette: palette, island: island, state: state)
-                painter.draw(in: &context, state: state, time: timeline.date.timeIntervalSinceReferenceDate)
+                painter.draw(in: &context, state: state, time: still ? Self.stillTime : timeline.date.timeIntervalSinceReferenceDate)
             }
         }
         // L9: fırsat balonu binanın üstünde.

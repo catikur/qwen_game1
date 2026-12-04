@@ -90,6 +90,15 @@ WAIT=24 shot en-islands -AppleLanguages "(en)" -liteScenario islands
 shot en-map -AppleLanguages "(en)" -liteScenario snow -liteMap
 shot tr-league-soon -AppleLanguages "(tr)" -liteScenario mid -liteLeagueSheet
 shot en-league -AppleLanguages "(en)" -liteScenario mid -liteLeague -liteLeagueSheet
+# Tur 83: erişilebilirlik. En büyük yazı (Ayarlar), renk körlüğüne uygun palet,
+# donuk şehir ve cihazın en büyük Dynamic Type'ı (uygulama onu en büyük üç boyda sınırlıyor).
+shot tr-a11y-larger -AppleLanguages "(tr)" -liteScenario listed -liteTextSize larger
+shot tr-a11y-larger-cards -AppleLanguages "(tr)" -liteScenario listed -liteTextSize larger -liteScroll market
+shot tr-a11y-settings -AppleLanguages "(tr)" -liteScenario mid -liteTextSize larger -liteSettings
+WAIT=24 shot tr-a11y-colorblind -AppleLanguages "(tr)" -liteScenario islands -litePalette colorblind -liteMotion reduce
+xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large || true
+shot tr-a11y-system -AppleLanguages "(tr)" -liteScenario listed
+xcrun simctl ui "$UDID" content_size large || true
 xcrun simctl shutdown "$UDID" || true
 
 # Yatay kare: uygulama yatay döndüyse ya da yatay düzeni 90° çevrilmiş kapta

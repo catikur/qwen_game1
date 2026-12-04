@@ -344,7 +344,7 @@ final class GameStore {
     // MARK: - Ses ve bildirim
 
     private func cue(_ sound: SoundPlayer.Cue) {
-        if settings.sound && !isScenario { self.sound.play(sound) }
+        if settings.sound && !isScenario { self.sound.play(sound, volume: settings.volume.level) }
     }
 
     /// Bildirim anahtarı: açarken izin iste; reddedildiyse kapalı kal.

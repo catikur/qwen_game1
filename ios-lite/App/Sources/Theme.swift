@@ -12,14 +12,21 @@ import CapitalForgeLiteKit
 /// kullanıyor, hiçbir görünüm "gece miyiz" diye sormuyor. İstisna şehir
 /// çizimi: orada ışık da değişiyor (`CityPalette`).
 enum Theme {
+    /// Tur 83: renk körlüğüne uygun palet (Ayarlar; `AppSettings.palette` yazıyor).
+    /// Görünümler jetonları her çizimde okuyor; değişince kök görünüm yeniden kuruluyor
+    /// (`RootView`'daki `.id`).
+    nonisolated(unsafe) static var colorBlind = false
+
     // MARK: - Metin ve para
 
     static let ink = Color(light: 0x1D3557, dark: 0xEEF3FF)
     static let muted = Color(light: 0x4F6C8E, dark: 0xA9BADD)
     static let soft = Color(light: 0x7D97B5, dark: 0x8296C2)
     static let money = Color(light: 0x0E9F5A, dark: 0x5BE39A)
-    static let good = money
-    static let bad = Color(light: 0xE04848, dark: 0xFF7A7A)
+    /// İyi ve kötü: renk körlüğüne uygun palette mavi ve turuncu (kırmızı-yeşil
+    /// ayrımına dayanmıyor; para yeşili kasanın rengi olarak kalıyor).
+    static var good: Color { colorBlind ? Color(light: 0x0067A3, dark: 0x6CB8F0) : money }
+    static var bad: Color { colorBlind ? Color(light: 0xB84E00, dark: 0xFF9A55) : Color(light: 0xE04848, dark: 0xFF7A7A) }
     static let warn = Color(light: 0xD98A00, dark: 0xFFC65C)
 
     // MARK: - Yüzeyler
@@ -39,7 +46,11 @@ enum Theme {
     static let eventEdge = Color(light: 0xFFFFFF, dark: 0xFFCE6E, lightAlpha: 0.95, darkAlpha: 0.34)
     static let eventTitle = Color(light: 0xB07800, dark: 0xFFD37A)
     static let eventText = Color(light: 0x7E6420, dark: 0xE8D6AE)
-    static let badFill = Color(light: 0xFFE3E0, dark: 0xFF7A7A, lightAlpha: 0.85, darkAlpha: 0.14)
+    static var badFill: Color {
+        colorBlind
+            ? Color(light: 0xFFE2CC, dark: 0xFF9A55, lightAlpha: 0.85, darkAlpha: 0.14)
+            : Color(light: 0xFFE3E0, dark: 0xFF7A7A, lightAlpha: 0.85, darkAlpha: 0.14)
+    }
     static let neck = Color(light: 0xFFF0C8, dark: 0xFFC65C, lightAlpha: 0.9, darkAlpha: 0.13)
     static let neckRing = Color(hex: 0xFFC65C)
     static let badgeText = Color(light: 0x6A4400, dark: 0x4A2E00)
@@ -55,8 +66,26 @@ enum Theme {
 
     // MARK: - Zincirler
 
+    /// Tur 83: renk körlüğüne uygun palet (web `theme.ts` `COLORBLIND_CHAIN` ile aynı;
+    /// `apps/lite-web/test/palette.test.ts` denetliyor). Okabe–Ito ve Paul Tol
+    /// renklerinden, her görme türünde iki zincir arasındaki en küçük farkı en büyük
+    /// yapan sekizli: (açık ton, taban). Gündüz ve gece aynı.
+    static let colorBlindChain: [ChainId: (UInt32, UInt32)] = [
+        .bakery: (0xF5ED84, 0xF0E442),
+        .coffee: (0xB26F90, 0x882255),
+        .fashion: (0xC885BD, 0xAA4499),
+        .leather: (0xE49659, 0xD55E00),
+        .tech: (0x7A6FB2, 0x332288),
+        .energy: (0x59C0A4, 0x009E73),
+        .auto: (0x91CEF1, 0x56B4E9),
+        .aviation: (0xEFC159, 0xE69F00),
+    ]
+
     /// Zincirin iki tonlu rengi (ikon karosu, çatı, pay çubuğu).
     static func chainColors(_ id: ChainId) -> (Color, Color) {
+        if colorBlind, let pair = colorBlindChain[id] {
+            return (Color(hex: pair.0), Color(hex: pair.1))
+        }
         switch id {
         case .bakery: (Color(light: 0xFFD25E, dark: 0xF2C24E), Color(light: 0xFFB020, dark: 0xD99A1C))
         case .coffee: (Color(light: 0xB47A4F, dark: 0xA06E48), Color(light: 0x8C5632, dark: 0x7A4E2E))
@@ -108,7 +137,8 @@ enum Theme {
         case .semibold: "Fredoka-SemiBold"
         default: "Fredoka-Bold"
         }
-        return .custom(name, fixedSize: size)
+        // Tur 83: Dynamic Type'la büyüyor (gövde metnine göre; sınırı `AppSettings.textSize`).
+        return .custom(name, size: size, relativeTo: .body)
     }
 
     /// Nunito: metin ve etiketler.
@@ -118,7 +148,7 @@ enum Theme {
         case .heavy, .black: "Nunito-ExtraBold"
         default: "Nunito-Bold"
         }
-        return .custom(name, fixedSize: size)
+        return .custom(name, size: size, relativeTo: .body)
     }
 
     /// Küçük büyük harf etiketi (GÖREV 12/15, ÇARŞI…).

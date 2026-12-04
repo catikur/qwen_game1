@@ -1,6 +1,6 @@
 # Capital — Yol Haritası
 
-> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 82). Biten işin ayrıntısı
+> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 83). Biten işin ayrıntısı
 > `docs/DURUM.md`'de; bu dosya önümüzdeki işin sırasını ve gerekçesini
 > tutuyor.
 
@@ -42,7 +42,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **5 · Platform ve topluluk** | Oyunun evi büyüsün | 66–70 | Masaüstü sürümü ve paylaşılabilir senaryolar var | **bitti** (Tur 70) |
 | **6 · Yayına hazırlık** | Steam'de 1.0 | 71–75 | Masaüstü bir uygulama gibi davranıyor, oyun kumandayla oynanıyor, Workshop ve skor tabloları Steam'de, 1.0 çıktı | **bitti** (Tur 75) |
 | **7 · İkinci şehir ve ticaret** | Şehirler birbirine bağlansın | 76–80 | İkinci şehrin kendi kimliği var, şehirler arasında mal akıyor, ticaret bir yol | **bitti** (Tur 80) |
-| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **sürüyor** (81 ve 82 bitti; sıradaki 83 · Erişilebilirlik) |
+| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **sürüyor** (81–83 bitti; sıradaki 84 · Almanca) |
 
 ### Faz 1 · Ürün temeli
 
@@ -342,11 +342,20 @@ Turlar (82–85 Tur 81'in ölçümünden; kullanıcı değiştirebilir):
     talep, kanıtı Lig penceresindeki hesap kimliği) ve yönetici yordamı
     (`ios-lite/README.md`). Canlı denetim bugünkü gibi (kullanıcı kararı).
 
-  Sunucu birleşmeden sonra dağıtılıyor. — bu PR
-- **83 · Erişilebilirlik.**
-  - Metin boyu (iOS'ta Dynamic Type, web'de ölçek), renk körlüğüne uygun
-    palet, hareketi azalt (şehrin canlanması da), ses düzeyleri.
-  - Android 15/16'nın kenardan kenara düzeni: CI'da API 36 emülatörü.
+  Sunucu birleşince dağıtıldı. — bitti (#112)
+- **83 · Erişilebilirlik.** Tur 81'in oyuncu listesinin ilk dördü ve
+  Android'in kenardan kenara düzeni.
+  - Yazı boyu: iOS'ta Dynamic Type (erişilebilirlik boylarında sınırlı) ya da
+    Ayarlar'dan Normal, Büyük, En büyük; web ve Android'de ×1, ×1,15, ×1,3.
+    Dar kartta kademeler alt alta.
+  - Renk körlüğüne uygun palet: üç körlük benzetiminde iki zincir arası en az
+    10,5 (standart 2,6–4,2); iyi mavi, kötü turuncu.
+  - Hareketi azalt: cihazın ayarı ya da Ayarlar; şehir donuyor, balonlar
+    sallanmıyor.
+  - Ses düzeyi: Kısık, Orta, Yüksek.
+  - Android: CI'da API 36 (Android 16) emülatör karesi.
+
+  — bu PR
 - **84 · Üçüncü dil: Almanca.** iOS ve web/Android, mağaza metinleri üç
   dilde.
 - **85 · Değerlendirme ve Faz 8 raporu.**
@@ -383,6 +392,7 @@ yazılan.
 | **Lite'a ana oyundan ne gelsin?** | Faz 8'in turları | **Tur 81 ölçtü:** önce sunucunun sözleşmesi (82), sonra erişilebilirlik (83) ve Almanca (84). Müzik, mevsim katmanı, şehir türleri ve ticaret taşınmıyor (kullanıcı değiştirebilir) |
 | **Lite'ta uygulamaya erişemeyenin silme yolu** (Play'in web bağlantısı kuralı) | Tur 82 | **e-postayla talep** (kullanıcı, Tur 82): `delete-account.html`, info@conforcus.com, kanıtı uygulamanın gösterdiği hesap kimliği; Conforcus en geç 30 günde elle siliyor (`ios-lite/README.md`) |
 | **Lite'ta adsız hesabın saklama süresi** | Tur 82 | **180 gün girilmeyen adsız hesap siliniyor** (kullanıcı, Tur 82); gizlilik metninde ve silme sayfasında |
+| **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |
 | **Lig sunucusu her birleşmede kendiliğinden mi dağıtılsın?** | sunucu | **elle** (Tur 51, Codex #80). Canlı denetim eski sunucuyu `main`'de kırmızıyla söylüyor: Tur 71'den beri simülasyonun izini, Tur 82'den beri Lite modelininkini. Sırlar 3 Aralık'ta girildi, sunucu o gün dağıtıldı. `LITE_LEAGUE_AUTODEPLOY=true` önerilir (`docs/YAYIN.md` §4) |
