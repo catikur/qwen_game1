@@ -454,7 +454,9 @@ export function HoldingCard({ onSell, onMap }: { onSell: () => void; onMap: () =
       {/* Büyük yazıda yıldız satırı alta geçiyor (başlığın üstüne binmesin). */}
       <div className="row" style={{ gap: 10, flexWrap: 'wrap', rowGap: 6 }}>
         <IconTile icon={Building2} colors={[0xffe08a, 0xffb938]} />
-        <span className="display grow" style={{ fontSize: 18, flexShrink: 0 }}>
+        {/* Taban içerik genişliği: `flex: 1` (taban 0) ile Chromium büyütülmüş
+            kartta başlığın genişliğini küçük hesaplıyor, Harita üstüne biniyordu. */}
+        <span className="display" style={{ fontSize: 18, flex: '1 0 auto' }}>
           {t('holding.title')}
         </span>
         <Gloss gloss="blue" radius={11} edge={3} onClick={onMap} testId="holding-map" style={{ fontSize: 12.5, padding: '0 10px', minHeight: 30 }}>

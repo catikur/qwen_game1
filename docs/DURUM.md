@@ -10219,8 +10219,10 @@ kenardan kenara düzeni. Varsayılanlar önceki gibi; seçenekler Ayarlar'da,
 - Dar kartta (büyük yazı ya da küçük telefon) zincirin üç kademesi yan yana
   sığmıyor, adlar ve fiyatlar kesiliyordu. Artık kademeler alt alta, düğme
   sağda (kap sorgusu, 300 piksel).
-- Ayrıca: görev başlığı iki satıra iniyor; Holding kartında Harita düğmesi
-  başlığın üstüne biniyordu, yıldız satırı alta geçiyor.
+- Ayrıca: görev başlığı iki satıra iniyor. Holding kartında Harita düğmesi
+  başlığın üstüne biniyordu: başlık `flex: 1` (taban 0) ile diziliyordu ve
+  Chromium büyütülmüş kartta en küçük genişliğini yazıdan dar hesaplıyordu.
+  Taban artık içerik genişliği; yıldız satırı sığmazsa alta geçiyor.
 
 **Renk körlüğüne uygun palet.**
 - Zincirlerin taban rengi Okabe–Ito ve Paul Tol renklerinden: üç körlük
@@ -10247,9 +10249,11 @@ güvenli alanı CSS'e veriyor (Capacitor `SystemBars`). CI'a API 36
 **Doğrulama.**
 - Birim testleri 1012/1012; Lite'ınkiler 200/200 (palet testi yeni; iOS
   eşi yazılmadan kırmızıydı).
-- Web/Android uçtan uca 63/63, 11'i bu turun:
+- Web/Android uçtan uca 67/67, 14'ü bu turun:
   - yazı boyu 1,3 ölçekte ve sayfa yana taşmıyor;
   - kademeler alt alta;
+  - Holding başlığı Harita düğmesinin altında kalmıyor (360, 390 ve 430
+    piksel; düzeltmeden önce 20–50 piksel biniyordu);
   - palet zincir rengini değiştiriyor;
   - "Azalt"ta şehrin iki karesi aynı, varsayılanda farklı;
   - tercihler kayıtta.

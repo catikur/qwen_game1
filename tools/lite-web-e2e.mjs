@@ -698,6 +698,21 @@ async function accessibility(browser) {
   await page.goto(`${WEB}?scenario=mid&lang=tr&deal=order&motion=reduce`);
   await page.locator('.deal-bob').waitFor({ timeout: 10_000 });
   check((await page.evaluate(() => getComputedStyle(document.querySelector('.deal-bob')).animationIterationCount)) === '1', 'Hareket: Azalt — balon sallanmıyor (animasyon tekrarlanmıyor)');
+  // Büyütülmüş kartta Holding başlığı Harita düğmesinin altında kalmıyor.
+  for (const [width, scene, textSize] of [[360, 'listed', 'large'], [390, 'mid', 'large'], [430, 'snow', 'larger']]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${WEB}?scenario=${scene}&lang=tr&textSize=${textSize}`);
+    await page.locator('#holding').waitFor({ timeout: 10_000 });
+    await page.evaluate(() => document.fonts.ready);
+    const overlap = await page.evaluate(() => {
+      const title = document.querySelector('#holding > .row > span.display');
+      const range = document.createRange();
+      range.selectNodeContents(title);
+      return range.getBoundingClientRect().right - document.querySelector('[data-testid="holding-map"]').getBoundingClientRect().left;
+    });
+    check(overlap <= 0, `${width} px, ${textSize}: Holding başlığı Harita düğmesinin altında kalmıyor${overlap > 0 ? ` (${overlap.toFixed(0)} px biniyor)` : ''}`);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // Gerçek oyunda tercihler kayıtta: yeniden açınca aynı.
   await page.goto(WEB);
