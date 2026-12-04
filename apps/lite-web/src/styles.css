@@ -332,11 +332,16 @@ input { font: inherit; }
 
 .toast { position: fixed; left: 50%; bottom: calc((24px + var(--inset-bottom)) / var(--ui-zoom)); transform: translateX(-50%); z-index: 30; padding: 10px 16px; border-radius: 16px; background: rgba(13, 25, 60, 0.88); color: #fff; font-size: 13px; animation: fade 0.2s; }
 
+/*
+ * Hareketi azalt: geçişler anlık, animasyonlar bir kez (son karesinde duruyor).
+ * Yalnız süreyi kısaltmak `infinite` animasyonları (balonun sallanması, son
+ * saniyelerin nabzı) 0,01 ms'de bir yeniden başlatıyordu (Codex #113).
+ */
 @media (prefers-reduced-motion: reduce) {
-  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
 /* Tur 83: Ayarlar'da "Hareket: Azalt" (cihazın ayarından bağımsız). */
-:root[data-motion='reduce'] * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+:root[data-motion='reduce'] * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 
 /*
  * Tur 83: yazı boyu. `zoom` yazıyı ve onu taşıyan boşlukları birlikte büyütüyor

@@ -694,6 +694,10 @@ async function accessibility(browser) {
   still.push(await canvas());
   check(still[0] === still[1], 'Hareket: Azalt — şehir donuk');
   await page.screenshot({ path: join(SHOTS, 'web-a11y.png') });
+  // Balon da duruyor: sallanma ve nabız bir kez (yeniden başlamıyor).
+  await page.goto(`${WEB}?scenario=mid&lang=tr&deal=order&motion=reduce`);
+  await page.locator('.deal-bob').waitFor({ timeout: 10_000 });
+  check((await page.evaluate(() => getComputedStyle(document.querySelector('.deal-bob')).animationIterationCount)) === '1', 'Hareket: Azalt — balon sallanmıyor (animasyon tekrarlanmıyor)');
 
   // Gerçek oyunda tercihler kayıtta: yeniden açınca aynı.
   await page.goto(WEB);
