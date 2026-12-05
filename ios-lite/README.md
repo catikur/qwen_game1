@@ -129,7 +129,10 @@ Run workflow**, mağaza olarak iOS, Android ya da ikisi. `main`'e birleşme bir
    - `APP_STORE_CONNECT_KEY_P8`: `.p8` dosyasının tamamı (BEGIN ve END
      satırlarıyla).
 3. Her gönderimde iş arşivliyor, otomatik imzalıyor ve App Store Connect'e
-   yüklüyor (`ci/ExportOptions.plist`). Yapı numarası `project.yml`'deki
+   yüklüyor (`ci/ExportOptions.plist`). Güvenlik: her sır yalnız onu
+   kullanan adımda; XcodeGen sabit bir commit'ten kaynaktan derleniyor
+   (`lite-release.yml`'de `XCODEGEN_TAG` ve `XCODEGEN_COMMIT`; yükseltirken
+   ikisi birlikte, yeni etiketin commit'iyle). Yapı numarası `project.yml`'deki
    sayı ve koşu sayısı ("7.12"); depoya yazılmıyor, sonraki sürümün elle
    yüklenen yapısı ("8") yine büyük. Yapı 10–30 dakikada TestFlight'ta;
    dış test grubuna ekleme elle ya da grubun otomatik dağıtımıyla.

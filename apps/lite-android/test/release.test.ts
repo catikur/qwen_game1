@@ -163,6 +163,50 @@ test('Lite gönderim: yalnız elle; sırlar yoksa atlanıyor; yapı numaraları 
   assert.match(android, /name: Anahtarı sil\n\s+if: always\(\)/);
 });
 
+/** Bir işin adımları: adı (yoksa ilk satırı) ve metni. */
+function steps(body: string): Array<{ name: string; text: string }> {
+  return body
+    .split(/^      - /m)
+    .slice(1)
+    .map((text) => ({ name: /^(?:name: (.+)|(.+))$/m.exec(text)!.slice(1).find(Boolean)!.trim(), text }));
+}
+
+/** Sırrı gören adımların adları. */
+function usersOf(body: string, secret: string): string[] {
+  return steps(body)
+    .filter((step) => step.text.includes(`secrets.${secret} `) || step.text.includes(`secrets.${secret}}`))
+    .map((step) => step.name);
+}
+
+test('Lite gönderim güvenliği: iş düzeyinde sır yok, her sır yalnız kullanan adımda (Cursor #119)', () => {
+  const workflow = read('.github/workflows/lite-release.yml');
+  const ios = job(workflow, 'ios');
+  const android = job(workflow, 'android');
+  for (const body of [ios, android]) assert.doesNotMatch(body.slice(0, body.indexOf('\n    steps:')), /secrets\./, 'iş düzeyinde sır');
+  assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_KEY_P8'), ['Sırlar', 'API anahtarı']);
+  assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_KEY_ID'), ['Sırlar', 'Arşiv', "TestFlight'a yükle"]);
+  assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_ISSUER_ID'), ['Sırlar', 'Arşiv', "TestFlight'a yükle"]);
+  assert.deepEqual(usersOf(android, 'PLAY_SERVICE_ACCOUNT_JSON'), ['Sırlar', 'Play iç test']);
+  assert.deepEqual(usersOf(android, 'ANDROID_KEYSTORE_BASE64'), ['Sırlar', 'Yükleme anahtarı ve sürüm kodu']);
+  for (const secret of ['ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']) assert.deepEqual(usersOf(android, secret), ['AAB']);
+  // Araçlar ve bağımlılıklar anahtar diske yazılmadan önce kuruluyor.
+  const order = (body: string) => steps(body).map((step) => step.name);
+  const iosOrder = order(ios);
+  assert.ok(iosOrder.indexOf('XcodeGen (sabit commit)') < iosOrder.indexOf('Proje') && iosOrder.indexOf('Proje') < iosOrder.indexOf('API anahtarı'));
+  const androidOrder = order(android);
+  assert.ok(androidOrder.indexOf('run: pnpm install --frozen-lockfile') < androidOrder.indexOf('Yükleme anahtarı ve sürüm kodu'));
+});
+
+test('Lite gönderim güvenliği: XcodeGen sabit commit\'ten, bağımlılıkları kilitli; Homebrew yok (Cursor #119)', () => {
+  const ios = job(read('.github/workflows/lite-release.yml'), 'ios');
+  assert.doesNotMatch(ios, /brew install/);
+  const step = steps(ios).find((item) => item.name === 'XcodeGen (sabit commit)')!.text;
+  assert.match(step, /XCODEGEN_COMMIT: [0-9a-f]{40}\n/);
+  assert.match(step, /test "\$\(git -C "\$RUNNER_TEMP\/xcodegen" rev-parse HEAD\)" = "\$XCODEGEN_COMMIT"/);
+  assert.match(step, /swift build -c release --force-resolved-versions /);
+  assert.match(steps(ios).find((item) => item.name === 'Proje')!.text, /"\$XCODEGEN" generate/);
+});
+
 test('Lite gönderim: iOS imzası otomatik ve ekip aynı; Android sürüm kodu CI\'dan', () => {
   const options = read('ios-lite/App/ci/ExportOptions.plist');
   const value = (key: string) => new RegExp(`<key>${key}</key>\\s*<string>([^<]+)</string>`).exec(options)?.[1];

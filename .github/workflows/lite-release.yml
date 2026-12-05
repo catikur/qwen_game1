@@ -6,6 +6,12 @@ name: Lite gönderim
 # göndermiyor. Bir mağazanın sırları yoksa onun adımı "atlandı" deyip yeşil
 # bitiyor; kurulum ios-lite/README.md ve apps/lite-android/README.md.
 #
+# Güvenlik (Cursor #119): her sır yalnız onu kullanan adımda; iş düzeyinde sır
+# yok. Bağımlılıklar (pnpm, XcodeGen) sır ortamda ve anahtar diskteyken
+# kurulmuyor. XcodeGen sabit bir commit'ten kaynaktan derleniyor, bağımlılıkları
+# Package.resolved'daki revizyonlarda: imzalanıp yüklenen projeyi üreten araç
+# yüzer bir Homebrew formülü değil.
+#
 # Yapı numarası her gönderimde kendiliğinden büyüyor, depoya yazılmıyor:
 # - iOS CFBundleVersion: project.yml'deki sayı ve koşu sayısı ("7.12");
 #   sonraki sürümün elle yüklenen yapısı ("8") yine büyük.
@@ -36,14 +42,14 @@ jobs:
     name: iOS → TestFlight
     if: inputs.platform != 'android'
     runs-on: macos-15
-    timeout-minutes: 45
-    env:
-      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-      ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+    timeout-minutes: 60
     steps:
       - name: Sırlar
         id: secrets
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
         run: |
           if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
             echo "::notice::App Store Connect API anahtarı yok; iOS gönderimi atlandı (ios-lite/README.md, Tur 89)."
@@ -71,15 +77,28 @@ jobs:
           sed -i '' "s/CFBundleVersion: \"$BASE\"/CFBundleVersion: \"$BUILD\"/" project.yml
           grep -q "CFBundleVersion: \"$BUILD\"" project.yml
           echo "Yapı: $(sed -n 's/^ *CFBundleShortVersionString: *"\(.*\)"/\1/p' project.yml) ($BUILD)"
-      - name: XcodeGen
+      # Sabit sürüm, kaynaktan (Cursor #119): etiket commit'iyle doğrulanıyor,
+      # bağımlılıklar yalnız Package.resolved'daki revizyonlardan.
+      - name: XcodeGen (sabit commit)
         if: steps.secrets.outputs.ready == 'true'
-        run: brew install xcodegen
+        env:
+          XCODEGEN_TAG: '2.49.0'
+          XCODEGEN_COMMIT: 45ad520d50c26f42b0f4e823e8dd5e18e3ae27c9
+        run: |
+          set -euo pipefail
+          git clone --quiet --depth 1 --branch "$XCODEGEN_TAG" https://github.com/yonaskolb/XcodeGen "$RUNNER_TEMP/xcodegen"
+          test "$(git -C "$RUNNER_TEMP/xcodegen" rev-parse HEAD)" = "$XCODEGEN_COMMIT"
+          swift build -c release --force-resolved-versions --package-path "$RUNNER_TEMP/xcodegen" --product xcodegen
+          echo "XCODEGEN=$(swift build -c release --package-path "$RUNNER_TEMP/xcodegen" --show-bin-path)/xcodegen" >> "$GITHUB_ENV"
       - name: Proje
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios-lite/App
-        run: xcodegen generate
+        run: '"$XCODEGEN" generate'
+      # Anahtar diske proje üretildikten sonra yazılıyor; yalnız imza ve yükleme görüyor.
       - name: API anahtarı
         if: steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
         run: |
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey.p8"
@@ -87,6 +106,9 @@ jobs:
       - name: Arşiv
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios-lite/App
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
           set -o pipefail
           xcodebuild -project CapitalForgeLite.xcodeproj -scheme CapitalForgeLite \
@@ -99,6 +121,9 @@ jobs:
       - name: TestFlight'a yükle
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios-lite/App
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
         run: |
           set -o pipefail
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CapitalForgeLite.xcarchive" \
@@ -117,13 +142,13 @@ jobs:
     if: inputs.platform != 'ios'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       # Play imzasız paketi almıyor: yükleme anahtarı da gerekli.
       - name: Sırlar
         id: secrets
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] || [ -z "$KEYSTORE_BASE64" ]; then
             echo "::notice::Play servis hesabı ya da yükleme anahtarı yok; Android gönderimi atlandı (apps/lite-android/README.md, Tur 89)."
@@ -151,8 +176,11 @@ jobs:
       - name: Dağıtım paketi
         if: steps.secrets.outputs.ready == 'true'
         run: pnpm --filter @capital/lite-android sync
+      # Bağımlılıklar kurulduktan sonra: anahtar diskte yalnız Gradle'ın imzası ve yükleme sürerken.
       - name: Yükleme anahtarı ve sürüm kodu
         if: steps.secrets.outputs.ready == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
@@ -173,6 +201,7 @@ jobs:
       - name: Play iç test
         if: steps.secrets.outputs.ready == 'true'
         env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           PLAY_STATUS: ${{ inputs.play_status }}
         run: node apps/lite-android/tools/play-upload.mjs apps/lite-android/android/app/build/outputs/bundle/release/app-release.aab internal "$PLAY_STATUS"
       - name: Anahtarı sil
