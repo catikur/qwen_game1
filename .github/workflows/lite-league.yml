@@ -26,7 +26,8 @@ on:
   # Tur 86: her gün bir kez canlı sunucuya salt okunur bakış (sağlık,
   # simülasyonun ve Lite modelinin izi). Hesap açmıyor, dağıtmıyor; bozuksa
   # iş kırmızı ve GitHub haber veriyor. Sunucu düşerse ya da eski kodla
-  # kalırsa birleşmeyi beklemeden görülsün.
+  # kalırsa birleşmeyi beklemeden görülsün. Tur 87: haftalık geçiş ve dünün
+  # beklenmedik hataları da.
   schedule:
     - cron: '17 6 * * *'
   pull_request:
@@ -133,7 +134,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      - id: install
+        run: pnpm install --frozen-lockfile
       - name: Simülasyon sürümü
         env:
           STRICT: ${{ github.event_name != 'pull_request' && '--strict' || '' }}
@@ -142,6 +144,19 @@ jobs:
           URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
           if [ -z "$URL" ]; then echo "::notice::LiteLeagueURL boş; denetim atlandı."; exit 0; fi
           node tools/run-node-script.mjs packages/lite-league/scripts/sim-check.ts "$URL" $STRICT $WAIT
+      # Tur 87: haftalık geçiş yapıldı mı, dün beklenmedik hata (500) oldu mu
+      # (packages/lite-league/scripts/liveCheck.ts). Geç kalan geçiş main'de,
+      # elle ve günlük koşuda hata; dünkü hata yalnız günlük koşuda hata (GitHub
+      # haber veriyor), başka koşuda uyarı. Simülasyon adımı kırmızı olsa da koşuyor.
+      - name: Haftalık geçiş ve hatalar
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          STRICT: ${{ github.event_name != 'pull_request' && '--strict' || '' }}
+          DAILY: ${{ github.event_name == 'schedule' && '--daily' || '' }}
+        run: |
+          URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
+          if [ -z "$URL" ]; then echo "::notice::LiteLeagueURL boş; denetim atlandı."; exit 0; fi
+          node tools/run-node-script.mjs packages/lite-league/scripts/live-check.ts "$URL" $STRICT $DAILY
 
   deploy:
     name: Cloudflare'a dağıt

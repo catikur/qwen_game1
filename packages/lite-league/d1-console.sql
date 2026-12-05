@@ -25,3 +25,4 @@ CREATE TABLE IF NOT EXISTS seed_limits (key TEXT PRIMARY KEY, hour INTEGER NOT N
 CREATE TABLE IF NOT EXISTS seed_leagues (code TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS seed_league_members (code TEXT NOT NULL, player_id TEXT NOT NULL, joined_at INTEGER NOT NULL, PRIMARY KEY (code, player_id));
 CREATE INDEX IF NOT EXISTS seed_league_members_by_player ON seed_league_members (player_id);
+CREATE TABLE IF NOT EXISTS server_errors (day TEXT NOT NULL, route TEXT NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (day, route, kind));

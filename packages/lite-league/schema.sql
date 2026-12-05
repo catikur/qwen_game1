@@ -190,3 +190,17 @@ CREATE TABLE IF NOT EXISTS seed_league_members (
   PRIMARY KEY (code, player_id)
 );
 CREATE INDEX IF NOT EXISTS seed_league_members_by_player ON seed_league_members (player_id);
+
+-- Tur 87: sunucunun beklenmedik hataları (HTTP 500), işletmecinin gözü. Kişisel
+-- veri yok: UTC gün, uç (değişken parçaları :x), hata türü (tırnak içi, sayı ve
+-- uzun dizgiler ayıklanmış), sayı ve son görülme. Sağlık ucu dünün ve bugünün
+-- sayısını söylüyor, günlük canlı denetim dünkü hatada kırmızı. 30 günden
+-- eskisi haftalık temizlikte siliniyor.
+CREATE TABLE IF NOT EXISTS server_errors (
+  day TEXT NOT NULL,
+  route TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  count INTEGER NOT NULL,
+  last_at INTEGER NOT NULL,
+  PRIMARY KEY (day, route, kind)
+);
