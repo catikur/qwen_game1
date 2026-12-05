@@ -109,11 +109,18 @@ jobs:
           XCODE=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
           sudo xcode-select -s "$XCODE"
           xcodebuild -version
-      - name: XcodeGen
-        run: brew install xcodegen
+      # Gönderimle aynı sabit XcodeGen (ios-lite/App/ci/xcodegen.sh, Cursor #119):
+      # sabit sürümün derlendiği her iOS PR'ında görülüyor.
+      - name: XcodeGen (sabit commit)
+        run: |
+          set -euo pipefail
+          XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)
+          # Betik düşerse adım burada kırmızı (Bugbot #119: echo içindeki $(…) hatayı yutuyordu).
+          test -x "$XCODEGEN"
+          echo "XCODEGEN=$XCODEGEN" >> "$GITHUB_ENV"
       - name: Proje
         working-directory: ios-lite/App
-        run: xcodegen generate
+        run: '"$XCODEGEN" generate'
       - name: Derleme (cihaz, Release, imzasız)
         working-directory: ios-lite/App
         run: |
