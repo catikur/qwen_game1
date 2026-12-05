@@ -173,6 +173,47 @@ TRITT AN
 Du verdienst weiter, während du weg bist, mit einem Geschäftsführer länger. Keine Werbung, kein Tracking. Auf iPhone und iPad, im hellen und im dunklen Modus.
 ```
 
+## Sürüm notları (What's New / Release notes)
+
+App Store'un "Bu sürümde yenilikler" alanı ve Play'in sürüm notu (en çok 500
+karakter) için, üç dilde. Karakter sayıları parantez içinde.
+
+**Türkçe** (368)
+
+```
+0.7.0
+• Almanca: oyunun her metni artık Türkçe, İngilizce ve Almanca.
+• Yazı boyu: Normal, Büyük ve En büyük.
+• Renk körlüğüne uygun palet: zincirler, şehir ve iyi/kötü renkleri her görme türünde ayırt ediliyor.
+• Hareketi azalt: şehir duruyor, balonlar sallanmıyor.
+• Ses düzeyi: Kısık, Orta, Yüksek.
+• Lig: uygulamayı açamıyorsan hesabını e-postayla sildirebilirsin.
+```
+
+**English** (407)
+
+```
+0.7.0
+• German: every text in the game is now in Turkish, English and German.
+• Text size: Normal, Large and Largest.
+• Colorblind-friendly palette: chains, the city and good/bad colors stay distinct for every type of color vision.
+• Reduce motion: the city stands still and bubbles don't wobble.
+• Volume: Low, Medium, High.
+• League: if you can't open the app, you can ask by email to delete your account.
+```
+
+**Deutsch** (446)
+
+```
+0.7.0
+• Deutsch: Alle Texte des Spiels gibt es jetzt auf Türkisch, Englisch und Deutsch.
+• Schriftgröße: Normal, Groß und Sehr groß.
+• Farben für Farbenblinde: Ketten, Stadt sowie gute und schlechte Werte bleiben bei jeder Farbsehschwäche unterscheidbar.
+• Bewegung reduzieren: Die Stadt steht still, die Blasen wackeln nicht.
+• Lautstärke: Leise, Mittel, Laut.
+• Liga: Wenn du die App nicht öffnen kannst, lässt du dein Konto per E-Mail löschen.
+```
+
 ## Yaş derecelendirmesi (Age Rating)
 
 App Store Connect'in soruları ve yanıtları:
@@ -193,14 +234,29 @@ App Store Connect'in soruları ve yanıtları:
 
 Beklenen derece: 4+ (kullanıcı içeriği sorusu derecelendirmeyi 9+ ya da 13+ yapabilir; Apple'ın sorusu öyle çıkarsa öyle kalsın).
 
-## Uygulama gizliliği (App Privacy)
+## Uygulama gizliliği (App Privacy) ve veri güvenliği (Data safety)
 
-`ios-lite/App/Resources/PrivacyInfo.xcprivacy` ile aynı:
+Tur 85'ten beri iki mağazada aynı sınıflar (`ios-lite/App/Resources/PrivacyInfo.xcprivacy`
+ve `apps/lite-android/README.md`'deki Play yanıtları bununla aynı):
 
-- **Veri toplanıyor mu?** Evet.
-- **User ID** (lig şirket adı ve rastgele hesap kimliği): App Functionality; kullanıcıya bağlı: Evet; izleme: Hayır.
-- **Gameplay Content** (haftalık puan, ilerleme özeti; lig hesabında oyun kaydının kopyası, başka cihazda devam için): App Functionality; kullanıcıya bağlı: Evet; izleme: Hayır.
-- Başka veri yok; reklam ve analitik yok.
+| Veri | App Store | Google Play | Zorunlu mu |
+|---|---|---|---|
+| Rastgele hesap kimliği | Identifiers → **User ID** | Kişisel bilgiler → **Kullanıcı kimlikleri** | Evet (web ve Android'de oyun açılınca, iPhone ve iPad'de lige katılınca) |
+| Seçilen şirket ve özel lig adları (ligde herkese açık) | User Content → **Other User Content** | Uygulama etkinliği → **Diğer kullanıcı içeriği** | Hayır (yalnızca ligde görünmek için) |
+| Oyun kaydı, hamleler, haftalık puan, ilerleme özeti | User Content → **Gameplay Content** | Uygulama etkinliği → **Uygulama etkileşimleri** | Evet (kayıt sunucuda, sunucu oyunu doğruluyor) |
+
+- Üçü de: amaç **App Functionality** (Play'de hamleler için ayrıca sahtekârlığı
+  önleme), **kullanıcıya bağlı: Evet**, **izleme: Hayır**, paylaşım yok.
+- Başka veri yok: konum, kişiler, reklam ya da cihaz kimliği, analitik yok.
+- iPhone ve iPad'de App Attest'in anahtar kimliği ve açık anahtarı sunucuda
+  (gönderimin gerçek uygulamadan geldiğini doğrulamak için). Uygulamaya özgü;
+  başka uygulamalarda kimlik değil, Apple'ın "Device ID" sınıfına girmiyor.
+- IP adresi yazılmıyor. Kayıt ucunun saatlik sınırı için IP'nin saatle
+  karıştırılmış özeti en çok iki saat bir sayaçta duruyor (kötüye kullanımı
+  önleme). İki mağazada da geçici işleme sayılıp sayılmayacağı kullanıcının
+  kararı; ikisinde aynı yanıt verilmeli.
+- Silme: uygulamada Lig → Hesabı sil; uygulamaya erişemeyen için
+  `delete-account.html`. Adsız hesap 180 gün girilmezse siliniyor.
 
 ## İnceleme notları (App Review Information)
 
@@ -222,4 +278,10 @@ All notifications are local. The privacy policy and support pages are linked in 
 
 - 6,9" iPhone: 1290 × 2796 (CI'daki iPhone kareleri bu boyda).
 - 13" iPad: 2064 × 2752 (CI'nin mağaza adımı).
-- Başlıklı mağaza görselleri: `node ios-lite/App/tools/store-shots.mjs <kareler dizini> <çıktı>`.
+- Play telefonu: 1080 × 1920 (web sürümünün `play-*` kareleri).
+- Başlıklı mağaza görselleri, üç dilde (Tur 85): Actions → **Lite mağaza
+  görselleri** → Run workflow. Önce `main`'deki iOS işi bitmiş olsun: iOS
+  kareleri `ios-lite-shots` dalından geliyor. Çıktı `lite-store-images`:
+  `tr/`, `en/`, `de/` altında `iphone-1…6`, `ipad-1…4`, `android-1…4`.
+  Başlıklar `ios-lite/App/tools/store-captions.mjs`'te.
+- Yerelde: `node ios-lite/App/tools/store-shots.mjs [--strict] <kareler dizini> <çıktı>`.

@@ -41,10 +41,12 @@ struct EventBanner: View {
                         .background(Theme.tile, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
                 if let policy = state.policy {
+                    // Tur 85: en büyük yazıda (Almancada) süre kesiliyordu; önce küçülsün.
                     Text(L10n.policyTitle(policy.kind) + " · " + Format.duration(policy.until - state.clock))
                         .font(Theme.text(10, .heavy))
                         .foregroundStyle(Theme.muted)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .accessibilityIdentifier("policy")
                 }
             }

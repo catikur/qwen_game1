@@ -6,40 +6,20 @@
 // Çıktı: <çıktı>/<dil>/iphone-<n>.png (1290×2796, 6,9"), ipad-<n>.png
 // (13" kare boyunda) ve android-<n>.png (Play, 1080×1920; web sürümünün
 // play-* kareleri). Alfa yok (App Store saydamlık istemiyor).
+// `--strict`: karesi olmayan görsel varsa hata (CI'ın mağaza işi, Tur 85).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { IPAD, LANGS, PHONE, PLAY } from './store-captions.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [input, output] = process.argv.slice(2);
+const strict = process.argv.includes('--strict');
+const [input, output] = process.argv.slice(2).filter((arg) => !arg.startsWith('--'));
 if (!input || !output) {
   console.error('kullanım: node ios-lite/App/tools/store-shots.mjs <kareler> <çıktı>');
   process.exit(2);
 }
-
-/** Sıra mağazadaki sıra: ilk üçü en çok görülen. */
-const PHONE = [
-  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck', de: 'Bau deine Kette, stärk den Engpass' },
-  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city', de: 'Schnapp dir Angebote in der Stadt' },
-  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers', de: 'Erobere Inseln, bau Türme' },
-  { shot: 'listed', tr: 'Halka arz et, borsada yüksel', en: 'Go public, climb the market', de: 'Geh an die Börse, lass den Kurs steigen' },
-  { shot: 'league', tr: 'Haftalık ligde yarış', en: 'Race in the weekly league', de: 'Tritt in der Wochenliga an' },
-  { shot: 'map', tr: 'Şehri sat, holdingini büyüt', en: 'Sell the city, grow your holding', de: 'Verkauf die Stadt, bau deine Holding aus' },
-];
-/** Play Store (L11): telefon 1080 × 1920; kareler web sürümünden (`play-<dil>-<ad>.png`). */
-const PLAY = [
-  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck', de: 'Bau deine Kette, stärk den Engpass' },
-  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city', de: 'Schnapp dir Angebote in der Stadt' },
-  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers', de: 'Erobere Inseln, bau Türme' },
-  { shot: 'league', tr: 'iPhone, Android, tarayıcı: aynı lig', en: 'iPhone, Android, browser: one league', de: 'iPhone, Android, Browser: eine Liga' },
-];
-const IPAD = [
-  { shot: 'mid', tr: 'Zincirini kur, darboğazı büyüt', en: 'Build your chain, grow the bottleneck', de: 'Bau deine Kette, stärk den Engpass' },
-  { shot: 'deal', tr: 'Şehirde fırsatları yakala', en: 'Catch deals in the city', de: 'Schnapp dir Angebote in der Stadt' },
-  { shot: 'islands', tr: 'Adalara yayıl, kuleler yükselt', en: 'Expand to islands, raise towers', de: 'Erobere Inseln, bau Türme' },
-  { shot: 'league', tr: 'Haftalık ligde yarış', en: 'Race in the weekly league', de: 'Tritt in der Wochenliga an' },
-];
 
 const font = readFileSync(join(here, '..', 'Resources', 'Fonts', 'Fredoka-Bold.ttf')).toString('base64');
 const dataUrl = (file) => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
@@ -95,7 +75,8 @@ async function loadPlaywright() {
 const { chromium } = await loadPlaywright();
 const browser = await chromium.launch();
 let written = 0;
-for (const lang of ['tr', 'en', 'de']) {
+const missing = [];
+for (const lang of LANGS) {
   mkdirSync(join(output, lang), { recursive: true });
   const jobs = [
     ...PHONE.map((spec, index) => ({ spec, index, file: join(input, `${lang}-${spec.shot}.png`), name: `iphone-${index + 1}`, width: 1290, height: 2796 })),
@@ -105,6 +86,7 @@ for (const lang of ['tr', 'en', 'de']) {
   for (const job of jobs) {
     if (!existsSync(job.file)) {
       console.log(`atlandı (kare yok): ${job.file}`);
+      missing.push(job.file);
       continue;
     }
     const pageObject = await browser.newPage({ viewport: { width: job.width, height: job.height }, deviceScaleFactor: 1 });
@@ -120,3 +102,7 @@ for (const lang of ['tr', 'en', 'de']) {
 }
 await browser.close();
 console.log(`${written} görsel`);
+if (strict && missing.length > 0) {
+  console.error(`${missing.length} görselin karesi yok`);
+  process.exit(1);
+}

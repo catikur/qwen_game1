@@ -1,0 +1,53 @@
+# CapitalForge Lite — mağaza görselleri (Tur 85): App Store ve Play için üç
+# dilde (Türkçe, İngilizce, Almanca) başlıklı ekran görüntüleri.
+#
+# Elle başlatılıyor: Actions → "Lite mağaza görselleri" → Run workflow.
+# - iOS kareleri `ios-lite-shots` dalından: iOS işinin son koşusu. Önce
+#   main'deki iOS işi bitmiş olsun (dalın son commit'i hangi koşudan geldiğini
+#   yazıyor).
+# - Play kareleri burada, web sürümünden (`play-<dil>-<ad>`).
+# Çıktı: `lite-store-images` (dil başına iphone-*, ipad-*, android-*).
+name: Lite mağaza görselleri
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    name: Mağaza görselleri (üç dil)
+    # Playwright'ın Chromium'u için 24.04 (CI'ın tarayıcılı işleri gibi).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright ve Chromium
+        run: |
+          npm install -g playwright@1.56.1
+          npx -y playwright@1.56.1 install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+      - name: iOS kareleri (ios-lite-shots dalı)
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          git fetch --depth 1 origin ios-lite-shots
+          echo "iOS kareleri: $(git log -1 --format='%s (%cI)' FETCH_HEAD)"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/shots"
+      - name: Play kareleri (web sürümü)
+        env:
+          SHOTS: ${{ runner.temp }}/shots
+        run: node tools/lite-web-e2e.mjs --shots-only --only=play-
+      - name: Başlıklı görseller
+        run: node ios-lite/App/tools/store-shots.mjs --strict "$RUNNER_TEMP/shots" "$RUNNER_TEMP/store"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: lite-store-images
+          path: ${{ runner.temp }}/store
+          retention-days: 30

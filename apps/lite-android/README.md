@@ -62,14 +62,17 @@ States) (en-US) ve Deutsch (de-DE); her dilin görselleri `store-shots.mjs`
 |---|---|
 | Uygulama simgesi | `store/icon-512.png` (512 × 512) |
 | Öne çıkan görsel | `store/feature-graphic.png` (1024 × 500) |
-| Ekran görüntüleri | `android-<n>.png` (1080 × 1920, başlıklı): CI "Lite web · uçtan uca ve kareler" çıktısındaki `play-*` kareleri, `node ios-lite/App/tools/store-shots.mjs <kareler> <çıktı>`; tablet için `tablet-mid.png` (1024 × 1366) |
+| Ekran görüntüleri | `android-<n>.png` (1080 × 1920, başlıklı, üç dilde): Actions → **Lite mağaza görselleri** çıktısı `lite-store-images` (`ios-lite/store/README.md`); tablet için `tablet-mid.png` (1024 × 1366) |
+| Sürüm notu | `ios-lite/store/README.md` → Sürüm notları (üç dil, en çok 500 karakter) |
 | Kategori | Oyun → Simülasyon |
 | Gizlilik politikası | https://catikur.github.io/qwen_game1/lite/privacy.html |
 | Hesap silme bağlantısı (Data safety → Data deletion) | https://catikur.github.io/qwen_game1/lite/delete-account.html |
 | İletişim | info@conforcus.com |
 | Reklam | Yok |
 
-**Veri güvenliği (Data safety)** soruları:
+**Veri güvenliği (Data safety)** soruları (Tur 85'ten beri App Store'un
+gizlilik yanıtlarıyla aynı sınıflar; karşılıkları `ios-lite/store/README.md`'deki
+tabloda):
 
 - Veri toplanıyor mu? **Evet.** Paylaşılıyor mu? **Hayır.**
 - **Uygulama etkinliği → Uygulama etkileşimleri** (oyun hamleleri, oyun
@@ -83,7 +86,8 @@ States) (en-US) ve Deutsch (de-DE); her dilin görselleri `store-shots.mjs`
 - Konum, cihaz kimliği, reklam kimliği: **toplanmıyor.** IP adresi
   saklanmıyor; kayıt ucunun saatlik sınırı için IP'nin saatle karıştırılmış
   özeti en çok iki saat bir sayaçta duruyor (kötüye kullanımı önleme, Tur 82).
-  Play bunu geçici işleme sayıyor mu, yanıtta kullanıcı karar veriyor.
+  Play bunu geçici işleme sayıyor mu, yanıtta kullanıcı karar veriyor; App
+  Store'da da aynı yanıt verilmeli.
 - Aktarımda şifreli: **Evet** (HTTPS). Silme isteği: **Evet**, uygulamada
   Lig → Hesabı sil (sunucudaki kayıt dahil her şey hemen siliniyor);
   uygulamaya erişemeyen için e-postayla (silme bağlantısı yukarıda). Adsız

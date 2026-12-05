@@ -142,3 +142,10 @@ test('Yazı tipleri Almancanın harflerini taşıyor (ß, ä ö ü, „ “, bö
     assert.deepEqual([...missing('de', cover)].filter((ch) => !turkish.has(ch)), [], `${name}: Almancada yazı tipinde olmayan harf`);
   }
 });
+
+test('iOS: olay şeridinin politika satırı en büyük yazıda kesilmeden önce küçülüyor (Tur 85)', () => {
+  const banner = readFileSync(repo('ios-lite/App/Sources/Views/L3Views.swift'), 'utf8');
+  const policy = /Text\(L10n\.policyTitle\(policy\.kind\) \+ " · "[\s\S]*?\.accessibilityIdentifier\("policy"\)/.exec(banner)?.[0] ?? '';
+  assert.ok(policy, 'L3Views.swift: politika satırı yok');
+  assert.match(policy, /\.minimumScaleFactor\(0\.\d+\)/);
+});

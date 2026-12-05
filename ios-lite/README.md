@@ -98,12 +98,16 @@ Aynı yapı numarasıyla (`CFBundleVersion`, `project.yml`) ikinci kez yükleme
 reddediliyor; her sürümde artıyor.
 
 **Mağazaya göndermeden önce** (TestFlight için gerekmiyor):
-- **App Privacy** soruları (`Resources/PrivacyInfo.xcprivacy` ile aynı):
-  - toplanan veri: **User ID** (lig adı) ve **Gameplay Content** (haftalık puan);
-  - ikisi de **App Functionality**, **Linked to user: Yes**, **Tracking: No**;
+- **App Privacy** soruları (`Resources/PrivacyInfo.xcprivacy` ve Play'in veri
+  güvenliğiyle aynı; tablo `store/README.md`'de):
+  - toplanan veri: **User ID** (rastgele hesap kimliği), **Other User Content**
+    (şirket ve özel lig adları) ve **Gameplay Content** (kayıt, haftalık puan);
+  - üçü de **App Functionality**, **Linked to user: Yes**, **Tracking: No**;
   - başka veri yok, reklam yok.
 - **Privacy Policy URL** (zorunlu).
-- Ekran görüntüleri: 6,9" iPhone ve 13" iPad.
+- Ekran görüntüleri: 6,9" iPhone ve 13" iPad, üç dilde başlıklı: Actions →
+  **Lite mağaza görselleri** (`store/README.md`).
+- Sürüm notu: `store/README.md` → Sürüm notları (üç dil).
 - Kategori (Games → Simulation), yaş derecelendirmesi, açıklama.
 
 **Sık takılanlar:**
