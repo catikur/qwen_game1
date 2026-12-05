@@ -107,6 +107,9 @@ sınamıyor.
   karşılaştırıyor (`packages/lite-league/scripts/simCheck.ts`): `main`'de
   fark iş akışını kırmızıya çeviriyor. Sunucu dağıtılmadıkça bu kırmızı
   kalıyor; düzeltmesi dağıtmak.
+- Tur 86'dan beri aynı iş her gün 06:17 UTC'de de koşuyor: sağlık ve iki
+  iz, yalnız okuyarak (hesap açmıyor, dağıtmıyor). Kırmızıysa sunucu düşmüş
+  ya da eski kodla kalmış; GitHub iş akışının hatasını e-postayla bildiriyor.
 - Lite modelinin izi `GET /v1/health`'in `lite` alanında (Tur 82,
   `packages/lite-model/src/version.ts`). Aynı adım onu da depodakiyle
   karşılaştırıyor; `main`'de fark ya da alanın yokluğu (Tur 82'den eski
