@@ -112,7 +112,12 @@ jobs:
       # Gönderimle aynı sabit XcodeGen (ios-lite/App/ci/xcodegen.sh, Cursor #119):
       # sabit sürümün derlendiği her iOS PR'ında görülüyor.
       - name: XcodeGen (sabit commit)
-        run: echo "XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)" >> "$GITHUB_ENV"
+        run: |
+          set -euo pipefail
+          XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)
+          # Betik düşerse adım burada kırmızı (Bugbot #119: echo içindeki $(…) hatayı yutuyordu).
+          test -x "$XCODEGEN"
+          echo "XCODEGEN=$XCODEGEN" >> "$GITHUB_ENV"
       - name: Proje
         working-directory: ios-lite/App
         run: '"$XCODEGEN" generate'

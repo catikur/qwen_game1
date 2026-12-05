@@ -214,6 +214,12 @@ test('Lite gönderim güvenliği: XcodeGen sabit commit\'ten, bağımlılıklar�
   const ci = read('.github/workflows/ios-lite.yml');
   const device = ci.slice(ci.indexOf('name: Uygulama · cihaz derlemesi (App Store)'));
   assert.ok(device.includes('XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)'));
+  // Bugbot #119: betiğin hatası adımı kırmızıya çeviriyor (echo içindeki $(…) yutmuyor).
+  for (const body of [release, device.slice(0, device.indexOf('name: Proje'))]) {
+    assert.ok(body.includes('set -euo pipefail\n          XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)\n'), 'atama kendi satırında, set -e altında');
+    assert.ok(body.includes('test -x "$XCODEGEN"'), 'yol denetleniyor');
+    assert.ok(!body.includes('echo "XCODEGEN=$(bash'), 'echo içinde $(…) yok');
+  }
   assert.ok(device.includes('"$XCODEGEN" generate'));
   assert.ok(!device.slice(0, device.indexOf('Paket denetimi')).includes('brew install xcodegen'));
 });

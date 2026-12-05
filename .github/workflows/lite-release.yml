@@ -85,6 +85,8 @@ jobs:
         run: |
           set -euo pipefail
           XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)
+          # Bugbot #119: betik düşerse adım burada kırmızı (yol boş ya da çalıştırılamaz).
+          test -x "$XCODEGEN"
           echo "XCODEGEN=$XCODEGEN" >> "$GITHUB_ENV"
       - name: Proje
         if: steps.secrets.outputs.ready == 'true'
