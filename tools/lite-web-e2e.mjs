@@ -135,6 +135,15 @@ async function e2e(browser) {
   // E-postayla silme isteğinin kanıtı: hesap kimliğinin ilk 8 hanesi Lig penceresinde.
   check((await page.locator('[data-testid="league-account-id"]').textContent())?.includes(account.id.slice(0, 8)), 'Lig penceresinde hesap kimliği (silme isteğinin kanıtı)');
   await page.keyboard.press('Escape');
+  // Tur 88: Sorun bildir — e-posta hazır bir iletiyle; hesap kimliğinin yalnız ilk 8 hanesi (silme isteğindeki kanıtla aynı).
+  await page.click('[data-testid="settings"]');
+  const report = page.getByRole('link', { name: 'Sorun bildir' });
+  const mail = (await report.getAttribute('href')) ?? '';
+  const body = decodeURIComponent(/[?&]body=([^&]*)/.exec(mail)?.[1] ?? '');
+  check(mail.startsWith('mailto:info@conforcus.com?subject=') && (await report.getAttribute('target')) === null, 'Sorun bildir: e-posta bağlantısı, aynı sekmede');
+  check(body.includes(`Hesap: ${account.id.slice(0, 8)} · `) && !body.includes(account.id) && !body.includes(account.token), 'Sorun bildir: iletide hesap kimliğinin yalnız ilk 8 hanesi, anahtar yok');
+  check(/CapitalForge Lite \d+\.\d+\.\d+ · web/.test(body) && body.includes('Dil: tr · ') && body.includes(`Model: `), 'Sorun bildir: sürüm, platform, dil ve modelin izi iletide');
+  await page.keyboard.press('Escape');
   // Fırının üç kademesine sırayla alım (parası yettikçe).
   for (let round = 0; round < 40; round++) {
     for (const stage of [2, 0, 1]) await page.click(`[data-testid="stage-bakery-${stage}"]`).catch(() => undefined);
@@ -739,6 +748,12 @@ async function accessibility(browser) {
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('lite.settings') ?? '{}'));
   check(stored.textSize === 'large' && stored.palette === 'colorblind' && stored.motion === 'reduce' && stored.volume === 'low', 'erişilebilirlik tercihleri kayıtta');
   check((await zoom()) === '1.15' && (await page.evaluate(() => document.documentElement.dataset.motion)) === 'reduce', 'yeniden açınca yazı boyu ve hareket yerinde');
+  // Tur 88: hesap henüz yokken (lig açılmadı, bir dakika oynanmadı) iletide "Hesap: yok".
+  await page.click('[data-testid="settings"]');
+  const mail = decodeURIComponent((await page.getByRole('link', { name: 'Sorun bildir' }).getAttribute('href')) ?? '');
+  const account = await accountOf(page);
+  check(account ? mail.includes(`Hesap: ${account.id.slice(0, 8)} · `) : mail.includes('Hesap: yok · '), 'Sorun bildir: hesap yokken iletide "Hesap: yok"');
+  await page.keyboard.press('Escape');
   check(errors.length === 0, `sayfada hata yok${errors.length ? ': ' + errors.join(' | ') : ''}`);
   await context.close();
 }

@@ -257,6 +257,12 @@ ve `apps/lite-android/README.md`'deki Play yanıtları bununla aynı):
   kararı; ikisinde aynı yanıt verilmeli.
 - Silme: uygulamada Lig → Hesabı sil; uygulamaya erişemeyen için
   `delete-account.html`. Adsız hesap 180 gün girilmezse siliniyor.
+- Sorun bildir (Tur 88): Ayarlar'daki satır oyuncunun e-posta uygulamasını
+  hazır bir iletiyle açıyor (sürüm, cihaz türü ve sistem sürümü, dil, hesap
+  kimliğinin ilk 8 hanesi). Uygulama bunları kendisi göndermiyor; ileti
+  oyuncunun kendi uygulamasından, oyuncu gönderirse gidiyor. Bu yüzden yeni
+  bir sınıf eklenmedi (Contact Info, Diagnostics yok). Gizlilik politikası
+  bunu üç dilde söylüyor.
 
 ## İnceleme notları (App Review Information)
 

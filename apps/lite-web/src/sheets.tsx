@@ -13,6 +13,7 @@ import {
   Diamond,
   Globe,
   HandHelping,
+  Mail,
   RotateCcw,
   Shield,
   Smartphone,
@@ -33,6 +34,7 @@ import { useStore } from './hooks';
 import { chainName, lang, t, upper } from './l10n';
 import type { LeagueRow, StarRow } from './league';
 import { isNative } from './native';
+import { SUPPORT_EMAIL, platformLabel, reportMail } from './report';
 import { LANGUAGES, type AppearanceChoice, type LanguageChoice, type MotionChoice, type PaletteChoice, type TextSizeChoice, type VolumeChoice } from './settings';
 import { ChainTile, Gloss, Glass, IconTile, Pill, PillPicker, Sheet, Switch } from './ui';
 
@@ -65,7 +67,8 @@ function ToggleRow({ title, icon, colors, checked, onChange }: { title: string; 
 
 function LinkRow({ title, icon, colors, href }: { title: string; icon: LucideIcon; colors: [number, number]; href: string }) {
   return (
-    <a href={href} target="_blank" rel="noopener" className="row" style={{ gap: 10, color: 'inherit', textDecoration: 'none', minHeight: 34 }}>
+    // E-posta bağlantısı yeni sekmede açılmıyor (tarayıcı boş sekme bırakıyor); Android'de Capacitor e-posta uygulamasına veriyor.
+    <a href={href} target={href.startsWith('mailto:') ? undefined : '_blank'} rel="noopener" className="row" style={{ gap: 10, color: 'inherit', textDecoration: 'none', minHeight: 34 }}>
       <IconTile icon={icon} colors={colors} size={30} />
       <span className="display grow" style={{ fontSize: 15 }}>
         {title}
@@ -132,6 +135,17 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <LinkRow title={t('settings.privacy')} icon={Shield} colors={[0x7be08f, 0x3ba85e]} href={`${site}privacy.html${anchor}`} />
         <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: 0 }} />
         <LinkRow title={t('settings.support')} icon={HandHelping} colors={[0x7dd3f0, 0x3b9fd6]} href={`${site}support.html${anchor}`} />
+        <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: 0 }} />
+        {/* Tur 88: e-posta uygulaması hazır bir iletiyle (sürüm, platform, hesap kimliğinin ilk 8 hanesi). */}
+        <LinkRow
+          title={t('settings.report')}
+          icon={Mail}
+          colors={[0xffc46b, 0xf39a2b]}
+          href={reportMail({ version: __APP_VERSION__, platform: platformLabel(navigator.userAgent, isNative), account: store.league.account?.id ?? null, lang: lang(), t })}
+        />
+        <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>
+          {t('settings.report.body', SUPPORT_EMAIL)}
+        </span>
       </Section>
       {confirm ? (
         <Glass className="col" style={{ gap: 10 }}>

@@ -94,6 +94,23 @@ yapıyor; orası yeşilse Mac'te yalnızca imza kalıyor.
 7. **Internal Testing → +** grup kur, kendini ekle. iPhone'a **TestFlight**
    uygulamasını kur; davetten yükle.
 
+**İlk oyuncular (dış test, Tur 88):**
+
+1. TestFlight → **Test Information**: geri bildirim e-postası
+   `info@conforcus.com`, gizlilik politikası adresi, "What to Test" için
+   sürüm notu (`store/README.md`, üç dil).
+2. **External Testing → +** grup kur (ör. "İlk oyuncular"), yapıyı ekle.
+   Bir sürümün ilk dış yapısı Beta App Review'dan geçiyor (çoğunlukla bir
+   gün); aynı sürümün sonraki yapıları çoğunlukla beklemeden.
+3. Oyuncuları e-postayla davet et ya da **Public Link** aç (en çok 10.000
+   kişi). Davetli iPhone'a TestFlight'ı kurup bağlantıdan yüklüyor.
+4. Lig TestFlight yapısında da çalışıyor: App Attest TestFlight'ı kabul
+   ediyor, puan lige gidiyor.
+5. Sorunlar iki yoldan geliyor: oyunda **Ayarlar → Sorun bildir** (e-posta
+   sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor;
+   `App/Sources/Report.swift`) ya da TestFlight'ın ekran görüntüsüyle geri
+   bildirimi (App Store Connect → TestFlight → **Feedback**).
+
 Aynı yapı numarasıyla (`CFBundleVersion`, `project.yml`) ikinci kez yükleme
 reddediliyor; her sürümde artıyor.
 
