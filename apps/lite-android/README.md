@@ -67,6 +67,31 @@ pnpm --filter @capital/lite-android open   # Android Studio'da aç, ▶︎
    `apps/lite-web/src/report.ts`). Play'in kendi geri bildirimi kanalın
    **Feedback** bölümünde.
 
+**CI'dan tek düğme (Tur 89):** **Actions → Lite gönderim → Run workflow**,
+mağaza olarak Android, iOS ya da ikisi. İş AAB'yi imzalıyor ve iç test
+kanalına koyuyor; sürüm notları `ios-lite/store/README.md`'den üç dilde
+(`tools/play-upload.mjs`, üçüncü taraf eylem yok). `main`'e birleşme bir şey
+göndermiyor. Sırlar yoksa adım "atlandı" deyip yeşil bitiyor.
+
+1. Bir kez, Google Cloud Console'da (Play Console'un bağlı olduğu proje):
+   - **APIs & Services → Library → Google Play Android Developer API**'yi aç;
+   - **IAM & Admin → Service Accounts → Create** (ör. "capitalforge-play");
+     **Keys → Add key → JSON**, dosyayı indir.
+2. Bir kez, Play Console → **Users and permissions → Invite new users**:
+   servis hesabının e-postası; CapitalForge Lite için **Release apps to
+   testing tracks** izni.
+3. Bir kez, ilk AAB'yi Play Console'dan elle yükle (yukarıdaki "Her
+   yüklemede"). Play Developer API yeni uygulamanın ilk paketini kabul
+   etmiyor.
+4. Bir kez, depoya sır: `PLAY_SERVICE_ACCOUNT_JSON` (JSON dosyasının
+   tamamı). Yükleme anahtarının dört sırrı (yukarıda) da gerekli: Play
+   imzasız paketi almıyor.
+5. Her gönderimde sürüm kodu `build.gradle`'daki `versionCode` × 1000 ve koşu
+   sayısı (ör. 2007); depoya yazılmıyor. Sonra elle yüklenecekse
+   `versionCode`'u bundan büyük yap. Uygulama Play'de hiç yayımlanmadıysa
+   Play yalnız taslak kabul ediyor: **Play sürümünün durumu: draft** seç,
+   sürümü Play Console'da elle başlat.
+
 ## Mağaza bilgileri
 
 Metinler iOS ile ortak: `ios-lite/store/README.md` (ad, kısa açıklama için

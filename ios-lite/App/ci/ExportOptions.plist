@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Tur 89: CI'ın arşivi doğrudan App Store Connect'e (TestFlight) yüklüyor
+  (.github/workflows/lite-release.yml). İmza otomatik: Xcode, App Store Connect
+  API anahtarıyla bulut dağıtım sertifikasını ve profili kendisi hazırlıyor.
+  Ekip project.yml'deki DEVELOPMENT_TEAM ile aynı (test: apps/lite-android/test/release.test.ts).
+-->
+<plist version="1.0">
+<dict>
+  <key>method</key>
+  <string>app-store-connect</string>
+  <key>destination</key>
+  <string>upload</string>
+  <key>teamID</key>
+  <string>77J92PA5Q9</string>
+  <key>signingStyle</key>
+  <string>automatic</string>
+  <key>uploadSymbols</key>
+  <true/>
+  <key>manageAppVersionAndBuildNumber</key>
+  <false/>
+</dict>
+</plist>

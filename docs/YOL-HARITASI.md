@@ -417,10 +417,17 @@ Turlar (87–90 Tur 86'nın ölçümünden; kullanıcı değiştirebilir):
     içerdiği (üç dil).
   - İlk oyuncular için TestFlight dış test ve Play kapalı test yönergesi.
 
+  — bitti (#118)
+- **89 · Gönderim tek düğme** (sırlar kullanıcıdan):
+  - Actions → Lite gönderim (yalnız elle; kullanıcı: iki mağaza, elle):
+    iOS arşivi otomatik imzayla TestFlight'a, Android AAB'si Play'in iç test
+    kanalına, sürüm notları üç dilde.
+  - Yapı numarası her gönderimde kendiliğinden büyüyor (iOS "7.<koşu>",
+    Android `versionCode` × 1000 + koşu); depoya yazılmıyor.
+  - Play'e yükleme üçüncü taraf eylemsiz (`tools/play.mjs`); sırlar yoksa adım
+    atlanıyor, elle yol kalıyor.
+
   — bu PR
-- **89 · Gönderim tek düğme** (sırlar kullanıcıdan): iOS derlemesinin CI'dan
-  TestFlight'a, Android AAB'sinin Play'in iç test kanalına yüklenmesi;
-  sırlar yoksa adım atlanıyor, bugünkü elle yol kalıyor.
 - **90 · Değerlendirme ve Faz 9 raporu.**
 
 ## Her fazda sürecek işler
@@ -460,3 +467,4 @@ yazılan.
 | **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |
 | **Lig sunucusu her birleşmede kendiliğinden mi dağıtılsın?** | sunucu | **elle** (Tur 51, Codex #80). Canlı denetim eski sunucuyu `main`'de kırmızıyla söylüyor: Tur 71'den beri simülasyonun izini, Tur 82'den beri Lite modelininkini. Sırlar 3 Aralık'ta girildi, sunucu o gün dağıtıldı. `LITE_LEAGUE_AUTODEPLOY=true` önerilir (`docs/YAYIN.md` §4) |
+| **Lite'ın gönderimi CI'dan** | Tur 89 | **elle, tek düğme; iki mağaza** (kullanıcı, Tur 89): Actions → Lite gönderim; `main`'e birleşme bir şey göndermiyor. Sırlar (App Store Connect API anahtarı, Play servis hesabı) kullanıcıda; yoksa adım atlanıyor |

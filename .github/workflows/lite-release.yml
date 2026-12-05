@@ -1,0 +1,180 @@
+name: Lite gönderim
+
+# Tur 89: Lite'ın derlemesi tek düğmeyle mağazaların test kanallarına
+# (kullanıcının kararı: elle, iki mağaza). Actions → Lite gönderim → Run
+# workflow: iOS → TestFlight, Android → Play iç test. main'e birleşme bir şey
+# göndermiyor. Bir mağazanın sırları yoksa onun adımı "atlandı" deyip yeşil
+# bitiyor; kurulum ios-lite/README.md ve apps/lite-android/README.md.
+#
+# Yapı numarası her gönderimde kendiliğinden büyüyor, depoya yazılmıyor:
+# - iOS CFBundleVersion: project.yml'deki sayı ve koşu sayısı ("7.12");
+#   sonraki sürümün elle yüklenen yapısı ("8") yine büyük.
+# - Android versionCode: build.gradle'daki sayı × 1000 + koşu sayısı.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Hangi mağaza
+        type: choice
+        options: [ikisi, ios, android]
+        default: ikisi
+      play_status:
+        description: Play sürümünün durumu (uygulama Play'de hiç yayımlanmadıysa draft)
+        type: choice
+        options: [completed, draft]
+        default: completed
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lite-release
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: iOS → TestFlight
+    if: inputs.platform != 'android'
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.APP_STORE_CONNECT_KEY_P8 }}
+    steps:
+      - name: Sırlar
+        id: secrets
+        run: |
+          if [ -z "$ASC_KEY_ID" ] || [ -z "$ASC_ISSUER_ID" ] || [ -z "$ASC_KEY_P8" ]; then
+            echo "::notice::App Store Connect API anahtarı yok; iOS gönderimi atlandı (ios-lite/README.md, Tur 89)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.secrets.outputs.ready == 'true'
+      # Mac'teki gibi: koşucudaki en yeni kararlı Xcode (App Store yeni SDK istiyor).
+      - name: En yeni Xcode
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: Yapı numarası
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: ios-lite/App
+        run: |
+          set -euo pipefail
+          BASE=$(sed -n 's/^ *CFBundleVersion: *"\([0-9]*\)"/\1/p' project.yml)
+          test -n "$BASE"
+          BUILD="$BASE.$GITHUB_RUN_NUMBER"
+          sed -i '' "s/CFBundleVersion: \"$BASE\"/CFBundleVersion: \"$BUILD\"/" project.yml
+          grep -q "CFBundleVersion: \"$BUILD\"" project.yml
+          echo "Yapı: $(sed -n 's/^ *CFBundleShortVersionString: *"\(.*\)"/\1/p' project.yml) ($BUILD)"
+      - name: XcodeGen
+        if: steps.secrets.outputs.ready == 'true'
+        run: brew install xcodegen
+      - name: Proje
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: ios-lite/App
+        run: xcodegen generate
+      - name: API anahtarı
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey.p8"
+          echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey.p8" >> "$GITHUB_ENV"
+      - name: Arşiv
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: ios-lite/App
+        run: |
+          set -o pipefail
+          xcodebuild -project CapitalForgeLite.xcodeproj -scheme CapitalForgeLite \
+            -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/CapitalForgeLite.xcarchive" \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            archive 2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+      - name: TestFlight'a yükle
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: ios-lite/App
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CapitalForgeLite.xcarchive" \
+            -exportPath "$RUNNER_TEMP/export" -exportOptionsPlist ci/ExportOptions.plist \
+            -allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log | grep -E "error:|EXPORT (SUCCEEDED|FAILED)|Upload" || true
+          grep -q "EXPORT SUCCEEDED" export.log
+          echo "::notice::TestFlight'a yüklendi; App Store Connect 10–30 dakikada işliyor."
+      - name: Anahtarı sil
+        if: always() && steps.secrets.outputs.ready == 'true'
+        run: rm -rf "$RUNNER_TEMP/asc"
+
+  android:
+    name: Android → Play iç test
+    if: inputs.platform != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+    steps:
+      # Play imzasız paketi almıyor: yükleme anahtarı da gerekli.
+      - name: Sırlar
+        id: secrets
+        run: |
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] || [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::notice::Play servis hesabı ya da yükleme anahtarı yok; Android gönderimi atlandı (apps/lite-android/README.md, Tur 89)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v5
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.secrets.outputs.ready == 'true'
+      - uses: actions/setup-node@v5
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v5
+        if: steps.secrets.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: 21
+      - if: steps.secrets.outputs.ready == 'true'
+        run: pnpm install --frozen-lockfile
+      # Dağıtım paketi: canlı lig sunucusuna bağlı (lite-android.yml'deki gibi).
+      - name: Dağıtım paketi
+        if: steps.secrets.outputs.ready == 'true'
+        run: pnpm --filter @capital/lite-android sync
+      - name: Yükleme anahtarı ve sürüm kodu
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "CF_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+          BASE=$(sed -n 's/^ *versionCode \([0-9]*\)$/\1/p' apps/lite-android/android/app/build.gradle)
+          test -n "$BASE"
+          CODE=$((BASE * 1000 + GITHUB_RUN_NUMBER))
+          echo "CF_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "Sürüm kodu: $CODE"
+      - name: AAB
+        if: steps.secrets.outputs.ready == 'true'
+        working-directory: apps/lite-android/android
+        env:
+          CF_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CF_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          CF_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon bundleRelease
+      - name: Play iç test
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          PLAY_STATUS: ${{ inputs.play_status }}
+        run: node apps/lite-android/tools/play-upload.mjs apps/lite-android/android/app/build/outputs/bundle/release/app-release.aab internal "$PLAY_STATUS"
+      - name: Anahtarı sil
+        if: always() && steps.secrets.outputs.ready == 'true'
+        run: rm -f "$RUNNER_TEMP/upload.jks"

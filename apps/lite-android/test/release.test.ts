@@ -1,0 +1,178 @@
+/**
+ * Tur 89: gönderim tek düğme. "Lite gönderim" iş akışı yalnız elle
+ * başlıyor; sırlar yoksa her mağazanın adımı atlanıyor; yapı numaraları her
+ * gönderimde büyüyor; Play'e yükleme üçüncü taraf eylemsiz, Node'un kendi
+ * araçlarıyla (`tools/play.mjs`): servis hesabının JWT'si, düzenleme,
+ * paket, kanal, işleme; bir adım düşerse düzenleme siliniyor.
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createVerify, generateKeyPairSync } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+// @ts-expect-error — düz JS modülü (iş akışı onu derlemeden koşuyor).
+import { PACKAGE, SCOPE, parseAccount, releaseNotes, serviceJwt, uploadBundle } from '../tools/play.mjs';
+
+/** Depo kökü (testler /tmp'de tek parça koşuyor; yol cwd'den). */
+function repo(path: string): string {
+  let dir = process.cwd();
+  while (!existsSync(join(dir, 'pnpm-workspace.yaml'))) dir = dirname(dir);
+  return join(dir, path);
+}
+const read = (path: string) => readFileSync(repo(path), 'utf8');
+
+const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+const ACCOUNT = {
+  client_email: 'lite-release@capitalforge.iam.gserviceaccount.com',
+  private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+  token_uri: 'https://oauth2.googleapis.com/token',
+};
+const NOW = Date.UTC(2026, 11, 5, 12);
+
+const decode = (part: string) => JSON.parse(Buffer.from(part, 'base64url').toString('utf8'));
+
+test('Play: servis hesabının JWT\'si imzalı, kapsamı yalnız androidpublisher, bir saat', () => {
+  const [header, claims, signature] = serviceJwt(ACCOUNT, NOW).split('.');
+  assert.deepEqual(decode(header!), { alg: 'RS256', typ: 'JWT' });
+  assert.deepEqual(decode(claims!), { iss: ACCOUNT.client_email, scope: SCOPE, aud: ACCOUNT.token_uri, iat: NOW / 1000, exp: NOW / 1000 + 3600 });
+  assert.equal(SCOPE, 'https://www.googleapis.com/auth/androidpublisher');
+  const verifier = createVerify('RSA-SHA256');
+  verifier.update(`${header}.${claims}`);
+  assert.ok(verifier.verify(publicKey, signature!, 'base64url'), 'imza servis hesabının anahtarıyla doğrulanmalı');
+});
+
+test('Play: servis hesabı JSON\'u bozuksa açık hata, anahtar hatada yazılmıyor', () => {
+  assert.throws(() => parseAccount('{"private_key": "GIZLI-ANAHTAR"'), (error: Error) => /JSON değil/.test(error.message) && !error.message.includes('GIZLI'));
+  assert.throws(() => parseAccount(JSON.stringify({ ...ACCOUNT, client_email: '' })), /client_email yok/);
+  assert.equal(parseAccount(JSON.stringify(ACCOUNT)).client_email, ACCOUNT.client_email);
+});
+
+test('Play: sürüm notları mağaza README\'sinden üç dilde, 500 karaktere sığıyor', () => {
+  const notes = releaseNotes(read('ios-lite/store/README.md')) as Array<{ language: string; text: string }>;
+  assert.deepEqual(notes.map((note) => note.language), ['tr-TR', 'en-US', 'de-DE']);
+  const version = /CFBundleShortVersionString:\s*"([^"]+)"/.exec(read('ios-lite/App/project.yml'))![1]!;
+  for (const note of notes) {
+    assert.ok(note.text.startsWith(version), `${note.language}: ${version} ile başlamıyor`);
+    assert.ok(note.text.length <= 500);
+  }
+});
+
+interface Call {
+  url: string;
+  method: string;
+  headers: Record<string, string>;
+  body: unknown;
+}
+
+/** Play'i taklit eden `fetch`: çağrıları kaydediyor; `fail` adımında hata veriyor. */
+function fakePlay(fail?: string) {
+  const calls: Call[] = [];
+  const fetcher = async (url: string, init: { method: string; headers: Record<string, string>; body?: unknown }) => {
+    calls.push({ url, method: init.method, headers: init.headers, body: init.body });
+    const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+    if (fail && url.includes(fail) && init.method !== 'DELETE') return json(403, { error: { message: 'The caller does not have permission' } });
+    if (url === ACCOUNT.token_uri) return json(200, { access_token: 'ya29.gizli-jeton', expires_in: 3599 });
+    if (url.endsWith('/edits') && init.method === 'POST') return json(200, { id: 'edit-1' });
+    if (url.includes('/bundles?uploadType=media')) return json(200, { versionCode: 2007 });
+    if (url.includes('/tracks/')) return json(200, {});
+    if (url.endsWith(':commit')) return json(200, { id: 'edit-1' });
+    if (init.method === 'DELETE') return new Response('', { status: 204 });
+    return json(404, {});
+  };
+  return { calls, fetcher };
+}
+
+test('Play: jeton → düzenleme → paket → iç test kanalı (notlarla) → işleme', async () => {
+  const play = fakePlay();
+  const bundle = Buffer.from('AAB baytları');
+  const notes = [{ language: 'tr-TR', text: '0.7.0: deneme' }];
+  const lines: string[] = [];
+  const code = await uploadBundle({ account: ACCOUNT, bundle, notes, fetcher: play.fetcher, now: NOW, log: (line: string) => lines.push(line) });
+  assert.equal(code, 2007);
+  const base = `https://androidpublisher.googleapis.com/androidpublisher/v3/applications/${PACKAGE}/edits`;
+  assert.deepEqual(
+    play.calls.map((call) => `${call.method} ${call.url}`),
+    [
+      `POST ${ACCOUNT.token_uri}`,
+      `POST ${base}`,
+      `POST https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/${PACKAGE}/edits/edit-1/bundles?uploadType=media`,
+      `PUT ${base}/edit-1/tracks/internal`,
+      `POST ${base}/edit-1:commit`,
+    ],
+  );
+  const form = new URLSearchParams(String(play.calls[0]!.body));
+  assert.equal(form.get('grant_type'), 'urn:ietf:params:oauth:grant-type:jwt-bearer');
+  assert.equal(form.get('assertion')!.split('.').length, 3);
+  assert.equal(play.calls[2]!.body, bundle);
+  assert.equal(play.calls[2]!.headers['content-type'], 'application/octet-stream');
+  assert.equal(play.calls[1]!.headers.authorization, 'Bearer ya29.gizli-jeton');
+  assert.deepEqual(JSON.parse(String(play.calls[3]!.body)), { track: 'internal', releases: [{ versionCodes: ['2007'], status: 'completed', releaseNotes: notes }] });
+  assert.ok(lines.every((line) => !line.includes('gizli-jeton') && !line.includes('PRIVATE KEY')), 'günlükte jeton ya da anahtar');
+  assert.equal(PACKAGE, /applicationId "([^"]+)"/.exec(read('apps/lite-android/android/app/build.gradle'))![1]);
+});
+
+test('Play: bir adım düşerse düzenleme siliniyor, işlenmiyor; durum yalnız completed ya da draft', async () => {
+  const play = fakePlay('/tracks/');
+  await assert.rejects(uploadBundle({ account: ACCOUNT, bundle: Buffer.from('x'), status: 'draft', fetcher: play.fetcher, now: NOW }), /internal kanalı başarısız \(HTTP 403\)/);
+  assert.deepEqual(play.calls.slice(-1).map((call) => call.method), ['DELETE']);
+  assert.ok(!play.calls.some((call) => call.url.endsWith(':commit')));
+  await assert.rejects(uploadBundle({ account: ACCOUNT, bundle: Buffer.from('x'), status: 'inProgress', fetcher: fakePlay().fetcher }), /Bilinmeyen durum/);
+});
+
+/** İş akışının bir işi: `  <ad>:` satırından bir sonraki işe kadar. */
+function job(workflow: string, name: string): string {
+  const start = workflow.indexOf(`\n  ${name}:\n`);
+  assert.ok(start >= 0, `iş yok: ${name}`);
+  const next = workflow.slice(start + 1).search(/\n  [a-z-]+:\n/);
+  return workflow.slice(start, next < 0 ? undefined : start + 1 + next);
+}
+
+/** Bir işin adımları ve "Sırlar" adımından sonra hepsinin kapıya bağlı olması. */
+function gatedSteps(body: string): string[] {
+  const steps = body.split(/^      - /m).slice(1);
+  const gate = steps.findIndex((step) => /^name: Sırlar$/m.test(step));
+  assert.ok(gate === 0, 'ilk adım sırların kapısı');
+  for (const step of steps.slice(1)) assert.match(step, /if: (always\(\) && )?steps\.secrets\.outputs\.ready == 'true'/, `kapısız adım: ${step.split('\n')[0]}`);
+  return steps;
+}
+
+test('Lite gönderim: yalnız elle; sırlar yoksa atlanıyor; yapı numaraları büyüyor; üçüncü taraf eylem yok', () => {
+  const workflow = read('.github/workflows/lite-release.yml');
+  const on = workflow.slice(workflow.indexOf('\non:'), workflow.indexOf('\npermissions:'));
+  assert.match(on, /^  workflow_dispatch:$/m);
+  assert.doesNotMatch(on, /push:|pull_request|schedule:/, 'birleşme bir şey göndermemeli (kullanıcı, Tur 89)');
+  assert.match(on, /options: \[ikisi, ios, android\]/);
+  assert.match(workflow, /^permissions:\n  contents: read$/m);
+  for (const used of workflow.matchAll(/uses: ([^\s@]+)@/g)) assert.match(used[1]!, /^(actions\/|pnpm\/action-setup$)/, `üçüncü taraf eylem: ${used[1]}`);
+
+  const ios = job(workflow, 'ios');
+  assert.match(ios, /if: inputs\.platform != 'android'/);
+  assert.match(ios, /\[ -z "\$ASC_KEY_ID" \] \|\| \[ -z "\$ASC_ISSUER_ID" \] \|\| \[ -z "\$ASC_KEY_P8" \]/);
+  gatedSteps(ios);
+  assert.match(ios, /BUILD="\$BASE\.\$GITHUB_RUN_NUMBER"/);
+  assert.match(ios, /-exportOptionsPlist ci\/ExportOptions\.plist/);
+  assert.match(ios, /name: Anahtarı sil\n\s+if: always\(\)/);
+
+  const android = job(workflow, 'android');
+  assert.match(android, /if: inputs\.platform != 'ios'/);
+  assert.match(android, /\[ -z "\$PLAY_SERVICE_ACCOUNT_JSON" \] \|\| \[ -z "\$KEYSTORE_BASE64" \]/);
+  gatedSteps(android);
+  assert.match(android, /CODE=\$\(\(BASE \* 1000 \+ GITHUB_RUN_NUMBER\)\)/);
+  assert.match(android, /node apps\/lite-android\/tools\/play-upload\.mjs \S+app-release\.aab internal "\$PLAY_STATUS"/);
+  assert.match(android, /PLAY_STATUS: \$\{\{ inputs\.play_status \}\}/);
+  assert.match(android, /name: Anahtarı sil\n\s+if: always\(\)/);
+});
+
+test('Lite gönderim: iOS imzası otomatik ve ekip aynı; Android sürüm kodu CI\'dan', () => {
+  const options = read('ios-lite/App/ci/ExportOptions.plist');
+  const value = (key: string) => new RegExp(`<key>${key}</key>\\s*<string>([^<]+)</string>`).exec(options)?.[1];
+  assert.equal(value('method'), 'app-store-connect');
+  assert.equal(value('destination'), 'upload');
+  assert.equal(value('signingStyle'), 'automatic');
+  assert.equal(value('teamID'), /DEVELOPMENT_TEAM: (\w+)/.exec(read('ios-lite/App/project.yml'))![1]);
+  // project.yml'deki yapı numarası düz sayı: iş akışı onu "<sayı>.<koşu>" yapıyor.
+  assert.match(read('ios-lite/App/project.yml'), /CFBundleVersion: "\d+"/);
+  const gradle = read('apps/lite-android/android/app/build.gradle');
+  assert.match(gradle, /^\s*versionCode \d+$/m);
+  assert.match(gradle, /def ciVersionCode = System\.getenv\('CF_VERSION_CODE'\)\n\s*if \(ciVersionCode\) versionCode ciVersionCode\.toInteger\(\)/);
+});
