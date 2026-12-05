@@ -80,6 +80,22 @@ function LinkRow({ title, icon, colors, href }: { title: string; icon: LucideIco
 
 // ------------------------------------------------------------ Ayarlar
 
+/**
+ * Sistemin gerçek sürümü (Chromium'un `userAgentData`'sı; Bugbot #118): Chrome
+ * tarayıcı kimliğinde Android'i "10"da donduruyor. Safari ve Firefox'ta yok.
+ */
+function usePlatformVersion(): string | undefined {
+  const [version, setVersion] = useState<string>();
+  useEffect(() => {
+    const data = (navigator as { userAgentData?: { getHighEntropyValues?: (hints: string[]) => Promise<{ platformVersion?: string }> } }).userAgentData;
+    data
+      ?.getHighEntropyValues?.(['platformVersion'])
+      .then((values) => setVersion(values.platformVersion))
+      .catch(() => undefined);
+  }, []);
+  return version;
+}
+
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const settings = store.settings;
@@ -89,6 +105,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   // Android kabuğunda sayfalar sistem tarayıcısında (yayındaki adres).
   const site = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() ? 'https://catikur.github.io/qwen_game1/lite/' : '';
   const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
+  const platformVersion = usePlatformVersion();
   return (
     <Sheet title={t('settings.title')} onClose={onClose} done={done()} testId="settings-sheet">
       <Section title={t('settings.appearance')}>
@@ -141,7 +158,13 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
           title={t('settings.report')}
           icon={Mail}
           colors={[0xffc46b, 0xf39a2b]}
-          href={reportMail({ version: __APP_VERSION__, platform: platformLabel(navigator.userAgent, isNative), account: store.league.account?.id ?? null, lang: lang(), t })}
+          href={reportMail({
+            version: __APP_VERSION__,
+            platform: platformLabel(navigator.userAgent, isNative, { touchPoints: navigator.maxTouchPoints, platformVersion }),
+            account: store.league.account?.id ?? null,
+            lang: lang(),
+            t,
+          })}
         />
         <span className="muted" style={{ fontSize: 11.5, fontWeight: 600 }}>
           {t('settings.report.body', SUPPORT_EMAIL)}

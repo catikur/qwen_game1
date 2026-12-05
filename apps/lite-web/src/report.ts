@@ -10,17 +10,39 @@ import type { Lang } from './lang';
 
 export const SUPPORT_EMAIL = 'info@conforcus.com';
 
+/** Tarayıcının bilinen ek bilgisi (`navigator`): dokunma noktası ve, Chromium'da, gerçek sistem sürümü. */
+export interface DeviceHints {
+  /** `navigator.maxTouchPoints`: iPad'in Safari'si kendini Mac diye tanıtıyor, ayıran bu. */
+  touchPoints?: number;
+  /** `navigator.userAgentData`'nın `platformVersion`'ı (ör. "15.0.0"); Chrome kimlikte sürümü "10"da donduruyor. */
+  platformVersion?: string;
+}
+
 /**
  * Cihazın kısa adı: işletim sistemi ve sürümü, ayrıntısız (telefonun modeli
  * ve tarayıcının tam kimliği yok). Android'de Capacitor kabuğu.
+ *
+ * Bugbot #118: Chrome tarayıcı kimliğini kısaltıyor ("Android 10; K"): sürüm
+ * oradan okunmuyor, varsa `platformVersion`'dan, yoksa yazılmıyor. iPad'in
+ * Safari'si (ve masaüstü görünümündeki iPhone) "Macintosh" diyor; dokunmatik
+ * "Mac" iOS/iPadOS sayılıyor, sürüm yerine Safari'ninki.
  */
-export function platformLabel(userAgent: string, native: boolean): string {
-  const android = /Android (\d+(?:\.\d+)?)/.exec(userAgent);
-  if (native) return android ? `Android ${android[1]} · app` : 'Android · app';
-  if (android) return `web · Android ${android[1]}`;
+export function platformLabel(userAgent: string, native: boolean, hints: DeviceHints = {}): string {
+  const reported = /Android (\d+(?:\.\d+)?)(;|\))/.exec(userAgent);
+  const frozen = /Android 10; K\)/.test(userAgent);
+  const hinted = hints.platformVersion ? /^(\d+)/.exec(hints.platformVersion)?.[1] : undefined;
+  const androidVersion = hinted ?? (reported && !frozen ? reported[1] : undefined);
+  if (native) return androidVersion ? `Android ${androidVersion} · app` : 'Android · app';
+  if (reported) return androidVersion ? `web · Android ${androidVersion}` : 'web · Android';
   const ios = /(?:iPhone|CPU) OS (\d+)_(\d+)/.exec(userAgent);
   if (ios) return `web · iOS ${ios[1]}.${ios[2]}`;
-  if (/Macintosh/.test(userAgent)) return 'web · macOS';
+  if (/Macintosh/.test(userAgent)) {
+    if ((hints.touchPoints ?? 0) > 1) {
+      const safari = /Version\/(\d+(?:\.\d+)?)/.exec(userAgent);
+      return safari ? `web · iOS/iPadOS (Safari ${safari[1]})` : 'web · iOS/iPadOS';
+    }
+    return 'web · macOS';
+  }
   if (/Windows/.test(userAgent)) return 'web · Windows';
   if (/CrOS/.test(userAgent)) return 'web · ChromeOS';
   if (/Linux/.test(userAgent)) return 'web · Linux';

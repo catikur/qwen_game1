@@ -64,6 +64,23 @@ test('Platform: işletim sistemi ve sürümü, telefonun modeli ve tarayıcını
   assert.doesNotMatch(platformLabel(ANDROID_UA, true), /Pixel|Chrome|Build/);
 });
 
+/** Chrome'un kısaltılmış kimliği: her Android "10; K" (Bugbot #118). */
+const REDUCED_UA = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+/** iPad'in Safari'si kendini Mac diye tanıtıyor (Bugbot #118). */
+const IPAD_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15';
+
+test('Platform: Chrome\'un dondurduğu "Android 10" sürüm sayılmıyor; iPad Safari\'si Mac değil', () => {
+  assert.equal(platformLabel(REDUCED_UA, false), 'web · Android');
+  assert.equal(platformLabel(REDUCED_UA, false, { platformVersion: '15.0.0' }), 'web · Android 15');
+  assert.equal(platformLabel(REDUCED_UA, true), 'Android · app');
+  assert.equal(platformLabel(REDUCED_UA, true, { platformVersion: '16.0.0' }), 'Android 16 · app');
+  // Kısaltılmamış kimlikte bile gerçek sürüm önce.
+  assert.equal(platformLabel(ANDROID_UA, true, { platformVersion: '15.0.0' }), 'Android 15 · app');
+  assert.equal(platformLabel(IPAD_UA, false, { touchPoints: 5 }), 'web · iOS/iPadOS (Safari 17.4)');
+  assert.equal(platformLabel(IPAD_UA, false, { touchPoints: 0 }), 'web · macOS');
+  assert.equal(platformLabel(IPAD_UA, false), 'web · macOS');
+});
+
 test('iOS: aynı ileti (satırlar, ilk 8 hane, modelin izi) ve Ayarlar\'da satır', () => {
   const report = read('ios-lite/App/Sources/Report.swift');
   assert.match(report, /static let email = "info@conforcus\.com"/);
@@ -77,7 +94,9 @@ test('iOS: aynı ileti (satırlar, ilk 8 hane, modelin izi) ve Ayarlar\'da satı
   assert.match(settings, /L10n\.t\("settings\.report\.body", ProblemReport\.email\)/);
   const web = read('apps/lite-web/src/sheets.tsx');
   assert.match(web, /title=\{t\('settings\.report'\)\}/);
-  assert.match(web, /reportMail\(\{ version: __APP_VERSION__, platform: platformLabel\(navigator\.userAgent, isNative\), account: store\.league\.account\?\.id \?\? null, lang: lang\(\), t \}\)/);
+  assert.match(web, /platform: platformLabel\(navigator\.userAgent, isNative, \{ touchPoints: navigator\.maxTouchPoints, platformVersion \}\)/);
+  assert.match(web, /account: store\.league\.account\?\.id \?\? null,/);
+  assert.match(web, /getHighEntropyValues\?\.\(\['platformVersion'\]\)/);
 });
 
 test('Destek sayfası her dilde düğmenin adını ve adresi söylüyor', () => {
