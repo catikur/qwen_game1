@@ -22,18 +22,20 @@ export interface DeviceHints {
  * Cihazın kısa adı: işletim sistemi ve sürümü, ayrıntısız (telefonun modeli
  * ve tarayıcının tam kimliği yok). Android'de Capacitor kabuğu.
  *
- * Bugbot #118: Chrome tarayıcı kimliğini kısaltıyor ("Android 10; K"): sürüm
- * oradan okunmuyor, varsa `platformVersion`'dan, yoksa yazılmıyor. iPad'in
- * Safari'si (ve masaüstü görünümündeki iPhone) "Macintosh" diyor; dokunmatik
- * "Mac" iOS/iPadOS sayılıyor, sürüm yerine Safari'ninki.
+ * Bugbot #118: Chrome ve WebView tarayıcı kimliğini kısaltıyor ("Android 10;
+ * K)", uygulamada "Android 10; K; wv)"): sürüm oradan okunmuyor, varsa
+ * `platformVersion`'dan, yoksa yanlış yazmak yerine hiç yazılmıyor. Sürüm
+ * yalnız ana sayı ("8.1.0" → 8). iPad'in Safari'si (ve masaüstü görünümündeki
+ * iPhone) "Macintosh" diyor; dokunmatik "Mac" iOS/iPadOS sayılıyor, sürüm
+ * yerine Safari'ninki.
  */
 export function platformLabel(userAgent: string, native: boolean, hints: DeviceHints = {}): string {
-  const reported = /Android (\d+(?:\.\d+)?)(;|\))/.exec(userAgent);
-  const frozen = /Android 10; K\)/.test(userAgent);
+  const android = /Android(?: (\d+)[\d.]*)?(?=[;)\s])/.exec(userAgent);
+  const frozen = /Android 10; K[;)]/.test(userAgent);
   const hinted = hints.platformVersion ? /^(\d+)/.exec(hints.platformVersion)?.[1] : undefined;
-  const androidVersion = hinted ?? (reported && !frozen ? reported[1] : undefined);
+  const androidVersion = hinted ?? (android?.[1] && !frozen ? android[1] : undefined);
   if (native) return androidVersion ? `Android ${androidVersion} · app` : 'Android · app';
-  if (reported) return androidVersion ? `web · Android ${androidVersion}` : 'web · Android';
+  if (android) return androidVersion ? `web · Android ${androidVersion}` : 'web · Android';
   const ios = /(?:iPhone|CPU) OS (\d+)_(\d+)/.exec(userAgent);
   if (ios) return `web · iOS ${ios[1]}.${ios[2]}`;
   if (/Macintosh/.test(userAgent)) {

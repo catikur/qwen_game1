@@ -81,6 +81,20 @@ test('Platform: Chrome\'un dondurduğu "Android 10" sürüm sayılmıyor; iPad S
   assert.equal(platformLabel(IPAD_UA, false), 'web · macOS');
 });
 
+/** Uygulamanın WebView'ı da kısaltıyor: "Android 10; K; wv" (Bugbot #118, ikinci tur). */
+const WEBVIEW_REDUCED_UA = 'Mozilla/5.0 (Linux; Android 10; K; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36';
+
+test('Platform: WebView\'ın kısalttığı kimlik ve çok parçalı Android sürümleri', () => {
+  assert.equal(platformLabel(WEBVIEW_REDUCED_UA, true), 'Android · app');
+  assert.equal(platformLabel(WEBVIEW_REDUCED_UA, true, { platformVersion: '14.0.0' }), 'Android 14 · app');
+  // minSdk 24: Android 7 ve 8'in "8.1.0" gibi sürümleri Linux sayılmıyor.
+  assert.equal(platformLabel('Mozilla/5.0 (Linux; Android 8.1.0; Nexus 5X Build/OPM7) AppleWebKit/537.36 Chrome/90.0 Mobile Safari/537.36', false), 'web · Android 8');
+  assert.equal(platformLabel('Mozilla/5.0 (Linux; Android 7.1.1; Moto G Build/NPJS) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/80.0 Mobile Safari/537.36', true), 'Android 7 · app');
+  assert.equal(platformLabel('Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36', false), 'web · Android 13');
+  // Gerçek Android 10 (kısaltılmamış, model adlı) yine 10.
+  assert.equal(platformLabel('Mozilla/5.0 (Linux; Android 10; SM-G973F) AppleWebKit/537.36 Chrome/90.0 Mobile Safari/537.36', false), 'web · Android 10');
+});
+
 test('iOS: aynı ileti (satırlar, ilk 8 hane, modelin izi) ve Ayarlar\'da satır', () => {
   const report = read('ios-lite/App/Sources/Report.swift');
   assert.match(report, /static let email = "info@conforcus\.com"/);
