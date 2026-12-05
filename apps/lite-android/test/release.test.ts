@@ -334,3 +334,16 @@ test('Lite gönderim: arşivden önce sertifika listesi, iş bitince (düşse de
   assert.ok(after.includes('node ios-lite/App/ci/asc-certs-run.mjs revoke-new "$RUNNER_TEMP/certs-before.json"'));
   assert.match(after, /if: always\(\) && steps\.secrets\.outputs\.ready == 'true'/);
 });
+
+test('Yayın listesi Lite\'ın gönderimini anlatıyor: iş akışı, iki README\'nin kurulumu, Sorun bildir (Tur 90)', () => {
+  const yayin = read('docs/YAYIN.md');
+  const section = yayin.slice(yayin.indexOf('## 9. Lite: iOS ve Android'));
+  assert.ok(section.startsWith('## 9.'), 'YAYIN.md: Lite bölümü yok');
+  assert.match(section, /Actions → Lite gönderim → Run workflow/);
+  for (const readme of ['ios-lite/README.md', 'apps/lite-android/README.md']) {
+    assert.ok(section.includes(`\`${readme}\``), `YAYIN.md: ${readme} bağlantısı yok`);
+    assert.match(read(readme), /\*\*CI'dan tek düğme \(Tur 89\):\*\*/, `${readme}: kurulum bölümü yok`);
+  }
+  assert.match(section, /Sorun bildir/);
+  assert.match(read('.github/workflows/lite-release.yml'), /^name: Lite gönderim$/m);
+});
