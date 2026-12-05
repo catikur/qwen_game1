@@ -11,7 +11,7 @@ içinde.
 | Ad | CapitalForge Lite (17) |
 | Paket kimliği | `com.catikur.capitalforgelite` |
 | SKU | `capitalforge-lite` |
-| Birincil dil | Türkçe (ikinci yerelleştirme: English (U.S.)) |
+| Birincil dil | Türkçe (öbür yerelleştirmeler: English (U.S.), Deutsch) |
 | Birincil kategori | Games → Simulation |
 | İkincil kategori | Games → Strategy |
 | Gizlilik politikası | https://catikur.github.io/qwen_game1/lite/privacy.html |
@@ -121,6 +121,56 @@ COMPETE
 • Show your stars on the Game Center leaderboard.
 
 You keep earning while you're away, longer with a General Manager. No ads, no tracking. On iPhone and iPad, in light and dark.
+```
+
+## Deutsch
+
+**Untertitel** (28)
+
+```
+Ketten bauen, Stadt ausbauen
+```
+
+**Werbetext** (162)
+
+```
+Bau deine eigene Lieferkette von der Bäckerei bis zum Technopark, überhol deinen Rivalen, verkauf die Stadt und vergrößere deine Holding. Tritt in Wochenligen an.
+```
+
+**Keywords** (93)
+
+```
+idle,tycoon,aufbau,wirtschaft,lieferkette,fabrik,imperium,börse,liga,manager,firma,simulation
+```
+
+**Beschreibung**
+
+```
+Fang mit einer Bäckerei an. Bau eine Holding auf.
+
+CapitalForge Lite ist ein Wirtschaftsspiel, in dem du die Lieferkette selbst aufbaust. Jede Kette hat drei Stufen: Rohstoff, Fertigung und Verkauf. Das langsamste Glied bremst die ganze Kette; finde den Engpass, bau ihn aus, vervielfache deinen Gewinn.
+
+BAU DEINE KETTEN
+• Bäckerei, Kaffee, Mode, Leder und Technik; dann die Inseln für Energie, Automobil und Luftfahrt.
+• Erzeuge deine Rohstoffe selbst, verarbeite sie und verkauf sie in deinen eigenen Läden: Eine integrierte Kette bringt die beste Marge.
+• Meilensteine verdoppeln dein Tempo, und Gebäude wachsen vom Laden zum Turm zum Wahrzeichen.
+
+ÜBERHOL DEINEN RIVALEN
+• Dein Rivale jagt deinen Umsatz; sinkt dein Marktanteil, sinken deine Einnahmen.
+• Starte Kampagnen und dreh Stadtereignisse und Ratsbeschlüsse zu deinen Gunsten.
+• Tipp auf die Gelegenheitsblasen über der Stadt: Großaufträge, Promi-Kunden, Investoren.
+
+BAU DEINE HOLDING AUS
+• Bring deine Firma an die Börse und sieh zu, wie der Aktienkurs steigt.
+• Verkauf die Stadt: Jeder Verkauf hinterlässt dauerhafte Sterne und eine Handelsroute in der nächsten Stadt.
+• Küsten-, Gebirgs-, Wüsten- und Schneestädte; jede verkaufte Stadt auf der Holding-Karte.
+
+TRITT AN
+• Spiel in der Wochenliga in einer Gruppe von 30: Die besten fünf steigen auf.
+• Gründe mit Freunden eine private Liga per Einladungscode.
+• Zeig deine Sterne in der Game-Center-Bestenliste.
+
+Du verdienst weiter, während du weg bist, mit einem Geschäftsführer länger. Keine Werbung, kein Tracking. Auf iPhone und iPad, im hellen und im dunklen Modus.
 ```
 
 ## Yaş derecelendirmesi (Age Rating)

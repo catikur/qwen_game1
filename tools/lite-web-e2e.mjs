@@ -616,6 +616,18 @@ const SCENES = [
   ['tr-deal-caught', '?scenario=mid&lang=tr&deal=investor&caught'],
   ['en-mid', '?scenario=mid&lang=en'],
   ['en-deal', '?scenario=mid&lang=en&deal=order'],
+  // Tur 84: Almanca.
+  ['de-mid', '?scenario=mid&lang=de'],
+  ['de-council', '?scenario=council&lang=de'],
+  ['de-deal', '?scenario=mid&lang=de&deal=order'],
+  ['de-islands', '?scenario=islands&lang=de'],
+  ['de-listed', '?scenario=listed&lang=de&scroll=market'],
+  ['de-settings', '?scenario=mid&lang=de&sheet=settings'],
+  ['de-league', '?scenario=mid&lang=de&league&sheet=league'],
+  ['de-map', '?scenario=snow&lang=de&sheet=map'],
+  ['de-offline', '?scenario=mid&lang=de&offline=9000'],
+  ['de-a11y-larger', '?scenario=listed&lang=de&textSize=larger&scroll=market'],
+  ['night-de-mid', '?scenario=mid&lang=de&theme=night'],
   ['night-mid', '?scenario=mid&lang=tr&theme=night'],
   ['night-islands', '?scenario=islands&lang=tr&theme=night'],
   ['night-league', '?scenario=mid&lang=tr&theme=night&league&sheet=league'],
@@ -624,7 +636,7 @@ const SCENES = [
   ['desktop-islands', '?scenario=islands&lang=tr&theme=night', [1440, 900]],
   ['tablet-mid', '?scenario=mid&lang=tr', [1024, 1366]],
   // Play Store telefon kareleri: 1080 × 1920 (Play en çok 2:1 istiyor).
-  ...[['tr', 'mid'], ['tr', 'deal'], ['tr', 'islands'], ['tr', 'league'], ['en', 'mid'], ['en', 'deal'], ['en', 'islands'], ['en', 'league']].map(([lang, shot]) => [
+  ...['tr', 'en', 'de'].flatMap((lang) => ['mid', 'deal', 'islands', 'league'].map((shot) => [lang, shot])).map(([lang, shot]) => [
     `play-${lang}-${shot}`,
     shot === 'deal'
       ? `?scenario=mid&lang=${lang}&deal=order`
@@ -731,6 +743,58 @@ async function accessibility(browser) {
   await context.close();
 }
 
+/**
+ * Tur 84: Almanca. Cihaz dili Almancaysa oyun Almanca açılıyor; para ana
+ * oyunun biçiminde ("25,54 Mio. ₺"); dil Ayarlar'dan değişiyor; uzun
+ * birimler kasayı ve kademe fiyatlarını kesmiyor (sığmayan metin küçülüyor).
+ */
+async function german(browser) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', serviceWorkers: 'block' });
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  /** Üç noktayla kesilen metinler (Range genişliği kutudan büyük). */
+  const clipped = (selector) =>
+    page.evaluate((selector) => {
+      return [...document.querySelectorAll(selector)]
+        .filter((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.05;
+        })
+        .map((el) => el.textContent);
+    }, selector);
+  const PRICES = '[data-testid="cash"], [data-testid^="stage-"] .nowrap';
+
+  await page.goto(`${WEB}?scenario=mid`);
+  await page.waitForTimeout(1_200);
+  check((await page.evaluate(() => document.documentElement.lang)) === 'de', 'cihaz dili Almanca: sayfa Almanca');
+  check((await page.getByTestId('city-label').textContent()).startsWith('KASSE · STADT'), 'üst bilgi Almanca (KASSE · STADT)');
+  check(/^\d{1,3},\d{1,2} (Tsd|Mio|Mrd|Bio)\. ₺$/.test(await page.getByTestId('cash').textContent()), `para Almanca biçimde: ${await page.getByTestId('cash').textContent()}`);
+  check(await page.getByText('Engpass', { exact: false }).first().isVisible(), 'kartlar Almanca (Engpass)');
+  for (const [width, scene] of [[390, 'mid'], [390, 'islands'], [390, 'council'], [390, 'listed&scroll=market'], [360, 'mid'], [360, 'council']]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${WEB}?scenario=${scene}&lang=de`);
+    await page.waitForTimeout(900);
+    const cut = await clipped(width >= 390 ? `${PRICES}, [data-testid="city-label"]` : PRICES);
+    check(cut.length === 0, `Almanca ${width} px (${scene}): kasa ve fiyatlar kesilmiyor${cut.length ? ': ' + cut.join(' | ') : ''}`);
+  }
+
+  // Dil Ayarlar'dan: Türkçe, sonra yeniden Almanca.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${WEB}?scenario=mid`);
+  await page.waitForTimeout(1_000);
+  await page.click('[data-testid="settings"]');
+  check(await page.getByRole('radio', { name: 'Gerät', exact: true }).first().isChecked(), 'dil: cihaz (Gerät) seçili');
+  await page.getByRole('radio', { name: 'Türkçe', exact: true }).click();
+  check((await page.getByTestId('city-label').textContent()).startsWith('KASA'), 'Türkçe seçince Türkçe');
+  await page.getByRole('radio', { name: 'Deutsch', exact: true }).click();
+  check((await page.getByTestId('city-label').textContent()).startsWith('KASSE'), 'Deutsch seçince yeniden Almanca');
+  check((await page.locator('a[href$="privacy.html#de"]').count()) === 1, 'gizlilik bağlantısı sayfanın Almanca bölümüne');
+  check(errors.length === 0, `sayfada hata yok${errors.length ? ': ' + errors.join(' | ') : ''}`);
+  await context.close();
+}
+
 let browser = null;
 try {
   await start(process.execPath, ['tools/run-node-script.mjs', 'packages/lite-league/test/local-server.ts', String(LEAGUE_PORT)]);
@@ -741,6 +805,7 @@ try {
     await e2e(browser);
     await unnamedDelete(browser);
     await accessibility(browser);
+    await german(browser);
     await workerUpdate(browser);
   }
   await shots(browser);

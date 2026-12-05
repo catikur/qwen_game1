@@ -48,6 +48,7 @@ targets:
         CFBundleLocalizations:
           - tr
           - en
+          - de
         CFBundleDevelopmentRegion: tr
         # L5: Fredoka (başlık, sayı) ve Nunito (metin), OFL; Resources/Fonts.
         UIAppFonts:

@@ -2,7 +2,7 @@
  * Arayüz parçaları (iOS `Theme.swift` karşılıkları): cam kart, parlak düğme,
  * ikon karosu, sikke, hap, dolum çubuğu, hap seçici, alt pencere.
  */
-import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import {
   Car,
   Coffee,
@@ -28,6 +28,78 @@ export const CHAIN_ICONS: Record<ChainId, LucideIcon> = {
   auto: Car,
   aviation: Plane,
 };
+
+/** Düğümün düz metni (dize, sayı ya da dizi). */
+function textOf(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(textOf).join('');
+  return '';
+}
+
+/**
+ * Metnin kesirli genişliğinin (Range) kutununkine oranı. scrollWidth tam
+ * sayı: yarım piksel taşma da üç nokta koyuyor. Kutu metne göre daralıyorsa
+ * ikisi eşit, oran 1.
+ */
+function overflow(el: HTMLElement): number {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect().width / Math.max(1, el.getBoundingClientRect().width);
+}
+
+/**
+ * Tur 84: tek satıra sığmayan metin önce küçülüyor, en çok `min` oranına
+ * kadar (iOS'un `minimumScaleFactor`'ı); yine sığmazsa üç nokta. Almancanın
+ * uzun birimleri ("30,50 Tsd. ₺") ve dar telefonlar için.
+ *
+ * Baştan ölçüm (ölçeği 1'e alıp küçültmek) metnin uzunluğu ya da kutunun
+ * genişliği değişince. Öbür değişimlerde (kasa her karede) yalnız taşma
+ * okunuyor: tarayıcının zaten yapacağı düzen, yazma yok; aynı uzunlukta
+ * daha geniş rakamlar ("11,11" → "88,88") taşırsa yine küçülüyor.
+ */
+export function Fit({ children, size, min = 0.7, className = '', style, testId }: { children: ReactNode; size: number | string; min?: number; className?: string; style?: CSSProperties; testId?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const text = textOf(children);
+  const measured = useRef(-1);
+  const fit = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    let scale = 1;
+    el.style.setProperty('--fit', '1');
+    // Yazı boyu genişlikle tam orantılı değil (harf aralığı): birkaç adımda otur.
+    for (let step = 0, ratio = overflow(el); step < 4 && ratio > 1.001 && scale > min; step += 1, ratio = overflow(el)) {
+      scale = Math.max(min, Math.floor((scale / ratio) * 0.995 * 1000) / 1000);
+      el.style.setProperty('--fit', String(scale));
+    }
+  }, [min]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (text.length !== measured.current) {
+      measured.current = text.length;
+      fit();
+    } else if (overflow(el) > 1.001) fit();
+  }, [fit, text]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let width = el.clientWidth;
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      fit();
+    });
+    observer?.observe(el);
+    void document.fonts?.ready.then(fit);
+    return () => observer?.disconnect();
+  }, [fit]);
+  const base = typeof size === 'number' ? `${size}px` : size;
+  return (
+    <span ref={ref} className={`nowrap ${className}`} style={{ ...style, fontSize: `calc(${base} * var(--fit, 1))` }} data-testid={testId}>
+      {children}
+    </span>
+  );
+}
 
 export function Glass({ children, className = '', padding, style, id }: { children: ReactNode; className?: string; padding?: number; style?: CSSProperties; id?: string }) {
   return (

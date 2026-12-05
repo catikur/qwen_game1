@@ -2,7 +2,8 @@
 import { deviceLang, setLang, type Lang } from './l10n';
 import { setColorBlind } from './theme';
 
-export type LanguageChoice = 'system' | 'tr' | 'en';
+export type LanguageChoice = 'system' | 'tr' | 'en' | 'de';
+export const LANGUAGES: readonly LanguageChoice[] = ['system', 'tr', 'en', 'de'];
 export type AppearanceChoice = 'system' | 'day' | 'night';
 /** Tur 83: yazı boyu. Web'de arayüz (şehir çizimi dışında) bu oranla büyüyor; tarayıcının yakınlaştırması ayrıca. */
 export type TextSizeChoice = 'normal' | 'large' | 'larger';
@@ -48,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = {
 /** Kayıtlı tercihte bilinmeyen değer (eski ya da bozuk kayıt): varsayılan. */
 function valid(settings: Settings): Settings {
   const out = { ...settings };
+  if (!LANGUAGES.includes(out.language)) out.language = DEFAULT_SETTINGS.language;
   if (!(out.textSize in TEXT_SCALE)) out.textSize = DEFAULT_SETTINGS.textSize;
   if (out.palette !== 'standard' && out.palette !== 'colorblind') out.palette = DEFAULT_SETTINGS.palette;
   if (out.motion !== 'system' && out.motion !== 'reduce') out.motion = DEFAULT_SETTINGS.motion;

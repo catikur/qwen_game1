@@ -33,7 +33,7 @@ import { useStore } from './hooks';
 import { chainName, lang, t, upper } from './l10n';
 import type { LeagueRow, StarRow } from './league';
 import { isNative } from './native';
-import type { AppearanceChoice, LanguageChoice, MotionChoice, PaletteChoice, TextSizeChoice, VolumeChoice } from './settings';
+import { LANGUAGES, type AppearanceChoice, type LanguageChoice, type MotionChoice, type PaletteChoice, type TextSizeChoice, type VolumeChoice } from './settings';
 import { ChainTile, Gloss, Glass, IconTile, Pill, PillPicker, Sheet, Switch } from './ui';
 
 const done = () => t('settings.done');
@@ -81,7 +81,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const settings = store.settings;
   const [confirm, setConfirm] = useState(false);
-  const anchor = lang() === 'tr' ? '' : '#en';
+  // Sayfaların İngilizce ve Almanca bölümleri (#en, #de).
+  const anchor = lang() === 'tr' ? '' : `#${lang()}`;
   // Android kabuğunda sayfalar sistem tarayıcısında (yayındaki adres).
   const site = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() ? 'https://catikur.github.io/qwen_game1/lite/' : '';
   const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
@@ -91,7 +92,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <PillPicker<AppearanceChoice> value={settings.appearance} options={['system', 'day', 'night']} label={(o) => t(`settings.appearance.${o}`)} onChange={(appearance) => store.updateSettings({ appearance })} />
       </Section>
       <Section title={t('settings.language')}>
-        <PillPicker<LanguageChoice> value={settings.language} options={['system', 'tr', 'en']} label={(o) => t(`settings.lang.${o}`)} onChange={(language) => store.updateSettings({ language })} />
+        <PillPicker<LanguageChoice> value={settings.language} options={LANGUAGES} label={(o) => t(`settings.lang.${o}`)} onChange={(language) => store.updateSettings({ language })} />
       </Section>
       {/* Tur 83: erişilebilirlik. */}
       <Section title={t('settings.textSize')}>

@@ -1,11 +1,16 @@
 /**
  * Para ve süre biçimi (iOS `Format.swift` ile aynı). Türkçede B (bin), M,
- * Mr (milyar), Tn (trilyon), Ka (katrilyon); İngilizcede K, M, B, T, Qa.
+ * Mr (milyar), Tn (trilyon), Ka (katrilyon); İngilizcede K, M, B, T, Qa;
+ * Almancada Tsd., Mio., Mrd., Bio., Brd. (ana oyunla aynı).
  */
-import { lang } from './l10n';
+import { LOCALES, lang, type Lang } from './lang';
 
-const TR_UNITS: Array<[number, string]> = [[1e18, 'Kn'], [1e15, 'Ka'], [1e12, 'Tn'], [1e9, 'Mr'], [1e6, 'M'], [1e3, 'B']];
-const EN_UNITS: Array<[number, string]> = [[1e18, 'Qi'], [1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']];
+/** Büyükten küçüğe birimler (test: Swift'tekiyle aynı). */
+export const UNITS: Record<Lang, ReadonlyArray<readonly [number, string]>> = {
+  tr: [[1e18, 'Kn'], [1e15, 'Ka'], [1e12, 'Tn'], [1e9, 'Mr'], [1e6, 'M'], [1e3, 'B']],
+  en: [[1e18, 'Qi'], [1e15, 'Qa'], [1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']],
+  de: [[1e18, 'Trio.'], [1e15, 'Brd.'], [1e12, 'Bio.'], [1e9, 'Mrd.'], [1e6, 'Mio.'], [1e3, 'Tsd.']],
+};
 
 const formatters = new Map<string, Intl.NumberFormat>();
 
@@ -13,14 +18,14 @@ function decimal(value: number, digits: number): string {
   const key = `${lang()}:${digits}`;
   let formatter = formatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(lang() === 'tr' ? 'tr-TR' : 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    formatter = new Intl.NumberFormat(LOCALES[lang()], { minimumFractionDigits: digits, maximumFractionDigits: digits });
     formatters.set(key, formatter);
   }
   return formatter.format(value);
 }
 
 export function number(value: number): string {
-  const units = lang() === 'tr' ? TR_UNITS : EN_UNITS;
+  const units = UNITS[lang()];
   const sign = value < 0 ? '-' : '';
   const v = Math.abs(value);
   for (const [scale, suffix] of units) {
@@ -31,7 +36,7 @@ export function number(value: number): string {
 }
 
 export function money(value: number): string {
-  return lang() === 'tr' ? `${number(value)} ₺` : `₺${number(value)}`;
+  return lang() === 'en' ? `₺${number(value)}` : `${number(value)} ₺`;
 }
 
 export function percent(fraction: number): string {
@@ -48,6 +53,11 @@ export function duration(seconds: number): string {
     if (h > 0) return m > 0 ? `${h} sa ${m} dk` : `${h} sa`;
     if (m > 0) return sec > 0 ? `${m} dk ${sec} sn` : `${m} dk`;
     return `${sec} sn`;
+  }
+  if (lang() === 'de') {
+    if (h > 0) return m > 0 ? `${h} Std. ${m} Min.` : `${h} Std.`;
+    if (m > 0) return sec > 0 ? `${m} Min. ${sec} Sek.` : `${m} Min.`;
+    return `${sec} Sek.`;
   }
   if (h > 0) return m > 0 ? `${h}h ${m}m` : `${h}h`;
   if (m > 0) return sec > 0 ? `${m}m ${sec}s` : `${m}m`;

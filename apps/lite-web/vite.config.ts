@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { readFileSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
+import { parseSwiftTable, SWIFT_LANGS } from './src/swiftL10n';
 
 /**
  * Metinler tek kaynaktan: iOS uygulamasının `L10n.swift` sözlükleri derleme
@@ -22,20 +23,6 @@ function leagueUrl(): string {
 /** Sürüm: iOS uygulamasıyla aynı (`CFBundleShortVersionString`). */
 const appVersion = /CFBundleShortVersionString:\s*"([^"]*)"/.exec(projectYml)?.[1] ?? '0';
 
-function parseTable(source: string, name: 'tr' | 'en'): Record<string, string> {
-  const start = source.indexOf(`private static let ${name}: [String: String] = [`);
-  if (start < 0) throw new Error(`L10n.swift: ${name} sözlüğü bulunamadı`);
-  const end = source.indexOf('\n    ]', start);
-  const table: Record<string, string> = {};
-  const line = /^\s*"([^"]+)":\s*"((?:[^"\\]|\\.)*)",?\s*$/;
-  for (const row of source.slice(start, end).split('\n')) {
-    const match = line.exec(row);
-    if (!match) continue;
-    table[match[1]!] = match[2]!.replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, hex: string) => String.fromCodePoint(parseInt(hex, 16))).replace(/\\(["\\])/g, '$1').replace(/\\n/g, '\n');
-  }
-  return table;
-}
-
 function l10n(): Plugin {
   const id = 'virtual:l10n';
   return {
@@ -45,7 +32,7 @@ function l10n(): Plugin {
       if (resolved !== `\0${id}`) return null;
       this.addWatchFile(swiftL10n);
       const source = readFileSync(swiftL10n, 'utf8');
-      return `export const tr = ${JSON.stringify(parseTable(source, 'tr'))};\nexport const en = ${JSON.stringify(parseTable(source, 'en'))};\n`;
+      return SWIFT_LANGS.map((lang) => `export const ${lang} = ${JSON.stringify(parseSwiftTable(source, lang))};\n`).join('');
     },
   };
 }

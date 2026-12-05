@@ -79,7 +79,7 @@ import { isNative } from './native';
 import { useNight, useStore } from './hooks';
 import { chainName, districtName, eventBody, eventTitle, goalTitle, policyBody, policyTitle, stageName, stageRole, t, upper } from './l10n';
 import { chainColors, css, type Rgb } from './theme';
-import { ChainTile, Coin, Gloss, Glass, IconTile, Pill, PillPicker, ProgressBar } from './ui';
+import { ChainTile, Coin, Fit, Gloss, Glass, IconTile, Pill, PillPicker, ProgressBar } from './ui';
 import type { BuyAmount } from './store';
 
 const district = (id: ChainId) => DISTRICTS.find((d) => d.id === CHAIN_BY_ID[id].district)!;
@@ -96,16 +96,16 @@ export function Header({ onSettings }: { onSettings: () => void }) {
     <div className="row" style={{ padding: '4px 16px 10px', gap: 10, paddingTop: 'max(4px, var(--inset-top))' }}>
       <div className="col grow" style={{ gap: 3 }}>
         <div className="row" style={{ gap: 6 }}>
-          <span className="caps muted nowrap" style={{ fontSize: 11, letterSpacing: '0.05em' }} data-testid="city-label">
+          <Fit className="caps muted" size={11} min={0.8} style={{ letterSpacing: '0.05em' }} testId="city-label">
             {upper(t('header.cash'))} · {upper(t('city.label', state.city + 1))}
-          </span>
+          </Fit>
           {featured && <FeaturedChip chain={featured} />}
         </div>
         <div className="row" style={{ gap: 8 }}>
           <Coin size={30} />
-          <span className="display nowrap" style={{ fontSize: 'clamp(24px, 8vw, 34px)', lineHeight: 1.1 }} data-testid="cash">
+          <Fit className="display" size="clamp(24px, 8vw, 34px)" min={0.6} style={{ lineHeight: 1.1 }} testId="cash">
             {money(shown)}
-          </span>
+          </Fit>
         </div>
         <div className="row money" style={{ gap: 5 }}>
           <span style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--money)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: '#fff' }}>
@@ -341,14 +341,14 @@ export function ChainCard({ chain }: { chain: ChainId }) {
         <span className="display" style={{ fontSize: 20 }}>
           {chainName(chain)}
         </span>
-        <span className="caps soft nowrap" style={{ fontSize: 9.5 }}>
+        <Fit className="caps soft" size={9.5} min={0.75}>
           {upper(districtName(CHAIN_BY_ID[chain].district))}
-        </span>
+        </Fit>
         {featuredChain(state) === chain && <Pill text="×2" icon={Star} />}
         <span className="grow" />
-        <span className="display money nowrap" style={{ fontSize: 16 }}>
+        <Fit className="display money" size={16} min={0.7}>
           {t('header.income', money(report.income))}
-        </span>
+        </Fit>
       </div>
       <div className="stages">
         {STAGES.map((stage) => (
@@ -388,13 +388,13 @@ function StageButton({ chain, stage, bottleneck }: { chain: ChainId; stage: Stag
         </span>
         {bottleneck && <Pill text={upper(t('chain.bottleneck'))} icon={Zap} size={7.5} />}
       </div>
-      <span className="display nowrap" style={{ fontSize: 13 }}>
+      <Fit className="display" size={13} min={0.75}>
         {stageName(chain, stage)}
-      </span>
-      <span className="muted nowrap" style={{ fontSize: 10.5 }}>
+      </Fit>
+      <Fit className="muted" size={10.5} min={0.7}>
         {t('stage.level', level)}
         {level > 0 ? ` · ${t('stage.rate', number(stageRate(stage, level)))}` : ''}
-      </span>
+      </Fit>
       <MilestoneBar level={level} />
       <Gloss
         gloss={store.canBuy(chain, stage) ? 'orange' : null}
@@ -403,10 +403,10 @@ function StageButton({ chain, stage, bottleneck }: { chain: ChainId; stage: Stag
         testId={`stage-${chain}-${stage}`}
         style={{ marginTop: 3, minHeight: 34, width: '100%', fontSize: 14, padding: '0 4px', whiteSpace: 'nowrap', overflow: 'hidden' }}
       >
-        <span className="nowrap">
+        <Fit size={14} min={0.6}>
           {money(store.cost(chain, stage))}
           {count > 1 ? ` ×${count}` : ''}
-        </span>
+        </Fit>
       </Gloss>
     </div>
   );

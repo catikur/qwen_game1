@@ -318,6 +318,10 @@ struct CityPalette {
 
     /// Zincirin çatı rengi: üst (açık) ve yan (koyu).
     func chain(_ id: ChainId) -> (Color, Color) {
+        // Tur 83: renk körlüğüne uygun palette çatılar da o renkte (web gibi; gündüz ve gece aynı).
+        if Theme.colorBlind, let pair = Theme.colorBlindChain[id] {
+            return (Color(hex: pair.0), Color(hex: pair.1))
+        }
         let pair: (UInt32, UInt32) = switch (id, night) {
         case (.bakery, false): (0xFFD25E, 0xFFB020)
         case (.bakery, true): (0xF2C24E, 0xD99A1C)

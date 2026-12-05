@@ -130,3 +130,29 @@ terimlerle):
 
 Oyuncuya "du" ile hitap ediliyor; tırnak „…“. Başarım adları Steam'in
 Almanca arayüzünde "Errungenschaften" altında görünecek (Tur 70).
+
+## Lite
+
+CapitalForge Lite'ın sözlüğü ayrı ve küçük (yaklaşık 300 anahtar):
+`ios-lite/App/Sources/L10n.swift`, dil başına bir tablo. Web ve Android onu
+derleme anında okuyor; farkları `apps/lite-web/src/l10nWeb.ts`'de. Almanca
+Tur 84'te geldi, yukarıdaki terimlerle. Lite'a özgü kararlar:
+
+| Türkçe | İngilizce | Almanca |
+|---|---|---|
+| Kademe / seviye | Stage / level | Stufe / Level (Lvl.) |
+| Ham / işleme / satış | Raw / process / retail | Rohstoff / Fertigung / Verkauf |
+| Darboğaz | Bottleneck | Engpass |
+| Kampanya | Campaign | Kampagne |
+| Genel Müdür | General Manager | Geschäftsführer |
+| Ticaret yolu | Trade route | Handelsroute |
+| Holding haritası | Holding map | Holding-Karte |
+| Haftalık lig / bölüm | Weekly league / division | Wochenliga / Division |
+
+Görev adları mastarla ve kısa ("Mühle bauen"): kartta tek ya da iki
+satır. Para "1,23 Mio. ₺", yüzde "45 %" (bölünmeyen boşluk), süre
+"1 Std. 5 Min.". Yeni dil için: tabloya bir sözlük (`Lang`'e bir durum),
+`swiftL10n.ts`'teki `SWIFT_LANGS`'e kod, `l10nWeb.ts`'e iki tablo,
+`Format.swift` ve `format.ts`'e birimler. `apps/lite-web/test/l10n.test.ts`
+anahtarları, biçim belirteçlerini, çevrilmeden kalanı ve yazı tiplerinin
+harflerini denetliyor.
