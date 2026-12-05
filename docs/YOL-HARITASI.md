@@ -1,6 +1,6 @@
 # Capital — Yol Haritası
 
-> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 84). Biten işin ayrıntısı
+> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 85). Biten işin ayrıntısı
 > `docs/DURUM.md`'de; bu dosya önümüzdeki işin sırasını ve gerekçesini
 > tutuyor.
 
@@ -42,7 +42,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **5 · Platform ve topluluk** | Oyunun evi büyüsün | 66–70 | Masaüstü sürümü ve paylaşılabilir senaryolar var | **bitti** (Tur 70) |
 | **6 · Yayına hazırlık** | Steam'de 1.0 | 71–75 | Masaüstü bir uygulama gibi davranıyor, oyun kumandayla oynanıyor, Workshop ve skor tabloları Steam'de, 1.0 çıktı | **bitti** (Tur 75) |
 | **7 · İkinci şehir ve ticaret** | Şehirler birbirine bağlansın | 76–80 | İkinci şehrin kendi kimliği var, şehirler arasında mal akıyor, ticaret bir yol | **bitti** (Tur 80) |
-| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **sürüyor** (81–84 bitti; sıradaki 85 · değerlendirme) |
+| **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **bitti** (Tur 85) |
 
 ### Faz 1 · Ürün temeli
 
@@ -365,12 +365,20 @@ Turlar (82–85 Tur 81'in ölçümünden; kullanıcı değiştirebilir):
   - App Store ve Play metinleri, mağaza görsellerinin başlıkları, site
     sayfaları üç dilde; iOS ve web Almanca kareleri.
 
-  — bu PR
+  — bitti (#114)
 - **85 · Değerlendirme ve Faz 8 raporu.**
-  - Mağaza paketleri: ekran görüntüleri üç dilde; gizlilik ve veri güvenliği
-    yanıtları iki mağazada tutarlı.
-  - Sürüm (0.7.0, yapı numaraları).
-  - Üç sürüm uçtan uca.
+  - Mağaza paketi: gizlilik ve veri güvenliği yanıtları iki mağazada aynı
+    sınıflarda (hesap kimliği, şirket ve lig adları, oyun kaydı); başlıklı
+    ekran görüntüleri üç dilde, elle başlatılan bir CI işinden; sürüm notu
+    üç dilde.
+  - Sürüm 0.7.0: iOS yapı 7, Android sürüm kodu 2.
+  - Üç sürüm uçtan uca: neyin nerede doğrulandığı ve neyin yalnız gerçek
+    cihazda denenebildiği (DURUM'da Faz 8 raporu).
+  - Tur 84'ten: iOS'ta en büyük yazıda politika satırı kesiliyordu.
+
+  — bu PR
+
+Faz 8 bitti. Sıradaki faz kullanıcının kararı (aşağıda).
 
 ## Her fazda sürecek işler
 
@@ -402,6 +410,8 @@ yazılan.
 | **Lite'ta adsız hesabın saklama süresi** | Tur 82 | **180 gün girilmeyen adsız hesap siliniyor** (kullanıcı, Tur 82); gizlilik metninde ve silme sayfasında |
 | **Lite'ın Almancası: terimler ve hitap** | Tur 84 | **ana oyunun sözlüğü** (`docs/CEVIRI.md`): "du", Kasse, Rivale, Bestenliste; Lite'a özgü kademe "Stufe", seviye "Level", roller Rohstoff/Fertigung/Verkauf. Gizlilik, destek ve silme sayfalarına Almanca bölüm (varsayılan; kullanıcı değiştirebilir) |
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
+| **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
+| **Faz 9: Faz 8'den sonra ne?** | sıra | **kullanıcı karar verir.** Öneri: yayın ve canlı işletim. Lite'ın TestFlight ve Play iç testi, ilk oyuncuların ligi, sunucunun gözlemi ve otomatik dağıtımı, ana oyunun Steam sayfası. Öbür seçenekler: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |
 | **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |
 | **Lig sunucusu her birleşmede kendiliğinden mi dağıtılsın?** | sunucu | **elle** (Tur 51, Codex #80). Canlı denetim eski sunucuyu `main`'de kırmızıyla söylüyor: Tur 71'den beri simülasyonun izini, Tur 82'den beri Lite modelininkini. Sırlar 3 Aralık'ta girildi, sunucu o gün dağıtıldı. `LITE_LEAGUE_AUTODEPLOY=true` önerilir (`docs/YAYIN.md` §4) |
