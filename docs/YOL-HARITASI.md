@@ -434,9 +434,46 @@ Turlar (87–90 Tur 86'nın ölçümünden; kullanıcı değiştirebilir):
   - Yayın listesine (`docs/YAYIN.md`) Lite'ın gönderimi.
   - DURUM'da Faz 9 raporu ve kullanıcıda kalanlar.
 
-  — bu PR
+  — bitti (#120)
 
-Faz 9 bitti. Faz 10'un konusu kullanıcının kararı.
+Faz 9 bitti.
+
+### Faz 10 · Turizm ve konaklama
+
+Kullanıcı Faz 9'un sonunda "ana oyuna yeni içerik" dedi. Faz bir
+değerlendirmeyle açılıyor (Tur 91, `pnpm census`):
+- kârın %91'i perakendeden;
+- mağazaların %43'ü kafe ve restoran;
+- geç oyunda kurulanların %83–100'ü önceden kurulmuş türlerden;
+- 40 binanın 11'i yol vekillerinde hiç kurulmuyor.
+
+Yeni sektör geç oyunda açılmalı, kendi kâr kaynağı olmalı ve var olan
+sistemlere bağlanmalı. Varsayılan turizm ve konaklama; kullanıcı
+değiştirebilir.
+
+Turlar (92–95 Tur 91'in ölçümünden; kullanıcı değiştirebilir):
+
+- **91 · Değerlendirme: içeriğin haritası.**
+  - `pnpm census`: beş yol vekili üç şehirde zafere kadar; kurulan
+    binalar, kârın kaynağı, kategoriler, geç oyunun tekrarı.
+  - Yeni sektörün seçimi ve gerekçesi (DURUM, Tur 91).
+
+  — bu PR
+- **92 · Otel ve ziyaretçi.** Otel (geç açılan, pahalı): oda fiyatı ve
+  doluluk. Ziyaretçi talebi mevsime ve havaya, şehrin türüne ve yakındaki
+  çekiciliğe (sinema, restoran, kafe) bağlı. Kârın yeni kaynağı "turizm"
+  (şirketin yolu, Tur 61). Denge testine bir bölüm.
+- **93 · Turistin şehri.** Misafir yakındaki yeme-içme ve perakende
+  mağazalarına harcıyor. Turizm sezonunun olayları (festival, fuar). Rakip
+  oteli, meclisin turizm politikası, sezon kaybı krizi.
+- **94 · Senaryo paketi III.** Turizmle iki senaryo (liman kentinde yaz,
+  başkentte fuar), yeni hedef türü (geceleme), rozetler ve Steam
+  başarımları; üç dilde.
+- **95 · Değerlendirme ve Faz 10 raporu.** `pnpm census` yeniden: geç
+  oyunda yeni tür, turizmin kâr payı.
+
+92–94 simülasyonu değiştiriyor: lig izi değişiyor, sunucu her birleşmeden
+sonra dağıtılmalı (Faz 3'teki gibi).
 
 ## Her fazda sürecek işler
 
@@ -469,6 +506,8 @@ yazılan.
 | **Lite'ın Almancası: terimler ve hitap** | Tur 84 | **ana oyunun sözlüğü** (`docs/CEVIRI.md`): "du", Kasse, Rivale, Bestenliste; Lite'a özgü kademe "Stufe", seviye "Level", roller Rohstoff/Fertigung/Verkauf. Gizlilik, destek ve silme sayfalarına Almanca bölüm (varsayılan; kullanıcı değiştirebilir) |
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
+| **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
+| **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |
 | **Faz 9: Faz 8'den sonra ne?** | sıra | **Yayın ve canlı işletim** (kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan). Öbür seçenekler kullanıcı isterse: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |
 | **Canlı sunucunun günlük denetimi** | Tur 86 | **her gün bir kez, yalnız okuma** (varsayılan): sağlık ve iki iz; hesap açmıyor, dağıtmıyor. Hesap açan denetim bugünkü gibi birleşmede ve elle |
 | **Sunucu hatalarının kaydı** | Tur 87 | **D1'de kişisel verisiz sayaç** (gün, uç, hata türü; 30 gün); Cloudflare Workers Logs kapalı, gizlilik metni değişmedi (kullanıcı, Tur 87; açmanın yolu `ios-lite/README.md`'de) |
