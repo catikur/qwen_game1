@@ -114,6 +114,29 @@ yapıyor; orası yeşilse Mac'te yalnızca imza kalıyor.
 Aynı yapı numarasıyla (`CFBundleVersion`, `project.yml`) ikinci kez yükleme
 reddediliyor; her sürümde artıyor.
 
+**CI'dan tek düğme (Tur 89):** Mac'siz yükleme. **Actions → Lite gönderim →
+Run workflow**, mağaza olarak iOS, Android ya da ikisi. `main`'e birleşme bir
+şey göndermiyor. Sırlar yoksa iOS adımı "atlandı" deyip yeşil bitiyor.
+
+1. Bir kez, App Store Connect → **Users and Access → Integrations → App Store
+   Connect API → Team Keys → Generate API Key**: ad "CapitalForge CI",
+   erişim **Admin** (Xcode'un bulut imzası dağıtım sertifikasını ve profili
+   kendisi hazırlıyor). `.p8` dosyasını indir; yalnız bir kez iniyor.
+2. Bir kez, depoya üç sır (**Settings → Secrets and variables → Actions →
+   Repository secrets**):
+   - `APP_STORE_CONNECT_KEY_ID`: anahtarın Key ID'si;
+   - `APP_STORE_CONNECT_ISSUER_ID`: sayfanın üstündeki Issuer ID;
+   - `APP_STORE_CONNECT_KEY_P8`: `.p8` dosyasının tamamı (BEGIN ve END
+     satırlarıyla).
+3. Her gönderimde iş arşivliyor, otomatik imzalıyor ve App Store Connect'e
+   yüklüyor (`ci/ExportOptions.plist`). Güvenlik: her sır yalnız onu
+   kullanan adımda; XcodeGen sabit bir commit'ten kaynaktan derleniyor
+   (`lite-release.yml`'de `XCODEGEN_TAG` ve `XCODEGEN_COMMIT`; yükseltirken
+   ikisi birlikte, yeni etiketin commit'iyle). Yapı numarası `project.yml`'deki
+   sayı ve koşu sayısı ("7.12"); depoya yazılmıyor, sonraki sürümün elle
+   yüklenen yapısı ("8") yine büyük. Yapı 10–30 dakikada TestFlight'ta;
+   dış test grubuna ekleme elle ya da grubun otomatik dağıtımıyla.
+
 **Mağazaya göndermeden önce** (TestFlight için gerekmiyor):
 - **App Privacy** soruları (`Resources/PrivacyInfo.xcprivacy` ve Play'in veri
   güvenliğiyle aynı; tablo `store/README.md`'de):

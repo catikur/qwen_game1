@@ -16,6 +16,9 @@ android {
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+        // Tur 89: CI'ın gönderimi (lite-release.yml) sürüm kodunu veriyor: yukarıdaki × 1000 + koşu sayısı.
+        def ciVersionCode = System.getenv('CF_VERSION_CODE')
+        if (ciVersionCode) versionCode ciVersionCode.toInteger()
     }
     // Play'e yükleme anahtarı (upload key): ortam değişkenlerinden; yoksa imzasız paket.
     // CF_KEYSTORE (dosya yolu), CF_KEYSTORE_PASSWORD, CF_KEY_ALIAS, CF_KEY_PASSWORD.
