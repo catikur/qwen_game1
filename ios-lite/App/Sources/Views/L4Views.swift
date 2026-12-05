@@ -205,7 +205,7 @@ struct NotifyPromptCard: View {
     }
 }
 
-/// Ayarlar: görünüm, dil, ses, titreşim, bildirim, gizlilik ve destek, kaydı sıfırla.
+/// Ayarlar: görünüm, dil, ses, titreşim, bildirim, gizlilik, destek ve sorun bildirme, kaydı sıfırla.
 struct SettingsSheet: View {
     /// Gizlilik ve destek sayfaları (apps/web/public/lite, GitHub Pages).
     static let site = "https://catikur.github.io/qwen_game1/lite/"
@@ -279,6 +279,13 @@ struct SettingsSheet: View {
                         link(L10n.t("settings.privacy"), "hand.raised.fill", (Color(hex: 0x7BE08F), Color(hex: 0x3BA85E)), page("privacy.html"))
                         Divider().overlay(Theme.line)
                         link(L10n.t("settings.support"), "questionmark.bubble.fill", (Color(hex: 0x7DD3F0), Color(hex: 0x3B9FD6)), page("support.html"))
+                        Divider().overlay(Theme.line)
+                        // Tur 88: e-posta uygulaması hazır bir iletiyle (sürüm, cihaz, hesap kimliğinin ilk 8 hanesi).
+                        link(L10n.t("settings.report"), "envelope.fill", (Color(hex: 0xFFC46B), Color(hex: 0xF39A2B)), ProblemReport.url(account: store.league.account?.id))
+                            .accessibilityIdentifier("report-problem")
+                        Text(L10n.t("settings.report.body", ProblemReport.email))
+                            .font(Theme.text(11.5, .semibold))
+                            .foregroundStyle(Theme.muted)
                     }
                     Button {
                         confirmReset = true

@@ -50,6 +50,23 @@ pnpm --filter @capital/lite-android open   # Android Studio'da aç, ▶︎
 2. CI'nin **lite-android-packages** çıktısındaki `app-release.aab`'yi Play
    Console → **Testing → Internal testing → Create release**'e yükle.
 
+**İlk oyuncular (kapalı test, Tur 88):**
+
+1. Play Console → **Testing → Closed testing → Create track** (ör. "İlk
+   oyuncular"). **Testers**: e-posta listesi ya da bir Google Grubu.
+2. İç testteki sürümü **Promote release** ile bu kanala taşı ya da aynı AAB'yi
+   yükle. İlk kapalı test sürümü Google'ın incelemesinden geçiyor (birkaç
+   saat ile birkaç gün).
+3. Kanalın **katılım bağlantısını** (opt-in URL) oyunculara gönder; katılan
+   Play Store'dan kuruyor.
+4. Kişisel geliştirici hesabında üretime çıkmak için Play, kapalı testte en
+   az 12 kişinin 14 gün boyunca katılmış kalmasını istiyor (kuruluş
+   hesabında bu koşul yok). Sayaç Play Console'un **Dashboard**'unda.
+5. Oyuncular sorunu oyunun içinden bildiriyor: **Ayarlar → Sorun bildir**
+   (e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor;
+   `apps/lite-web/src/report.ts`). Play'in kendi geri bildirimi kanalın
+   **Feedback** bölümünde.
+
 ## Mağaza bilgileri
 
 Metinler iOS ile ortak: `ios-lite/store/README.md` (ad, kısa açıklama için

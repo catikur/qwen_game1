@@ -407,10 +407,17 @@ Turlar (87–90 Tur 86'nın ölçümünden; kullanıcı değiştirebilir):
     geçişler, platform, haftanın oyuncuları, reddedilen gönderim; uygunsuz
     oyuncu, lig ve şirket adının düzeltilmesi.
 
-  Sunucu değişti: birleşince dağıtılıyor (kullanıcı onayladı). — bu PR
-- **88 · Oyuncunun sesi.** Lite'ta "Sorun bildir": sürüm, platform ve hesap
-  kimliği hazır bir e-posta (üç sürüm, üç dil); destek sayfasında nasıl
-  yapılacağı; ilk oyuncular için TestFlight ve Play iç test yönergesi.
+  Sunucu birleşince dağıtıldı (kullanıcı onayladı). — bitti (#117)
+- **88 · Oyuncunun sesi.**
+  - Lite'ın Ayarlar'ında "Sorun bildir" (iOS, web, Android; üç dil):
+    e-posta uygulaması hazır bir iletiyle açılıyor. İçinde sürüm, cihaz türü
+    ve sistem sürümü, dil, hesap kimliğinin ilk 8 hanesi, modelin izi;
+    oyun bir şey göndermiyor.
+  - Destek sayfasında nasıl yapılacağı, gizlilik politikasında ne
+    içerdiği (üç dil).
+  - İlk oyuncular için TestFlight dış test ve Play kapalı test yönergesi.
+
+  — bu PR
 - **89 · Gönderim tek düğme** (sırlar kullanıcıdan): iOS derlemesinin CI'dan
   TestFlight'a, Android AAB'sinin Play'in iç test kanalına yüklenmesi;
   sırlar yoksa adım atlanıyor, bugünkü elle yol kalıyor.
