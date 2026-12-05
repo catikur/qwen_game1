@@ -8,6 +8,9 @@ CapitalForge üç yerde yayımlanıyor, üçü de ücretsiz:
 - **Lig sunucusu**: Cloudflare Workers ve D1. Tohum Ligi'nin tabloları,
   davetli ligler, sunucuda doğrulama.
 
+CapitalForge Lite (iOS, Android, web) aynı sunucuyu kullanıyor; mağazalara
+gönderimi §9'da.
+
 Bu sayfa bir sürümü yayına çıkarmanın sırası. Ayrıntılar başka
 belgelerde, bağlantıları adımlarda: masaüstü `docs/MASAUSTU.md`, Steam
 `docs/STEAM.md`. İlk tam sürüm 1.0.0 (Tur 74), ilk yaması 1.0.1 (Tur 75),
@@ -234,3 +237,26 @@ oyun raporun içindeki kaydı açıyor (Tur 75). Kaydı çıkarılmış rapor
 açılmıyor, oyun nedenini söylüyor. Kaydın biçimi dışa aktarılan kayıtla
 aynı; ayrı dosya olarak da alınabiliyor:
 `jq '.save' rapor.json > kayit.json`.
+
+## 9. Lite: iOS ve Android
+
+Lite'ın web sürümü Pages'le ana oyunla birlikte çıkıyor. Mağaza sürümleri
+tek düğmeyle (Tur 89): **Actions → Lite gönderim → Run workflow**, mağaza
+iOS, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor.
+
+1. Sürüm: `ios-lite/App/project.yml`'de `CFBundleShortVersionString`,
+   Android `versionName` aynı (`apps/lite-web/test/store.test.ts`
+   denetliyor). Sürüm notu `ios-lite/store/README.md`'de, üç dilde.
+2. Gönderim: iOS arşivi otomatik imzayla TestFlight'a, Android AAB'si
+   Play'in iç test kanalına. Yapı numarası her gönderimde kendiliğinden
+   büyüyor, depoya yazılmıyor.
+3. Sırlar yoksa o mağazanın adımı "atlandı" deyip yeşil bitiyor.
+   Kurulum: `ios-lite/README.md` ve `apps/lite-android/README.md`, "CI'dan
+   tek düğme". Her sır yalnız onu kullanan adımda; iOS koşusunun açtığı
+   Development sertifikaları iş bitince geri alınıyor.
+4. İlk oyuncular: TestFlight dış testi ve Play kapalı testi (aynı
+   README'ler). Oyuncu sorunu oyundan bildiriyor: Ayarlar → Sorun bildir
+   (e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır,
+   Tur 88).
+5. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
+   web ve Android, en son iOS.

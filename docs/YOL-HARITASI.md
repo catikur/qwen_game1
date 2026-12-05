@@ -427,8 +427,16 @@ Turlar (87–90 Tur 86'nın ölçümünden; kullanıcı değiştirebilir):
   - Play'e yükleme üçüncü taraf eylemsiz (`tools/play.mjs`); sırlar yoksa adım
     atlanıyor, elle yol kalıyor.
 
-  — bu PR
+  — bitti (#119)
 - **90 · Değerlendirme ve Faz 9 raporu.**
+  - Canlı sunucu, günlük denetim ve gönderim iş akışı ölçüldü; depo tarafı
+    hazır, gerçek yayın kullanıcının mağaza hesaplarında.
+  - Yayın listesine (`docs/YAYIN.md`) Lite'ın gönderimi.
+  - DURUM'da Faz 9 raporu ve kullanıcıda kalanlar.
+
+  — bu PR
+
+Faz 9 bitti. Faz 10'un konusu kullanıcının kararı.
 
 ## Her fazda sürecek işler
 
