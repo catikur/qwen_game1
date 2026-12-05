@@ -77,19 +77,15 @@ jobs:
           sed -i '' "s/CFBundleVersion: \"$BASE\"/CFBundleVersion: \"$BUILD\"/" project.yml
           grep -q "CFBundleVersion: \"$BUILD\"" project.yml
           echo "Yapı: $(sed -n 's/^ *CFBundleShortVersionString: *"\(.*\)"/\1/p' project.yml) ($BUILD)"
-      # Sabit sürüm, kaynaktan (Cursor #119): etiket commit'iyle doğrulanıyor,
-      # bağımlılıklar yalnız Package.resolved'daki revizyonlardan.
+      # Sabit sürüm, kaynaktan (Cursor #119; ios-lite/App/ci/xcodegen.sh): etiket
+      # commit'iyle doğrulanıyor, bağımlılıklar yalnız Package.resolved'dan.
+      # iOS CI'ın cihaz derlemesi de aynı betikle: sabit sürüm her iOS PR'ında derleniyor.
       - name: XcodeGen (sabit commit)
         if: steps.secrets.outputs.ready == 'true'
-        env:
-          XCODEGEN_TAG: '2.49.0'
-          XCODEGEN_COMMIT: 45ad520d50c26f42b0f4e823e8dd5e18e3ae27c9
         run: |
           set -euo pipefail
-          git clone --quiet --depth 1 --branch "$XCODEGEN_TAG" https://github.com/yonaskolb/XcodeGen "$RUNNER_TEMP/xcodegen"
-          test "$(git -C "$RUNNER_TEMP/xcodegen" rev-parse HEAD)" = "$XCODEGEN_COMMIT"
-          swift build -c release --force-resolved-versions --package-path "$RUNNER_TEMP/xcodegen" --product xcodegen
-          echo "XCODEGEN=$(swift build -c release --package-path "$RUNNER_TEMP/xcodegen" --show-bin-path)/xcodegen" >> "$GITHUB_ENV"
+          XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)
+          echo "XCODEGEN=$XCODEGEN" >> "$GITHUB_ENV"
       - name: Proje
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios-lite/App
@@ -149,8 +145,12 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        # Bugbot #119: yükleme anahtarının dört sırrı da (biri eksikse Gradle imzada düşerdi).
         run: |
-          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] || [ -z "$KEYSTORE_BASE64" ]; then
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ] || [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
             echo "::notice::Play servis hesabı ya da yükleme anahtarı yok; Android gönderimi atlandı (apps/lite-android/README.md, Tur 89)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else

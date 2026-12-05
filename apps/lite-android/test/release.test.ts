@@ -188,7 +188,10 @@ test('Lite gönderim güvenliği: iş düzeyinde sır yok, her sır yalnız kull
   assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_ISSUER_ID'), ['Sırlar', 'Arşiv', "TestFlight'a yükle"]);
   assert.deepEqual(usersOf(android, 'PLAY_SERVICE_ACCOUNT_JSON'), ['Sırlar', 'Play iç test']);
   assert.deepEqual(usersOf(android, 'ANDROID_KEYSTORE_BASE64'), ['Sırlar', 'Yükleme anahtarı ve sürüm kodu']);
-  for (const secret of ['ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']) assert.deepEqual(usersOf(android, secret), ['AAB']);
+  // Bugbot #119: kapı yükleme anahtarının dört sırrına da bakıyor (biri eksikse Gradle imzada düşerdi).
+  for (const secret of ['ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']) assert.deepEqual(usersOf(android, secret), ['Sırlar', 'AAB']);
+  const gate = steps(android).find((step) => step.name === 'Sırlar')!.text;
+  for (const name of ['PLAY_SERVICE_ACCOUNT_JSON', 'KEYSTORE_BASE64', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD']) assert.ok(gate.includes(`[ -z "$${name}" ]`), `kapıda ${name} yok`);
   // Araçlar ve bağımlılıklar anahtar diske yazılmadan önce kuruluyor.
   const order = (body: string) => steps(body).map((step) => step.name);
   const iosOrder = order(ios);
@@ -197,14 +200,22 @@ test('Lite gönderim güvenliği: iş düzeyinde sır yok, her sır yalnız kull
   assert.ok(androidOrder.indexOf('run: pnpm install --frozen-lockfile') < androidOrder.indexOf('Yükleme anahtarı ve sürüm kodu'));
 });
 
-test('Lite gönderim güvenliği: XcodeGen sabit commit\'ten, bağımlılıkları kilitli; Homebrew yok (Cursor #119)', () => {
-  const ios = job(read('.github/workflows/lite-release.yml'), 'ios');
-  assert.doesNotMatch(ios, /brew install/);
-  const step = steps(ios).find((item) => item.name === 'XcodeGen (sabit commit)')!.text;
-  assert.match(step, /XCODEGEN_COMMIT: [0-9a-f]{40}\n/);
-  assert.match(step, /test "\$\(git -C "\$RUNNER_TEMP\/xcodegen" rev-parse HEAD\)" = "\$XCODEGEN_COMMIT"/);
-  assert.match(step, /swift build -c release --force-resolved-versions /);
-  assert.match(steps(ios).find((item) => item.name === 'Proje')!.text, /"\$XCODEGEN" generate/);
+test('Lite gönderim güvenliği: XcodeGen sabit commit\'ten, bağımlılıkları kilitli; Homebrew yok; iOS CI aynı sürümü derliyor (Cursor #119)', () => {
+  const script = read('ios-lite/App/ci/xcodegen.sh');
+  assert.match(script, /^TAG=\d+\.\d+\.\d+$/m);
+  assert.match(script, /^COMMIT=[0-9a-f]{40}$/m);
+  assert.match(script, /if \[ "\$ACTUAL" != "\$COMMIT" \]; then[\s\S]*?exit 1/);
+  assert.equal(script.match(/swift build -c release --force-resolved-versions /g)?.length, 2, 'derleme ve yol, ikisi de kilitli');
+  const release = job(read('.github/workflows/lite-release.yml'), 'ios');
+  assert.doesNotMatch(release, /brew install/);
+  assert.ok(steps(release).find((item) => item.name === 'XcodeGen (sabit commit)')!.text.includes('XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)'));
+  assert.ok(steps(release).find((item) => item.name === 'Proje')!.text.includes('"$XCODEGEN" generate'));
+  // iOS CI'ın cihaz derlemesi aynı betikle: sabit sürüm her iOS PR'ında macOS'ta derleniyor.
+  const ci = read('.github/workflows/ios-lite.yml');
+  const device = ci.slice(ci.indexOf('name: Uygulama · cihaz derlemesi (App Store)'));
+  assert.ok(device.includes('XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)'));
+  assert.ok(device.includes('"$XCODEGEN" generate'));
+  assert.ok(!device.slice(0, device.indexOf('Paket denetimi')).includes('brew install xcodegen'));
 });
 
 test('Lite gönderim: iOS imzası otomatik ve ekip aynı; Android sürüm kodu CI\'dan', () => {

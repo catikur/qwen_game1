@@ -10728,8 +10728,12 @@ yüklenmesi ve bir sır. Adımlar `ios-lite/README.md` ve
   Artık her sır yalnız onu kullanan adımda; araçlar ve bağımlılıklar anahtar
   diske yazılmadan önce kuruluyor. XcodeGen sabit bir commit'ten (2.49.0,
   `45ad520d`) kaynaktan derleniyor, bağımlılıkları Package.resolved'daki
-  revizyonlarda (`--force-resolved-versions`). İki testi eski iş akışıyla
-  kırmızı.
+  revizyonlarda (`--force-resolved-versions`, `ios-lite/App/ci/xcodegen.sh`).
+  iOS CI'ın cihaz derlemesi de aynı betiği kullanıyor: sabit sürüm her iOS
+  PR'ında macOS'ta derleniyor. İki testi eski iş akışıyla kırmızı.
+- Bugbot (#119): Android'in sır kapısı yükleme anahtarının dört sırrından
+  yalnız birine bakıyordu; biri eksikse iş "atlandı" yerine Gradle'ın
+  imzasında düşerdi. Artık beşine birden.
 
 **Kalan.** Kullanıcıda: iki mağazanın sırları. Tur 90: değerlendirme ve
 Faz 9 raporu.
