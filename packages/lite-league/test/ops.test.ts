@@ -8,6 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { weekId, weekStart } from '../../lite-model/src/index';
 import { cleanName, handle, offensiveName, type Options } from '../src/app';
 import type { Db } from '../src/db';
 import { recordError } from '../src/watch';
@@ -66,7 +67,10 @@ test('ops.sql: konsolun kaldırdığı biçimde (her ifade tek satır, açıklam
     assert.ok(query.title, `açıklamasız sorgu: ${query.sql}`);
     assert.ok(query.sql.endsWith(';') && query.sql.indexOf(';') === query.sql.length - 1, `tek satırda tek ifade değil: ${query.sql}`);
   }
-  assert.ok(all.filter((query) => query.section === 'read').every((query) => /^SELECT /.test(query.sql)), 'okuma bölümünde yazan ifade');
+  for (const query of all.filter((query) => query.section === 'read')) {
+    assert.match(query.sql, /^(WITH w AS \(SELECT .+? AS week\) )?SELECT /, `okuma bölümünde SELECT olmayan: ${query.sql}`);
+    assert.doesNotMatch(query.sql, /\b(INSERT|UPDATE|DELETE|DROP|ALTER|CREATE|REPLACE)\b/i, `okuma bölümünde yazan ifade: ${query.sql}`);
+  }
   assert.ok(all.filter((query) => query.section === 'fix').every((query) => /^(UPDATE|DELETE) /.test(query.sql)));
   // Yazan her ifade tek satırı hedefliyor (yer tutucuyla).
   for (const query of all.filter((query) => query.section === 'fix')) assert.match(query.sql, / WHERE (id|code) = '[A-Z_]+';$/, query.sql);
@@ -78,24 +82,55 @@ test('ops.sql: okuma sorguları bugünkü şemada, dolu bir veritabanında çal�
   assert.equal(web.status, 201);
   const me = { id: web.body.id, token: web.body.token };
   assert.equal((await call(db, 'POST', '/v1/leagues', { name: 'Kahve Ligi' }, me)).status, 201);
+  // Adsız bir web hesabı ve ana oyunun bir Tohum Ligi hesabı (onun da adı boş; Bugbot #117).
+  assert.equal((await call(db, 'POST', '/v1/players', { platform: 'web' })).status, 201);
+  assert.equal((await call(db, 'POST', '/v1/seed/players')).status, 201);
   await recordError(db, NOW, 'GET /v1/league', new Error('D1_ERROR: boom'));
-  await db.run(
-    `INSERT INTO seed_verified (player_id, week, id, company, ceo, score, curve, code, code_key, idle, at) VALUES (?, '2026-W42', 'row1', 'Kaba Şirket', NULL, 1000, '[]', 'CF1.x', 'k1', 0, ?)`,
-    me.id,
-    NOW,
-  );
+  // Bu haftanın ve geçen haftanın satırları: "bu hafta" geçen haftayı göstermemeli (Bugbot #117).
+  const week = weekId(NOW);
+  const last = weekId(weekStart(week) - 1);
+  for (const [w, score] of [[week, 1000], [last, 9000]] as const) {
+    await db.run('INSERT INTO groups (week, player_id, division, group_no) VALUES (?, ?, 0, 0)', w, me.id);
+    await db.run(`INSERT INTO reports (player_id, week, score, city, stars, city_earned, levels, at) VALUES (?, ?, ?, 0, 0, 0, '[]', ?)`, me.id, w, score, NOW);
+    await db.run(
+      `INSERT INTO seed_verified (player_id, week, id, company, ceo, score, curve, code, code_key, idle, at) VALUES (?, ?, ?, 'Kaba Şirket', NULL, ?, '[]', 'CF1.x', ?, 0, ?)`,
+      me.id,
+      w,
+      `row-${w}`,
+      score,
+      `k-${w}`,
+      NOW,
+    );
+  }
   const results = new Map<string, unknown[]>();
   for (const query of queries().filter((query) => query.section === 'read')) {
     const rows = await db.all(query.sql.replaceAll('ARANAN', query.sql.includes('FROM players') ? 'Kahve' : 'Kaba'));
     results.set(query.title, rows);
   }
-  const find = (prefix: string) => [...results].find(([title]) => title.startsWith(prefix))?.[1] ?? [];
+  const find = (prefix: string) => [...results].find(([title]) => title.startsWith(prefix))?.[1] ?? assert.fail(`sorgu yok: ${prefix}`);
   assert.equal(find('Sunucu hataları').length, 1);
   assert.equal(find('Haftalık geçişler').length, 1, 'hesaplı istek geçen haftayı kapattı');
-  assert.deepEqual(find('Hesaplar platforma göre'), [{ platform: 'web', hesap: 1, son_7_gun: 1 }]);
+  assert.deepEqual(find('Hesaplar platforma göre'), [{ platform: 'web', hesap: 2, son_7_gun: 2 }]);
+  const today = new Date(NOW).toISOString().slice(0, 10);
+  assert.deepEqual(find('Yeni hesaplar'), [{ gun: today, hesap: 3, ana_oyun: 1, lite_adsiz: 1 }]);
+  assert.deepEqual(find('Bu haftanın ligi'), [{ hafta: week, bolum: 0, oyuncu: 1, grup: 1, puan_gonderen: 1 }]);
+  assert.deepEqual((find('Haftanın oyuncuları') as Array<{ hafta: string; score: number }>).map((row) => [row.hafta, row.score]), [[week, 1000]]);
+  assert.deepEqual(find('Ana oyunun Tohum Ligi'), [{ week, kosu: 1, en_iyi: 1000 }]);
   assert.equal(find('Lite özel ligleri').length, 1);
   assert.equal(find('Oyuncu adını ara').length, 1);
-  assert.equal(find('Tohum Ligi şirket adını ara').length, 1);
+  assert.equal(find('Tohum Ligi şirket adını ara').length, 2);
+});
+
+test('ops.sql: "bu hafta" sunucunun ISO haftası (yıl dönümleri dahil, her gün)', async () => {
+  const db = memoryDb();
+  const expression = /^WITH w AS \(SELECT (.+) AS week\) /.exec(queries().find((query) => query.sql.startsWith('WITH w AS'))!.sql)![1]!;
+  for (const query of queries().filter((query) => query.sql.startsWith('WITH w AS'))) assert.ok(query.sql.includes(expression), 'her sorguda aynı hafta');
+  const DAY = 86_400_000;
+  for (let at = Date.UTC(2020, 11, 20); at <= Date.UTC(2028, 0, 10); at += DAY) {
+    const day = new Date(at).toISOString().slice(0, 10);
+    const row = await db.first<{ week: string }>(`SELECT ${expression.replaceAll("'now'", `'${day}'`)} AS week`);
+    assert.equal(row?.week, weekId(at + 12 * 3_600_000), day);
+  }
 });
 
 test('ops.sql: düzeltmeler uygunsuz adı süzgeçten geçen nötr ada çeviriyor, şirket satırını kaldırıyor', async () => {
@@ -109,8 +144,9 @@ test('ops.sql: düzeltmeler uygunsuz adı süzgeçten geçen nötr ada çeviriyo
   await db.run("UPDATE leagues SET name = 'Kaba Lig' WHERE code = ?", code);
   await db.run("INSERT INTO seed_leagues (code, name, created_at) VALUES ('QWERTY', 'Kaba Lig', ?)", NOW);
   await db.run(
-    `INSERT INTO seed_verified (player_id, week, id, company, ceo, score, curve, code, code_key, idle, at) VALUES (?, '2026-W42', 'row1', 'Kaba Şirket', NULL, 1000, '[]', 'CF1.x', 'k1', 0, ?)`,
+    `INSERT INTO seed_verified (player_id, week, id, company, ceo, score, curve, code, code_key, idle, at) VALUES (?, ?, 'row1', 'Kaba Şirket', NULL, 1000, '[]', 'CF1.x', 'k1', 0, ?)`,
     me.id,
+    weekId(NOW),
     NOW,
   );
   const fixes = queries().filter((query) => query.section === 'fix');
