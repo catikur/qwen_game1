@@ -10391,7 +10391,7 @@ dağıtılması gerekmiyor.
 |---|---|---|---|
 | Derleme | İmzasız App Store derlemesi, Xcode 26.3 (iOS 26 SDK) | Pages paketi | APK ve AAB, hedef API 36 |
 | Model | Swift ile TS aynı (eşitlik fikstürü, Swift testleri) | TS modeli, sunucuyla aynı | web paketi |
-| Oyun ve diller | Simülatör kareleri: üç dil, gündüz ve gece, iPad, büyük yazı, palet | Uçtan uca 82 kontrol, 85 kare | Emülatör kareleri: API 34 ve 36 |
+| Oyun ve diller | Simülatör kareleri: üç dil, gündüz ve gece, iPad, büyük yazı, palet | Uçtan uca 82 kontrol, 60 kare | Emülatör kareleri: API 34 ve 36 |
 | Hesap, lig, taşıma, silme | Gerçek cihazda (App Attest simülatörde yok) | Yerel sunucuyla uçtan uca | Web'le aynı paket |
 | Sunucu | Canlı denetim: simülasyon ve Lite modelinin izi canlıda depodakiyle aynı | | |
 
