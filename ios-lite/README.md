@@ -246,8 +246,9 @@ türü. Kişisel veri yok: uçların değişken parçaları (lig kodu, hafta, ko
 kodu) `:x`; hata metninden tırnak içi, kimlik ve jeton gibi uzun dizgiler ve
 sayılar ayıklanıyor. IP, ad, hesap kimliği yazılmıyor; gizlilik metni bu
 yüzden değişmedi. 30 günden eski satırlar haftalık temizlikte siliniyor.
-Cloudflare'ın Workers Logs'u kapalı (Tur 87'nin varsayılanı): Cloudflare'ın
-satırlara kendi istek bilgilerini ekleyip eklemediği belgelerinde açık değil.
+Cloudflare'ın Workers Logs'u kapalı (kullanıcının kararı, Tur 87):
+Cloudflare'ın satırlara kendi istek bilgilerini ekleyip eklemediği
+belgelerinde açık değil.
 Hatanın ayrıntısı (yığın) yalnız canlı izlemede: panelde Worker'ın **Logs →
 Real-time logs** sekmesi ya da `npx wrangler tail capitalforge-lite-league`.
 

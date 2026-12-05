@@ -10545,9 +10545,8 @@ modeli aynı. Sunucu değişti: birleşince dağıtılması gerekiyor.
 (5 Aralık) istek kayıtlarının (invocation logs) kapatılabildiğini söylüyor,
 ama sunucunun kendi satırlarına Cloudflare'ın hangi istek bilgilerini
 eklediğini (adres, ülke/şehir) söylemiyor. Gizlilik metni "IP adresin ve
-konumun saklanmıyor" diyor. Kullanıcıya soruldu; soru penceresi iki kez
-yarıda kesildi, gizliliği değiştirmeyen önerilen seçenekle gidildi
-(kullanıcı değiştirebilir):
+konumun saklanmıyor" diyor. Kullanıcıya soruldu, gizliliği değiştirmeyen
+yolu seçti:
 
 - Beklenmedik hata (HTTP 500) D1'deki `server_errors` tablosunda sayılıyor
   (`packages/lite-league/src/watch.ts`): UTC gün, uç, hata türü, sayı.
@@ -10607,9 +10606,9 @@ denetim kırmızıysa ne yapılır, uygunsuz ad bildirilirse ne yapılır.
   `main`'in sunucusuyla (yeni modüller eklenip) 10'u kırmızı.
 - Tip denetimi temiz. D1 konsol dosyası yeniden üretildi (`pnpm lite:d1-sql`).
 
-**Kalan.** Birleşince sunucunun dağıtılması (kullanıcının onayıyla). O
-zamana kadar canlı denetim "Tur 87'den eski" uyarısı veriyor. Tur 88:
-oyuncunun sesi.
+**Kalan.** Birleşince sunucunun dağıtılması (kullanıcı onayladı); o zamana
+kadar canlı denetim "Tur 87'den eski" uyarısı veriyor. Tur 88: oyuncunun
+sesi.
 
 ---
 

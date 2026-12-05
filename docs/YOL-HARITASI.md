@@ -399,7 +399,7 @@ Turlar (87–90 Tur 86'nın ölçümünden; kullanıcı değiştirebilir):
   — bitti (#116)
 - **87 · Sunucunun gözü.**
   - Beklenmedik hata (500) D1'de bir sayaçta: gün, uç, hata türü; kişisel
-    veri yok, 30 gün. Workers Logs kapalı (varsayılan; Cloudflare'ın
+    veri yok, 30 gün. Workers Logs kapalı (kullanıcı: Cloudflare'ın
     satırlara ne eklediği açık değil, gizlilik metni değişmedi).
   - Sağlık ucunda son haftalık geçiş ve dünün/bugünün hata sayısı. Günlük
     denetim geçiş gecikince ve dün hata olunca kırmızı.
@@ -407,7 +407,7 @@ Turlar (87–90 Tur 86'nın ölçümünden; kullanıcı değiştirebilir):
     geçişler, platform, haftanın oyuncuları, reddedilen gönderim; uygunsuz
     oyuncu, lig ve şirket adının düzeltilmesi.
 
-  Sunucu değişti: birleşince dağıtım (kullanıcının onayıyla). — bu PR
+  Sunucu değişti: birleşince dağıtılıyor (kullanıcı onayladı). — bu PR
 - **88 · Oyuncunun sesi.** Lite'ta "Sorun bildir": sürüm, platform ve hesap
   kimliği hazır bir e-posta (üç sürüm, üç dil); destek sayfasında nasıl
   yapılacağı; ilk oyuncular için TestFlight ve Play iç test yönergesi.
@@ -449,7 +449,7 @@ yazılan.
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 9: Faz 8'den sonra ne?** | sıra | **Yayın ve canlı işletim** (kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan). Öbür seçenekler kullanıcı isterse: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |
 | **Canlı sunucunun günlük denetimi** | Tur 86 | **her gün bir kez, yalnız okuma** (varsayılan): sağlık ve iki iz; hesap açmıyor, dağıtmıyor. Hesap açan denetim bugünkü gibi birleşmede ve elle |
-| **Sunucu hatalarının kaydı** | Tur 87 | **D1'de kişisel verisiz sayaç** (gün, uç, hata türü; 30 gün); Cloudflare Workers Logs kapalı, gizlilik metni değişmedi (varsayılan; kullanıcı açabilir, `ios-lite/README.md`) |
+| **Sunucu hatalarının kaydı** | Tur 87 | **D1'de kişisel verisiz sayaç** (gün, uç, hata türü; 30 gün); Cloudflare Workers Logs kapalı, gizlilik metni değişmedi (kullanıcı, Tur 87; açmanın yolu `ios-lite/README.md`'de) |
 | **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |
 | **Lig sunucusu her birleşmede kendiliğinden mi dağıtılsın?** | sunucu | **elle** (Tur 51, Codex #80). Canlı denetim eski sunucuyu `main`'de kırmızıyla söylüyor: Tur 71'den beri simülasyonun izini, Tur 82'den beri Lite modelininkini. Sırlar 3 Aralık'ta girildi, sunucu o gün dağıtıldı. `LITE_LEAGUE_AUTODEPLOY=true` önerilir (`docs/YAYIN.md` §4) |

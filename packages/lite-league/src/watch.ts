@@ -7,9 +7,8 @@
  * parçaları (lig kodu, hafta, koşu kodu) `:x`; hata metninden tırnak içi
  * (girdi parçası olabilir), uzun dizgiler (kimlik, jeton, özet) ve sayılar
  * ayıklanıyor. IP, ad, hesap kimliği yazılmıyor; gizlilik metni bu yüzden
- * değişmedi. Cloudflare'ın Workers Logs'u kapalı (Tur 87'nin varsayılanı,
- * kullanıcı değiştirebilir: Cloudflare'ın satırlara ne eklediği belgelerinde
- * açık değil).
+ * değişmedi. Cloudflare'ın Workers Logs'u kapalı (kullanıcının kararı, Tur
+ * 87: Cloudflare'ın satırlara ne eklediği belgelerinde açık değil).
  *
  * Sağlık ucu son haftalık geçişi ve dünün/bugünün hata sayısını söylüyor;
  * günlük canlı denetim geçiş gecikince ya da dün hata olunca kırmızı
