@@ -101,6 +101,16 @@ jobs:
           mkdir -p "$RUNNER_TEMP/asc"
           printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey.p8"
           echo "ASC_KEY_PATH=$RUNNER_TEMP/asc/AuthKey.p8" >> "$GITHUB_ENV"
+      # Kullanıcının kararı (Tur 89, Bugbot #119): sıfırdan gelen Mac'te otomatik imza
+      # her koşuda yeni bir Apple Development sertifikası açabiliyor. Arşivden önce
+      # liste alınıyor, iş bitince yalnız bu arada API'nin açtıkları geri alınıyor
+      # (ios-lite/App/ci/asc-certs.mjs).
+      - name: Development sertifikaları (önce)
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: node ios-lite/App/ci/asc-certs-run.mjs snapshot "$RUNNER_TEMP/certs-before.json"
       - name: Arşiv
         if: steps.secrets.outputs.ready == 'true'
         working-directory: ios-lite/App
@@ -131,6 +141,13 @@ jobs:
             2>&1 | tee export.log | grep -E "error:|EXPORT (SUCCEEDED|FAILED)|Upload" || true
           grep -q "EXPORT SUCCEEDED" export.log
           echo "::notice::TestFlight'a yüklendi; App Store Connect 10–30 dakikada işliyor."
+      # Arşiv ya da yükleme düşse de: koşunun açtığı sertifika hesapta kalmasın.
+      - name: Gönderimin açtığı sertifikalar
+        if: always() && steps.secrets.outputs.ready == 'true'
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: node ios-lite/App/ci/asc-certs-run.mjs revoke-new "$RUNNER_TEMP/certs-before.json"
       - name: Anahtarı sil
         if: always() && steps.secrets.outputs.ready == 'true'
         run: rm -rf "$RUNNER_TEMP/asc"

@@ -12,6 +12,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 // @ts-expect-error — düz JS modülü (iş akışı onu derlemeden koşuyor).
 import { PACKAGE, SCOPE, parseAccount, releaseNotes, serviceJwt, uploadBundle } from '../tools/play.mjs';
+// @ts-expect-error — düz JS modülü (iş akışı onu derlemeden koşuyor).
+import { API as ASC_API, MAX_REVOKE, ascJwt, listDevelopmentCertificates, newCertificates, revokeNew } from '../../../ios-lite/App/ci/asc-certs.mjs';
 
 /** Depo kökü (testler /tmp'de tek parça koşuyor; yol cwd'den). */
 function repo(path: string): string {
@@ -184,8 +186,9 @@ test('Lite gönderim güvenliği: iş düzeyinde sır yok, her sır yalnız kull
   const android = job(workflow, 'android');
   for (const body of [ios, android]) assert.doesNotMatch(body.slice(0, body.indexOf('\n    steps:')), /secrets\./, 'iş düzeyinde sır');
   assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_KEY_P8'), ['Sırlar', 'API anahtarı']);
-  assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_KEY_ID'), ['Sırlar', 'Arşiv', "TestFlight'a yükle"]);
-  assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_ISSUER_ID'), ['Sırlar', 'Arşiv', "TestFlight'a yükle"]);
+  const idUsers = ['Sırlar', 'Development sertifikaları (önce)', 'Arşiv', "TestFlight'a yükle", 'Gönderimin açtığı sertifikalar'];
+  assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_KEY_ID'), idUsers);
+  assert.deepEqual(usersOf(ios, 'APP_STORE_CONNECT_ISSUER_ID'), idUsers);
   assert.deepEqual(usersOf(android, 'PLAY_SERVICE_ACCOUNT_JSON'), ['Sırlar', 'Play iç test']);
   assert.deepEqual(usersOf(android, 'ANDROID_KEYSTORE_BASE64'), ['Sırlar', 'Yükleme anahtarı ve sürüm kodu']);
   // Bugbot #119: kapı yükleme anahtarının dört sırrına da bakıyor (biri eksikse Gradle imzada düşerdi).
@@ -236,4 +239,98 @@ test('Lite gönderim: iOS imzası otomatik ve ekip aynı; Android sürüm kodu C
   const gradle = read('apps/lite-android/android/app/build.gradle');
   assert.match(gradle, /^\s*versionCode \d+$/m);
   assert.match(gradle, /def ciVersionCode = System\.getenv\('CF_VERSION_CODE'\)\n\s*if \(ciVersionCode\) versionCode ciVersionCode\.toInteger\(\)/);
+});
+
+// ------------------------------------------------------------ iOS: koşunun açtığı sertifikalar (kullanıcının kararı, Bugbot #119)
+
+const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+const ASC = { keyId: 'ABC123DEFG', issuerId: '57246542-96fe-1a63-e053-0824d011072a', privateKey: ec.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString() };
+
+test('App Store Connect: JWT ES256, kid ve iss doğru, 10 dakika, imza açık anahtarla doğrulanıyor', () => {
+  const [header, claims, signature] = ascJwt(ASC, NOW).split('.');
+  assert.deepEqual(decode(header!), { alg: 'ES256', kid: ASC.keyId, typ: 'JWT' });
+  assert.deepEqual(decode(claims!), { iss: ASC.issuerId, iat: NOW / 1000, exp: NOW / 1000 + 600, aud: 'appstoreconnect-v1' });
+  const verifier = createVerify('SHA256');
+  verifier.update(`${header}.${claims}`);
+  assert.ok(verifier.verify({ key: ec.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(signature!, 'base64url')));
+});
+
+type Cert = { id: string; type: string; name: string; serial?: string };
+
+/** App Store Connect'i taklit eden `fetch`: sertifikalar iki sayfada, DELETE kayıtlı. */
+function fakeAsc(certificates: Cert[], failDelete = new Set<string>()) {
+  const deleted: string[] = [];
+  const urls: string[] = [];
+  const fetcher = async (url: string, init: { method?: string; headers: Record<string, string> } = { headers: {} }) => {
+    urls.push(`${init.method ?? 'GET'} ${url}`);
+    assert.equal(init.headers.authorization, 'Bearer jeton');
+    if (init.method === 'DELETE') {
+      const id = decodeURIComponent(url.slice(`${ASC_API}/certificates/`.length));
+      if (failDelete.has(id)) return new Response('{"errors":[{"status":"409"}]}', { status: 409 });
+      deleted.push(id);
+      return new Response(null, { status: 204 });
+    }
+    const page = url.includes('cursor=2') ? 1 : 0;
+    const items = certificates.filter((_, index) => (index % 2) === page);
+    const body = {
+      data: items.map((cert) => ({ type: 'certificates', id: cert.id, attributes: { certificateType: cert.type, name: cert.name, displayName: cert.name.replace(/^Apple Development: /, ''), serialNumber: cert.serial ?? cert.id } })),
+      links: page === 0 ? { next: `${ASC_API}/certificates?cursor=2` } : {},
+    };
+    return new Response(JSON.stringify(body), { status: 200 });
+  };
+  return { fetcher, deleted, urls, certificates };
+}
+
+const MINE: Cert = { id: 'mac-1', type: 'DEVELOPMENT', name: 'Apple Development: Atilla (ABCDE12345)' };
+const OLD_API: Cert = { id: 'api-old', type: 'DEVELOPMENT', name: 'Apple Development: Created via API' };
+
+test('Sertifikalar: liste bütün sayfalardan, yalnız Development türleri isteniyor', async () => {
+  const asc = fakeAsc([MINE, OLD_API, { id: 'dist', type: 'DISTRIBUTION', name: 'Apple Distribution: Conforcus' }]);
+  const list = await listDevelopmentCertificates('jeton', asc.fetcher);
+  assert.deepEqual(list.map((cert: Cert) => cert.id).sort(), ['api-old', 'mac-1']);
+  assert.match(asc.urls[0]!, /filter\[certificateType\]=DEVELOPMENT,IOS_DEVELOPMENT/);
+  assert.equal(asc.urls.length, 2, 'iki sayfa');
+});
+
+test('Sertifikalar: yalnız koşu sırasında API\'nin açtığı Development sertifikası geri alınıyor', async () => {
+  const before = [MINE, OLD_API];
+  const created: Cert = { id: 'api-new', type: 'DEVELOPMENT', name: 'Apple Development: Created via API', serial: '7F3A' };
+  const handMade: Cert = { id: 'mac-2', type: 'DEVELOPMENT', name: 'Apple Development: Atilla (ZZZZZ99999)' };
+  const asc = fakeAsc([MINE, OLD_API, created, handMade, { id: 'dist-new', type: 'DISTRIBUTION', name: 'Apple Distribution: Created via API' }]);
+  const lines: string[] = [];
+  const revoked = await revokeNew({ before, token: 'jeton', fetcher: asc.fetcher, log: (line: string) => lines.push(line) });
+  assert.deepEqual(revoked, ['api-new']);
+  assert.deepEqual(asc.deleted, ['api-new'], 'Mac\'teki, eski ve Distribution sertifikalarına dokunulmuyor');
+  assert.ok(lines.some((line) => line.startsWith('::warning::') && line.includes('ZZZZZ99999')), 'API\'nin açmadığı yeni sertifika bildiriliyor');
+  assert.ok(lines.some((line) => line.includes('Geri alındı') && line.includes('7F3A')));
+});
+
+test('Sertifikalar: yeni yoksa bir şey yapılmıyor; beklenenden çoksa hiçbirine dokunulmuyor; iptal düşerse hata', async () => {
+  const quiet = fakeAsc([MINE]);
+  const lines: string[] = [];
+  assert.deepEqual(await revokeNew({ before: [MINE], token: 'jeton', fetcher: quiet.fetcher, log: (line: string) => lines.push(line) }), []);
+  assert.deepEqual(quiet.deleted, []);
+  assert.ok(lines.some((line) => line.includes('yeni Development sertifikası açmamış')));
+  const many = Array.from({ length: MAX_REVOKE + 1 }, (_, index): Cert => ({ id: `api-${index}`, type: 'DEVELOPMENT', name: 'Apple Development: Created via API' }));
+  const flood = fakeAsc([MINE, ...many]);
+  await assert.rejects(revokeNew({ before: [MINE], token: 'jeton', fetcher: flood.fetcher }), /beklenenden çok, hiçbirine dokunulmadı/);
+  assert.deepEqual(flood.deleted, []);
+  const created: Cert = { id: 'api-new', type: 'IOS_DEVELOPMENT', name: 'iOS Development: Created via API' };
+  const stuck = fakeAsc([MINE, created], new Set(['api-new']));
+  await assert.rejects(revokeNew({ before: [MINE], token: 'jeton', fetcher: stuck.fetcher }), /geri alınamadı.*HTTP 409/);
+  // Önceki listede olmayan ama türü Development olmayan hiçbir şey seçilmiyor.
+  assert.deepEqual(newCertificates([], [{ id: 'd', type: 'DISTRIBUTION', name: 'Created via API' }]).revoke, []);
+});
+
+test('Lite gönderim: arşivden önce sertifika listesi, iş bitince (düşse de) koşunun açtıkları geri alınıyor, anahtar silinmeden önce', () => {
+  const ios = job(read('.github/workflows/lite-release.yml'), 'ios');
+  const names = steps(ios).map((step) => step.name);
+  const at = (name: string) => names.indexOf(name);
+  assert.ok(at('API anahtarı') < at('Development sertifikaları (önce)') && at('Development sertifikaları (önce)') < at('Arşiv'));
+  assert.ok(at("TestFlight'a yükle") < at('Gönderimin açtığı sertifikalar') && at('Gönderimin açtığı sertifikalar') < at('Anahtarı sil'));
+  const before = steps(ios).find((step) => step.name === 'Development sertifikaları (önce)')!.text;
+  const after = steps(ios).find((step) => step.name === 'Gönderimin açtığı sertifikalar')!.text;
+  assert.ok(before.includes('node ios-lite/App/ci/asc-certs-run.mjs snapshot "$RUNNER_TEMP/certs-before.json"'));
+  assert.ok(after.includes('node ios-lite/App/ci/asc-certs-run.mjs revoke-new "$RUNNER_TEMP/certs-before.json"'));
+  assert.match(after, /if: always\(\) && steps\.secrets\.outputs\.ready == 'true'/);
 });
