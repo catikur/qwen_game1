@@ -1,9 +1,10 @@
 /**
  * Cloudflare Worker girişi: istekler `handle`'a, haftalık cron bölüm
- * değişimine. Bağlama: `DB` (D1), `wrangler.toml`. İsteğe bağlı sır:
- * `TURNSTILE_SECRET` (web ve Android hesabı açarken bot denetimi).
+ * değişimine (`cron`; hatası sayaca, Tur 87). Bağlama: `DB` (D1),
+ * `wrangler.toml`. İsteğe bağlı sır: `TURNSTILE_SECRET` (web ve Android
+ * hesabı açarken bot denetimi).
  */
-import { handle, weekly, type Options } from './app';
+import { cron, handle, type Options } from './app';
 import { APPLE_ATTEST } from './attest';
 import { d1, type D1Like } from './db';
 
@@ -31,6 +32,6 @@ export default {
     return handle(request, d1(env.DB), Date.now(), options);
   },
   async scheduled(_event: unknown, env: Env): Promise<void> {
-    await weekly(d1(env.DB), Date.now());
+    await cron(d1(env.DB), Date.now());
   },
 };

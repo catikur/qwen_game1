@@ -5,7 +5,8 @@
  * Cloudflare Worker (`worker.ts`) ve testler aynı işleyiciyi çağırıyor.
  *
  * Uç noktalar (JSON):
- * - `GET  /v1/health`                → hafta ve Lite modelinin izi (`lite`)
+ * - `GET  /v1/health`                → hafta, Lite modelinin izi (`lite`), son haftalık
+ *   geçiş (`rollover`) ve beklenmedik hataların sayısı (`errors`, Tur 87)
  * - `POST /v1/players {name, platform?, turnstile?}` → anonim hesap: {id, token}.
  *   Web ve Android'de ad isteğe bağlı (lige katılınca veriliyor) ve hesabın
  *   oyunu sunucuda (`/v1/sync`).
@@ -67,6 +68,7 @@ import {
   seedLeagueTable,
   seedLeaguesReady,
 } from './seedLeagues';
+import { purgeErrors, recordError, routeLabel, watch } from './watch';
 
 export { cleanName, offensiveName } from './names';
 
@@ -173,8 +175,19 @@ async function route(request: Request, db: Db, now: number, options: Options): P
     // `daily`: günün koşusunun tabloları ve haftanın kuralı (Tur 53).
     // `friends`: davetli ligler (Tur 55); şema henüz uygulanmadıysa 0 (`seedLeagues.ts`).
     // `lite`: Lite modelinin izi (Tur 82); canlı denetim depodakiyle karşılaştırıyor.
+    // `rollover`, `errors`: son haftalık geçiş ve dünün/bugünün beklenmedik hataları (Tur 87,
+    // `watch.ts`); günlük canlı denetim geçiş gecikince ya da dün hata olunca kırmızı.
     if (route === 'GET /v1/health') {
-      return json({ ok: true, week: weekId(now), seed: 1, verify: 1, daily: 1, friends: (await seedLeaguesReady(db)) ? 1 : 0, lite: modelId(options.model ?? LITE_MODEL) });
+      return json({
+        ok: true,
+        week: weekId(now),
+        seed: 1,
+        verify: 1,
+        daily: 1,
+        friends: (await seedLeaguesReady(db)) ? 1 : 0,
+        lite: modelId(options.model ?? LITE_MODEL),
+        ...(await watch(db, now)),
+      });
     }
     if (route === 'POST /v1/players') return await register(request, db, now, options);
     if (route === 'POST /v1/link/claim') return await claimLink(request, db, now, options);
@@ -208,6 +221,8 @@ async function route(request: Request, db: Db, now: number, options: Options): P
     }
   } catch (error) {
     if (error instanceof HttpError) return json({ error: error.code, ...error.extra }, error.status);
+    // Beklenmedik hata (500): sayaca (Tur 87, kişisel veri yok), sonra Cloudflare'a.
+    await recordError(db, now, routeLabel(request.method, path), error);
     throw error;
   }
 }
@@ -633,7 +648,20 @@ export async function rollover(db: Db, now: number): Promise<boolean> {
 
 /** Haftalık işler: bölüm değişimi, ardından temizlik (hafta başına bir kez). */
 export async function weekly(db: Db, now: number): Promise<void> {
-  if (await rollover(db, now)) await purgeOrphans(db, now);
+  if (await rollover(db, now)) {
+    await purgeOrphans(db, now);
+    await purgeErrors(db, now);
+  }
+}
+
+/** Pazartesi 00:05 UTC'nin cron'u (`worker.ts`). Hatası da sayaca (`cron`), sonra Cloudflare'a (Tur 87). */
+export async function cron(db: Db, now: number): Promise<void> {
+  try {
+    await weekly(db, now);
+  } catch (error) {
+    await recordError(db, now, 'CRON weekly', error);
+    throw error;
+  }
 }
 
 // ------------------------------------------------------------ App Attest

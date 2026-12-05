@@ -225,6 +225,84 @@ Kod değiştikçe 1 ve 3 tekrarlanıyor.
    (Tur 51, Codex #80). Sırlar olsa da değişken yoksa birleşme yalnız denetimi
    koşturuyor, dağıtmıyor.
 
+### İşletme: sunucunun gözü (Tur 87)
+
+**Günlük denetim.** "Lite lig sunucusu" iş akışı her gün 06:17 UTC'de canlı
+sunucuya yalnız okuyarak bakıyor (Tur 86): sağlık, simülasyonun ve Lite
+modelinin izi, Tur 87'den beri haftalık geçiş ve dünün beklenmedik hataları.
+Kırmızıysa GitHub iş akışının hatasını e-postayla bildiriyor. Sağlık ucu
+(`GET /v1/health`) herkese açık:
+
+- `rollover`: son haftalık geçişin haftası. Pazartesi 00:05 UTC'nin cron'u
+  geçen haftayı kapatıyor, cron kaçarsa hesaplı ilk istek. Haftanın ilk
+  saatinden sonra geçen hafta değilse denetim kırmızı.
+- `errors`: beklenmedik hataların (HTTP 500) sayısı, `{yesterday, today}`
+  (UTC). Günlük denetimde dünkü her hata kırmızı; birleşmede ve elle koşuda
+  uyarı. `null`: hata tablosu yok, şema uygulanmamış.
+
+**Hata sayacı.** Sunucu beklenmedik hatayı D1'deki `server_errors`
+tablosunda sayıyor (`packages/lite-league/src/watch.ts`): gün, uç ve hata
+türü. Kişisel veri yok: uçların değişken parçaları (lig kodu, hafta, koşu
+kodu) `:x`; hata metninden tırnak içi, kimlik ve jeton gibi uzun dizgiler ve
+sayılar ayıklanıyor. IP, ad, hesap kimliği yazılmıyor; gizlilik metni bu
+yüzden değişmedi. 30 günden eski satırlar haftalık temizlikte siliniyor.
+Cloudflare'ın Workers Logs'u kapalı (kullanıcının kararı, Tur 87):
+Cloudflare'ın satırlara kendi istek bilgilerini ekleyip eklemediği
+belgelerinde açık değil.
+Hatanın ayrıntısı (yığın) yalnız canlı izlemede: panelde Worker'ın **Logs →
+Real-time logs** sekmesi ya da `npx wrangler tail capitalforge-lite-league`.
+
+Workers Logs'u açmak istersen `packages/lite-league/wrangler.toml`'e:
+
+```toml
+[observability]
+enabled = true
+
+[observability.logs]
+invocation_logs = false
+```
+
+Kayıtlar 7 gün tutuluyor (Workers Paid'in payında). Açarsan gizlilik
+sayfasına (`apps/lite-web/public/privacy.html`, üç dil) bir cümle ekle.
+
+**Denetim kırmızıysa.**
+
+1. **Geçiş gecikti:** Worker'ın **Settings → Trigger events**'inde
+   `5 0 * * 1` var mı bak, yoksa ekle. Oyuncunun ilk isteği geçişi zaten
+   yapıyor; kırmızı, cron'un çalışmadığını ve o günden beri kimsenin
+   gelmediğini söylüyor.
+2. **Dün hata oldu:** D1 konsolunda `packages/lite-league/ops.sql`'in
+   "Sunucu hataları" sorgusu hangi uçta, hangi türde, kaç kez olduğunu
+   gösteriyor. Tek seferlik `D1_ERROR: Network connection lost` gibi geçici
+   bir hata kendiliğinden geçer. Aynı uç her gün hata veriyorsa ayrıntısı
+   canlı izlemede; düzeltmesi kodda.
+3. **Sağlık ucu okunamadı:** sunucu düşmüş. Cloudflare'ın durum sayfasına ve
+   Worker'ın panelindeki hata oranına bak.
+
+**İşletmecinin sorguları.** `packages/lite-league/ops.sql`: sunucu hataları,
+haftalık geçişler, platforma göre hesaplar, yeni hesaplar, bu haftanın ligi
+ve en yüksek puanları, reddedilen gönderimler, Tohum Ligi, son kurulan
+ligler, ad arama. Her ifade tek satırda: konsola birini yapıştır, çalıştır.
+Okuma bölümündekiler hiçbir şeyi değiştirmiyor. Sorgular
+`test/ops.test.ts`'te bugünkü şemada deneniyor; şema değişince onlar da.
+
+**Uygunsuz ad.** Süzgeç (`packages/lite-league/src/names.ts`) her adı
+kayıtta denetliyor; kaçan olursa (bildirim info@conforcus.com'a ya da
+tabloda görülür):
+
+1. `ops.sql`'in arama sorgusuyla satırı bul (oyuncu adı, Tohum Ligi şirket
+   adı ya da son kurulan ligler).
+2. Düzeltme bölümündeki ifadeyle düzelt, yer tutucuya bulduğun kimliği ya da
+   kodu yaz. Oyuncu adı "Oyuncu" ve kimliğin ilk dört hanesi, lig adı "Lig"
+   ve kodu oluyor; ikisi de süzgeçten geçiyor, oyuncu ve lig yerinde
+   kalıyor. Tohum Ligi'nde koşunun satırı siliniyor (koşu kodu adı da
+   taşıyor).
+3. Sözcüğü süzgece ekle (`BLOCKED_WORDS` ya da `BLOCKED_ROOTS`, testi
+   `test/app.test.ts`), sunucuyu dağıt. Aynı ad bir daha giremiyor.
+
+Ağır durumda hesap, e-postayla silme isteğindeki gibi siliniyor (aşağıda,
+"E-postayla hesap silme isteği", 2. adım).
+
 ### Game Center (ücretli Apple Developer üyeliği)
 
 1. [developer.apple.com/programs](https://developer.apple.com/programs/enroll/)

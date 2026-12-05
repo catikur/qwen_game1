@@ -160,3 +160,18 @@ test('günlük canlı denetim: her gün koşuyor, yalnız okuyor (hesap açmıyo
   // Sim denetimi ayrı adım: günlük koşuda da katı (event pull_request değil).
   assert.ok(smoke.indexOf('sim-check.ts') > firstWrite, 'izlerin denetimi hesap adımından sonra, kendi adımında');
 });
+
+test('canlı denetim: haftalık geçiş ve hatalar kendi adımında; katı main\'de, dünkü hata yalnız günlük koşuda kırmızı (Tur 87)', () => {
+  const workflow = readFileSync(join(repoRoot(), '.github/workflows/lite-league.yml'), 'utf8');
+  const smoke = job(workflow, 'smoke');
+  const step = smoke.split(/^      - /m).find((block) => block.includes('live-check.ts')) ?? '';
+  assert.ok(step, 'live-check.ts adımı yok');
+  assert.match(step, /^name: Haftalık geçiş ve hatalar$/m);
+  // Simülasyon adımı kırmızı olsa da koşuyor; kurulum yoksa koşmuyor.
+  assert.match(step, /if: \$\{\{ !cancelled\(\) && steps\.install\.outcome == 'success' \}\}/);
+  assert.match(smoke, /- id: install\n\s+run: pnpm install --frozen-lockfile/);
+  assert.match(step, /STRICT: \$\{\{ github\.event_name != 'pull_request' && '--strict' \|\| '' \}\}/);
+  assert.match(step, /DAILY: \$\{\{ github\.event_name == 'schedule' && '--daily' \|\| '' \}\}/);
+  assert.match(step, /live-check\.ts "\$URL" \$STRICT \$DAILY/);
+  assert.ok(smoke.indexOf('live-check.ts') > smoke.indexOf('sim-check.ts'), 'izlerden sonra');
+});
