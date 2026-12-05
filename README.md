@@ -1,0 +1,1 @@
+CapitalForge Lite simülatör kareleri — f2619add0a4f76b1eed13efe6b30c2e44b56b647
