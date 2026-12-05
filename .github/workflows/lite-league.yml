@@ -23,6 +23,12 @@ on:
   # PR'da da aynı yollar (Tur 71, Codex): simülasyonu değiştiren PR (çekirdek,
   # içerik) canlı denetimin "sunucu bu sürümü tanımıyor" uyarısını birleşmeden
   # önce görsün; yoksa fark ancak main'de kırmızıyla çıkıyordu.
+  # Tur 86: her gün bir kez canlı sunucuya salt okunur bakış (sağlık,
+  # simülasyonun ve Lite modelinin izi). Hesap açmıyor, dağıtmıyor; bozuksa
+  # iş kırmızı ve GitHub haber veriyor. Sunucu düşerse ya da eski kodla
+  # kalırsa birleşmeyi beklemeden görülsün.
+  schedule:
+    - cron: '17 6 * * *'
   pull_request:
     paths:
       - 'packages/lite-league/**'
@@ -59,6 +65,8 @@ jobs:
           if [ -z "$URL" ]; then echo "::notice::LiteLeagueURL boş; denetim atlandı."; exit 0; fi
           echo "Sunucu: $URL"
           curl -fsS "$URL/v1/health"; echo
+          # Tur 86: günlük denetim yalnız okuyor; hesap açan adımlar birleşmede ve elle.
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then echo "Günlük denetim: yalnız okuma (hesap açılmıyor)."; exit 0; fi
           ACCOUNT=$(curl -fsS -X POST -H 'content-type: application/json' -d '{"name":"CI Denetim"}' "$URL/v1/players")
           AUTH=$(echo "$ACCOUNT" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const a=JSON.parse(s);console.log(`Bearer ${a.id}.${a.token}`)})')
           LEAGUE=$(curl -fsS -H "authorization: $AUTH" "$URL/v1/league")
@@ -157,7 +165,10 @@ jobs:
         env:
           AUTODEPLOY: ${{ vars.LITE_LEAGUE_AUTODEPLOY }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            echo "::notice::Günlük denetim: dağıtım yok (Tur 86)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::notice::Cloudflare sırları yok; lig sunucusu dağıtılmadı (bkz. ios-lite/README.md)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] && [ "$AUTODEPLOY" != "true" ]; then

@@ -1,6 +1,6 @@
 # Capital — Yol Haritası
 
-> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 85). Biten işin ayrıntısı
+> Tur 47'de yazıldı, her turda güncelleniyor (son: Tur 86). Biten işin ayrıntısı
 > `docs/DURUM.md`'de; bu dosya önümüzdeki işin sırasını ve gerekçesini
 > tutuyor.
 
@@ -43,6 +43,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **6 · Yayına hazırlık** | Steam'de 1.0 | 71–75 | Masaüstü bir uygulama gibi davranıyor, oyun kumandayla oynanıyor, Workshop ve skor tabloları Steam'de, 1.0 çıktı | **bitti** (Tur 75) |
 | **7 · İkinci şehir ve ticaret** | Şehirler birbirine bağlansın | 76–80 | İkinci şehrin kendi kimliği var, şehirler arasında mal akıyor, ticaret bir yol | **bitti** (Tur 80) |
 | **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **bitti** (Tur 85) |
+| **9 · Yayın ve canlı işletim** | Oyunlar oyuncuya çıksın, sunucu gözlensin | 86–90 | Sunucunun hatası ve haftası görülüyor, oyuncu sorununu uygulamadan iletebiliyor, gönderim adımları otomatik ya da tek düğme | **sürüyor** (86 bu PR) |
 
 ### Faz 1 · Ürün temeli
 
@@ -378,7 +379,35 @@ Turlar (82–85 Tur 81'in ölçümünden; kullanıcı değiştirebilir):
 
   — bu PR
 
-Faz 8 bitti. Sıradaki faz kullanıcının kararı (aşağıda).
+Faz 8 bitti.
+
+### Faz 9 · Yayın ve canlı işletim
+
+Kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan bu
+(kullanıcı değiştirebilir). Faz bir değerlendirmeyle açılıyor: iki ürünün
+yayınının ve ortak sunucunun canlı işletiminin önünde ne var, hangisi
+depoda yapılır, hangisi kullanıcının hesaplarında.
+
+Turlar (87–90 Tur 86'nın ölçümünden; kullanıcı değiştirebilir):
+
+- **86 · Değerlendirme: yayının ve canlı işletimin önü.**
+  - Canlı sunucu salt okunur denendi: sağlık, simülasyonun ve Lite
+    modelinin izi depodakiyle aynı.
+  - Her gün bir kez salt okunur canlı denetim (hesap açmıyor, dağıtmıyor).
+  - Eksikler iki listede: depoda (87–89) ve kullanıcıda.
+
+  — bu PR
+- **87 · Sunucunun gözü.** Hata kaydı (Cloudflare Workers Logs, yalnız
+  sunucunun kendi satırları, IP'siz), haftalık devrin izi sağlık ucunda ve
+  günlük denetimde, işletmecinin D1 konsolu sorguları (haftanın oyuncusu,
+  platform, reddedilen gönderim), uygunsuz adın elle düzeltilmesi.
+- **88 · Oyuncunun sesi.** Lite'ta "Sorun bildir": sürüm, platform ve hesap
+  kimliği hazır bir e-posta (üç sürüm, üç dil); destek sayfasında nasıl
+  yapılacağı; ilk oyuncular için TestFlight ve Play iç test yönergesi.
+- **89 · Gönderim tek düğme** (sırlar kullanıcıdan): iOS derlemesinin CI'dan
+  TestFlight'a, Android AAB'sinin Play'in iç test kanalına yüklenmesi;
+  sırlar yoksa adım atlanıyor, bugünkü elle yol kalıyor.
+- **90 · Değerlendirme ve Faz 9 raporu.**
 
 ## Her fazda sürecek işler
 
@@ -411,7 +440,8 @@ yazılan.
 | **Lite'ın Almancası: terimler ve hitap** | Tur 84 | **ana oyunun sözlüğü** (`docs/CEVIRI.md`): "du", Kasse, Rivale, Bestenliste; Lite'a özgü kademe "Stufe", seviye "Level", roller Rohstoff/Fertigung/Verkauf. Gizlilik, destek ve silme sayfalarına Almanca bölüm (varsayılan; kullanıcı değiştirebilir) |
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
-| **Faz 9: Faz 8'den sonra ne?** | sıra | **kullanıcı karar verir.** Öneri: yayın ve canlı işletim. Lite'ın TestFlight ve Play iç testi, ilk oyuncuların ligi, sunucunun gözlemi ve otomatik dağıtımı, ana oyunun Steam sayfası. Öbür seçenekler: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |
+| **Faz 9: Faz 8'den sonra ne?** | sıra | **Yayın ve canlı işletim** (kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan). Öbür seçenekler kullanıcı isterse: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |
+| **Canlı sunucunun günlük denetimi** | Tur 86 | **her gün bir kez, yalnız okuma** (varsayılan): sağlık ve iki iz; hesap açmıyor, dağıtmıyor. Hesap açan denetim bugünkü gibi birleşmede ve elle |
 | **Canlı sunucu denetimi PR'larda canlı veritabanına yazsın mı?** | CI | **bugünkü gibi** (kullanıcı, Tur 82): denetim hesabı açıp siliyor |
 | **Lite'ın mağazalara gönderimi** | Faz 8 | **kullanıcıda:** App Store Connect ve Play Console hesapları kullanıcının. Depo imzasız derlemeyi ve gönderim paketini hazırlıyor |
 | **Lig sunucusu her birleşmede kendiliğinden mi dağıtılsın?** | sunucu | **elle** (Tur 51, Codex #80). Canlı denetim eski sunucuyu `main`'de kırmızıyla söylüyor: Tur 71'den beri simülasyonun izini, Tur 82'den beri Lite modelininkini. Sırlar 3 Aralık'ta girildi, sunucu o gün dağıtıldı. `LITE_LEAGUE_AUTODEPLOY=true` önerilir (`docs/YAYIN.md` §4) |

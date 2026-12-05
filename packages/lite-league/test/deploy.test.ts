@@ -111,6 +111,8 @@ test('dağıtım: main\'e birleşmek canlıya kendiliğinden dağıtmıyor; elle
     assert.equal(ready({ ...secrets, GITHUB_EVENT_NAME: 'push' }), 'false', 'sırlar var ama otomatik dağıtım açılmadı: birleşme canlıya gitmiyor');
     assert.equal(ready({ ...secrets, GITHUB_EVENT_NAME: 'workflow_dispatch' }), 'true', 'elle başlatılan koşu dağıtıyor');
     assert.equal(ready({ ...secrets, GITHUB_EVENT_NAME: 'push', [auto!]: 'true' }), 'true', 'açıkça açılmış otomatik dağıtım');
+    // Tur 86: günlük denetim otomatik dağıtım açıkken bile dağıtmıyor.
+    assert.equal(ready({ ...secrets, GITHUB_EVENT_NAME: 'schedule', [auto!]: 'true' }), 'false', 'günlük denetim dağıtmıyor');
   } finally {
     rmSync(out, { recursive: true, force: true });
   }
@@ -145,4 +147,16 @@ test('canlı denetim PR\'da da aynı dosyalarda koşuyor: simülasyonu değişti
   const push = pushPaths(workflow);
   assert.ok(push.includes('packages/core/src/**') && push.includes('packages/content/src/**'), 'birleşme tetikleyicisi simülasyonun dosyalarında');
   assert.deepEqual(triggerPaths(workflow, 'pull_request'), push);
+});
+
+test('günlük canlı denetim: her gün koşuyor, yalnız okuyor (hesap açmıyor), izleri katı karşılaştırıyor (Tur 86)', () => {
+  const workflow = readFileSync(join(repoRoot(), '.github/workflows/lite-league.yml'), 'utf8');
+  assert.match(workflow, /^  schedule:\n    - cron: '\d+ \d+ \* \* \*'$/m, 'günde bir');
+  const smoke = job(workflow, 'smoke');
+  const exit = smoke.indexOf('if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then');
+  const firstWrite = Math.min(...['-X POST', '-X DELETE', '-X PATCH'].map((verb) => smoke.indexOf(verb)).filter((at) => at >= 0));
+  assert.ok(exit > 0 && exit < firstWrite, 'günlük koşu ilk yazan istekten önce çıkıyor');
+  assert.match(smoke.slice(exit, firstWrite), /exit 0/);
+  // Sim denetimi ayrı adım: günlük koşuda da katı (event pull_request değil).
+  assert.ok(smoke.indexOf('sim-check.ts') > firstWrite, 'izlerin denetimi hesap adımından sonra, kendi adımında');
 });
