@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BY_ID, CEO_BY_ID, CONSORTIUM, CRISES, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TREND } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CEO_BY_ID, CONSORTIUM, CRISES, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TREND } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
@@ -12,6 +12,7 @@ import { runMarketTick } from './systems/market';
 import { FREIGHT, acceptFreight, runFreightTick } from './systems/freight';
 import { energyPrice, lockFuel } from './systems/energy';
 import { runRealEstateTick, setRent } from './systems/realestate';
+import { isHotel, tourismDemand } from './systems/tourism';
 import { makeAmends, noteRelation, runRelationsTick, temperamentOf } from './systems/relations';
 import { revengeDay } from './systems/rivalry';
 import { runCouncilTick } from './systems/council';
@@ -401,6 +402,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...freightProbe(clone()));
   parts.push(...energyProbe(clone()));
   parts.push(...realEstateProbe(clone()));
+  parts.push(...tourismProbe(clone()));
   parts.push(...relationsProbe(clone()));
 
   const seed = state.meta.seed;
@@ -606,6 +608,58 @@ function realEstateProbe(world: GameState): string[] {
  * bağışına karşı ve yanında bağış (yapay oturum), öndeki teklifine
  * inadına artırma (yapay ihale); en sonda uzlaşma.
  */
+/**
+ * Turizm (Tur 92) yoklaması. Kopyada en kalabalık izinli iki parsele Butik
+ * ve Büyük Otel; üç gün arayla (mevsim ve hava değişiyor) defter: doluluk,
+ * ciro, bugünün talebi. Sonra butiğin oda fiyatı artıyor, bir gün daha.
+ * Eski sunucu oteli tanımıyor: kurulamıyor, iz farklı.
+ */
+function tourismProbe(world: GameState): string[] {
+  const hotels = BUILDINGS.filter((def) => isHotel(def));
+  const parts = [
+    `tourism-settings:${JSON.stringify({
+      TOURISM,
+      hotels: hotels.map(({ id, category, cost, upkeepPerDay, capacity, quality, jobs, radius, unlockNetWorth, zones }) => ({ id, category, cost, upkeepPerDay, capacity, quality, jobs, radius, unlockNetWorth, zones })),
+    })}`,
+  ];
+  const me = world.companies[world.playerCompanyId]!;
+  me.cash += 30_000_000;
+  me.netWorth += 30_000_000;
+  const ids: string[] = [];
+  for (const def of hotels) {
+    let best: { id: number; population: number } | null = null;
+    for (const tile of world.map.tiles) {
+      if (!isPurchasable(tile) || tile.structureId || tile.buildingId) continue;
+      if (!isDistrictOpen(world, tile.districtId)) continue;
+      const district = world.districts[tile.districtId]!;
+      if (def.zones && !def.zones.includes(district.archetype)) continue;
+      if (!best || district.population > best.population) best = { id: tile.id, population: district.population };
+    }
+    if (best === null || !buyTile(world, me.id, best.id).ok || !build(world, me.id, best.id, def.id).ok) return [...parts, `probe-tourism:-:${def.id}`];
+    ids.push(world.map.tiles[best.id]!.buildingId!);
+  }
+  const ledger = (): string => {
+    const demand = tourismDemand(world);
+    const own = ids.map((id) => {
+      const x = world.buildings[id]!;
+      return `${x.defId}:${x.rent ?? 1}:${x.last.capacityUsed.toFixed(6)}:${x.last.revenue.toFixed(4)}:${x.last.cogs.toFixed(4)}:${x.last.wages.toFixed(4)}`;
+    });
+    return `${demand.season}/${demand.weather}/${demand.index.toFixed(6)}:${own.join(',')}`;
+  };
+  for (let i = 0; i < 3; i++) {
+    world.time.day += 3;
+    resetDailyLedgers(world);
+    runMarketTick(world);
+    parts.push(`probe-tourism-day:${world.time.day}:${ledger()}`);
+  }
+  const priced = setRent(world, me.id, ids[0]!, 1.2).ok;
+  world.time.day += 1;
+  resetDailyLedgers(world);
+  runMarketTick(world);
+  parts.push(`probe-tourism-rate:${priced}:${ledger()}`);
+  return parts;
+}
+
 function relationsProbe(world: GameState): string[] {
   const rivals = rivalProfiles(world).filter((profile) => world.companies[profile.id]);
   const parts = [

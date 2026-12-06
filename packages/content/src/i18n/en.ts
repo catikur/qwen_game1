@@ -25,6 +25,10 @@ export const contentEn: Record<string, string> = {
   'content.building.housing_estate.description': 'A developer\'s housing project: the most homes on one plot, but construction takes time and the flats fill up gradually.',
   'content.building.office_campus.name': 'Office Campus',
   'content.building.office_campus.description': 'A developer\'s office project: opens with an anchor tenant, fills slowly, but tenants stay long.',
+  'content.building.boutique_hotel.name': 'Boutique Hotel',
+  'content.building.boutique_hotel.description': 'Few rooms, good service. Its occupancy depends on visitors: full in summer and fair weather, empty in winter. Keep a cinema and restaurants nearby.',
+  'content.building.grand_hotel.name': 'Grand Hotel',
+  'content.building.grand_hotel.description': "The city's biggest hotel: congresses, trade fairs, holidays. Many rooms share the city's visitors; a second hotel empties the first too.",
   'content.building.barber_shop.name': 'Barber Shop',
   'content.building.barber_shop.description': "The neighborhood's service shop: cheap, quick to build, small but steady customers.",
   'content.building.cinema.name': 'Cinema',
@@ -125,6 +129,7 @@ export const contentEn: Record<string, string> = {
   'content.category.services.name': 'Services',
   'content.category.housing.name': 'Housing',
   'content.category.office.name': 'Office',
+  'content.category.lodging.name': 'Lodging',
 
   // ---- District archetypes (districts.ts) ----
   'content.district.downtown.name': 'Downtown',
@@ -365,6 +370,8 @@ export const contentEn: Record<string, string> = {
   'content.path.takeover.blurb': 'You grew by buying rivals on the stock market.',
   'content.path.realestate.name': 'Real estate',
   'content.path.realestate.blurb': 'Rental projects brought in a large share of the profit.',
+  'content.path.tourism.name': 'Tourism',
+  'content.path.tourism.blurb': "Your hotels hosted the city's visitors.",
   'content.path.energy.name': 'Energy',
   'content.path.energy.blurb': 'Your plants sold the city its power.',
   'content.path.freight.name': 'Freight',

@@ -244,11 +244,12 @@ export const hudPlay = {
   'hud.path.victoryTitle': 'Zafere giden yol',
   'hud.path.source.retail': 'Perakende ve zincir',
   'hud.path.source.realestate': 'Kira',
+  'hud.path.source.tourism': 'Turizm',
   'hud.path.source.energy': 'Enerji',
   'hud.path.source.freight': 'Nakliye ücreti',
   'hud.path.acquisitions': '{count} rakip devralındı.',
   'hud.path.empty': 'Henüz kâr yok: yol, kârın nereden geldiğiyle belli oluyor.',
-  'hud.path.rule': 'Koşu boyunca kârın kaynağı. Yolu ayıran: kira {realestate}, enerji {energy}, nakliye ücreti {freight} ya da {acquisitions} devralma; hiçbiri değilse perakende.',
+  'hud.path.rule': 'Koşu boyunca kârın kaynağı. Yolu ayıran: kira {realestate}, turizm {tourism}, enerji {energy}, nakliye ücreti {freight} ya da {acquisitions} devralma; hiçbiri değilse perakende.',
   // Şehir kartı (Tur 64).
   'hud.card.open': 'Şehir kartı',
   'hud.card.title': 'Şehir kartı',

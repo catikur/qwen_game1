@@ -2596,6 +2596,9 @@ function massFormOf(def: BuildingDef): MassForm {
       return def.solar ? 'field' : 'shed';
     case 'rental':
       return def.height > 2 ? 'tower' : 'block';
+    // Otel (Tur 92): butik blok, büyük otel kule.
+    case 'hotel':
+      return def.height > 3 ? 'tower' : 'block';
     case 'research':
     case 'marketing':
       return 'block';
@@ -2621,6 +2624,9 @@ function buildingFacade(def: BuildingDef): FacadeStyle {
       return def.height >= 0.9 && def.category !== 'grocery' && def.category !== 'dining' ? FACADE.shopOffice : FACADE.shop;
     case 'rental':
       return def.category === 'office' ? FACADE.office : FACADE.residential;
+    // Otel (Tur 92): odaların penceresi konut gibi, büyük otelin camı ofis gibi.
+    case 'hotel':
+      return def.height > 3 ? FACADE.office : FACADE.residential;
     case 'research':
     case 'marketing':
       return FACADE.office;

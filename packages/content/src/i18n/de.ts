@@ -25,6 +25,10 @@ export const contentDe: Record<string, string> = {
   'content.building.housing_estate.description': 'Ein Wohnprojekt für Projektentwickler: die meisten Wohnungen auf einem Grundstück, aber der Bau dauert und die Wohnungen füllen sich nach und nach.',
   'content.building.office_campus.name': 'Bürocampus',
   'content.building.office_campus.description': 'Ein Büroprojekt für Projektentwickler: eröffnet mit einem Ankermieter, füllt sich langsam, aber die Mieter bleiben lange.',
+  'content.building.boutique_hotel.name': 'Boutique-Hotel',
+  'content.building.boutique_hotel.description': 'Wenige Zimmer, guter Service. Die Auslastung hängt an den Besuchern: im Sommer und bei schönem Wetter voll, im Winter leer. Ein Kino und Restaurants in der Nähe helfen.',
+  'content.building.grand_hotel.name': 'Grandhotel',
+  'content.building.grand_hotel.description': 'Das größte Hotel der Stadt: Kongresse, Messen, Urlaub. Viele Zimmer teilen sich die Besucher der Stadt; ein zweites Hotel leert auch das erste.',
   'content.building.barber_shop.name': 'Friseursalon',
   'content.building.barber_shop.description': 'Der Dienstleister von nebenan: günstig, schnell gebaut, kleine, aber treue Kundschaft.',
   'content.building.cinema.name': 'Kino',
@@ -125,6 +129,7 @@ export const contentDe: Record<string, string> = {
   'content.category.services.name': 'Dienstleistungen',
   'content.category.housing.name': 'Wohnen',
   'content.category.office.name': 'Büro',
+  'content.category.lodging.name': 'Beherbergung',
 
   // ---- District archetypes (districts.ts) ----
   'content.district.downtown.name': 'Innenstadt',
@@ -365,6 +370,8 @@ export const contentDe: Record<string, string> = {
   'content.path.takeover.blurb': 'Du bist gewachsen, indem du Rivalen an der Börse gekauft hast.',
   'content.path.realestate.name': 'Immobilien',
   'content.path.realestate.blurb': 'Mietprojekte haben einen großen Teil des Gewinns eingebracht.',
+  'content.path.tourism.name': 'Tourismus',
+  'content.path.tourism.blurb': 'Deine Hotels haben die Besucher der Stadt beherbergt.',
   'content.path.energy.name': 'Energie',
   'content.path.energy.blurb': 'Deine Kraftwerke haben der Stadt ihren Strom verkauft.',
   'content.path.freight.name': 'Fracht',

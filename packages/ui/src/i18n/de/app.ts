@@ -102,7 +102,7 @@ export const app: Record<keyof typeof trApp, string> = {
   'app.league.move.contract': 'Vertrag angenommen',
   'app.league.move.freight': 'Transportvertrag übernommen',
   'app.league.move.fuel': 'Brennstoff gesichert',
-  'app.league.move.rent': 'Miete festgelegt',
+  'app.league.move.rent': 'Miete oder Zimmerpreis festgelegt',
   'app.league.move.renewal': 'Stadterneuerung beantragt',
   'app.league.move.amends': 'Mit einem Rivalen versöhnt',
   'app.league.move.price': 'Preise angepasst',

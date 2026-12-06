@@ -458,11 +458,17 @@ Turlar (92–95 Tur 91'in ölçümünden; kullanıcı değiştirebilir):
     binalar, kârın kaynağı, kategoriler, geç oyunun tekrarı.
   - Yeni sektörün seçimi ve gerekçesi (DURUM, Tur 91).
 
-  — bu PR
+  — bitti (#121)
 - **92 · Otel ve ziyaretçi.** Otel (geç açılan, pahalı): oda fiyatı ve
   doluluk. Ziyaretçi talebi mevsime ve havaya, şehrin türüne ve yakındaki
   çekiciliğe (sinema, restoran, kafe) bağlı. Kârın yeni kaynağı "turizm"
   (şirketin yolu, Tur 61). Denge testine bir bölüm.
+  - Butik Otel (10 M ₺'de açılıyor) ve Büyük Otel (25 M ₺); oda fiyatı kira
+    komutuyla, otelin masası, şehirde iki yeni bina.
+  - Turizm yolu (eşik %6), lig parmak izinde turizm yoklaması, kayıt v10.
+  - Rakipler otel kurmuyor (Tur 93).
+
+  — bu PR
 - **93 · Turistin şehri.** Misafir yakındaki yeme-içme ve perakende
   mağazalarına harcıyor. Turizm sezonunun olayları (festival, fuar). Rakip
   oteli, meclisin turizm politikası, sezon kaybı krizi.

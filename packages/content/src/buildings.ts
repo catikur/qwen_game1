@@ -801,6 +801,47 @@ export const BUILDINGS: BuildingDef[] = [
     outputGoodId: 'sensor',
     zones: ['industrial', 'port'],
   },
+  // ---- Konaklama (Tur 92) ----
+  // Listenin sonunda: eski binaların sırası (ve sırayla taranan her şey) aynı.
+  // Kapasite = oda; doluluğu ziyaretçi belirliyor (`TOURISM`). Geç açılıyor,
+  // pahalı; çok çalışanı var. Menzil = çevresindeki çekicilik (sinema,
+  // restoran, kafe).
+  {
+    id: 'boutique_hotel',
+    name: 'Butik Otel',
+    role: 'hotel',
+    category: 'lodging',
+    tier: 1,
+    cost: 720_000,
+    upkeepPerDay: 1_200,
+    capacity: 70,
+    quality: 0.78,
+    jobs: 22,
+    radius: 3,
+    color: '#c98a9b',
+    height: 2.2,
+    unlockNetWorth: 10_000_000,
+    description: 'Az oda, iyi hizmet. Doluluğu ziyaretçiye bağlı: yazın ve açık havada dolu, kışın boş. Yakınında sinema ve restoran olsun.',
+    zones: ['downtown', 'tourism', 'lux_residential', 'retail_strip', 'port'],
+  },
+  {
+    id: 'grand_hotel',
+    name: 'Büyük Otel',
+    role: 'hotel',
+    category: 'lodging',
+    tier: 2,
+    cost: 2_000_000,
+    upkeepPerDay: 3_200,
+    capacity: 220,
+    quality: 0.85,
+    jobs: 64,
+    radius: 4,
+    color: '#b5778a',
+    height: 4.2,
+    unlockNetWorth: 25_000_000,
+    description: 'Şehrin en büyük oteli: kongre, fuar, tatil. Çok oda şehrin ziyaretçisini paylaşıyor; ikinci otel ilkini de boşaltır.',
+    zones: ['downtown', 'tourism', 'port'],
+  },
 ];
 
 export const BUILDING_BY_ID: Record<string, BuildingDef> = Object.fromEntries(

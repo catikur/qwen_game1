@@ -42,6 +42,7 @@ import {
   underConstruction,
 } from './realestate';
 import type { FreightClient } from './supply';
+import { cityRooms, hotelDay, isHotel, roomRateOf, runHotels, yearlyDemand } from './tourism';
 import type { BuildingInstance, CompanyState, DistrictState, GameState } from '../types';
 import { scopedMemo, scopedOutlets, withBuildingIndex } from './buildingIndex';
 
@@ -381,6 +382,39 @@ export function estimateInvestment(
       dailyProfit: -fixedCosts,
       cannibalized: 0,
       paybackDays: Infinity,
+    };
+  }
+
+  if (def.role === 'hotel') {
+    // Otel (Tur 92): yılın ortalama talebiyle (yazın kurulan otel kışı da
+    // yaşıyor), şehrin odalarına bu otel de katılmış.
+    const all = Object.values(state.buildings);
+    const today = cityRooms(all);
+    const demand = yearlyDemand(state);
+    const day = hotelDay(state, def, tileId ?? -1, districtId, today + def.capacity, 1, demand);
+    // Kendi otellerinin kaybı (Codex #122): yeni odalar şehrin kalabalığını
+    // artırıyor, şirketin öbür otellerinin doluluğu düşüyor. Mağazanın
+    // yamyamlığı gibi kârdan düşülüyor.
+    let cannibalized = 0;
+    for (const other of all) {
+      const otherDef = BUILDING_BY_ID[other.defId];
+      if (other.companyId !== companyId || !otherDef || !isHotel(otherDef)) continue;
+      const rate = roomRateOf(other);
+      const before = hotelDay(state, otherDef, other.tileId, other.districtId, today, rate, demand);
+      const after = hotelDay(state, otherDef, other.tileId, other.districtId, today + def.capacity, rate, demand);
+      cannibalized += before.revenue - before.cogs - (after.revenue - after.cogs);
+    }
+    const dailyProfit = day.revenue - day.cogs - fixedCosts - cannibalized;
+    return {
+      direct: true,
+      expectedUnits: def.capacity * day.occupancy,
+      utilisation: day.occupancy,
+      revenue: day.revenue,
+      cogs: day.cogs,
+      fixedCosts,
+      dailyProfit,
+      cannibalized,
+      paybackDays: dailyProfit > 0 ? investmentCost / dailyProfit : Infinity,
     };
   }
 
@@ -1064,6 +1098,9 @@ function marketStep(state: GameState): void {
       }
     }
   }
+
+  // ---- Oteller (Tur 92) ----
+  runHotels(state, buildings, mods.costMultiplier);
 
   // ---- Şirket toplamları, marka ve pazar payı ----
   for (const building of buildings) {

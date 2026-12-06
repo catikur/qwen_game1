@@ -85,7 +85,7 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.energy.unlockedBody': 'Deine Gaskraftwerke kaufen Brennstoff wieder zum Marktpreis.',
 
   // realestate.ts — property developer (Tur 58)
-  'core.realestate.notRental': 'Die Miete lässt sich nur bei einem Mietgebäude festlegen.',
+  'core.realestate.notRental': 'Miete und Zimmerpreis lassen sich nur bei einem Mietgebäude oder Hotel festlegen.',
   'core.realestate.badRent': 'Ungültige Miete.',
   'core.realestate.noAuctions': 'Grundstücksauktionen sind in diesem Spiel aus, daher gibt es keine Erneuerungsanträge.',
   'core.realestate.notRenewable': 'Erneuerungsanträge gibt es nur für ein Grundstück ohne Eigentümer, auf dem ein verkäufliches Bauwerk der Stadt steht.',

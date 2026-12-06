@@ -85,7 +85,7 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.energy.unlockedBody': 'Your gas plants buy fuel at the market price again.',
 
   // realestate.ts — property developer (Tur 58)
-  'core.realestate.notRental': 'Rent can only be set on a rental building.',
+  'core.realestate.notRental': 'Rent and room rates can only be set on a rental building or a hotel.',
   'core.realestate.badRent': 'Invalid rent.',
   'core.realestate.noAuctions': 'Land auctions are off in this game, so there are no renewal applications.',
   'core.realestate.notRenewable': 'Renewal applications are only for an unowned plot holding a city structure that can be sold.',

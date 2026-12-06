@@ -101,7 +101,7 @@ export const app = {
   'app.league.move.contract': 'Sözleşme kabul etti',
   'app.league.move.freight': 'Taşıma sözleşmesi aldı',
   'app.league.move.fuel': 'Yakıtı sabitledi',
-  'app.league.move.rent': 'Kirayı ayarladı',
+  'app.league.move.rent': 'Kirayı ya da oda fiyatını ayarladı',
   'app.league.move.renewal': 'Dönüşüm başvurusu yaptı',
   'app.league.move.amends': 'Rakiple uzlaştı',
   'app.league.move.price': 'Fiyat ayarladı',

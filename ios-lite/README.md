@@ -604,6 +604,13 @@ wrangler'dan önce bağımlılıklar kuruluyor. Çekirdek içeriği paket adıyl
 alıyor, kurulumsuz paketleme onu çözemiyordu; B bugüne kadar hiç dağıtmadı.
 Tur 56–71 için tek dağıtım yetiyor.
 
+**Tur 92 (turizm: otel ve ziyaretçi):** D1 şeması değişmedi (oyunun kayıt
+şeması v10, sunucuyu ilgilendirmiyor), simülasyon değişti: iki otel, yeni
+kategori, lig parmak izinde turizm yoklaması. Yalnız 3. adım (ya da B'nin
+**Run workflow**'u). Dağıtılmazsa eski sunucu oteli tanımıyor: otelli koşu
+"sunucu bu sürümü henüz tanımıyor" diye bekliyor, canlı denetim kırmızı.
+Lite etkilenmiyor.
+
 **Sürüm uyumu.** Sunucu koşuyu yalnız kendi simülasyon sürümüyle
 yargılayabiliyor. Pages'teki oyun her `main` birleşmesinde kendiliğinden
 güncelleniyor, Worker elle. Oyunun simülasyonunu değiştiren bir birleşmeden

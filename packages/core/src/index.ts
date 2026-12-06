@@ -228,6 +228,19 @@ export {
   underConstruction,
 } from './systems/realestate';
 export type { RentalOutlook } from './systems/realestate';
+export {
+  ROOM_RATE,
+  absorbableRooms,
+  cityRooms,
+  hotelAttraction,
+  hotelOutlook,
+  isHotel,
+  roomPrice,
+  roomRateOf,
+  tourismDemand,
+  yearlyDemand,
+} from './systems/tourism';
+export type { HotelOutlook, TourismDemand } from './systems/tourism';
 export type { EventModifiers } from './systems/events';
 export {
   FREIGHT_SHARE,

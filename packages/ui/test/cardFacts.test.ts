@@ -46,7 +46,7 @@ describe('şehir kartının özeti', () => {
   test('zafer: başlık ve günü; kapatılıp oyun sürse de kart zaferi söylüyor, yol zafer gününün', () => {
     const state = grownCity();
     state.sources = { retail: 95, realestate: 5 };
-    state.victory = { day: 412, kind: 'monopoly', path: 'realestate', shares: { retail: 0.3, realestate: 0.7, energy: 0, freight: 0 }, acquisitions: 2 };
+    state.victory = { day: 412, kind: 'monopoly', path: 'realestate', shares: { retail: 0.3, realestate: 0.7, tourism: 0, energy: 0, freight: 0 }, acquisitions: 2 };
     const facts = cityCardFacts(state);
     assert.equal(facts.tone, 'win');
     assert.equal(facts.outcome, 'Tekel kuruldu · 412. gün');

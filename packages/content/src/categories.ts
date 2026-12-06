@@ -78,6 +78,19 @@ export const CATEGORIES: Record<CategoryId, CategoryDef> = {
     incomeSensitivity: 1.2,
     color: '#9aa7b8',
   },
+  // Otel odası (Tur 92): basePrice = odanın bir GECESİ, piyasa fiyatıyla.
+  // Ziyaretçi ödüyor; şehrin halkının talebi yok (`demandPerCapita` 0),
+  // doluluğu turizmin talebi belirliyor (`tourism.ts`).
+  lodging: {
+    id: 'lodging',
+    name: 'Konaklama',
+    basePrice: 250,
+    costRatio: 0.3,
+    elasticity: 0.9,
+    demandPerCapita: 0,
+    incomeSensitivity: 0,
+    color: '#d68fa3',
+  },
 };
 
 export const CATEGORY_LIST: CategoryDef[] = Object.values(CATEGORIES);

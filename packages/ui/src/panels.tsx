@@ -38,6 +38,7 @@ import { ChainPanel } from './ChainPanel';
 import { FreightDesk } from './FreightDesk';
 import { PowerDesk } from './PowerDesk';
 import { RentDesk } from './RentDesk';
+import { HotelDesk } from './HotelDesk';
 import { RelationChip, RivalDossier } from './RivalDossier';
 import { useCollapsible } from './collapse';
 import { CompetitionPanel } from './CompetitionPanel';
@@ -202,11 +203,17 @@ export function BuildPanel(): ReactElement {
                   <span className="buildcard-meta">
                     {def.role === 'energy' ? t('panels.build.role.energy') : CATEGORIES[def.category].name}
                     {def.role === 'rental' && t('panels.build.role.rental')}
+                    {def.role === 'hotel' && t('panels.build.role.hotel')}
                     {def.buildDays ? t('panels.build.project', { days: def.buildDays }) : ''}
                     {def.role === 'logistics' && t('panels.build.role.logistics')}
                     {def.role === 'extract' && t('panels.build.role.extract')}
                     {def.role === 'process' && t('panels.build.role.process')}
-                    {def.zones && (def.role === 'rental' ? t(def.category === 'office' ? 'panels.build.zonedOffice' : 'panels.build.zonedHousing') : t('panels.build.zoned'))}
+                    {def.zones &&
+                      (def.role === 'rental'
+                        ? t(def.category === 'office' ? 'panels.build.zonedOffice' : 'panels.build.zonedHousing')
+                        : def.role === 'hotel'
+                          ? t('panels.build.zonedList', { zones: def.zones.map((zone) => DISTRICT_ARCHETYPES[zone].name.toLocaleLowerCase(numberLocale())).join(', ') })
+                          : t('panels.build.zoned'))}
                   </span>
                   {!unlocked ? (
                     <span className="buildcard-lock">
@@ -800,6 +807,8 @@ function BuildingDetail({ buildingId }: { buildingId: string }): ReactElement | 
           {/* Kiralık (Tur 58): doluluk, hedef, kira; projede inşaat. Fiyat çarpanı kiralıkta işlemiyordu. */}
           {def.role === 'rental' ? (
             <RentDesk buildingId={buildingId} />
+          ) : def.role === 'hotel' ? (
+            <HotelDesk buildingId={buildingId} />
           ) : (
             <div className="statgrid small">
               <Stat label={t('panels.building.stat.utilization')} value={formatPercent(Math.round(ledger.capacityUsed * 100))} />

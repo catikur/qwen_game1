@@ -19,7 +19,7 @@ import type { GameState } from '../src/types';
 import { pathStrategy, type PathProxy } from './proxy';
 
 export const SEEDS = [1, 7, 42];
-export const PATHS: PathProxy[] = ['retail', 'takeover', 'realestate', 'energy', 'freight'];
+export const PATHS: PathProxy[] = ['retail', 'takeover', 'realestate', 'tourism', 'energy', 'freight'];
 export const MAX_DAYS = 1400;
 
 export interface Run {

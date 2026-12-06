@@ -181,7 +181,9 @@ export function setRent(state: GameState, companyId: string, buildingId: string,
   const building = state.buildings[buildingId];
   if (!building) return { ok: false, reason: tc('core.engine.buildingNotFound') };
   if (building.companyId !== companyId) return { ok: false, reason: tc('core.engine.buildingNotYours') };
-  if (BUILDING_BY_ID[building.defId]?.role !== 'rental') return { ok: false, reason: tc('core.realestate.notRental') };
+  // Otelin oda fiyatı da bu komutla (Tur 92): aynı sınırlar, lig günlüğüne yeni komut yok.
+  const role = BUILDING_BY_ID[building.defId]?.role;
+  if (role !== 'rental' && role !== 'hotel') return { ok: false, reason: tc('core.realestate.notRental') };
   if (!Number.isFinite(rent)) return { ok: false, reason: tc('core.realestate.badRent') };
   const { min, max, step } = REAL_ESTATE.rent;
   const level = Math.round(Math.max(min, Math.min(max, rent)) / step) * step;

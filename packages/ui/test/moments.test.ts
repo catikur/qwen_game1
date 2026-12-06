@@ -98,7 +98,7 @@ describe('büyük anlar', () => {
   test('zafer ilan edilince bir kez; kapatılmış zafer an değil', () => {
     const state = createNewGame({ seed: 3, companyName: 'An AŞ' });
     const before = snapshotOf(state);
-    state.victory = { day: 400, kind: 'monopoly', path: 'retail', shares: { retail: 1, realestate: 0, energy: 0, freight: 0 }, acquisitions: 0 };
+    state.victory = { day: 400, kind: 'monopoly', path: 'retail', shares: { retail: 1, realestate: 0, tourism: 0, energy: 0, freight: 0 }, acquisitions: 0 };
     assert.deepEqual(momentsBetween(before, state), [{ kind: 'victory', victory: 'monopoly' }]);
     const after = snapshotOf(state);
     assert.deepEqual(momentsBetween(after, state), []);

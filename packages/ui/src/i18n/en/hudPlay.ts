@@ -244,11 +244,12 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.path.victoryTitle': 'Path to victory',
   'hud.path.source.retail': 'Retail and chain',
   'hud.path.source.realestate': 'Rent',
+  'hud.path.source.tourism': 'Tourism',
   'hud.path.source.energy': 'Energy',
   'hud.path.source.freight': 'Freight fees',
   'hud.path.acquisitions': '{count|# rival|# rivals} taken over.',
   'hud.path.empty': 'No profit yet: the path shows once you know where the profit comes from.',
-  'hud.path.rule': 'Where the profit came from over the run. What sets a path apart: rent {realestate}, energy {energy}, freight fees {freight} or {acquisitions} takeovers; otherwise retail.',
+  'hud.path.rule': 'Where the profit came from over the run. What sets a path apart: rent {realestate}, tourism {tourism}, energy {energy}, freight fees {freight} or {acquisitions} takeovers; otherwise retail.',
   // City card (Tur 64).
   'hud.card.open': 'City card',
   'hud.card.title': 'City card',

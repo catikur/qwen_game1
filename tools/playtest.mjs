@@ -6609,6 +6609,90 @@ async function finish(browser, consoleErrors) {
     await rContext.close();
   }
 
+  section('Turizm: otel ve ziyaretçi');
+  {
+    const hContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await hContext.addInitScript(veteran, TUTORIAL_KEY);
+    const hp = await hContext.newPage();
+    const hErrors = [];
+    hp.on('pageerror', (e) => hErrors.push(e.message));
+    hp.on('console', (m) => { if (m.type() === 'error') hErrors.push(m.text()); });
+    await hp.goto('http://127.0.0.1:8811/');
+    await hp.waitForSelector('.newgame', { timeout: 20000 });
+    await hp.fill('.newgame-field input[type="text"]', 'Otel AŞ');
+    await hp.locator('button:has-text("Şirketi kur")').click();
+    await hp.waitForSelector('.topbar', { timeout: 30000 });
+
+    // Şehir 150 gün büyüsün; oyuncu zengin. Otele izinli en kalabalık bölgede iki parsel.
+    const hotel = await hp.evaluate(() => {
+      const api = window.__capital;
+      api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      for (let i = 0; i < 150; i++) api.engine.runDay();
+      const state = api.getState();
+      const me = state.companies[state.playerCompanyId];
+      me.cash += 40_000_000;
+      me.netWorth += 40_000_000;
+      const zones = ['downtown', 'tourism', 'port'];
+      const plots = state.map.tiles
+        .filter((t) => t.kind === 'plot' && !t.ownerId && !t.buildingId && !t.structureId && (state.districts[t.districtId].opensOnDay ?? 0) <= state.time.day && zones.includes(state.districts[t.districtId].archetype))
+        .sort((a, b) => state.districts[b.districtId].population - state.districts[a.districtId].population || a.id - b.id);
+      const built = [];
+      const defs = ['boutique_hotel', 'grand_hotel'];
+      for (let i = 0; i < defs.length; i++) {
+        const defId = defs[i];
+        const plot = plots[i];
+        if (!plot || !api.engine.dispatch({ type: 'BUY_TILE', tileId: plot.id }).ok) continue;
+        if (api.engine.dispatch({ type: 'BUILD', tileId: plot.id, defId }).ok) built.push(plot.id);
+      }
+      api.engine.runDay();
+      api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      const b = state.buildings[state.map.tiles[built[0]]?.buildingId];
+      return { built, occupancy: b?.last.capacityUsed ?? -1, revenue: b?.last.revenue ?? 0 };
+    });
+    check('Butik ve Büyük Otel kuruluyor, ilk gece ciro var', hotel.built.length === 2 && hotel.occupancy > 0 && hotel.revenue > 0, JSON.stringify(hotel));
+    await hp.evaluate((tile) => window.__capital.selectTile(tile), hotel.built[0]);
+    await hp.waitForTimeout(400);
+    const rooms = Number(await hp.locator('[data-hotel-rooms]').getAttribute('data-hotel-rooms').catch(() => NaN));
+    const demandText = (await hp.locator('[data-tourism-demand]').textContent().catch(() => '')) ?? '';
+    check('Otelin masası: oda sayısı ve turizm talebinin kaynağı (şehir, mevsim, hava)', rooms === 70 && /Turizm talebi/.test(demandText), `${rooms} oda · ${demandText.slice(0, 90)}`);
+    const before = await hp.locator('[data-rate-level]').getAttribute('data-rate-level').catch(() => '');
+    await hp.locator('[data-rate-up]').click();
+    await hp.waitForTimeout(300);
+    const after = await hp.locator('[data-rate-level]').getAttribute('data-rate-level').catch(() => '');
+    const rent = await hp.evaluate((tile) => {
+      const state = window.__capital.getState();
+      return state.buildings[state.map.tiles[tile].buildingId].rent ?? 1;
+    }, hotel.built[0]);
+    check('Oda fiyatı düğmesi kira komutuyla bir adım artırıyor', before === '1.00' && after === '1.05' && rent === 1.05, `${before} → ${after} (rent ${rent})`);
+    // Yapı menüsü: boş, izinli bir parselde otel kartı "otel" etiketiyle.
+    const free = await hp.evaluate(() => {
+      const api = window.__capital;
+      const state = api.getState();
+      const t = state.map.tiles.find(
+        (x) => x.kind === 'plot' && !x.ownerId && !x.buildingId && !x.structureId && (state.districts[x.districtId].opensOnDay ?? 0) <= state.time.day && state.districts[x.districtId].archetype === 'downtown' && api.engine.dispatch({ type: 'BUY_TILE', tileId: x.id }).ok,
+      );
+      return t?.id ?? null;
+    });
+    if (free !== null) {
+      await hp.evaluate(() => window.__capital.selectTile(null));
+      await hp.evaluate((tile) => window.__capital.selectTile(tile), free);
+      await hp.waitForTimeout(400);
+      const card = (await hp.locator('.buildcard:has(.buildcard-name:text-is("Butik Otel"))').textContent().catch(() => '')) ?? '';
+      check('Yapı menüsünde Butik Otel: konaklama · otel, izinli bölgeler', /Konaklama/.test(card) && /otel/.test(card) && /merkez/.test(card), card.slice(0, 120));
+    }
+    await hp.evaluate((tile) => {
+      const api = window.__capital;
+      const at = api.getState().map.tiles[tile];
+      api.selectTile(null);
+      api.setTimeOfDay(0.3);
+      api.setView({ x: at.x, z: at.y, distance: 8 });
+    }, hotel.built[1]);
+    await hp.waitForTimeout(1500);
+    await hp.screenshot({ path: `${OUT}/tourism-hotels.png` });
+    check('Turizm akışında konsol temiz', hErrors.length === 0, hErrors.slice(0, 2).join(' | '));
+    await hContext.close();
+  }
+
   section('Rakipler 2.0: husumet, ittifak ve tepkiler');
   {
     const vContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });

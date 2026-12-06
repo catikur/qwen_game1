@@ -26,6 +26,7 @@ export * from './trade';
 export * from './economy';
 export * from './energy';
 export * from './realestate';
+export * from './tourism';
 export * from './stories';
 export * from './rivals';
 export * from './opportunities';

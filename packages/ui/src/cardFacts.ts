@@ -112,7 +112,7 @@ function pathOf(state: GameState): CityCardFacts['path'] {
   const sources = PATH_SOURCES.map((id) => ({
     id,
     label: t(`hud.path.source.${id}` as MessageKey),
-    share: Math.round(shares[id] * 100),
+    share: Math.round((shares[id] ?? 0) * 100),
   })).filter((source) => source.share > 0);
   if (!path || sources.length === 0) return null;
   sources.sort((a, b) => b.share - a.share);
