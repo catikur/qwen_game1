@@ -105,6 +105,11 @@ const GLYPHS = {
   CF_TRUSTED_CONTRACTOR: '<path d="M4.5 15.5a7.5 7.5 0 0 1 15 0"/><path d="M2.5 15.5h19v3h-19z"/><path d="M10 8.4v7.1M14 8.4v7.1"/>',
   CF_AUCTIONEER: '<path d="m14 3 7 7-2.8 2.8-7-7z"/><path d="M14.6 8.4 4 19"/><path d="M3 21.5h9"/>',
   CF_BUBBLE_HUNTER: '<circle cx="9" cy="14" r="6"/><circle cx="17.5" cy="6.5" r="3.5"/><circle cx="19" cy="16.5" r="2"/><path d="M6 13a3 3 0 0 1 3-3"/>',
+  // Turizm (Tur 94): yatak; pencerelerinin hepsi yanık otel.
+  CF_HOTELIER: '<path d="M2.5 19.5V5.5"/><path d="M2.5 15.5h19v4"/><path d="M10 15.5v-6h8.5a3 3 0 0 1 3 3v3"/><circle class="f" cx="6.3" cy="11.8" r="2.3"/>',
+  CF_FULL_HOUSE:
+    '<path d="M5 21.5V3.5h14v18"/><path d="M2.5 21.5h19"/><path d="M10.5 21.5v-3.5h3v3.5"/>' +
+    [6.5, 10.5, 14.5].map((y) => `<rect class="f" x="7.5" y="${y}" width="3" height="2.5" rx="0.4"/><rect class="f" x="13.5" y="${y}" width="3" height="2.5" rx="0.4"/>`).join(''),
   // Kariyer
   CF_QUEST_MASTER: '<rect x="5" y="4" width="14" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/>',
   CF_SCENARIO_TOUR: '<path d="M3 6.5 9 4.5l6 2 6-2v13l-6 2-6-2-6 2z"/><path d="M9 4.5v13M15 6.5v13"/>',

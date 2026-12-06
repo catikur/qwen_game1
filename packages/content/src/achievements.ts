@@ -64,7 +64,7 @@ export type AchievementKind =
   | 'pathVictories';
 
 /** Koşu sayaçları — çekirdeğin `RunFeats` alanları. */
-export type AchievementFeat = 'crisesWeathered' | 'crisesGrown' | 'consortiumsBroken' | 'raidsRepelled';
+export type AchievementFeat = 'crisesWeathered' | 'crisesGrown' | 'consortiumsBroken' | 'raidsRepelled' | 'nights' | 'fullHouses';
 
 /** Koşuların toplamı. */
 export type AchievementTotal = 'motionsWon' | 'contractsDone' | 'auctionsWon' | 'bubbles' | 'quests' | 'leagueRuns';
@@ -333,6 +333,26 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     total: 'quests',
     target: 25,
   },
+  // Turizm (Tur 94): otellerin gecesi, koşunun sayacından. Senaryoda da
+  // sayılıyor (şehir rozeti): Liman kentinde yaz ve Başkentte fuar sahnesi.
+  {
+    id: 'hotelier',
+    group: 'city',
+    title: 'Otelci',
+    hint: 'Bir koşuda otellerinde 25.000 geceleme sağla.',
+    kind: 'feat',
+    feat: 'nights',
+    target: 25_000,
+  },
+  {
+    id: 'full_house',
+    group: 'city',
+    title: 'Kapalı gişe',
+    hint: 'Bir şehirdeki en az üç otelinin hepsi aynı gece tam dolsun.',
+    kind: 'feat',
+    feat: 'fullHouses',
+    target: 1,
+  },
   // ---- Kariyer
   {
     id: 'scenario_tour',
@@ -348,7 +368,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     title: 'Kusursuz',
     hint: 'Senaryoların bütün yıldızlarını topla.',
     kind: 'scenarioStars',
-    // Her senaryonun üç yıldızı (Tur 60: on senaryo, Tur 79: on iki). Kazanılmış rozet kayıtta kalıyor.
+    // Her senaryonun üç yıldızı (Tur 60: on senaryo, Tur 79: on iki, Tur 94: on dört). Kazanılmış rozet kayıtta kalıyor.
     target: SCENARIOS.length * 3,
   },
   {

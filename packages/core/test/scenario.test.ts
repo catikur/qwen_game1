@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_BY_ID, CEOS, SCENARIOS, SCENARIO_BY_ID, TRADE_LINE } from '@capital/content';
+import { BUILDING_BY_ID, CEOS, SCENARIOS, SCENARIO_BY_ID, TOURISM, TRADE_LINE, formatNumber } from '@capital/content';
 import { formatMoney } from '../src/format';
 import type { ScenarioDef } from '@capital/content';
 import { GameEngine } from '../src/engine';
@@ -12,6 +12,7 @@ import {
   chainGoalStatus,
   freightGoalStatus,
   holdingCities,
+  nightsToday,
   rentalGoalStatus,
   leadRatio,
   rivalsLeft,
@@ -885,6 +886,105 @@ describe('ticaretle zafer (Tur 79)', () => {
       const goal = def.goal as { kind: 'trade'; target: number };
       const text = scenarioGoalText(def);
       assert.ok(text.includes(`${def.days} gün`) && text.includes(formatMoney(goal.target)), text);
+    }
+  });
+});
+
+describe('senaryo paketi III: turizm (Tur 94)', () => {
+  const nightsOf = (state: GameState): number =>
+    Object.values(state.buildings)
+      .filter((b) => b.companyId === state.playerCompanyId && BUILDING_BY_ID[b.defId]?.role === 'hotel')
+      .reduce((sum, b) => sum + b.last.unitsSold, 0);
+
+  const hotelNightsHere = (state: GameState): number => nightsOf(state);
+
+  test('iki senaryo da türlü şehirde; devralınan otel turizmin en çekici açık bölgesinde', () => {
+    for (const [id, type, hotel] of [
+      ['summer', 'port', 'boutique_hotel'],
+      ['fair', 'capital', 'grand_hotel'],
+    ] as const) {
+      const state = scenario(id);
+      assert.equal(state.cityType, type);
+      const mine = Object.values(state.buildings).filter((b) => b.companyId === state.playerCompanyId);
+      const inn = mine.find((b) => b.defId === hotel);
+      assert.ok(inn, `${id}: devralınan otel`);
+      // Otelin bölgesi, otelin kurulabildiği açık bölgelerin en çekicisi (bölgenin çarpanı).
+      const appeal = (archetype: string) => TOURISM.district[archetype as keyof typeof TOURISM.district] ?? 1;
+      const zones = BUILDING_BY_ID[hotel]!.zones!;
+      const best = Math.max(...state.districts.filter((d) => zones.includes(d.archetype) && isDistrictOpen(state, d.id)).map((d) => appeal(d.archetype)));
+      assert.equal(appeal(state.districts[inn!.districtId]!.archetype), best, id);
+      // Butik Otel'in kilidi açık: yeni otel ilk gün kurulabiliyor.
+      assert.ok(getPlayer(state).netWorth >= BUILDING_BY_ID.boutique_hotel!.unlockNetWorth, `${id}: ${getPlayer(state).netWorth}`);
+    }
+  });
+
+  test('geceleme hedefi: otellerin dolu odası gün gün birikiyor, rakibinki sayılmıyor; hedefte kazanıyor', () => {
+    const engine = started('summer');
+    const state = engine.getState();
+    const run = state.scenario!;
+    const goal = SCENARIO_BY_ID.summer!.goal as { kind: 'nights'; target: number };
+    let total = 0;
+    for (let day = 0; day < 10; day++) {
+      engine.runDay();
+      total = Math.round(total + nightsOf(state));
+      assert.equal(run.nights, total, `gün ${day}`);
+    }
+    assert.ok(total > 0, 'devralınan otel dolu');
+    assert.equal(nightsToday(state), nightsOf(state));
+    // Rakibin oteli sayılmıyor: oyuncunun oteli rakibe geçse toplam artmıyor.
+    const rivalId = Object.values(state.companies).find((c) => !c.isPlayer)!.id;
+    const inn = Object.values(state.buildings).find((b) => b.companyId === state.playerCompanyId && b.defId === 'boutique_hotel')!;
+    inn.companyId = rivalId;
+    assert.equal(nightsToday(state), 0);
+    inn.companyId = state.playerCompanyId;
+    assert.ok(scenarioProgress(state)!.detail.includes(`/ ${formatNumber(goal.target)}`), scenarioProgress(state)!.detail);
+    // Eşiği geçen gün kazanıyor; skor gün sayısı.
+    run.nights = goal.target - 1;
+    engine.runDay();
+    assert.equal(run.outcome, 'won');
+    assert.equal(run.score, state.time.day - run.startDay);
+  });
+
+  test('süre dolunca kaybediyor: skor gecelemenin hedefe payı', () => {
+    const goal = SCENARIO_BY_ID.fair!.goal as { kind: 'nights'; target: number };
+    const half = scenario('fair');
+    half.scenario!.briefSeen = true;
+    half.scenario!.nights = goal.target / 4;
+    for (const b of Object.values(half.buildings)) b.last.unitsSold = 0;
+    half.time.day = half.scenario!.endDay;
+    runScenarioTick(half);
+    assert.equal(half.scenario!.outcome, 'lost');
+    assert.equal(half.scenario!.score, 0.25);
+  });
+
+  test('holding: uzaktaki şehirlerin otelleri de sayılıyor', () => {
+    const engine = started('summer');
+    const state = engine.getState();
+    const here = nightsToday(state);
+    const away = scenario('fair');
+    state.holding = { ...(state.holding ?? {}), dormant: [{ state: away } as never] } as never;
+    assert.equal(nightsToday(state), here + nightsOf(away));
+  });
+
+  test('holding: kaybedilen uzak şehrin donmuş defteri sayılmıyor (Codex #124)', () => {
+    const engine = started('summer');
+    const state = engine.getState();
+    const away = scenario('fair');
+    assert.ok(nightsOf(away) === 0 || nightsOf(away) > 0);
+    // Uzaktaki şehrin oteli dün gece doluydu; şehir sonra kaybedildi (simülasyon durdu).
+    for (const b of Object.values(away.buildings)) if (BUILDING_BY_ID[b.defId]?.role === 'hotel' && b.companyId === away.playerCompanyId) b.last.unitsSold = 150;
+    away.gameOver = { day: away.time.day, byCompanyId: Object.values(away.companies).find((c) => !c.isPlayer)!.id };
+    state.holding = { ...(state.holding ?? {}), dormant: [{ state: away } as never] } as never;
+    assert.equal(nightsToday(state), hotelNightsHere(state));
+  });
+
+  test('hedef cümlesi sayılarla dolu: geceleme sayı, para değil', () => {
+    for (const id of ['summer', 'fair']) {
+      const def = SCENARIO_BY_ID[id]!;
+      const goal = def.goal as { kind: 'nights'; target: number };
+      const text = scenarioGoalText(def);
+      assert.ok(text.includes(`${def.days} gün`) && text.includes(formatNumber(goal.target)), text);
+      assert.ok(!text.includes('₺'), text);
     }
   });
 });

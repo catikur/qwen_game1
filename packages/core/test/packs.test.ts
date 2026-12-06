@@ -7,6 +7,7 @@ import {
   PACK_CHOICES,
   PACK_CODE_PREFIX,
   PACK_FORMAT,
+  PACK_LIMITS,
   RULE_PARAMS,
   SCENARIO_RANGES,
   SETUP_RANGES,
@@ -71,7 +72,7 @@ function pack(scenarios: PackScenario[], extra: Partial<Pack> = {}): Pack {
 const rescue = () => asPackScenario(SCENARIO_BY_ID['rescue']!, 'kurtarma');
 
 describe('paketin biçimi', () => {
-  test('hazır senaryoların hepsi (on iki, bir paketin sınırı) paket olarak yazılabiliyor ve doğrulanıyor', () => {
+  test('hazır senaryoların hepsi (on dört; paketin sınırı on altı) paket olarak yazılabiliyor ve doğrulanıyor', () => {
     const all = pack(SCENARIOS.map((def) => asPackScenario(def)));
     const result = validatePack(JSON.parse(JSON.stringify(all)));
     assert.ok(result.ok, JSON.stringify(!result.ok && result.issues));
@@ -140,7 +141,7 @@ describe('paketin biçimi', () => {
       ['miras ürün', (d) => (d.scenarios[0].goal = { kind: 'chain', goodId: 'hasOwnProperty', share: 0.4 }), 'scenarios[0].goal.goodId', 'unknownRef'],
       ['metin', (d) => (d.scenarios[0].title = 'x'.repeat(80)), 'scenarios[0].title', 'length'],
       ['dil', (d) => (d.scenarios[0].title = { türkçe: 'Kurtarma' }), 'scenarios[0].title.türkçe', 'format'],
-      ['çok senaryo', (d) => (d.scenarios = Array.from({ length: 13 }, (_, i) => ({ ...d.scenarios[0], id: `s${i}` }))), 'scenarios', 'count'],
+      ['çok senaryo', (d) => (d.scenarios = Array.from({ length: PACK_LIMITS.scenarios + 1 }, (_, i) => ({ ...d.scenarios[0], id: `s${i}` }))), 'scenarios', 'count'],
       ['aynı kimlik', (d) => d.scenarios.push({ ...d.scenarios[0] }), 'scenarios[1].id', 'duplicate'],
     ];
     for (const [label, mutate, path, code] of cases) {

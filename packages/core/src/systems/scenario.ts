@@ -8,6 +8,7 @@ import { victoryNetWorth } from './goals';
 import { rentalOutlook } from './realestate';
 import { stanceOf } from './relations';
 import { tradeProfitToday } from './trade';
+import { hotelNightsToday } from './tourism';
 import type { GameState, ScenarioLostReason, ScenarioState } from '../types';
 
 /**
@@ -15,6 +16,32 @@ import type { GameState, ScenarioLostReason, ScenarioState } from '../types';
  * `scenario.ts`te; bu dosya yalnızca okuyor ve koşuyu bitiriyor — zar
  * atmıyor, simülasyonun gidişatını değiştirmiyor.
  */
+
+/**
+ * Geceleme (Tur 94): holding'in bütün yaşayan şehirlerinde oyuncunun
+ * otelleri, odaları ve bugünkü dolu odası. Pazar adımının defterinden:
+ * senaryo günü pazardan sonra. Kaybedilen şehir yaşamıyor, defteri donmuş:
+ * sayılmıyor (Codex #124). Hedef paneli de buradan okuyor: otel, oda ve
+ * doluluk gecelemeyle aynı otelleri anlatıyor (Bugbot #124).
+ */
+export function nightsStatus(state: GameState): { hotels: number; rooms: number; nights: number } {
+  const status = { hotels: 0, rooms: 0, nights: 0 };
+  for (const city of [state, ...(state.holding?.dormant ?? []).map((entry) => entry.state)]) {
+    if (city.gameOver) continue;
+    for (const building of Object.values(city.buildings)) {
+      const def = BUILDING_BY_ID[building.defId];
+      if (building.companyId !== city.playerCompanyId || def?.role !== 'hotel') continue;
+      status.hotels++;
+      status.rooms += def.capacity;
+    }
+    status.nights += hotelNightsToday(city).nights;
+  }
+  return status;
+}
+
+export function nightsToday(state: GameState): number {
+  return nightsStatus(state).nights;
+}
 
 /** Senaryo sürüyor mu (bitmemiş)? */
 export function scenarioActive(state: GameState): boolean {
@@ -383,6 +410,14 @@ export function scenarioProgress(state: GameState): ScenarioProgress | null {
       daysLeft,
     };
   }
+  if (goal.kind === 'nights') {
+    const nights = run.nights ?? 0;
+    return {
+      progress: clamp(nights / goal.target),
+      detail: tc('core.scenario.progressNights', { value: formatNumber(nights), target: formatNumber(goal.target) }),
+      daysLeft,
+    };
+  }
   if (goal.kind === 'rental') {
     const status = rentalGoalStatus(state);
     // Paketin hedefi dönüşüm istemeyebilir (`renewals: 0`, Tur 67): o pay baştan tam (0/0 NaN'dı).
@@ -592,6 +627,12 @@ export function runScenarioTick(state: GameState): void {
       const status = rentalGoalStatus(state);
       if (rentalMet(status, goal)) finish(state, run, def, true, day - run.startDay);
       else if (day >= run.endDay) finish(state, run, def, false, status.occupied / goal.units);
+      return;
+    }
+    case 'nights': {
+      run.nights = Math.round((run.nights ?? 0) + nightsToday(state));
+      if (run.nights >= goal.target) finish(state, run, def, true, day - run.startDay);
+      else if (day >= run.endDay) finish(state, run, def, false, run.nights / goal.target);
       return;
     }
     case 'trade': {

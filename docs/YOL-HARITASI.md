@@ -480,15 +480,25 @@ Turlar (92–95 Tur 91'in ölçümünden; kullanıcı değiştirebilir):
     vergi ya da teşvik önerebiliyor. Otelsiz koşu Tur 92'dekiyle aynı.
   - Sürüm 1.7.0.
 
-  — bu PR
+  — bitti (#123); sunucu dağıtıldı
 - **94 · Senaryo paketi III.** Turizmle iki senaryo (liman kentinde yaz,
   başkentte fuar), yeni hedef türü (geceleme), rozetler ve Steam
   başarımları; üç dilde.
+  - Geceleme hedefi: otellerin her gece dolu odası (ciro değil; ucuz oda
+    daha çok misafir). Liman kentinde yaz (Butik Otel, 150 gün, 20.000) ve
+    Başkentte fuar (Büyük Otel, 120 gün, 30.000); devralınan otel turizmin
+    en çekici bölgesinde.
+  - Otelci (bir koşuda 25.000 geceleme) ve Kapalı gişe (en az üç otelin
+    hepsi aynı gece tam dolu) rozetleri, Steam başarımı.
+  - Paket ve editör: geceleme hedefi, otel devralınabiliyor, paket başına
+    16 senaryo. Lig izi aynı, sunucu dağıtımı gerekmiyor. Sürüm 1.8.0.
+
+  — bu PR
 - **95 · Değerlendirme ve Faz 10 raporu.** `pnpm census` yeniden: geç
   oyunda yeni tür, turizmin kâr payı.
 
-92–94 simülasyonu değiştiriyor: lig izi değişiyor, sunucu her birleşmeden
-sonra dağıtılmalı (Faz 3'teki gibi).
+92 ve 93 simülasyonu değiştirdi: lig izi değişti, sunucu birleşmeden sonra
+dağıtıldı (Faz 3'teki gibi). 94 izi değiştirmiyor (senaryolar ve rozetler).
 
 ## Her fazda sürecek işler
 

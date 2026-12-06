@@ -128,7 +128,7 @@ export type PackResult = { ok: true; pack: Pack } | { ok: false; issues: PackIss
 
 /** Metin uzunlukları ve liste sayıları (Tur 68'de editör de bunlardan). */
 export const PACK_LIMITS = {
-  scenarios: 12,
+  scenarios: 16,
   rules: 8,
   facts: 6,
   title: 48,
@@ -157,7 +157,7 @@ export interface NumberRange {
 
 export type ScenarioGoalKind = ScenarioGoal['kind'];
 
-export const GOAL_KINDS: readonly ScenarioGoalKind[] = ['netWorth', 'leadAtEnd', 'victory', 'chain', 'sponsor', 'monopoly', 'holding', 'freight', 'power', 'rental', 'trade'];
+export const GOAL_KINDS: readonly ScenarioGoalKind[] = ['netWorth', 'leadAtEnd', 'victory', 'chain', 'sponsor', 'monopoly', 'holding', 'freight', 'power', 'rental', 'trade', 'nights'];
 
 /** Senaryonun şehri ve süresi. */
 export const SCENARIO_RANGES = {
@@ -183,6 +183,7 @@ export const GOAL_RANGES: Readonly<Record<ScenarioGoalKind, Readonly<Record<stri
   power: { target: { min: 100_000, max: 10_000_000_000 } },
   rental: { units: { min: 1, max: 20_000, integer: true }, renewals: { min: 0, max: 5, integer: true } },
   trade: { target: { min: 10_000, max: 10_000_000_000 } },
+  nights: { target: { min: 100, max: 10_000_000, integer: true } },
 };
 
 /**
@@ -202,6 +203,7 @@ export const GOAL_PLACEHOLDERS: Readonly<Record<ScenarioGoalKind, readonly strin
   power: ['days', 'target'],
   rental: ['days', 'units', 'renewals'],
   trade: ['days', 'target'],
+  nights: ['days', 'target'],
 };
 
 /**
@@ -265,8 +267,8 @@ export const GAP_RANGE: NumberRange = { min: 30, max: 900, integer: true };
 export const PACK_CHOICES = {
   /** Zinciri olan tüketici ürünü: hammadde → ara mal → raf. */
   chainGoods: GOODS.filter((good) => good.tier === 'consumer' && good.inputGoodId).map((good) => good.id),
-  /** Devralınan şube: mağaza ya da kiralık (hazır senaryolardaki gibi). */
-  outlets: BUILDINGS.filter((def) => def.role === 'outlet' || def.role === 'rental').map((def) => def.id),
+  /** Devralınan şube: mağaza, kiralık ya da otel (Tur 94; hazır senaryolardaki gibi). */
+  outlets: BUILDINGS.filter((def) => def.role === 'outlet' || def.role === 'rental' || def.role === 'hotel').map((def) => def.id),
   /** Boş duran bina: araştırma ya da pazarlama. */
   idle: BUILDINGS.filter((def) => def.role === 'research' || def.role === 'marketing').map((def) => def.id),
   crises: CRISES.map((crisis) => crisis.id),

@@ -98,7 +98,11 @@ import { issueQuote } from '../src/systems/issuance';
 import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/systems/orders';
 import { cityTrend, foundCity, holdingNetWorth, raidStatus } from '../src/holding';
 import { createScenarioGame } from '../src/scenario';
-import { PATHS, PROJECT_TIMING, SCENARIO_BY_ID, TOURISM } from '@capital/content';
+import { ACHIEVEMENT_BY_ID, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
+
+/** Senaryolar VI (Tur 94): odanın en ucuz fiyatı ve rozetlerin eşiği. */
+const REAL_ESTATE_RENT_MIN = REAL_ESTATE.rent.min;
+const ACHIEVEMENT_TARGETS = { hotelier: ACHIEVEMENT_BY_ID.hotelier!.target };
 import { projectStandings } from '../src/systems/projects';
 import { holdingCities, rivalsLeft } from '../src/systems/scenario';
 import { buybackToLock, ownerFraction, sharesHeld, sharesOutstanding } from '../src/systems/equity';
@@ -112,6 +116,7 @@ import {
   followChainAdvice,
   energyStrategy,
   freightStrategy,
+  hotelStrategy,
   playerStrategy,
   pathStrategy,
   rivalryStrategy,
@@ -6354,6 +6359,126 @@ section('Senaryolar V: ticaretle zafer', () => {
       rows.every((row) => row.informed.profit > 0 && row.informed.profit > row.cautious.profit),
       rows.map((row) => `${row.seed}: ${formatMoney(row.informed.profit)} > ${formatMoney(row.cautious.profit)}`).join(' · '),
     );
+  }
+});
+
+section('Senaryolar VI: turizm', () => {
+  /*
+   * Tur 94: geceleme hedefi ("otellerinde şu kadar dolu oda") ve iki
+   * senaryo, Liman kentinde yaz (Butik Otel, sezondan bir ay önce) ve
+   * Başkentte fuar (Büyük Otel, sonbahardan bir ay önce). Yöntem Senaryolar
+   * I–V'in: el sürmeyen, yalnız mağaza kuran ve yalnız fiyatı düşüren
+   * kaybediyor; oyunun tavsiyesine uyan (yeni otel, ucuz oda) kazanıyor;
+   * üç yıldız vekillerin en iyisinden iyisini istiyor.
+   *
+   * Vekiller: temel vekil beş günde bir (mağaza ve zincir); otelci
+   * (`hotelStrategy`) haftada bir — ya cirosu için oda fiyatını oynatıyor
+   * (`hotel`) ya da odayı en ucuza çekip (`cheap`) otel kuruyor (`host`).
+   * `far`: geri ödemesi 2.000 güne kadar olan oteli de kuruyor (geceleme
+   * kârdan önce).
+   */
+  interface Plan {
+    every: number;
+    hotel?: boolean;
+    cheap?: boolean;
+    rate?: boolean;
+    maxPayback?: number;
+  }
+  /** `full`: hedefsiz, sürenin sonuna kadar (rozetlerin ölçümü). */
+  function play(id: string, plan: Plan, full = false) {
+    const def = SCENARIO_BY_ID[id]!;
+    const goal = def.goal as { target: number };
+    const target = goal.target;
+    if (full) goal.target = Number.MAX_SAFE_INTEGER;
+    let state: GameState;
+    try {
+      state = createScenarioGame(id, { companyName: 'Otel AŞ' });
+    } finally {
+      goal.target = target;
+    }
+    if (full) goal.target = Number.MAX_SAFE_INTEGER;
+    const engine = new GameEngine(state);
+    engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
+    const start = engine.getState().time.day;
+    while (true) {
+      const root = engine.getState();
+      const day = root.time.day - start;
+      if (root.scenario!.finishedDay !== undefined || day >= def.days) break;
+      if (plan.every > 0 && day % plan.every === 0) {
+        playerStrategy(engine);
+        defendAgainstRaids(engine);
+      }
+      if (plan.hotel) hotelStrategy(engine, { maxPayback: plan.maxPayback ?? 400, rate: plan.rate ?? true });
+      if (plan.cheap) {
+        for (const building of Object.values(root.buildings)) {
+          if (building.companyId !== root.playerCompanyId || BUILDING_BY_ID[building.defId]?.role !== 'hotel') continue;
+          if ((building.rent ?? 1) !== REAL_ESTATE_RENT_MIN) engine.dispatch({ type: 'SET_RENT', buildingId: building.id, rent: REAL_ESTATE_RENT_MIN });
+        }
+      }
+      engine.runDay();
+    }
+    goal.target = target;
+    const root = engine.getState();
+    const run = root.scenario!;
+    const hotels = (companyId: string, mine: boolean) =>
+      Object.values(root.buildings).filter((b) => (b.companyId === companyId) === mine && BUILDING_BY_ID[b.defId]?.role === 'hotel').length;
+    return {
+      won: run.outcome === 'won',
+      stars: run.stars ?? 0,
+      day: (run.finishedDay ?? root.time.day) - start,
+      nights: run.nights ?? 0,
+      hotels: hotels(root.playerCompanyId, true),
+      rivalHotels: hotels(root.playerCompanyId, false),
+      feats: { nights: root.feats?.nights ?? 0, fullHouses: root.feats?.fullHouses ?? 0 },
+    };
+  }
+  type Result = ReturnType<typeof play>;
+  const show = (r: Result) =>
+    `${r.won ? `kazandı ${r.stars}★ · ${r.day}. gün` : 'süre doldu'} · ${r.nights.toLocaleString('tr-TR')} geceleme · ${r.hotels} otel (rakip ${r.rivalHotels}) · kapalı gişe ${r.feats.fullHouses}`;
+  const plans: Record<string, Plan> = {
+    passive: { every: 0 },
+    base: { every: 5 },
+    cheap: { every: 0, cheap: true },
+    hotel: { every: 5, hotel: true },
+    host: { every: 5, hotel: true, cheap: true, rate: false },
+    far: { every: 5, hotel: true, cheap: true, rate: false, maxPayback: 2_000 },
+  };
+  for (const id of ['summer', 'fair']) {
+    const def = SCENARIO_BY_ID[id]!;
+    const goal = def.goal as { kind: 'nights'; target: number };
+    const r = Object.fromEntries(Object.entries(plans).map(([name, plan]) => [name, play(id, plan)])) as Record<string, Result>;
+    for (const [name, result] of Object.entries(r)) console.log(`  ${def.title} · ${name.padEnd(7)} ${show(result)}`);
+    expect(
+      `${def.title}: otel kurmayan kaybediyor (el sürmeyen, yalnız mağaza kuran, yalnız fiyatı düşüren)`,
+      !r.passive!.won && !r.base!.won && !r.cheap!.won && r.passive!.hotels === 1 && r.cheap!.hotels === 1,
+      `${show(r.passive!)} | ${show(r.base!)} | ${show(r.cheap!)}`,
+    );
+    expect(
+      `${def.title}: ucuz oda daha çok misafir — odayı ucuz tutan otelci cirosunu kovalayandan önce hedefte (ya da o hiç varamıyor); tek otelde de ucuz oda daha çok geceleme`,
+      r.host!.won && (!r.hotel!.won || r.host!.day < r.hotel!.day) && r.cheap!.nights > r.passive!.nights,
+      `${show(r.host!)} | ${show(r.hotel!)} · ${r.cheap!.nights} > ${r.passive!.nights}`,
+    );
+    expect(`${def.title}: yeni otel kurup odayı ucuz tutan kazanıyor (en az iki yıldız)`, r.host!.won && r.host!.stars >= 2, show(r.host!));
+    expect(`${def.title}: oyuncunun oteli varken rakip de otel açıyor (tek otelle oynayanda)`, r.passive!.rivalHotels >= 1, show(r.passive!));
+    const winners = Object.values(r).filter((result) => result.won);
+    const best = Math.min(...winners.map((result) => result.day));
+    expect(
+      `${def.title}: üç yıldız vekillerin en iyisinden iyisini istiyor`,
+      best > def.stars.three,
+      `en iyi vekil ${best}. gün > ${def.stars.three} (hedef ${goal.target.toLocaleString('tr-TR')} geceleme, ${def.days} gün)`,
+    );
+    if (id === 'summer') {
+      // Rozetler (Tur 94): turizmin sahnesi, sürenin sonuna kadar (hedefsiz). Otelci 25.000
+      // geceleme; kapalı gişe en az üç otel.
+      const hotelier = ACHIEVEMENT_TARGETS.hotelier;
+      const long = play(id, plans.host!, true);
+      console.log(`  ${def.title} · 150 gün  ${show(long)}`);
+      expect(
+        `${def.title}: sürenin sonuna kadar oynayan otelci iki rozeti de alıyor (Otelci, Kapalı gişe); tek otelle kapalı gişe yok`,
+        long.feats.nights >= hotelier && long.feats.fullHouses >= 1 && r.passive!.feats.fullHouses === 0,
+        `geceleme ${long.feats.nights} ≥ ${hotelier} · kapalı gişe ${long.feats.fullHouses} · tek otel ${r.passive!.feats.fullHouses}`,
+      );
+    }
   }
 });
 

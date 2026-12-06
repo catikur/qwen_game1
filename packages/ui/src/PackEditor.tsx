@@ -641,9 +641,10 @@ function ScenarioGoal({ scenario, at, setScenario }: { scenario: PackScenario; a
           <NumberField
             key={key}
             path={at('goal', key)}
-            label={et(GOAL_FIELD_KEYS[key] ?? 'hud.editor.field.goal.target')}
+            // Geceleme hedefi (Tur 94) tutar değil, sayı.
+            label={et(kind === 'nights' && key === 'target' ? 'hud.editor.field.goal.nights' : (GOAL_FIELD_KEYS[key] ?? 'hud.editor.field.goal.target'))}
             range={range}
-            money={key === 'target'}
+            money={key === 'target' && kind !== 'nights'}
             scale={key === 'share' ? 100 : 1}
             unit={key === 'share' ? et('hud.editor.unit.percent') : key === 'graceDays' ? days : undefined}
           />

@@ -6884,8 +6884,8 @@ async function finish(browser, consoleErrors) {
     await xp.locator('.mode-picker [data-mode="scenario"]').click();
     const cards = await xp.locator('[data-scenario]').count();
     const rules = await xp.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-scenario-rules]')].map((el) => [el.closest('[data-scenario]')?.getAttribute('data-scenario'), el.textContent])));
-    check('Listede on iki senaryo; Tur 60\'ın üçünün ve Başkentin tedarikçisinin kartında ek kuralı',
-      cards === 12 && /Aç gözlü/.test(rules.haulage ?? '') && /Sıkı banka/.test(rules.blackout ?? '') && /Kıt arsa/.test(rules.renewal ?? '')
+    check('Listede on dört senaryo; Tur 60\'ın üçünün ve Başkentin tedarikçisinin kartında ek kuralı',
+      cards === 14 && /Aç gözlü/.test(rules.haulage ?? '') && /Sıkı banka/.test(rules.blackout ?? '') && /Kıt arsa/.test(rules.renewal ?? '')
         && /Sıkı banka/.test(rules.supplier ?? '') && Object.keys(rules).length === 4,
       `${cards} kart · ${JSON.stringify(rules)}`);
     await xp.locator('[data-scenario="haulage"]').click();
@@ -8239,8 +8239,8 @@ async function finish(browser, consoleErrors) {
       text: document.querySelector('.pack-empty')?.textContent ?? '',
       builtin: document.querySelectorAll('.scenario-list [data-scenario]').length,
     }));
-    check('Senaryo sekmesinde "Kendi senaryoların" rafı: boş, nasıl ekleneceği yazıyor; hazır on iki senaryo yerinde',
-      empty.shelf === '0' && /paylaştığı kodu/.test(empty.text) && empty.builtin === 12, JSON.stringify(empty));
+    check('Senaryo sekmesinde "Kendi senaryoların" rafı: boş, nasıl ekleneceği yazıyor; hazır on dört senaryo yerinde',
+      empty.shelf === '0' && /paylaştığı kodu/.test(empty.text) && empty.builtin === 14, JSON.stringify(empty));
 
     // Seçili hazır senaryo (Kurtarma) örnek paket olarak kutuya; oyuncu onu değiştiriyor.
     await pp.locator('[data-pack-add] summary').click();
@@ -10627,8 +10627,8 @@ async function finish(browser, consoleErrors) {
       coffee: document.querySelector('[data-scenario="coffee"]')?.textContent ?? '',
       supplier: document.querySelector('[data-scenario="supplier"]')?.textContent ?? '',
     }));
-    check('Listede on iki senaryo; Kahve yolu ve Başkentin tedarikçisi yerinde',
-      list.cards === 12 && list.coffee.includes('Kahve yolu') && list.supplier.includes('Başkentin tedarikçisi'), `${list.cards} kart`);
+    check('Listede on dört senaryo; Kahve yolu ve Başkentin tedarikçisi yerinde',
+      list.cards === 14 && list.coffee.includes('Kahve yolu') && list.supplier.includes('Başkentin tedarikçisi'), `${list.cards} kart`);
     await tp.locator('[data-scenario="supplier"]').click();
     const supplierTypes = ((await tp.locator('[data-detail="scenario"] [data-scenario-types]').textContent().catch(() => '')) ?? '').trim();
     await tp.locator('[data-scenario="coffee"]').click();
@@ -10777,6 +10777,64 @@ async function finish(browser, consoleErrors) {
   // değişmiyordu: sayı kutusu artık sağ-solla bir adım. Oyunun Türkçe
   // metinleri oyun ekranıyla iniyor (Tur 80): panellerde, göstergede ve
   // haberlerde ham anahtar yok. Yardımda hattın adımı.
+  // ---------- Senaryo paketi III: turizm (Tur 94) ----------
+  section('Senaryo paketi III: turizm');
+  {
+    const gContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await gContext.addInitScript(veteran, TUTORIAL_KEY);
+    const gp = await gContext.newPage();
+    const gErrors = [];
+    gp.on('pageerror', (e) => gErrors.push(e.message));
+    gp.on('console', (m) => { if (m.type() === 'error') gErrors.push(m.text()); });
+    await gp.goto('http://127.0.0.1:8811/');
+    await gp.waitForSelector('.newgame', { timeout: 20000 });
+    await gp.locator('.mode-picker [data-mode="scenario"]').click();
+    const list = await gp.evaluate(() => ({
+      summer: document.querySelector('[data-scenario="summer"]')?.textContent ?? '',
+      fair: document.querySelector('[data-scenario="fair"]')?.textContent ?? '',
+    }));
+    check('Listede Liman kentinde yaz ve Başkentte fuar',
+      list.summer.includes('Liman kentinde yaz') && list.fair.includes('Başkentte fuar'), JSON.stringify(list));
+    await gp.locator('[data-scenario="summer"]').click();
+    const detail = ((await gp.locator('[data-detail="scenario"] .scenario-detail').textContent()) ?? '').trim();
+    check('Ayrıntıda geceleme hedefi sayıyla (para değil): 150 günde 20.000 geceleme',
+      detail.includes('150 gün içinde otellerinde 20.000 geceleme sağla') && !/20\.000 ₺/.test(detail), detail.slice(0, 160));
+    await gp.locator('[data-newgame-start]').click();
+    await gp.waitForSelector('[data-scenario-brief="summer"]', { timeout: 90000 });
+    const brief = ((await gp.locator('[data-scenario-brief="summer"]').textContent()) ?? '').trim();
+    check('Açılış ekranı senaryonun içindeki yaz festivalini önden söylüyor', /Yaz festivali \d+ gün sonra: talep ×1,35/.test(brief), brief.slice(0, 200));
+    await gp.locator('[data-scenario-begin]').click();
+    await gp.waitForTimeout(300);
+    await gp.evaluate(() => {
+      const c = window.__capital;
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      c.engine.runDay();
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await gp.locator('.agenda [data-agenda="scenario"] button').click();
+    await gp.waitForTimeout(300);
+    const panel = await gp.evaluate(() => {
+      const s = window.__capital.getState();
+      return {
+        hotels: document.querySelector('.modal [data-nights-hotels]')?.getAttribute('data-nights-hotels') ?? null,
+        done: document.querySelector('.modal [data-nights-hotels]')?.getAttribute('data-done') ?? null,
+        hotelsText: document.querySelector('.modal [data-nights-hotels]')?.textContent ?? '',
+        today: Number(document.querySelector('.modal [data-nights-today]')?.getAttribute('data-nights-today') ?? -1),
+        todayText: document.querySelector('.modal [data-nights-today]')?.textContent ?? '',
+        events: [...document.querySelectorAll('.modal [data-nights-event]')].map((el) => el.getAttribute('data-nights-event')),
+        detail: document.querySelector('.modal [data-scenario-goals="summer"] .goal-detail')?.textContent ?? '',
+        nights: s.scenario?.nights ?? 0,
+      };
+    });
+    await gp.keyboard.press('Escape');
+    check('Hedef panelinde otellerin adımları: bir otel ve 70 oda, dün gecenin gecelemesi, gelecek festival; ilerleme geceleme',
+      panel.hotels === '1' && panel.done === '1' && panel.hotelsText.includes('70 oda') && panel.today > 0 && panel.todayText.startsWith('Dün gece')
+        && panel.events.includes('festival') && panel.nights > 0 && /^otellerinde [\d.]+ \/ 20\.000 geceleme$/.test(panel.detail),
+      JSON.stringify(panel));
+    check('Senaryo paketi III akışında konsol temiz', gErrors.length === 0, gErrors.slice(0, 2).join(' | '));
+    await gContext.close();
+  }
+
   section('Değerlendirme: Faz 7 sonu');
   {
     const zErrors = [];

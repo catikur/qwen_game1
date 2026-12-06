@@ -18,7 +18,7 @@ okumuyor; paket var olan parçaları bir araya getiriyor.
 
 ## Oyunda
 
-**Yeni oyun → Senaryo → Kendi senaryoların.** Hazır on iki senaryonun altında.
+**Yeni oyun → Senaryo → Kendi senaryoların.** Hazır on dört senaryonun altında.
 
 - **Ekleme.** "Senaryo ekle" kutusuna paylaşım kodu (`CF1.…`) ya da paketin
   JSON metni yapıştırılıyor, ya da **Dosyadan seç**. Geçmeyen paket
@@ -130,7 +130,7 @@ herkese aynı.
 | `name` | evet | metin, en fazla 60 karakter |
 | `author` | hayır | düz yazı, en fazla 60 karakter |
 | `rules` | hayır | en fazla 8 kural |
-| `scenarios` | evet | 1–12 senaryo |
+| `scenarios` | evet | 1–16 senaryo |
 
 **Kimlik:** küçük harf, rakam ve tire; harf ya da rakamla başlıyor, en fazla
 32 karakter (`zor-kis`, `kista-kurtarma`). Oyundaki senaryo kimliği
@@ -298,7 +298,7 @@ Doğrulayıcı ilk 40 sorunu döndürüyor (`{ path, code, params }`); raf ilk
 
 ## Testler
 
-- `packages/core/test/packs.test.ts`: hazır on iki senaryonun hepsi paket olarak
+- `packages/core/test/packs.test.ts`: hazır on dört senaryonun hepsi paket olarak
   yazılıyor ve doğrulanıyor; örnek paket (bu belgedeki) geçerli ve
   oynanıyor; her sorun kodu yeriyle; kural ayarının simülasyona girmesi;
   kayıt, paket yüklü olmayan cihazda; yeni sürüm süren koşuyu değiştirmiyor;
