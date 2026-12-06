@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_GROUPS, CONSUMER_CATEGORIES, CRISES, SCENARIOS } from '@capital/content';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_GROUPS, BUILDING_BY_ID, CONSUMER_CATEGORIES, CRISES, SCENARIOS } from '@capital/content';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { createScenarioGame } from '../src/scenario';
@@ -12,6 +12,7 @@ import { runContractTick } from '../src/systems/contracts';
 import { runAuctionTick } from '../src/systems/auction';
 import { contributeToProject, runProjectTick } from '../src/systems/projects';
 import { recomputeNetWorth } from '../src/systems/city';
+import { noteHotelNights } from '../src/systems/feats';
 import { playerStrategy } from './proxy';
 import type { GameState } from '../src/types';
 
@@ -50,7 +51,7 @@ function facts(over: Partial<RunFacts> = {}): RunFacts {
     sponsored: 0,
     bubbles: 0,
     quests: 0,
-    counters: { crisesWeathered: 0, crisesGrown: 0, consortiumsBroken: 0, raidsRepelled: 0, motionsWon: 0, contractsDone: 0, auctionsWon: 0 },
+    counters: { crisesWeathered: 0, crisesGrown: 0, consortiumsBroken: 0, raidsRepelled: 0, motionsWon: 0, contractsDone: 0, auctionsWon: 0, nights: 0, fullHouses: 0 },
     lost: false,
     ...over,
   };
@@ -186,6 +187,47 @@ describe('kariyer: koşu sayaçları', () => {
     engine.runDay();
     assert.equal(state.feats?.raidsRepelled, 1);
     assert.equal(state.feats?.raidPeak, 0);
+  });
+});
+
+describe('kariyer: otellerin gecesi (Tur 94)', () => {
+  test('geceleme günün dolu odası (tam sayı); kapalı gişe en az üç otelin hepsi tam dolu gece', () => {
+    const engine = new GameEngine(createScenarioGame('summer', { companyName: 'Otel AŞ' }));
+    engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
+    const state = engine.getState();
+    engine.runDay();
+    const hotels = Object.values(state.buildings).filter((b) => b.companyId === state.playerCompanyId && BUILDING_BY_ID[b.defId]?.role === 'hotel');
+    const tonight = hotels.reduce((sum, b) => sum + b.last.unitsSold, 0);
+    assert.ok(tonight > 0);
+    assert.equal(state.feats?.nights, Math.round(tonight));
+    assert.equal(state.feats?.fullHouses ?? 0, 0, 'tek otel tam dolsa da kapalı gişe değil');
+    // Üç otel: biri dolu değilken sayılmıyor, hepsi dolunca sayılıyor.
+    const night = (full: number, count: number) => ({ nights: 100, hotels: count, full });
+    noteHotelNights(state, night(2, 3));
+    assert.equal(state.feats?.fullHouses ?? 0, 0);
+    noteHotelNights(state, night(2, 2));
+    assert.equal(state.feats?.fullHouses ?? 0, 0, 'iki otel yetmiyor');
+    noteHotelNights(state, night(3, 3));
+    assert.equal(state.feats?.fullHouses, 1);
+    const facts = runFacts(state);
+    assert.equal(facts.counters.nights, state.feats!.nights);
+    assert.equal(facts.counters.fullHouses, 1);
+  });
+
+  test('rozetler: Otelci 25.000 geceleme, Kapalı gişe bir gece; eski koşunun özetinde sayaç yok', () => {
+    const hotelier = ACHIEVEMENT_BY_ID.hotelier!;
+    const full = ACHIEVEMENT_BY_ID.full_house!;
+    const counters = facts().counters;
+    assert.equal(runValue(hotelier, facts({ counters: { ...counters, nights: 24_999 } })) >= hotelier.target, false);
+    assert.equal(runValue(hotelier, facts({ counters: { ...counters, nights: 25_000 } })) >= hotelier.target, true);
+    assert.equal(runValue(full, facts({ counters: { ...counters, fullHouses: 1 } })) >= full.target, true);
+    // Senaryoda da sayılıyor (şehir rozeti).
+    assert.equal(runValue(hotelier, facts({ mode: 'scenario', counters: { ...counters, nights: 30_000 } })), 30_000);
+    // Tur 94'ten önceki koşunun özeti: sayaç alanı yok, değer 0 (NaN değil).
+    const { nights: _n, fullHouses: _f, ...old } = counters;
+    const legacy = facts({ counters: old as RunFacts['counters'] });
+    assert.equal(runValue(hotelier, legacy), 0);
+    assert.equal(achievementStatus(hotelier, { runs: [legacy], scenarioStars: {} }).value, 0);
   });
 });
 

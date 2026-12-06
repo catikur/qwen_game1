@@ -40,6 +40,7 @@ export const world: Record<keyof typeof trWorld, string> = {
   'core.scenario.progressFreight': 'rivals {served}/{rivals} · stores hauled {outlets}/{target}',
   'core.scenario.progressPower': '{value} / {target} of power sold to rivals',
   'core.scenario.progressTrade': '{value} / {target} profit from trade lines',
+  'core.scenario.progressNights': '{value} / {target} guest nights in your hotels',
   'core.scenario.progressRental': '{occupied} / {target} occupied units · renewal {renewals}/{renewalTarget}',
   'core.scenario.progressRentalBuilding': '{occupied} / {target} occupied units · renewal {renewals}/{renewalTarget} · {building} units under construction',
 };

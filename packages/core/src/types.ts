@@ -1102,6 +1102,10 @@ export interface RunFeats {
   peakCompanyWorth?: number;
   /** Oyuncunun sponsor olarak bitirdiği şehir projesi: devralma sponsorluğu sonradan devredebiliyor. */
   projectsSponsored?: number;
+  /** Oyuncunun otellerinin gecelemesi (Tur 94): her gün dolu odalar, tam sayıya yuvarlı. */
+  nights?: number;
+  /** Kapalı gişe (Tur 94): şehirdeki en az üç otelin hepsinin tam dolu olduğu gece. */
+  fullHouses?: number;
 }
 
 /** Uzaktaki şehrin kârından holding kasasına akan pay (Tur 32). */
@@ -1385,6 +1389,8 @@ export interface ScenarioState {
   powerSold?: number;
   /** Ticaret (Tur 79): senaryo boyunca hatların kârı (₺); zarar eden gün düşürüyor. */
   tradeProfit?: number;
+  /** Turizm (Tur 94): senaryo boyunca otellerin gecelemesi (dolu oda × gece). */
+  nights?: number;
   /** Sonuç ekranı görüldü mü. */
   resultSeen?: boolean;
 }

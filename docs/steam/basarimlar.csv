@@ -25,6 +25,8 @@ CF_TRUSTED_CONTRACTOR,city,Trusted contractor,Deliver five municipal contracts (
 CF_AUCTIONEER,city,Under the hammer,Win ten plot auctions (across all runs).,Açık artırma,On parsel ihalesi kazan (bütün koşular).,Unter dem Hammer,Gewinne zehn Grundstücksauktionen (über alle Partien).
 CF_BUBBLE_HUNTER,city,Bubble hunter,Catch fifty opportunity bubbles (across all runs).,Balon avcısı,Elli fırsat balonu yakala (bütün koşular).,Blasenjäger,Schnapp dir fünfzig Gelegenheitsblasen (über alle Partien).
 CF_QUEST_MASTER,city,Quest master,Complete twenty-five monthly quests (across all runs).,Görev adamı,Yirmi beş aylık görev tamamla (bütün koşular).,Auftragsprofi,Schließe fünfundzwanzig Monatsaufträge ab (über alle Partien).
+CF_HOTELIER,city,Hotelier,"Reach 25,000 guest nights in your hotels in one run.",Otelci,Bir koşuda otellerinde 25.000 geceleme sağla.,Hotelier,Erreiche in einer Partie 25.000 Übernachtungen in deinen Hotels.
+CF_FULL_HOUSE,city,Full house,Have at least three of your hotels in one city fully booked on the same night.,Kapalı gişe,Bir şehirdeki en az üç otelinin hepsi aynı gece tam dolsun.,Ausgebucht,Lass mindestens drei deiner Hotels in einer Stadt in derselben Nacht ausbuchen.
 CF_SCENARIO_TOUR,career,Scenario tour,Earn at least one star in every scenario.,Senaryo turu,Her senaryodan en az bir yıldız al.,Szenario-Tour,Hol dir in jedem Szenario mindestens einen Stern.
 CF_SCENARIO_PERFECT,career,Flawless,Collect every scenario star.,Kusursuz,Senaryoların bütün yıldızlarını topla.,Makellos,Sammle alle Szenario-Sterne.
 CF_LEAGUE_PLAYER,career,In the league,Play a week of the Seed League to the end.,Ligde,Tohum Ligi'nde bir haftayı sonuna kadar oyna.,In der Liga,Spiel eine Woche der Seed-Liga bis zum Ende.

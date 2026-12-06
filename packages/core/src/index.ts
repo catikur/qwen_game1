@@ -38,6 +38,7 @@ export {
   chainGoalStatus,
   freightGoalStatus,
   holdingCities,
+  nightsToday,
   rentalGoalStatus,
   rivalsLeft,
   leadRatio,
@@ -239,8 +240,10 @@ export {
   roomRateOf,
   activeTourismEvents,
   guestDemand,
+  hotelNightsToday,
   tourismDemand,
   tourismEventWindow,
+  upcomingTourismEvents,
   yearlyDemand,
 } from './systems/tourism';
 export type { HotelOutlook, TourismDemand } from './systems/tourism';

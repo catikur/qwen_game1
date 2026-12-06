@@ -1,5 +1,5 @@
-import { BUILDING_BY_ID, CRISIS_BY_ID, bindScenarioDef, getCeoModifiers, hasModifier, scenarioDefById } from '@capital/content';
-import type { ScenarioDef, ScenarioSetup } from '@capital/content';
+import { BUILDING_BY_ID, CRISIS_BY_ID, TOURISM, bindScenarioDef, getCeoModifiers, hasModifier, scenarioDefById } from '@capital/content';
+import type { DistrictArchetypeId, ScenarioDef, ScenarioSetup } from '@capital/content';
 import { build, buyTile, purchaseBlocker, zoningBlocker } from './actions';
 import { GameEngine } from './engine';
 import { foundCity } from './holding';
@@ -329,11 +329,16 @@ export function inheritedSites(state: GameState, defIds: readonly string[]): Arr
       list.push(building.tileId);
       rivals.set(building.districtId, list);
     }
+    // Otel (Tur 94): turizmin en çekici açık bölgesinde (bölgenin çarpanı), sonra mağaza gibi.
+    const appeal = (archetype: DistrictArchetypeId) => (def.role === 'hotel' ? (TOURISM.district[archetype] ?? 1) : 1);
     const districts = state.districts
       .filter((district) => !zoningBlocker(state, district.id, defId))
       .filter((district) => district.opensOnDay === undefined || state.time.day >= district.opensOnDay)
       .map((district) => ({ district, count: rivals.get(district.id)?.length ?? 0, mine: used.get(district.id) ?? 0 }))
-      .sort((a, b) => a.mine - b.mine || a.count - b.count || a.district.id - b.district.id);
+      .sort(
+        (a, b) =>
+          appeal(b.district.archetype) - appeal(a.district.archetype) || a.mine - b.mine || a.count - b.count || a.district.id - b.district.id,
+      );
     for (const { district } of districts) {
       const tiles = rivals.get(district.id);
       const cx = tiles ? tiles.reduce((sum, id) => sum + (id % width), 0) / tiles.length : (district.x0 + district.x1) / 2;

@@ -19,6 +19,8 @@ export const FEAT_COUNTERS = [
   'motionsWon',
   'contractsDone',
   'auctionsWon',
+  'nights',
+  'fullHouses',
 ] as const satisfies readonly FeatCounter[];
 
 export function noteFeat(state: GameState, key: FeatCounter, by = 1): void {
@@ -40,6 +42,21 @@ export function noteRaidStage(state: GameState, stage: number): void {
     return;
   }
   if (peak !== (state.feats?.raidPeak ?? 0)) (state.feats ??= {}).raidPeak = peak;
+}
+
+/** Kapalı gişenin en az otel sayısı (Tur 94): tek otelin dolması liman yazında kendiliğinden. */
+export const FULL_HOUSE_HOTELS = 3;
+
+/**
+ * Otellerin gecesi (Tur 94): bugünkü geceleme (tam sayıya yuvarlı) ve
+ * kapalı gişe — şehirdeki en az üç otelin hepsi aynı gece tam dolu. Motorun
+ * gününde, her şehir için (holding'in uzaktaki şehirleri de: kariyer
+ * şehirleri topluyor).
+ */
+export function noteHotelNights(state: GameState, tonight: { nights: number; hotels: number; full: number }): void {
+  const whole = Math.round(tonight.nights);
+  if (whole > 0) noteFeat(state, 'nights', whole);
+  if (tonight.hotels >= FULL_HOUSE_HOTELS && tonight.full === tonight.hotels) noteFeat(state, 'fullHouses');
 }
 
 /**

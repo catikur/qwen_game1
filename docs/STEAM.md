@@ -7,7 +7,8 @@
 
 ## Oyunda ne var
 
-- **Başarımlar.** Kariyerin 29 rozeti Steam başarımı. Rozet açılınca
+- **Başarımlar.** Kariyerin 31 rozeti Steam başarımı (Tur 94'te turizmin
+  iki rozetiyle: Otelci, Kapalı gişe). Rozet açılınca
   (`packages/ui/src/career.ts`) sayfa API adını kabuğa bildiriyor
   (`apps/web/src/desktop/steam.ts`), kabuk Steamworks'te açıyor
   (`apps/desktop/src-tauri/src/steam.rs`). Ad tablosu
@@ -94,7 +95,7 @@ Sırası önemli; ilk ikisi olmadan gerisi açılmıyor.
    **uygulama kimliği** (App ID) geliyor. Bana kimliği söylemen yeter;
    kodda sır değil.
 3. **Başarımlar** (Steamworks → Stats & Achievements → Achievements):
-   `docs/steam/basarimlar.csv`teki 29 satırın her biri için "New
+   `docs/steam/basarimlar.csv`teki 31 satırın her biri için "New
    Achievement":
    - API Name: `api_name` sütunu (`CF_…`), aynen.
    - Display Name ve Description: `name_english`/`desc_english`; dil
