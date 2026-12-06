@@ -26,6 +26,8 @@ import {
   fuelLock,
   hasFuelPlant,
   indirectEstimate,
+  hotelOutlook,
+  isHotel,
   isProject,
   minimumBid,
   plantCapacity,
@@ -621,7 +623,61 @@ export function takeoverStrategy(engine: GameEngine): void {
   if (best && best.cost < player.cash * 0.9) engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: best.id });
 }
 
-export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'energy' | 'freight';
+/**
+ * Otelci vekil (Tur 92): haftada bir oda fiyatını bugünkü talebe göre bir
+ * adım oynatıyor (gelirin en yükseği), açık bölgelerin en ucuz dört boş
+ * parselinden tahmini kârı en yüksek otel parselini alıp kuruyor. Tahmin
+ * bugünün talebiyle: kışın az, yazın çok kuruyor.
+ */
+export function hotelStrategy(engine: GameEngine, options: { maxHotels?: number; maxPayback?: number; rate?: boolean } = {}): void {
+  const { maxHotels = Infinity, maxPayback = 400, rate = true } = options;
+  const state = engine.getState();
+  if (state.time.day % 7 !== 3) return;
+  const player = getPlayer(state);
+  const mine = Object.values(state.buildings).filter((b) => b.companyId === player.id && isHotel(BUILDING_BY_ID[b.defId]));
+  if (rate) {
+    const { min, max, step } = REAL_ESTATE.rent;
+    for (const building of mine) {
+      const now = rentOf(building);
+      let best = now;
+      let value = hotelOutlook(state, building.id, now)?.revenueAtTarget ?? 0;
+      for (const next of [now - step, now + step]) {
+        if (next < min - 1e-9 || next > max + 1e-9) continue;
+        const outlook = hotelOutlook(state, building.id, next);
+        if (outlook && outlook.revenueAtTarget > value + 1) {
+          best = next;
+          value = outlook.revenueAtTarget;
+        }
+      }
+      if (best !== now) engine.dispatch({ type: 'SET_RENT', buildingId: building.id, rent: best });
+    }
+  }
+  if (mine.length >= maxHotels) return;
+  const hotels = BUILDINGS.filter((def) => isHotel(def) && player.netWorth >= def.unlockNetWorth);
+  let best: { tileId: number; defId: string; profit: number } | null = null;
+  for (const district of state.districts) {
+    if (!isDistrictOpen(state, district.id)) continue;
+    const defs = hotels.filter((def) => !def.zones || def.zones.includes(district.archetype));
+    if (defs.length === 0) continue;
+    const tiles = state.map.tiles
+      .filter((t) => t.districtId === district.id && t.kind === 'plot' && !t.ownerId && !t.buildingId && !t.structureId && state.auction?.tileId !== t.id)
+      .sort((a, b) => a.landValue - b.landValue || a.id - b.id)
+      .slice(0, 4);
+    for (const tile of tiles) {
+      for (const def of defs) {
+        if (player.cash < (def.cost + tilePrice(state, tile.id, player.id)) * 1.5) continue;
+        const estimate = estimateInvestment(state, district.id, def.id, player.id, tile.id);
+        if (!estimate || estimate.paybackDays > maxPayback) continue;
+        if (!best || estimate.dailyProfit > best.profit) best = { tileId: tile.id, defId: def.id, profit: estimate.dailyProfit };
+      }
+    }
+  }
+  if (!best) return;
+  if (!engine.dispatch({ type: 'BUY_TILE', tileId: best.tileId }).ok) return;
+  engine.dispatch({ type: 'BUILD', tileId: best.tileId, defId: best.defId });
+}
+
+export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'energy' | 'freight';
 
 /**
  * Yol vekilleri (Tur 61): her yol için ayrı bir oyuncu, her gün çağrılıyor.
@@ -632,6 +688,9 @@ export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'energy' | 'freig
  *   - devralma: beş günde bir önce devralma emri, sonra temel vekil;
  *   - gayrimenkul: geliştirici her gün, proje sınırı yok, geri ödeme
  *     500 güne kadar; temel vekil yedi günde bir (nakit önce projeye);
+ *   - turizm (Tur 92): otelci her gün (haftada bir iş görüyor), otel
+ *     sınırı yok, geri ödeme 400 güne kadar; temel vekil beş günde bir
+ *     (otel şehrin ziyaretçisiyle doyuyor, nakit birikmesin);
  *   - enerji: enerjici beş günde bir, santral sınırı yok, geri ödeme 400
  *     güne kadar; temel vekil yedi günde bir;
  *   - nakliye: nakliyeci beş günde bir, terminal sınırı yok, her teklifi
@@ -655,6 +714,10 @@ export function pathStrategy(engine: GameEngine, path: PathProxy): void {
     case 'realestate':
       developerStrategy(engine, { maxProjects: Infinity, maxPayback: 500 });
       if (every(7)) playerStrategy(engine);
+      break;
+    case 'tourism':
+      hotelStrategy(engine, { maxPayback: 400 });
+      if (every(5)) playerStrategy(engine);
       break;
     case 'energy':
       if (every(5)) energyStrategy(engine, Infinity, 400);

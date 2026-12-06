@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.6.0',
+    date: '2026-12-06',
+    notes: {
+      tr: [
+        'Turizm ve konaklama: iki yeni bina, Butik Otel (10 M ₺ şirket değerinde açılıyor) ve Büyük Otel (25 M ₺). Merkez, turizm ve liman bölgelerine kuruluyor.',
+        'Otelin doluluğu her gün ziyaretçiye bağlı: şehrin türü (liman yazın, başkent yıl boyu), mevsim, hava ve yakındaki sinema, restoran ve kafeler. Şehre açılan her otel ziyaretçiyi paylaşır; şehir doldukça turizm büyür.',
+        'Otelin masasında oda fiyatı: yazın ve açık havada pahalı, kışın ucuz oda kazandırır. Masa talebin nereden geldiğini ve her fiyatın bugünkü cirosunu gösteriyor.',
+        'Şirketin yolunda yeni kaynak: turizm. Otellerin kârın %6\'sını geçerse zaferin yolu "Turizm".',
+      ],
+      en: [
+        'Tourism and lodging: two new buildings, the Boutique Hotel (unlocks at a company value of 10 M) and the Grand Hotel (25 M). They go in the centre, tourism and port districts.',
+        "A hotel's occupancy follows its visitors every day: the city's type (a port in summer, a capital all year), the season, the weather and the cinemas, restaurants and cafés nearby. Every new hotel in the city shares the visitors; as the city fills up, tourism grows.",
+        "Room rates on the hotel's desk: dear rooms pay in summer and fair weather, cheap ones in winter. The desk shows where demand comes from and today's takings at each rate.",
+        'A new source on your company\'s path: tourism. If your hotels bring in more than 6% of the profit, your path to victory is "Tourism".',
+      ],
+      de: [
+        'Tourismus und Beherbergung: zwei neue Gebäude, das Boutique-Hotel (ab 10 Mio. Firmenwert) und das Grandhotel (25 Mio.). Sie stehen in Innenstadt-, Tourismus- und Hafenvierteln.',
+        'Die Auslastung eines Hotels folgt jeden Tag den Besuchern: dem Typ der Stadt (Hafen im Sommer, Hauptstadt das ganze Jahr), der Jahreszeit, dem Wetter und den Kinos, Restaurants und Cafés in der Nähe. Jedes neue Hotel teilt sich die Besucher; je voller die Stadt, desto mehr Tourismus.',
+        'Zimmerpreise am Hotelpult: teure Zimmer lohnen sich im Sommer und bei schönem Wetter, günstige im Winter. Das Pult zeigt, woher die Nachfrage kommt und was jeder Preis heute einbringt.',
+        'Eine neue Quelle auf dem Weg deiner Firma: Tourismus. Bringen deine Hotels mehr als 6 % des Gewinns, heißt dein Weg zum Sieg „Tourismus“.',
+      ],
+    },
+  },
+  {
     version: '1.5.0',
     date: '2026-10-30',
     notes: {

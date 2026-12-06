@@ -25,10 +25,10 @@ import { localizeList } from './localize';
  * maliyetini satıyor, ikisi de perakendenin bir payı. Ölçümde en keskin
  * vekilleri bile kârın sekizde birini geçmiyor; DURUM Tur 61'de "açık kalan".
  */
-export type PathId = 'retail' | 'takeover' | 'realestate' | 'energy' | 'freight';
+export type PathId = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'energy' | 'freight';
 
-/** Kârın kaynakları: perakende (mağaza, zincir, depo, Ar-Ge, pazarlama), kira, enerji, nakliye. */
-export type PathSource = 'retail' | 'realestate' | 'energy' | 'freight';
+/** Kârın kaynakları: perakende (mağaza, zincir, depo, Ar-Ge, pazarlama), kira, turizm (Tur 92), enerji, nakliye. */
+export type PathSource = 'retail' | 'realestate' | 'tourism' | 'energy' | 'freight';
 
 export interface PathDef {
   id: PathId;
@@ -42,7 +42,7 @@ export interface PathDef {
   acquisitions?: number;
 }
 
-export const PATH_SOURCES: PathSource[] = ['retail', 'realestate', 'energy', 'freight'];
+export const PATH_SOURCES: PathSource[] = ['retail', 'realestate', 'tourism', 'energy', 'freight'];
 
 export const PATHS: PathDef[] = [
   {
@@ -62,6 +62,16 @@ export const PATHS: PathDef[] = [
     blurb: 'Kiralık projeler kârın önemli bir payını getirdi.',
     source: 'realestate',
     share: 0.15,
+  },
+  {
+    // Tur 92: otellerin kârı. Eşik "Turizm" denge bölümünün ölçümünden
+    // (DURUM Tur 92): temel vekilde otel yok; turizm vekilinde Dengeli ve
+    // Başkent %8–10, Liman %12–14, Sanayi kenti %3 (turizmi az: yol değil).
+    id: 'tourism',
+    name: 'Turizm',
+    blurb: 'Otellerin şehrin ziyaretçilerini ağırladı.',
+    source: 'tourism',
+    share: 0.06,
   },
   {
     id: 'energy',

@@ -305,6 +305,39 @@ export function decorateBuilding(
       layer.add('box', x + footprint.roofWidth * 0.18, footprint.roofY, z + footprint.roofWidth * 0.18, 0.025, 0.55, 0.025, c(DARK_METAL));
       layer.add('sign', x + footprint.roofWidth * 0.18, footprint.roofY + 0.55, z + footprint.roofWidth * 0.18, 0.05, 0.05, 0.05, c('#ff5a4a'));
       return;
+    case 'boutique_hotel': {
+      // Tur 92: butik otel — giriş saçağı ve iki saksı, dikey otel tabelası,
+      // sokak yüzünde balkon bantları, çatıda teras.
+      onFace(layer, 'box', x, z, side, w / 2, footprint.bodyBottom + 0.22, w * 0.6, 0.025, 0.16, awning);
+      for (const k of [-1, 1]) {
+        const off = w / 2 + 0.12;
+        layer.add('tree', x + side.nx * off + (side.nz !== 0 ? k * w * 0.32 : 0), 0.05, z + side.nz * off + (side.nx !== 0 ? k * w * 0.32 : 0), 0.12, 0.14, 0.12, c(GREEN_ROOF));
+      }
+      onFace(layer, 'sign', x, z, side, w / 2 + 0.02, footprint.bodyBottom + 0.3, 0.07, Math.max(0.2, (footprint.bodyTop - footprint.bodyBottom) * 0.55), 0.04, ownerSign);
+      for (const f of [0.45, 0.65, 0.85]) {
+        const y = footprint.bodyBottom + (footprint.bodyTop - footprint.bodyBottom) * f;
+        onFace(layer, 'box', x, z, side, w / 2, y, w * 0.7, 0.02, 0.06, c('#efe7dc'));
+      }
+      layer.add('box', x, footprint.roofY, z, footprint.roofWidth * 0.7, 0.02, footprint.roofWidth * 0.7, c('#b98d6a'));
+      layer.add('box', x + footprint.roofWidth * 0.22, footprint.roofY + 0.02, z - footprint.roofWidth * 0.2, 0.18, 0.06, 0.12, c('#f2efe8'));
+      return;
+    }
+    case 'grand_hotel': {
+      // Tur 92: büyük otel — geniş cam podyum (lobi), önünde saçak, çatıda havuz
+      // ve büyük tabela, tepede bayrak direkleri.
+      onFace(layer, 'glass', x, z, side, w / 2, footprint.bodyBottom, w * 0.95, 0.32, 0.18, c('#ffffff'));
+      onFace(layer, 'box', x, z, side, w / 2 + 0.06, footprint.bodyBottom + 0.3, w * 0.5, 0.03, 0.12, awning);
+      roofGear(layer, x, z, footprint, 'office');
+      layer.add('glass', x - footprint.roofWidth * 0.14, footprint.roofY, z + footprint.roofWidth * 0.12, footprint.roofWidth * 0.4, 0.02, footprint.roofWidth * 0.28, c('#6fb7e0'));
+      layer.add('sign', x, footprint.roofY, z - footprint.roofWidth * 0.2, footprint.roofWidth * 0.6, 0.16, 0.025, ownerSign, side.yaw);
+      for (const k of [-1, 0, 1]) {
+        const off = w / 2 + 0.1;
+        const along = k * w * 0.2;
+        layer.add('box', x + side.nx * off + (side.nz !== 0 ? along : 0), 0, z + side.nz * off + (side.nx !== 0 ? along : 0), 0.015, 0.42, 0.015, c(METAL));
+        layer.add('sign', x + side.nx * off + (side.nz !== 0 ? along : 0), 0.34, z + side.nz * off + (side.nx !== 0 ? along : 0), 0.08, 0.06, 0.01, k === 0 ? ownerSign : c('#e8d9a8'), side.yaw);
+      }
+      return;
+    }
     case 'research_center':
       // Çatıda çanak anten ve cam atrium.
       layer.add('cylinder', x + footprint.roofWidth * 0.2, footprint.roofY, z, 0.05, 0.1, 0.05, c(DARK_METAL));

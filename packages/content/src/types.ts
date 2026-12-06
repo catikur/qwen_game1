@@ -16,7 +16,9 @@ export type CategoryId =
   | 'electronics'
   | 'services'
   | 'housing'
-  | 'office';
+  | 'office'
+  /** Otel odası (Tur 92): ziyaretçinin gecesi; tüketici kategorisi değil. */
+  | 'lodging';
 
 export interface CategoryDef {
   id: CategoryId;
@@ -106,7 +108,13 @@ export type BuildingRole =
    * Santral (Tur 57): menzilindeki binalara enerji veriyor. Kendi
    * binalarının faturası tasarrufa, rakiplerinki santralin cirosuna dönüyor.
    */
-  | 'energy';
+  | 'energy'
+  /**
+   * Otel (Tur 92): şehrin ziyaretçilerine oda satıyor. Doluluğu mevsime,
+   * havaya, şehrin türüne ve yakındaki çekiciliğe bağlı; pazar payı
+   * yarışına girmiyor, kârı turizmin.
+   */
+  | 'hotel';
 
 export interface BuildingDef {
   id: string;

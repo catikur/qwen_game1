@@ -22,7 +22,8 @@ export function PathSummary({ state, victory }: { state: GameState; victory?: Ga
   const path = frozen ? PATH_BY_ID[frozen] : live.path;
   const shares = (frozen && victory?.shares) || live.shares;
   const acquisitions = frozen ? (victory?.acquisitions ?? live.acquisitions) : live.acquisitions;
-  const empty = PATH_SOURCES.every((source) => shares[source] === 0);
+  // Tur 92'den önceki zaferin paylarında turizm yok (kayıt göçü ekliyor; yine de).
+  const empty = PATH_SOURCES.every((source) => (shares[source] ?? 0) === 0);
   const rule = (id: PathId) => PATHS.find((def) => def.id === id)!;
   return (
     <section className="path-summary" data-path={path.id}>
@@ -36,7 +37,7 @@ export function PathSummary({ state, victory }: { state: GameState; victory?: Ga
           <p className="muted path-blurb">{path.blurb}</p>
           <ul className="path-sources">
             {PATH_SOURCES.map((source) => {
-              const share = Math.round(shares[source] * 100);
+              const share = Math.round((shares[source] ?? 0) * 100);
               const label = t(`hud.path.source.${source}` as MessageKey);
               return (
                 <li key={source} className="path-source" data-path-source={source} data-share={share}>
@@ -55,6 +56,7 @@ export function PathSummary({ state, victory }: { state: GameState; victory?: Ga
       <p className="muted path-rule">
         {t('hud.path.rule', {
           realestate: formatPercent(Math.round((rule('realestate').share ?? 0) * 100)),
+          tourism: formatPercent(Math.round((rule('tourism').share ?? 0) * 100)),
           energy: formatPercent(Math.round((rule('energy').share ?? 0) * 100)),
           freight: formatPercent(Math.round((rule('freight').share ?? 0) * 100)),
           acquisitions: rule('takeover').acquisitions ?? 0,

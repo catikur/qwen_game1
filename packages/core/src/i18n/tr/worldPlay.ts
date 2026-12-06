@@ -86,7 +86,7 @@ export const worldPlay = {
   'core.energy.unlockedBody': 'Doğalgaz santrallerin yakıtı yeniden piyasa fiyatıyla alıyor.',
 
   // realestate.ts — gayrimenkul geliştiricisi (Tur 58)
-  'core.realestate.notRental': 'Kira yalnız kiralık binada ayarlanır.',
+  'core.realestate.notRental': 'Kira ve oda fiyatı yalnız kiralıkta ve otelde ayarlanır.',
   'core.realestate.badRent': 'Geçersiz kira.',
   'core.realestate.noAuctions': 'Bu oyunda parsel ihalesi kapalı: dönüşüm başvurusu yapılamıyor.',
   'core.realestate.notRenewable': 'Dönüşüm başvurusu yalnız şehrin satılabilir bir yapısı olan boş parsel için.',

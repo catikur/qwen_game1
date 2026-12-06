@@ -221,6 +221,36 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
    * pazardan alan hatların ayarı sessizce kaybolurdu.
    */
   8: (raw) => raw,
+
+  /**
+   * v9 → v10: turizm ve konaklama (Tur 92).
+   *
+   * Yeni kategori (konaklama) bölgenin ve şirketin kategori sözlüklerine,
+   * yeni kâr kaynağı (turizm) zaferin paylarına giriyor. Eski kayıtta otel
+   * yok: konaklamanın sayıları ofisinkilerin aynısı (ikisi de tüketici
+   * kategorisi değil, halkın talebi yok), payı sıfır. Sürüm yine de artıyor:
+   * oteli bilmeyen eski sürüm otelli kaydı açsaydı binanın tanımını
+   * bulamazdı.
+   */
+  9: (raw) => {
+    const districts = raw['districts'] as Array<Record<string, Record<string, number> | undefined>> | undefined;
+    for (const district of districts ?? []) {
+      for (const key of ['demand', 'unmet', 'priceIndex', 'outletCount']) {
+        const record = district[key];
+        if (record && record['lodging'] === undefined) record['lodging'] = record['office'] ?? 0;
+      }
+    }
+    const companies = raw['companies'] as Record<string, Record<string, Record<string, number> | undefined>> | undefined;
+    for (const company of Object.values(companies ?? {})) {
+      for (const [key, fallback] of [['brand', 'office'], ['research', null], ['marketShare', null]] as const) {
+        const record = company[key];
+        if (record && record['lodging'] === undefined) record['lodging'] = fallback ? (record[fallback] ?? 0) : 0;
+      }
+    }
+    const shares = (raw['victory'] as { shares?: Record<string, number> } | undefined)?.shares;
+    if (shares && shares['tourism'] === undefined) shares['tourism'] = 0;
+    return raw;
+  },
 };
 
 /**

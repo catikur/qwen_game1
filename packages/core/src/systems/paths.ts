@@ -18,6 +18,8 @@ export function sourceOf(building: BuildingInstance): PathSource {
   switch (def?.role) {
     case 'rental':
       return 'realestate';
+    case 'hotel':
+      return 'tourism';
     case 'energy':
       return 'energy';
     case 'logistics':

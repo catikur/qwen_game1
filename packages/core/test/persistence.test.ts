@@ -64,6 +64,34 @@ describe('kayıt', () => {
     }
   });
 
+  test('v9 kaydı (otelden önce) konaklamanın sözlüklerini ve turizmin payını alıyor, oynanıyor (Tur 92)', () => {
+    const legacy = JSON.parse(JSON.stringify(playedState(5))) as Record<string, any>;
+    legacy.meta.schemaVersion = 9;
+    for (const district of legacy.districts) for (const key of ['demand', 'unmet', 'priceIndex', 'outletCount']) delete district[key].lodging;
+    for (const company of Object.values(legacy.companies) as Array<Record<string, any>>) {
+      for (const key of ['brand', 'research', 'marketShare']) delete company[key].lodging;
+    }
+    legacy.victory = { day: 4, kind: 'tycoon', path: 'realestate', shares: { retail: 0.7, realestate: 0.3, energy: 0, freight: 0 }, acquisitions: 0, dismissed: true };
+    const outcome = importFromJson(JSON.stringify(legacy));
+    assert.ok(outcome.ok, outcome.ok ? '' : outcome.reason);
+    if (!outcome.ok) return;
+    assert.equal(outcome.migratedFrom, 9);
+    const state = outcome.state;
+    for (const district of state.districts) {
+      assert.equal(district.demand.lodging, district.demand.office);
+      assert.equal(district.priceIndex.lodging, district.priceIndex.office);
+    }
+    for (const company of Object.values(state.companies)) {
+      assert.equal(company.brand.lodging, company.brand.office);
+      assert.equal(company.research.lodging, 0);
+      assert.equal(company.marketShare.lodging, 0);
+    }
+    assert.equal(state.victory?.shares?.tourism, 0);
+    const engine = new GameEngine(state);
+    for (let i = 0; i < 3; i++) engine.runDay();
+    assert.ok(Object.values(engine.getState().companies).every((company) => Number.isFinite(company.cash)));
+  });
+
   test('deri zinciri gelmeden kaydedilmiş şehirde yeni ürünlerin pazarı kuruluyor (Tur 29)', () => {
     /*
      * Kayıt şeması ürün listesini taşımıyor. Ham deri ve derinin pazar

@@ -244,11 +244,12 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.path.victoryTitle': 'Weg zum Sieg',
   'hud.path.source.retail': 'Einzelhandel und Kette',
   'hud.path.source.realestate': 'Miete',
+  'hud.path.source.tourism': 'Tourismus',
   'hud.path.source.energy': 'Energie',
   'hud.path.source.freight': 'Frachtgebühren',
   'hud.path.acquisitions': '{count|# Rivale|# Rivalen} übernommen.',
   'hud.path.empty': 'Noch kein Gewinn: Der Weg zeigt sich, sobald klar ist, woher der Gewinn kommt.',
-  'hud.path.rule': 'Woher der Gewinn im Lauf der Partie kam. Was einen Weg ausmacht: Miete {realestate}, Energie {energy}, Frachtgebühren {freight} oder {acquisitions|# Übernahme|# Übernahmen}; sonst Einzelhandel.',
+  'hud.path.rule': 'Woher der Gewinn im Lauf der Partie kam. Was einen Weg ausmacht: Miete {realestate}, Tourismus {tourism}, Energie {energy}, Frachtgebühren {freight} oder {acquisitions|# Übernahme|# Übernahmen}; sonst Einzelhandel.',
   // City card (Tur 64).
   'hud.card.open': 'Stadtkarte',
   'hud.card.title': 'Stadtkarte',

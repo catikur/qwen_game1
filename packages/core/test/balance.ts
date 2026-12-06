@@ -98,7 +98,7 @@ import { issueQuote } from '../src/systems/issuance';
 import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/systems/orders';
 import { cityTrend, foundCity, holdingNetWorth, raidStatus } from '../src/holding';
 import { createScenarioGame } from '../src/scenario';
-import { PROJECT_TIMING, SCENARIO_BY_ID } from '@capital/content';
+import { PATHS, PROJECT_TIMING, SCENARIO_BY_ID } from '@capital/content';
 import { projectStandings } from '../src/systems/projects';
 import { holdingCities, rivalsLeft } from '../src/systems/scenario';
 import { buybackToLock, ownerFraction, sharesHeld, sharesOutstanding } from '../src/systems/equity';
@@ -5531,7 +5531,7 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
  * şehrin koşuları bir kez yapılıyor.
  */
 const PATH_SEEDS = [1, 7, 42];
-const PATH_PROXIES: PathProxy[] = ['retail', 'takeover', 'realestate', 'energy', 'freight'];
+const PATH_PROXIES: PathProxy[] = ['retail', 'takeover', 'realestate', 'tourism', 'energy', 'freight'];
 interface PathRun extends ReturnType<typeof companyPath> {
   seed: number;
   day: number | null;
@@ -5544,6 +5544,11 @@ interface PathRun extends ReturnType<typeof companyPath> {
   freightEarned: number;
   /** Nakliye vekilinde terminallerin gün toplamı (her gün terminal sayısı). */
   terminalDays: number;
+  /** Oyuncunun otelleri (Tur 92) ve son yarıda kurulanları. */
+  hotels: number;
+  lateHotels: number;
+  /** Otellerin mevsimlik ortalama doluluğu (otel olan günler). */
+  hotelOccupancy: Partial<Record<SeasonId, number>>;
 }
 const pathRuns = new Map<string, PathRun>();
 function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun {
@@ -5553,12 +5558,22 @@ function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun 
   const engine = new GameEngine(createNewGame({ seed, companyName: 'Yol AŞ', ...(cityType ? { cityType } : {}) }));
   const state = engine.getState();
   let terminalDays = 0;
+  const occupancy: Partial<Record<SeasonId, { sum: number; days: number }>> = {};
   for (let day = 1; day <= 1400 && !state.victory && !state.gameOver; day++) {
     pathStrategy(engine, path);
     engine.runDay();
     if (path === 'freight') terminalDays += freightTerminals(state).length;
+    if (path === 'tourism') {
+      const hotels = Object.values(state.buildings).filter((b) => b.companyId === state.playerCompanyId && BUILDING_BY_ID[b.defId]?.role === 'hotel');
+      if (hotels.length > 0) {
+        const entry = (occupancy[seasonOf(state.time.day).id] ??= { sum: 0, days: 0 });
+        entry.sum += hotels.reduce((sum, b) => sum + b.last.capacityUsed, 0) / hotels.length;
+        entry.days++;
+      }
+    }
   }
   const own = Object.values(state.buildings).filter((b) => b.companyId === state.playerCompanyId);
+  const hotels = own.filter((b) => BUILDING_BY_ID[b.defId]?.role === 'hotel');
   const result: PathRun = {
     seed,
     day: state.victory && !state.gameOver ? state.victory.day : null,
@@ -5571,6 +5586,9 @@ function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun 
     production: own.filter((b) => ['extract', 'process'].includes(BUILDING_BY_ID[b.defId]?.role ?? '')).length,
     freightEarned: state.freight?.earnedTotal ?? 0,
     terminalDays,
+    hotels: hotels.length,
+    lateHotels: hotels.filter((b) => b.builtDay >= state.time.day / 2).length,
+    hotelOccupancy: Object.fromEntries(Object.entries(occupancy).map(([season, { sum, days }]) => [season, sum / Math.max(1, days)])),
   };
   pathRuns.set(key, result);
   return result;
@@ -5592,6 +5610,7 @@ section('Yollar: zafere farklı yollar', () => {
    *   devralma     551–621. gün · 2–3 devralma, portföy 25–45 M ₺
    *   nakliye      564–634      · ücret kârın %4–5'i
    *   gayrimenkul  579–653      · kira %21–27, binaların %33–43'ü kiralık
+   *   turizm (Tur 92, üç şehir) 567–606 · turizm %7–8, 9–11 otel
    *   perakende    626–713      · kira %1–3
    *   enerji       641–700      · enerji %8–12
    * Burada üç şehir (süre bütçesi).
@@ -5604,7 +5623,7 @@ section('Yollar: zafere farklı yollar', () => {
   for (const { path, results } of runs) {
     for (const r of results) {
       console.log(
-        `  ${path.padEnd(10)} seed ${String(r.seed).padStart(2)}: ${r.day === null ? 'zafer yok' : `${r.day}. gün`} · yol ${r.frozen} · perakende ${pc(r.shares.retail)} kira ${pc(r.shares.realestate)} enerji ${pc(r.shares.energy)} nakliye ${pc(r.shares.freight)} · ${r.acquisitions} devralma, portföy ${m(r.portfolio)} · ${r.rentals}/${r.buildings} kiralık`,
+        `  ${path.padEnd(10)} seed ${String(r.seed).padStart(2)}: ${r.day === null ? 'zafer yok' : `${r.day}. gün`} · yol ${r.frozen} · perakende ${pc(r.shares.retail)} kira ${pc(r.shares.realestate)} turizm ${pc(r.shares.tourism)} enerji ${pc(r.shares.energy)} nakliye ${pc(r.shares.freight)} · ${r.acquisitions} devralma, portföy ${m(r.portfolio)} · ${r.rentals}/${r.buildings} kiralık`,
       );
     }
   }
@@ -5772,6 +5791,76 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
       `boş talep %${Math.round(unmet360 * 100)} · rakip ${formatMoney(best)} / ${formatMoney(player.netWorth)} · zafer ${state.victory?.day ?? 'yok'} · ${(lateMs / 60).toFixed(0)} ms/gün`,
     );
   }
+});
+
+section('Turizm: otel ve ziyaretçi', () => {
+  /*
+   * Tur 92. Otel geç açılıyor (Butik 10 M ₺, Büyük 25 M ₺ net değerde),
+   * doluluğu ziyaretçiye bağlı: şehrin türü × mevsim × hava × çekicilik −
+   * kalabalık − fiyat. Turizm vekili (`hotelStrategy`) temel vekilin üstüne
+   * haftada bir: oda fiyatını bugünün talebine göre oynatıyor, yılın
+   * ortalama talebiyle geri ödemesi 400 günün altındaki otel parselini alıyor.
+   * Koşular "Yollar" ve "Şehir türleri" bölümlerinin koşuları.
+   *
+   * Ölçülen (tohum 1/7/42; DURUM Tur 92):
+   *   dengeli  567–606. gün · turizm %7–8  · doluluk kış %25–39, yaz %67–76
+   *   liman    596–620      · turizm %9–12 · kış %12–19, yaz %86–90
+   *   başkent  564–589      · turizm %8–10 · kış %40–48, yaz %59–62 (iş seyahati düz)
+   *   sanayi   613–638      · turizm %2–3 (3–4 otel; ziyaretçi az, yol değil)
+   * İlk sürümde kalabalığın cezası ağırlanabilen odada duruyordu (en çok
+   * 40 puan): vekil 33–39 otel kuruyordu. Ceza artık sınırsız; tahmin de
+   * bugünün değil yılın talebiyle (yazın kurulan otel kışı da yaşıyor).
+   * Oteller 3 M ₺'de açılınca şehri 300. günde dolduruyordu, ikinci yarıda
+   * yeni otel yoktu: kilit 10/25 M ₺, şehrin kapasitesi çekicilikle büyüyor.
+   */
+  const pc = (v: number) => `%${Math.round(v * 100)}`;
+  const share = PATHS.find((def) => def.id === 'tourism')!.share!;
+  const of = (type: CityTypeId | undefined) => PATH_SEEDS.map((seed) => pathRun(seed, 'tourism', type));
+  const cities: Array<{ label: string; runs: PathRun[] }> = [
+    { label: 'dengeli', runs: of(undefined) },
+    { label: 'liman', runs: of('port') },
+    { label: 'başkent', runs: of('capital') },
+    { label: 'sanayi', runs: of('industrial') },
+  ];
+  const season = (r: PathRun, id: SeasonId) => r.hotelOccupancy[id] ?? 0;
+  for (const { label, runs } of cities) {
+    for (const r of runs) {
+      console.log(
+        `  ${label.padEnd(8)} seed ${String(r.seed).padStart(2)}: ${r.day === null ? 'zafer yok' : `${r.day}. gün`} · yol ${r.frozen} · turizm ${pc(r.shares.tourism)} · ${r.hotels} otel (${r.lateHotels} son yarıda) · ` +
+          `doluluk kış ${pc(season(r, 'winter'))} ilkbahar ${pc(season(r, 'spring'))} yaz ${pc(season(r, 'summer'))} sonbahar ${pc(season(r, 'autumn'))}`,
+      );
+    }
+  }
+  const city = (label: string) => cities.find((c) => c.label === label)!.runs;
+  const touristy = cities.filter((c) => c.label !== 'sanayi');
+  expect(
+    `Turizm vekili dengeli şehirde, limanda ve başkentte her şehirde kazanıyor; zaferin yolu turizm (kârın en az ${pc(share)}'i)`,
+    touristy.every(({ runs }) => runs.every((r) => r.day !== null && r.frozen === 'tourism' && r.shares.tourism >= share)),
+    touristy.map(({ label, runs }) => `${label} ${runs.map((r) => `${r.day ?? '—'}/${r.frozen}/${pc(r.shares.tourism)}`).join(' ')}`).join(' · '),
+  );
+  expect(
+    'Sanayi kentinde turizm yol değil: ziyaretçi az, turizmin payı eşiğin altında',
+    city('sanayi').every((r) => r.shares.tourism < share),
+    city('sanayi').map((r) => pc(r.shares.tourism)).join(', '),
+  );
+  const others = PATH_PROXIES.filter((path) => path !== 'tourism').flatMap((path) => PATH_SEEDS.map((seed) => pathRun(seed, path)));
+  expect(
+    'Öbür yolların vekillerinde otel yok, turizm payı sıfır (rakipler otel kurmuyor; Tur 93)',
+    others.every((r) => r.hotels === 0 && r.shares.tourism === 0),
+    others.map((r) => `${r.hotels}/${pc(r.shares.tourism)}`).join(' '),
+  );
+  const swing = (runs: PathRun[]) => runs.map((r) => season(r, 'summer') / Math.max(0.01, season(r, 'winter')));
+  const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / Math.max(1, xs.length);
+  expect(
+    'Mevsim: limanda otellerin yaz doluluğu kışınkinin en az iki katı; başkentte (iş seyahati) yaz/kış oranı limanınkinin yarısından az',
+    swing(city('liman')).every((x) => x >= 2) && mean(swing(city('başkent'))) < mean(swing(city('liman'))) / 2,
+    `liman ${swing(city('liman')).map((x) => x.toFixed(1)).join('/')} · başkent ${swing(city('başkent')).map((x) => x.toFixed(1)).join('/')} · dengeli ${swing(city('dengeli')).map((x) => x.toFixed(1)).join('/')}`,
+  );
+  expect(
+    'Geç oyunda yeni iş: turizm vekili her şehirde koşunun ikinci yarısında da otel kuruyor',
+    touristy.every(({ runs }) => runs.every((r) => r.lateHotels >= 1)),
+    touristy.map(({ label, runs }) => `${label} ${runs.map((r) => `${r.lateHotels}/${r.hotels}`).join(' ')}`).join(' · '),
+  );
 });
 
 /**
