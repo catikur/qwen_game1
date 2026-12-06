@@ -392,6 +392,9 @@ export function estimateInvestment(
     const today = cityRooms(all);
     const demand = yearlyDemand(state);
     const day = hotelDay(state, def, tileId ?? -1, districtId, today + def.capacity, 1, demand);
+    // Meclisin konaklama vergisi ya da teşviki (Codex #123): pazar adımı
+    // (`applyHotels`) ciroyu bu oranla çarpıyor; tahmin de aynısını.
+    const lift = 1 + (state.policies?.length ? categoryRevenueRate(state, 'lodging') : 0);
     // Kendi otellerinin kaybı (Codex #122): yeni odalar şehrin kalabalığını
     // artırıyor, şirketin öbür otellerinin doluluğu düşüyor. Mağazanın
     // yamyamlığı gibi kârdan düşülüyor.
@@ -402,14 +405,15 @@ export function estimateInvestment(
       const rate = roomRateOf(other);
       const before = hotelDay(state, otherDef, other.tileId, other.districtId, today, rate, demand);
       const after = hotelDay(state, otherDef, other.tileId, other.districtId, today + def.capacity, rate, demand);
-      cannibalized += before.revenue - before.cogs - (after.revenue - after.cogs);
+      cannibalized += before.revenue * lift - before.cogs - (after.revenue * lift - after.cogs);
     }
-    const dailyProfit = day.revenue - day.cogs - fixedCosts - cannibalized;
+    const revenue = day.revenue * lift;
+    const dailyProfit = revenue - day.cogs - fixedCosts - cannibalized;
     return {
       direct: true,
       expectedUnits: def.capacity * day.occupancy,
       utilisation: day.occupancy,
-      revenue: day.revenue,
+      revenue,
       cogs: day.cogs,
       fixedCosts,
       dailyProfit,

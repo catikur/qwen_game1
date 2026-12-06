@@ -3,6 +3,8 @@ import type { CategoryId, PathDef, PathId, PathSource } from '@capital/content';
 import type { BuildingInstance, GameState } from '../types';
 import { guestDemand } from './tourism';
 import { accessWeight } from './market';
+import { shelfReach } from './demand';
+import { activeFad } from './living';
 
 /**
  * Şirketin yolu (Tur 61): kârın kaynağı ve zafere giden iş kolu.
@@ -58,17 +60,25 @@ function guestShares(state: GameState): Map<number, Partial<Record<CategoryId, n
   return shares;
 }
 
-/** Mağazanın eriştiği bölgelerde misafirin payı, talep × erişim ağırlıklı. */
+/**
+ * Mağazanın eriştiği bölgelerde misafirin payı, pazarın ağırlığıyla: talep ×
+ * rafın erişimi (bölgenin halkının raftaki mallara düşen payı) × erişim
+ * (Bugbot #123). Rafı dar mağaza, rafına uymayan bölgeden az pay alıyor.
+ */
 function servedGuestShare(
   state: GameState,
   tourists: Map<number, Partial<Record<CategoryId, number>>>,
-  districtId: number,
+  building: BuildingInstance,
   category: CategoryId,
+  fadGoodId: string | null,
 ): number {
   let weighted = 0;
   let total = 0;
   for (const district of state.districts) {
-    const weight = (district.demand[category] ?? 0) * accessWeight(state, district.id, districtId);
+    const weight =
+      (district.demand[category] ?? 0) *
+      shelfReach(district.archetype, category, building.stocked, fadGoodId) *
+      accessWeight(state, district.id, building.districtId);
     if (weight <= 0) continue;
     weighted += weight * (tourists.get(district.id)?.[category] ?? 0);
     total += weight;
@@ -81,6 +91,7 @@ export function notePathSources(state: GameState): void {
   if (!state.companies[playerId]) return;
   let sources = state.sources;
   let tourists: Map<number, Partial<Record<CategoryId, number>>> | null = null;
+  let fadGoodId: string | null = null;
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== playerId) continue;
     let profit = building.last.profit;
@@ -106,11 +117,15 @@ export function notePathSources(state: GameState): void {
     // Mağazanın kârında misafirin payı turizmin (Tur 93): turist otelin
     // bölgesinde yiyor, alışveriş yapıyor. Yalnız kârlı günde; zarar mağazanın.
     // Mağaza komşu bölgelere de satıyor: pay, eriştiği bölgelerin talebiyle
-    // (pazarın kapasiteyi böldüğü ağırlık: talep × erişim) ağırlıklı (Codex #123).
+    // (pazarın kapasiteyi böldüğü ağırlık: talep × raf × erişim) ağırlıklı
+    // (Codex ve Bugbot #123).
     const def = BUILDING_BY_ID[building.defId];
     if (def?.role === 'outlet' && profit > 0) {
-      tourists ??= guestShares(state);
-      const share = tourists.size > 0 ? servedGuestShare(state, tourists, building.districtId, def.category) : 0;
+      if (!tourists) {
+        tourists = guestShares(state);
+        fadGoodId = activeFad(state)?.goodId ?? null;
+      }
+      const share = tourists.size > 0 ? servedGuestShare(state, tourists, building, def.category, fadGoodId) : 0;
       if (share > 0) {
         const part = profit * share;
         sources.tourism = (sources.tourism ?? 0) + part;
