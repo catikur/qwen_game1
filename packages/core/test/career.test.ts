@@ -214,6 +214,20 @@ describe('kariyer: otellerin gecesi (Tur 94)', () => {
     assert.equal(facts.counters.fullHouses, 1);
   });
 
+  test('kaybedilen uzak şehrin donmuş otelleri gece saymıyor (Codex #124)', () => {
+    const engine = new GameEngine(createScenarioGame('summer', { companyName: 'Otel AŞ' }));
+    engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
+    const state = engine.getState();
+    const away = createScenarioGame('fair', { companyName: 'Otel AŞ' });
+    for (const b of Object.values(away.buildings)) if (BUILDING_BY_ID[b.defId]?.role === 'hotel' && b.companyId === away.playerCompanyId) b.last.unitsSold = 220;
+    away.gameOver = { day: away.time.day, byCompanyId: Object.values(away.companies).find((c) => !c.isPlayer)!.id };
+    state.holding = { foundingSeed: state.meta.seed, opened: 2, dormant: [{ state: away, lastDividend: 0 } as never] } as never;
+    engine.runDay();
+    engine.runDay();
+    assert.equal(away.feats?.nights ?? 0, 0, 'donmuş şehrin dünkü defteri her gün yeniden sayılmıyor');
+    assert.ok((state.feats?.nights ?? 0) > 0, 'oynanan şehir sayıyor');
+  });
+
   test('rozetler: Otelci 25.000 geceleme, Kapalı gişe bir gece; eski koşunun özetinde sayaç yok', () => {
     const hotelier = ACHIEVEMENT_BY_ID.hotelier!;
     const full = ACHIEVEMENT_BY_ID.full_house!;

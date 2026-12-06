@@ -523,9 +523,10 @@ export class GameEngine {
       notePeakWorth(state, holdingNetWorth(state));
       noteCompanyPeak(state);
       for (const city of state.holding?.dormant ?? []) noteCompanyPeak(city.state);
-      // Otellerin gecesi (Tur 94): her şehrin kendi sayacında.
+      // Otellerin gecesi (Tur 94): her şehrin kendi sayacında. Kaybedilen şehir
+      // artık yaşamıyor (`liveAway`): defteri donmuş, her gün yeniden sayılmasın (Codex #124).
       for (const city of [state, ...(state.holding?.dormant ?? []).map((entry) => entry.state)]) {
-        noteHotelNights(city, hotelNightsToday(city));
+        if (!city.gameOver) noteHotelNights(city, hotelNightsToday(city));
       }
     }
     // Senaryo günün son net değeri ve devralmasıyla (Tur 39).

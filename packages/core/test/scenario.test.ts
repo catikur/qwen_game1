@@ -896,6 +896,8 @@ describe('senaryo paketi III: turizm (Tur 94)', () => {
       .filter((b) => b.companyId === state.playerCompanyId && BUILDING_BY_ID[b.defId]?.role === 'hotel')
       .reduce((sum, b) => sum + b.last.unitsSold, 0);
 
+  const hotelNightsHere = (state: GameState): number => nightsOf(state);
+
   test('iki senaryo da türlü şehirde; devralınan otel turizmin en çekici açık bölgesinde', () => {
     for (const [id, type, hotel] of [
       ['summer', 'port', 'boutique_hotel'],
@@ -962,6 +964,18 @@ describe('senaryo paketi III: turizm (Tur 94)', () => {
     const away = scenario('fair');
     state.holding = { ...(state.holding ?? {}), dormant: [{ state: away } as never] } as never;
     assert.equal(nightsToday(state), here + nightsOf(away));
+  });
+
+  test('holding: kaybedilen uzak şehrin donmuş defteri sayılmıyor (Codex #124)', () => {
+    const engine = started('summer');
+    const state = engine.getState();
+    const away = scenario('fair');
+    assert.ok(nightsOf(away) === 0 || nightsOf(away) > 0);
+    // Uzaktaki şehrin oteli dün gece doluydu; şehir sonra kaybedildi (simülasyon durdu).
+    for (const b of Object.values(away.buildings)) if (BUILDING_BY_ID[b.defId]?.role === 'hotel' && b.companyId === away.playerCompanyId) b.last.unitsSold = 150;
+    away.gameOver = { day: away.time.day, byCompanyId: Object.values(away.companies).find((c) => !c.isPlayer)!.id };
+    state.holding = { ...(state.holding ?? {}), dormant: [{ state: away } as never] } as never;
+    assert.equal(nightsToday(state), hotelNightsHere(state));
   });
 
   test('hedef cümlesi sayılarla dolu: geceleme sayı, para değil', () => {

@@ -20,10 +20,11 @@ import type { GameState, ScenarioLostReason, ScenarioState } from '../types';
 /**
  * Geceleme (Tur 94): holding'in bütün şehirlerinde oyuncunun otellerinin
  * bugünkü dolu odası. Pazar adımının defterinden: senaryo günü pazardan sonra.
+ * Kaybedilen şehir yaşamıyor, defteri donmuş: sayılmıyor (Codex #124).
  */
 export function nightsToday(state: GameState): number {
-  let nights = hotelNightsToday(state).nights;
-  for (const city of state.holding?.dormant ?? []) nights += hotelNightsToday(city.state).nights;
+  let nights = state.gameOver ? 0 : hotelNightsToday(state).nights;
+  for (const city of state.holding?.dormant ?? []) if (!city.state.gameOver) nights += hotelNightsToday(city.state).nights;
   return nights;
 }
 
