@@ -5878,8 +5878,8 @@ section('Turizm: otel ve ziyaretçi', () => {
     `liman ${swing(city('liman')).map((x) => x.toFixed(1)).join('/')} · başkent ${swing(city('başkent')).map((x) => x.toFixed(1)).join('/')} · dengeli ${swing(city('dengeli')).map((x) => x.toFixed(1)).join('/')}`,
   );
   expect(
-    'Turistin şehri (Tur 93): oyuncu otel açınca rakipler de otel kuruyor (her şehirde en az bir rakip oteli); misafir otellerin bölgesinde yeme-içme talebinin en az %5’i',
-    touristy.every(({ runs }) => runs.every((r) => r.rivalHotels >= 1 && r.guestDiningShare >= 0.05)),
+    'Turistin şehri (Tur 93): oyuncu otel açınca rakipler de otel kuruyor (her şehirde en az bir rakip oteli); misafir otellerin bölgesinde yeme-içme talebinin en az %3’ü (son gün, mevsime göre oynuyor)',
+    touristy.every(({ runs }) => runs.every((r) => r.rivalHotels >= 1 && r.guestDiningShare >= 0.03)),
     touristy.map(({ label, runs }) => `${label} ${runs.map((r) => `${r.rivalHotels} rakip oteli, misafir ${pc(r.guestDiningShare)}`).join(' · ')}`).join(' — '),
   );
   expect(

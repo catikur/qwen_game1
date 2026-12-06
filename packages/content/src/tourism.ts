@@ -87,7 +87,7 @@ export const TOURISM = {
    * yapıyor; bölgenin halkının talebine ekleniyor, mağazaların hepsi
    * (rakipler de) paylaşıyor.
    */
-  guestSpend: { dining: 1.5, retail: 0.4, services: 0.2 } as Partial<Record<CategoryId, number>>,
+  guestSpend: { dining: 2.5, retail: 0.6, services: 0.3 } as Partial<Record<CategoryId, number>>,
   /**
    * Rakip oteli (Tur 93): oyuncunun oteli varken rakip haftalık kararında
    * en çok bu kadar otel kuruyor; geri ödemesi bu günün altındaysa.
