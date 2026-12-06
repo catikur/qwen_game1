@@ -31,6 +31,10 @@ import type { CategoryId } from './types';
  * Ticaret (Tur 79): iki holding senaryosu, iki türlü şehir arasında
  * hatlarla kâr. Senaryonun şehri ve ikinci şehri bir türle kuruluyor
  * (`cityType`, Tur 76): fiyat farkı türlerden geliyor.
+ *
+ * Senaryo paketi III (Tur 94): turizmle iki senaryo, liman kentinde yaz ve
+ * başkentte fuar. Hedef geceleme: otellerin dolu odası × gece. Oteller
+ * devirde turizmin en çekici açık bölgesinde (`inheritedSites`).
  */
 export type ScenarioId =
   | 'rescue'
@@ -44,7 +48,9 @@ export type ScenarioId =
   | 'blackout'
   | 'renewal'
   | 'coffee'
-  | 'supplier';
+  | 'supplier'
+  | 'summer'
+  | 'fair';
 
 /**
  * Devirde oyuncunun şirketi. Parçalar birleşebiliyor: her senaryo
@@ -150,7 +156,13 @@ export type ScenarioGoal =
    * değil kâr: hacim ölçülseydi zararına koşan değerli mal hattı hedefi
    * en hızlı doldururdu.
    */
-  | { kind: 'trade'; target: number };
+  | { kind: 'trade'; target: number }
+  /**
+   * Turizm (Tur 94): senaryo boyunca otellerinde toplam `target` geceleme
+   * (her gece dolu oda; Butik Otel 70, Büyük Otel 220 oda). Rakiplerin
+   * otelleri sayılmıyor. Ciro değil geceleme: ucuz oda daha çok misafir.
+   */
+  | { kind: 'nights'; target: number };
 
 export interface ScenarioStars {
   /** `days`: hedefe kaç günde ulaşıldı (az iyi) · `lead`: bitişte en güçlü rakibe oran (çok iyi). */
@@ -677,6 +689,69 @@ export const SCENARIOS: ScenarioDef[] = [
       outlets: ['cafe', 'supermarket'],
       builtDaysAgo: 90,
       secondCity: { capital: 3_000_000, citySize: 'standard', cityType: 'capital' },
+    },
+  },
+  /*
+   * LİMAN KENTİNDE YAZ (Tur 94; liman kenti, sezondan bir ay önce). Kasa
+   * yeni otellere yetiyor ve şirketin değeri Butik Otel'in kilidinin
+   * üstünde: ilk gün kurulabiliyor. Ölçüm ve eşikler denge testinin
+   * "Senaryolar VI" bölümünde.
+   */
+  {
+    id: 'summer',
+    title: 'Liman kentinde yaz',
+    tagline: 'Sezon bir ay sonra açılıyor: otellerini doldur, kış gelmeden.',
+    brief:
+      'Liman kentinin yazı kalabalık, kışı boş. Şirketin elinde bir butik otel, bir restoran ve bir kafe var; kasan yeni oteller için yetiyor. Turistin gelişi mevsime, havaya ve şehrin çekiciliğine bağlı. Rakipler de kârlı gördükleri yere otel açabilir.',
+    goalText: '{days} gün içinde otellerinde {target} geceleme sağla.',
+    facts: [
+      'Geceleme: otellerinin her gece dolu odası. Ciro değil: ucuz oda daha çok misafir getirir (otelin masası, oda fiyatı).',
+      'Bir otel yetmez: yeni oteller kur. Şehirdeki her oda bütün otellerin doluluğunu biraz düşürür, ama toplam geceleme artar.',
+      'Yaz haziranda başlıyor, ağustosun sonunda bitiyor; yaz festivali şehri doldurur. Sezondan önce kur, odalar hazır olsun.',
+    ],
+    seed: 11,
+    citySize: 'standard',
+    cityType: 'port',
+    difficulty: 'normal',
+    preludeDays: 120,
+    days: 150,
+    goal: { kind: 'nights', target: 20_000 },
+    stars: { metric: 'days', two: 120, three: 90 },
+    setup: {
+      cash: 9_400_000,
+      outlets: ['boutique_hotel', 'restaurant', 'cafe'],
+      builtDaysAgo: 60,
+    },
+  },
+  /*
+   * BAŞKENTTE FUAR (Tur 94; başkent, sonbahardan bir ay önce). Büyük
+   * otel tek başına hedefin üçte ikisi. Ölçüm ve eşikler denge testinin
+   * "Senaryolar VI" bölümünde.
+   */
+  {
+    id: 'fair',
+    title: 'Başkentte fuar',
+    tagline: 'Sonbaharda uluslararası fuar: büyük otelini ve şehri doldur.',
+    brief:
+      'Başkentin iş seyahati yıl boyu sürüyor; sonbaharda uluslararası fuar şehri dolduruyor. Şirketin elinde şehrin büyük oteli, bir restoran ve bir kafe var. Büyük otel tek başına hedefe yetmiyor. Rakipler de kârlı gördükleri yere otel açabilir.',
+    goalText: '{days} gün içinde otellerinde {target} geceleme sağla.',
+    facts: [
+      'Geceleme: otellerinin her gece dolu odası. Ciro değil: ucuz oda daha çok misafir getirir (otelin masası, oda fiyatı).',
+      'Uluslararası fuar sekiz gün sürüyor, talep ×1,3: fuardan önce yeni odaların hazır olsun (hedef paneli kaç gün kaldığını gösteriyor).',
+      'Şehirde otel varken meclis konaklamayı vergileyebilir ya da teşvik edebilir: lobi yaparak tarafını seç.',
+    ],
+    seed: 42,
+    citySize: 'standard',
+    cityType: 'capital',
+    difficulty: 'normal',
+    preludeDays: 200,
+    days: 120,
+    goal: { kind: 'nights', target: 30_000 },
+    stars: { metric: 'days', two: 116, three: 100 },
+    setup: {
+      cash: 8_500_000,
+      outlets: ['grand_hotel', 'restaurant', 'cafe'],
+      builtDaysAgo: 90,
     },
   },
 ];

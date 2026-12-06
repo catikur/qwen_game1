@@ -34,6 +34,8 @@ export const STEAM_ACHIEVEMENTS: Readonly<Record<string, string>> = {
   auctioneer: 'CF_AUCTIONEER',
   bubble_hunter: 'CF_BUBBLE_HUNTER',
   quest_master: 'CF_QUEST_MASTER',
+  hotelier: 'CF_HOTELIER',
+  full_house: 'CF_FULL_HOUSE',
   scenario_tour: 'CF_SCENARIO_TOUR',
   scenario_perfect: 'CF_SCENARIO_PERFECT',
   league_player: 'CF_LEAGUE_PLAYER',

@@ -182,7 +182,8 @@ export function runValue(def: AchievementDef, run: RunFacts): number {
     case 'sponsor':
       return run.sponsored;
     case 'feat':
-      return def.feat ? run.counters[def.feat] : 0;
+      // Sayaçtan önceki koşunun özetinde yeni sayaç yok (Tur 94: geceleme).
+      return def.feat ? (run.counters[def.feat] ?? 0) : 0;
     default:
       return 0;
   }

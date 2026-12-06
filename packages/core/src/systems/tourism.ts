@@ -120,6 +120,26 @@ export function activeTourismEvents(state: GameState): TourismEventDef[] {
   return out;
 }
 
+/**
+ * Bugünden `untilDay`e (hariç) kadar süren ya da başlayacak turizm olayları,
+ * başlangıca göre (Tur 94: senaryonun açılışı ve hedef paneli). Takvim
+ * durumsuz: tohum ve yıldan. Rastgele olaylar kapalıysa yok.
+ */
+export function upcomingTourismEvents(state: GameState, untilDay: number): Array<{ def: TourismEventDef; start: number; end: number }> {
+  if (state.flags.randomEvents === false) return [];
+  const today = state.time.day;
+  const cityType = cityTypeOf(state).id;
+  const out: Array<{ def: TourismEventDef; start: number; end: number }> = [];
+  for (let year = Math.floor(today / YEAR_DAYS); year * YEAR_DAYS < untilDay; year++) {
+    for (const def of TOURISM_EVENTS) {
+      if (!def.cityTypes.includes(cityType)) continue;
+      const window = tourismEventWindow(state.meta.seed, def, year);
+      if (window && window.end > today && window.start < untilDay) out.push({ def, ...window });
+    }
+  }
+  return out.sort((a, b) => a.start - b.start || TOURISM_EVENTS.indexOf(a.def) - TOURISM_EVENTS.indexOf(b.def));
+}
+
 /** Bugün başlayan turizm olayları (haber için). */
 export function startingTourismEvents(state: GameState): Array<{ def: TourismEventDef; days: number }> {
   if (state.flags.randomEvents === false) return [];
@@ -315,6 +335,24 @@ export function applyHotels(state: GameState, plans: HotelPlan[], revenueRate = 
     company.today.revenue += revenue;
     company.today.cogs += day.cogs;
   }
+}
+
+/**
+ * Şirketin bu şehirdeki otellerinin bugünkü gecelemesi (Tur 94): dolu oda,
+ * pazar adımının defterinden (`last.unitsSold`); otel sayısı ve tam dolu
+ * olanlar.
+ */
+export function hotelNightsToday(state: GameState, companyId: string = state.playerCompanyId): { nights: number; hotels: number; full: number } {
+  let nights = 0;
+  let hotels = 0;
+  let full = 0;
+  for (const building of Object.values(state.buildings)) {
+    if (building.companyId !== companyId || !isHotel(BUILDING_BY_ID[building.defId])) continue;
+    hotels++;
+    nights += building.last.unitsSold;
+    if (building.last.capacityUsed >= 1 - 1e-9) full++;
+  }
+  return { nights, hotels, full };
 }
 
 export interface HotelOutlook {

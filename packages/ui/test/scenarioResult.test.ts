@@ -23,3 +23,10 @@ describe('senaryo sonucu (Tur 60)', () => {
     assert.match(lost('haulage', 0.5), /%50/);
   });
 });
+
+describe('senaryo sonucu: geceleme (Tur 94)', () => {
+  test('süre dolunca gecelemenin hedefe payı', () => {
+    assert.match(lost('summer', 0.62), /otellerinin gecelemesi hedefin %62 kadarında kaldı/);
+    assert.match(lost('fair', 0.9), /%90/);
+  });
+});

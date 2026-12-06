@@ -27,7 +27,7 @@ import { activeFad, seasonOf } from '../src/systems/living';
 import { shelfReach } from '../src/systems/demand';
 import { generateMotions, interestOf } from '../src/systems/council';
 import { tryHotelMove } from '../src/systems/npc';
-import { activeTourismEvents, eventStartRange, guestDemand, runTourismTick, tourismEventWindow } from '../src/systems/tourism';
+import { activeTourismEvents, eventStartRange, guestDemand, runTourismTick, tourismEventWindow, upcomingTourismEvents } from '../src/systems/tourism';
 import { playerStrategy } from './proxy';
 import type { GameState } from '../src/types';
 
@@ -511,5 +511,33 @@ describe('turistin şehri (Tur 93)', () => {
     assert.equal(rivalHotels(), TOURISM.rivalHotels);
     assert.equal(tryHotelMove(state, profile, rival.cash), false);
     assert.equal(rivalHotels(), TOURISM.rivalHotels);
+  });
+});
+
+describe('turizmin takvimi önden (Tur 94)', () => {
+  test('gelecek olaylar: süren ve başlayacak pencereler, başlangıca göre; takvimin kendisiyle aynı; olaysız şehirde yok', () => {
+    const state = fresh(grown(5, 'port'));
+    const today = state.time.day;
+    const until = today + 400;
+    const list = upcomingTourismEvents(state, until);
+    // Bağımsız hesap: her yılın her olayının penceresi, liman kentinin olayları.
+    const expected: string[] = [];
+    for (let year = Math.floor(today / 365); year * 365 < until; year++) {
+      for (const def of TOURISM_EVENTS) {
+        if (!def.cityTypes.includes('port')) continue;
+        const window = tourismEventWindow(state.meta.seed, def, year);
+        if (window && window.end > today && window.start < until) expected.push(`${def.id}@${window.start}`);
+      }
+    }
+    assert.ok(expected.length > 0);
+    assert.deepEqual(list.map((e) => `${e.def.id}@${e.start}`).sort(), expected.sort());
+    for (let i = 1; i < list.length; i++) assert.ok(list[i - 1]!.start <= list[i]!.start, 'başlangıca göre');
+    assert.ok(list.every((e) => e.def.cityTypes.includes('port') && e.end - e.start === e.def.days));
+    // Süren olay da listede (başlangıcı bugünden önce olsa da).
+    const first = list[0]!;
+    state.time.day = first.start + 1;
+    assert.ok(upcomingTourismEvents(state, until).some((e) => e.def.id === first.def.id && e.start === first.start));
+    state.flags.randomEvents = false;
+    assert.deepEqual(upcomingTourismEvents(state, until), []);
   });
 });

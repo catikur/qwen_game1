@@ -9,6 +9,8 @@ import {
   freightTerminals,
   holdingCities,
   hostileRivals,
+  nightsStatus,
+  upcomingTourismEvents,
   rentalGoalStatus,
   getPlayer,
   scenarioDefOf,
@@ -96,6 +98,9 @@ export function scenarioResultText(def: ScenarioDef, scenario: ScenarioState): s
     case 'trade':
       // Skor ticaretin kârının hedefe oranı (zararda sıfır).
       return t('hud.scenario.lostTimeTrade', { percent: formatPercent(Math.floor(score * 100)) });
+    case 'nights':
+      // Skor gecelemenin hedefe oranı (Tur 94).
+      return t('hud.scenario.lostTimeNights', { percent: formatPercent(Math.floor(score * 100)) });
     case 'rental':
       // Skor dolu birimin hedefe oranı; yettiyse eksik olan dönüşüm projesi (Codex #90).
       return score >= 1
@@ -137,6 +142,12 @@ function briefExtras(state: GameState, def: ScenarioDef, scenario: ScenarioState
   }
   if (def.modifiers && def.modifiers.length > 0) {
     lines.push(t('hud.scenario.briefRules', { rules: def.modifiers.map((id) => ruleName(def, id)).join(', ') }));
+  }
+  // Tur 94: geceleme hedefinde senaryonun içindeki turizm olayları (festival, fuar, kayıp sezon).
+  if (def.goal.kind === 'nights') {
+    for (const { def: event, start } of upcomingTourismEvents(state, scenario.endDay)) {
+      if (start > state.time.day) lines.push(t('hud.scenario.nightsEventSoon', { name: event.name, factor: formatDecimal(event.factor, 2), days: start - state.time.day }));
+    }
   }
   return lines;
 }
@@ -297,6 +308,7 @@ export function ScenarioGoalSection(): ReactElement | null {
       {!finished && def.goal.kind === 'chain' && <ChainChecklist state={state} goodId={def.goal.goodId} target={def.goal.share} />}
       {!finished && def.goal.kind === 'holding' && <HoldingChecklist state={state} />}
       {!finished && def.goal.kind === 'trade' && <TradeChecklist state={state} />}
+      {!finished && def.goal.kind === 'nights' && <NightsChecklist state={state} endDay={scenario.endDay} />}
       {!finished && def.goal.kind === 'freight' && <FreightChecklist state={state} rivals={def.goal.rivals} outlets={def.goal.outlets} />}
       {!finished && def.goal.kind === 'rental' && <RentalChecklist state={state} units={def.goal.units} renewals={def.goal.renewals} />}
       <p className="muted scenario-stars">{starThresholds(def)}</p>
@@ -400,6 +412,40 @@ function TradeChecklist({ state }: { state: GameState }): ReactElement {
           {t('trade.goal.today', { profit: formatMoney(today) })}
         </li>
       )}
+    </ul>
+  );
+}
+
+/**
+ * Geceleme (Tur 94): otellerin ve odaların, dün gece dolu oda, süren ya da
+ * senaryonun içinde gelecek turizm olayı (festival, fuar, kayıp sezon).
+ * Otel, oda, geceleme ve doluluk aynı otellerden: holding'in bütün yaşayan
+ * şehirleri, hedefin saydığı gibi (Bugbot #124). Olaylar oynanan şehrin.
+ */
+export function NightsChecklist({ state, endDay }: { state: GameState; endDay: number }): ReactElement {
+  const { hotels, rooms, nights } = nightsStatus(state);
+  const events = upcomingTourismEvents(state, endDay);
+  return (
+    <ul className="scenario-checklist" aria-label={t('hud.scenario.nightsLabel')}>
+      <li className={hotels > 0 ? 'done' : undefined} data-nights-hotels={hotels} data-done={hotels > 0 ? '1' : '0'}>
+        <span aria-hidden="true">{hotels > 0 ? '✓' : '○'}</span>{' '}
+        {hotels > 0 ? t('hud.scenario.nightsHotels', { count: hotels, rooms: formatNumber(rooms) }) : t('hud.scenario.nightsNoHotel')}
+      </li>
+      {hotels > 0 && (
+        <li data-nights-today={Math.round(nights)}>
+          {t('hud.scenario.nightsToday', {
+            nights: formatNumber(Math.round(nights)),
+            occupancy: formatPercent(rooms > 0 ? Math.round((nights / rooms) * 100) : 0),
+          })}
+        </li>
+      )}
+      {events.map(({ def, start, end }) => (
+        <li key={`${def.id}-${start}`} className={def.factor >= 1 ? undefined : 'line-loss'} data-nights-event={def.id}>
+          {start <= state.time.day
+            ? t('hud.scenario.nightsEventNow', { name: def.name, factor: formatDecimal(def.factor, 2), days: end - state.time.day })
+            : t('hud.scenario.nightsEventSoon', { name: def.name, factor: formatDecimal(def.factor, 2), days: start - state.time.day })}
+        </li>
+      ))}
     </ul>
   );
 }

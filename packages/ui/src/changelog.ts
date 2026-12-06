@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8.0',
+    date: '2026-12-06',
+    notes: {
+      tr: [
+        'İki yeni senaryo, turizmle: Liman kentinde yaz (sezon bir ay sonra açılıyor, elinde bir butik otel) ve Başkentte fuar (sonbaharda uluslararası fuar, elinde şehrin büyük oteli). Senaryo sayısı on dört.',
+        'Yeni hedef türü, geceleme: otellerinin her gece dolu odası. Ciro değil; ucuz oda daha çok misafir getirir. Hedef paneli otellerini, dün geceki gecelemeyi ve senaryonun içindeki festivali ya da fuarı gösteriyor.',
+        'İki yeni rozet ve Steam başarımı: Otelci (bir koşuda 25.000 geceleme) ve Kapalı gişe (bir şehirdeki en az üç otelinin hepsi aynı gece tam dolu).',
+        'Senaryo editöründe geceleme hedefi ve devralınan otel; bir paket en çok 16 senaryo alıyor.',
+      ],
+      en: [
+        'Two new scenarios about tourism: Summer in the Port City (the season opens in a month, you own a boutique hotel) and Trade Fair in the Capital (an international fair in autumn, you own the city’s grand hotel). There are now fourteen scenarios.',
+        'A new goal type, guest nights: every occupied room in your hotels, every night. Not revenue; cheaper rooms bring more guests. The goal panel shows your hotels, last night’s guest nights and the festival or fair within the scenario.',
+        'Two new badges and Steam achievements: Hotelier (25,000 guest nights in one run) and Full house (at least three of your hotels in one city fully booked on the same night).',
+        'The scenario editor has the guest-night goal and inherited hotels; a pack holds up to 16 scenarios.',
+      ],
+      de: [
+        'Zwei neue Szenarien zum Tourismus: Sommer in der Hafenstadt (die Saison beginnt in einem Monat, dir gehört ein Boutique-Hotel) und Messe in der Hauptstadt (eine internationale Messe im Herbst, dir gehört das Grandhotel der Stadt). Jetzt gibt es vierzehn Szenarien.',
+        'Ein neuer Zieltyp, Übernachtungen: jedes belegte Zimmer deiner Hotels, jede Nacht. Nicht der Umsatz; günstige Zimmer bringen mehr Gäste. Das Zielpanel zeigt deine Hotels, die Übernachtungen der letzten Nacht und das Fest oder die Messe im Szenario.',
+        'Zwei neue Abzeichen und Steam-Errungenschaften: Hotelier (25.000 Übernachtungen in einer Partie) und Ausgebucht (mindestens drei deiner Hotels in einer Stadt in derselben Nacht ausgebucht).',
+        'Der Szenario-Editor kennt das Übernachtungsziel und übernommene Hotels; ein Paket fasst bis zu 16 Szenarien.',
+      ],
+    },
+  },
+  {
     version: '1.7.0',
     date: '2026-12-06',
     notes: {
