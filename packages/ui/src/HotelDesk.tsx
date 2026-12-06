@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { BUILDING_BY_ID, SEASON_BY_ID, WEATHER_BY_ID, formatDecimal, formatPercent, getCityType, numberLocale } from '@capital/content';
+import { BUILDING_BY_ID, SEASON_BY_ID, TOURISM, WEATHER_BY_ID, formatDecimal, formatPercent, getCityType, numberLocale } from '@capital/content';
 import { ROOM_RATE, formatMoney, hotelOutlook } from '@capital/core';
 import { t } from './i18n';
 import { useGame, useGameState } from './useGame';
@@ -11,6 +11,15 @@ import './i18n/playTr';
  * otelinde oda fiyatı. Ziyaretçi bir gece kalıyor: doluluk her gün yeniden.
  * Talep odaları aşınca (yaz) pahalı oda kazandırıyor, kışın ucuz oda.
  */
+/**
+ * Çekiciliği sayılan mekânlar, içerikten (`TOURISM.attraction`): masa
+ * listeyi elle yazmıyor, ağırlık eklenince metin de değişiyor (Bugbot #122).
+ */
+export function attractionVenues(locale: string = numberLocale()): string {
+  const names = Object.keys(TOURISM.attraction).map((id) => BUILDING_BY_ID[id]?.name ?? id);
+  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(names);
+}
+
 export function HotelDesk({ buildingId }: { buildingId: string }): ReactElement | null {
   const { run } = useGame();
   const state = useGameState();
@@ -74,6 +83,7 @@ export function HotelDesk({ buildingId }: { buildingId: string }): ReactElement 
       <p className="muted" data-hotel-attraction={outlook.attraction.toFixed(3)}>
         {t('panels.hotel.attraction', {
           value: factor(outlook.attraction),
+          venues: attractionVenues(),
           rooms: outlook.cityRooms.toLocaleString(numberLocale()),
           absorbable: Math.round(outlook.absorbable).toLocaleString(numberLocale()),
         })}

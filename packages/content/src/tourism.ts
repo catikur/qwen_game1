@@ -17,7 +17,8 @@ import type { WeatherId } from './weather';
  *     yazın dolu kışın boş; başkentin iş seyahati yıl boyu düz. Hava (Tur 62)
  *     ilk kez simülasyonda: durumsuz (tohum ve gün), zar çekmiyor.
  *   - Çekicilik: otelin kalitesi, bölgesi ve menzilindeki sinema, restoran,
- *     kafe (kimin olursa olsun: şehrin çekiciliği).
+ *     kafe, büyük mağaza ve spor salonu (kimin olursa olsun: şehrin
+ *     çekiciliği; `attraction`, otelin masası listeyi buradan alıyor).
  *   - Kalabalık: şehirdeki bütün otel odaları, şehrin ağırlayabileceğine
  *     oranla. İkinci otel ilkinin doluluğunu düşürüyor.
  *   - Fiyat: oda fiyatı (kira komutu, `SET_RENT`) %10 pahalıysa doluluk
@@ -61,7 +62,7 @@ export const TOURISM = {
   roomsBase: 40,
   /**
    * Şehrin çekiciliği de ziyaretçi getiriyor: şehirdeki bütün sinema,
-   * restoran ve kafelerin çekicilik ağırlıklarının toplamı (sınırsız) bu
+   * restoran, kafe, büyük mağaza ve spor salonlarının ağırlıklarının toplamı (sınırsız) bu
    * kadar oda. Şehir doldukça turizm büyüyor; geç oyunda yeni otel yeri.
    */
   roomsPerAttraction: 70,

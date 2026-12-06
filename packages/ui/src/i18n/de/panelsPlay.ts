@@ -133,7 +133,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.hotel.occupancy': 'Gestern belegt',
   'panels.hotel.target': 'Bei heutiger Nachfrage',
   'panels.hotel.demand': 'Tourismusnachfrage {index}: {cityType} {type}, {season} {seasonFactor}, Wetter {weather} {weatherFactor}.',
-  'panels.hotel.attraction': 'Anziehung {value} (Qualität, Viertel, Kino, Restaurants und Cafés in der Nähe). {rooms} Hotelzimmer in der Stadt; sie kann ~{absorbable} beherbergen.',
+  'panels.hotel.attraction': 'Anziehung {value} (Qualität, Viertel und Orte in der Nähe: {venues}). {rooms} Hotelzimmer in der Stadt; sie kann ~{absorbable} beherbergen.',
   'panels.hotel.full': 'Die Nachfrage übersteigt die Zimmer: ein höherer Preis lohnt sich.',
   'panels.hotel.level': 'Zimmer ×{rate} ({price}/Nacht) · heute {income}',
   'panels.hotel.lower': 'Zimmerpreis senken',

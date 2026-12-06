@@ -10918,10 +10918,11 @@ değişti; lig izi `a063c915cb8d70cf`, kayıt şeması v10.
     ×1,05 … fırtına ×0,7). Hava (Tur 62) ilk kez simülasyonda; durumsuz,
     zar çekmiyor.
   - Çekicilik: otelin kalitesi, bölgesi (turizm ×1,2, merkez ×1,1) ve
-    menzilindeki sinema, restoran, kafe (kimin olursa olsun; en çok +%30).
+    menzilindeki sinema, restoran, kafe, büyük mağaza, spor salonu (kimin
+    olursa olsun; en çok +%30).
   - Kalabalık: şehirdeki otel odaları ağırlanabilene oranla, sınırsız.
-    Ağırlanabilen nüfusun payı artı şehrin bütün sinema, restoran ve
-    kafelerinin çekiciliği: şehir doldukça turizm büyüyor.
+    Ağırlanabilen nüfusun payı artı şehrin bütün bu mekânlarının
+    çekiciliği: şehir doldukça turizm büyüyor.
   - Fiyat: oda fiyatı %10 pahalıysa doluluk 6,5 puan düşük.
 - *Oda fiyatı kira komutuyla* (`SET_RENT`, ×0,80–×1,30): lig günlüğüne yeni
   komut girmedi. Talep odaları aşınca (yaz) pahalı oda kazandırıyor, kışın
@@ -10933,7 +10934,8 @@ değişti; lig izi `a063c915cb8d70cf`, kayıt şeması v10.
   devralma, gayrimenkul, turizm, enerji, nakliye; eşik %6 (enerji gibi).
 - *Arayüz:* yapı menüsünde "Konaklama · otel" ve izinli bölgeler; otelin
   masası (oda, dünkü doluluk, bugünkü talepte doluluk, talebin kaynağı,
-  çekicilik ve şehrin odaları, oda fiyatı düğmeleri ve önizleme); yol
+  çekicilik, sayılan mekânlar (içerikten) ve şehrin odaları, oda fiyatı
+  düğmeleri ve önizleme); yol
   özetinde turizm. Üç dilde.
 - *Şehirde:* Butik Otel blok (saçak, saksılar, dikey tabela, balkonlar, çatı
   terası), Büyük Otel kule (cam lobi, saçak, çatı havuzu, tabela, bayraklar).
@@ -10979,12 +10981,15 @@ oranında büyüyor. Geç oyunun tekrarı Tur 95'te `pnpm census` ile yeniden
 oynatacak.
 
 **Doğrulama.**
-- Birim testleri 1079/1079, 7'i yeni:
+- Birim testleri 1080/1080, 8'i yeni:
   - turizm (6): talep formülü ve mevsimin türe göre salınımı, yılın talebi,
     pazar adımının defteri ve turizmin kaynağı, kalabalık ve sinemanın
     çekiciliği (tavanıyla), oda fiyatının sınırı ve etkisi, kilit;
   - kayıt (1): v9 kaydı konaklamanın sözlüklerini ve turizmin payını alıyor,
     oynanıyor;
+  - otelin masası (1): çekiciliğin metni sayılan her mekânı içerikten
+    söylüyor (Cursor Bugbot #122: masa "sinema, restoran ve kafe" diyordu,
+    büyük mağaza ve spor salonu da sayılıyordu; testi eski kodda kırmızı);
   - yol testleri turizmle (sıra ve eşik).
 - Denge: "Yollar", "Şehir türleri" ve yeni "Turizm" bölümleri geçiyor;
   turizm vekili altı yolun arasında baskın değil.
@@ -11101,7 +11106,7 @@ mağazalar açıyordu. Tahmin düzelince bol nakitte de her tohumda önde
 |---|---|
 | Determinizm | birebir |
 | Simülasyon hızı | ~1.050–2.000 gün/sn (makineye göre; Tur 21'de bina indeksi). Senaryo şehirlerinde gün 3–17 ms (`pnpm dayperf`, Tur 43) |
-| Birim testi | **1079 test** (`pnpm test`; Tur 24'te render paketi, Tur 39'da arayüz paketi, Tur 40'ta yazı tipleri, Tur 41'de kariyer, Tur 42'de bloom ve GPU tanıma, Tur 43'te örnek tamponu yüklemesi, Tur 44'te Türkçe sayı biçimi, Tur 45'te ek kurallar, Tur 46'da sonradan yüklenen dil, Tur 47'de ayarlar, Tur 48'de hizmet çalışanı, Tur 49'da müzik, Tur 50'de İngilizce tekil/çoğul, Tur 51'de lig sunucusunun ana oyun uçları ve oyunun istemcisi de, Tur 52'de sunucuda tekrar, Tur 53'te haftanın kuralı ve günün koşusu, Tur 54'te hayalet eğri, Tur 55'te davetli ligler, Tur 56'da taşıma sözleşmeleri, Tur 57'de enerji, Tur 58'de gayrimenkul, Tur 59'da rakiplerin hafızası, Tur 60'ta senaryo paketi II, Tur 61'de şirketin yolu, Tur 62'de hava ve mevsimin görünümü, Tur 63'te önemli anlar, Tur 64'te şehir kartı, Tur 65'te telefon performansı, Tur 66'da masaüstü sürümü, Tur 67'de içerik paketleri, Tur 68'de senaryo editörü, Tur 69'da üçüncü dil, Tur 70'te Steam başarımları, Tur 71'de canlı sunucunun simülasyon izi ve Steam Deck'in varsayılanları, Tur 72'de kumanda, Tur 73'te Workshop ve skor tabloları, Tur 74'te sürüm, yenilikler ve hata raporu, Tur 75'te kaydın açılmama nedeni ve yeni sürümün kaydı, Tur 76'da şehrin türü, Tur 77'de şehirler arası hat, Tur 78'de ticaretin fiyatı, Tur 79'da ticaret hedefi, Tur 80'de hattın kendi etkisi ve geç inen sözlüklerin kaydı, Tur 82'de Lite modelinin izi ve sunucunun sözleşmesi, Tur 83'te Lite'ın renk körlüğüne uygun paleti, Tur 84'te Lite'ın üç dili ve biçimi, Tur 85'te Lite'ın mağaza paketi, Tur 86'da günlük canlı denetim, Tur 87'de sunucunun hata sayacı, haftalık geçiş ve işletmecinin sorguları, Tur 88'de Lite'ın Sorun bildir iletisi, Tur 89'da Lite'ın gönderimi, Tur 90'da yayın listesinin Lite bölümü, Tur 91'de içerik sayımı, Tur 92'de otel ve ziyaretçi); Rust tarafı 32 test (`cargo test`, `apps/desktop/src-tauri`; Steam'li derlemede 29) |
+| Birim testi | **1080 test** (`pnpm test`; Tur 24'te render paketi, Tur 39'da arayüz paketi, Tur 40'ta yazı tipleri, Tur 41'de kariyer, Tur 42'de bloom ve GPU tanıma, Tur 43'te örnek tamponu yüklemesi, Tur 44'te Türkçe sayı biçimi, Tur 45'te ek kurallar, Tur 46'da sonradan yüklenen dil, Tur 47'de ayarlar, Tur 48'de hizmet çalışanı, Tur 49'da müzik, Tur 50'de İngilizce tekil/çoğul, Tur 51'de lig sunucusunun ana oyun uçları ve oyunun istemcisi de, Tur 52'de sunucuda tekrar, Tur 53'te haftanın kuralı ve günün koşusu, Tur 54'te hayalet eğri, Tur 55'te davetli ligler, Tur 56'da taşıma sözleşmeleri, Tur 57'de enerji, Tur 58'de gayrimenkul, Tur 59'da rakiplerin hafızası, Tur 60'ta senaryo paketi II, Tur 61'de şirketin yolu, Tur 62'de hava ve mevsimin görünümü, Tur 63'te önemli anlar, Tur 64'te şehir kartı, Tur 65'te telefon performansı, Tur 66'da masaüstü sürümü, Tur 67'de içerik paketleri, Tur 68'de senaryo editörü, Tur 69'da üçüncü dil, Tur 70'te Steam başarımları, Tur 71'de canlı sunucunun simülasyon izi ve Steam Deck'in varsayılanları, Tur 72'de kumanda, Tur 73'te Workshop ve skor tabloları, Tur 74'te sürüm, yenilikler ve hata raporu, Tur 75'te kaydın açılmama nedeni ve yeni sürümün kaydı, Tur 76'da şehrin türü, Tur 77'de şehirler arası hat, Tur 78'de ticaretin fiyatı, Tur 79'da ticaret hedefi, Tur 80'de hattın kendi etkisi ve geç inen sözlüklerin kaydı, Tur 82'de Lite modelinin izi ve sunucunun sözleşmesi, Tur 83'te Lite'ın renk körlüğüne uygun paleti, Tur 84'te Lite'ın üç dili ve biçimi, Tur 85'te Lite'ın mağaza paketi, Tur 86'da günlük canlı denetim, Tur 87'de sunucunun hata sayacı, haftalık geçiş ve işletmecinin sorguları, Tur 88'de Lite'ın Sorun bildir iletisi, Tur 89'da Lite'ın gönderimi, Tur 90'da yayın listesinin Lite bölümü, Tur 91'de içerik sayımı, Tur 92'de otel ve ziyaretçi); Rust tarafı 32 test (`cargo test`, `apps/desktop/src-tauri`; Steam'li derlemede 29) |
 | Denge testi | **415 kontrol, hepsi geçiyor** (38 bölüm, süreleriyle; ~23 dk; Tur 76'da "Şehir türleri", Tur 77'de "Şehirler arası hat", Tur 78'de "Ticaretin fiyatı", Tur 79'da "Senaryolar V: ticaretle zafer", Tur 80'de "Hattın kendi etkisi: formun tahmini") |
 | Tarayıcı testi | **860 kontrol** (Tur 80'de 11 yeni, Tur 79'da 10, Tur 78'de 11, Tur 77'de 11, Tur 76'da 11, Tur 75'te 11; Tur 74'teki 790 lig sunucusu bölümünün yarıda kalan bir koşusundan sayılmıştı, bölüm 24 kontrol), son tam koşu 858/858 (Tur 80, ~72 dk; incelemenin iki yeni kontrolü son derlemeyle Faz 7'nin beş bölümünde, 54/54; Tur 79'da 848/849, kalan kontrol ek kuralı olan tam üç senaryo kartı bekliyordu, düzeltildi, bölüm tek başına 10/10; Tur 78'de 839/839; Tur 77'de 827/828, kalan kontrol kayıt biçimini sabit 7 bekliyordu, düzeltildi; Tur 76'da 817/817; Tur 75'te 805/806, yük altında düşen müzik kontrolü tek başına geçti; Tur 69'da 719/719), 0 konsol hatası (bu yavaş makinede ~59 dk, CI'da `main`'de ~64 dk); duman koşusu 132 (CI'da ~5 dk, rehber dahil) |
 | Lite | web/Android uçtan uca **39 kontrol**, yerel sunucuyla (`tools/lite-web-e2e.mjs`, CI'da her PR'da), 37 kare; TS modeli ve lig sunucusu 181 birim testi (`pnpm test`'te); Swift 35 test ve 5 senaryoluk eşitlik fikstürü (CI'ın macOS işi, `ios-lite/**` ve `packages/lite-model/**` değişince); iOS'un App Store derlemesi Xcode 26.3; Android hedef API 36 (Tur 81) |
