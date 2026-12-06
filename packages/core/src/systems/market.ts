@@ -42,7 +42,7 @@ import {
   underConstruction,
 } from './realestate';
 import type { FreightClient } from './supply';
-import { cityRooms, hotelDay, isHotel, roomRateOf, runHotels, yearlyDemand } from './tourism';
+import { applyHotels, cityRooms, guestDemand, hotelDay, hotelGuests, isHotel, planHotels, roomRateOf, yearlyDemand } from './tourism';
 import type { BuildingInstance, CompanyState, DistrictState, GameState } from '../types';
 import { scopedMemo, scopedOutlets, withBuildingIndex } from './buildingIndex';
 
@@ -842,6 +842,17 @@ function marketStep(state: GameState): void {
     }
   }
 
+  // Otellerin bugünü talepten önce (Tur 93): misafirler otelin bölgesinde
+  // yiyor, alışveriş yapıyor. Otel yoksa plan boş, talep eskisi.
+  const hotelPlans = planHotels(state, buildings, mods.costMultiplier);
+  for (const [districtId, guests] of hotelGuests(hotelPlans)) {
+    const district = state.districts[districtId];
+    if (!district) continue;
+    for (const [categoryId, units] of Object.entries(guestDemand(guests)) as Array<[CategoryId, number]>) {
+      district.demand[categoryId] = (district.demand[categoryId] ?? 0) + units;
+    }
+  }
+
   /**
    * ---- 2. Kapasite bütçesi: bölgelere ORANTILI ----
    *
@@ -1099,8 +1110,8 @@ function marketStep(state: GameState): void {
     }
   }
 
-  // ---- Oteller (Tur 92) ----
-  runHotels(state, buildings, mods.costMultiplier);
+  // ---- Oteller (Tur 92; meclisin konaklama önergesi Tur 93) ----
+  if (hotelPlans.length > 0) applyHotels(state, hotelPlans, state.policies?.length ? categoryRevenueRate(state, 'lodging') : 0);
 
   // ---- Şirket toplamları, marka ve pazar payı ----
   for (const building of buildings) {

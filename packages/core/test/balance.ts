@@ -98,7 +98,7 @@ import { issueQuote } from '../src/systems/issuance';
 import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/systems/orders';
 import { cityTrend, foundCity, holdingNetWorth, raidStatus } from '../src/holding';
 import { createScenarioGame } from '../src/scenario';
-import { PATHS, PROJECT_TIMING, SCENARIO_BY_ID } from '@capital/content';
+import { PATHS, PROJECT_TIMING, SCENARIO_BY_ID, TOURISM } from '@capital/content';
 import { projectStandings } from '../src/systems/projects';
 import { holdingCities, rivalsLeft } from '../src/systems/scenario';
 import { buybackToLock, ownerFraction, sharesHeld, sharesOutstanding } from '../src/systems/equity';
@@ -5549,6 +5549,10 @@ interface PathRun extends ReturnType<typeof companyPath> {
   lateHotels: number;
   /** Otellerin mevsimlik ortalama doluluğu (otel olan günler). */
   hotelOccupancy: Partial<Record<SeasonId, number>>;
+  /** Rakiplerin otelleri (Tur 93). */
+  rivalHotels: number;
+  /** Oyuncunun otellerinin bölgelerinde yeme-içme talebinin misafirden gelen payı (son gün). */
+  guestDiningShare: number;
 }
 const pathRuns = new Map<string, PathRun>();
 function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun {
@@ -5587,6 +5591,21 @@ function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun 
     freightEarned: state.freight?.earnedTotal ?? 0,
     terminalDays,
     hotels: hotels.length,
+    rivalHotels: Object.values(state.buildings).filter((b) => b.companyId !== state.playerCompanyId && BUILDING_BY_ID[b.defId]?.role === 'hotel').length,
+    guestDiningShare: (() => {
+      const guests = new Map<number, number>();
+      for (const b of Object.values(state.buildings)) {
+        if (BUILDING_BY_ID[b.defId]?.role !== 'hotel') continue;
+        guests.set(b.districtId, (guests.get(b.districtId) ?? 0) + BUILDING_BY_ID[b.defId]!.capacity * b.last.capacityUsed);
+      }
+      let fromGuests = 0;
+      let total = 0;
+      for (const districtId of new Set(hotels.map((b) => b.districtId))) {
+        fromGuests += (guests.get(districtId) ?? 0) * (TOURISM.guestSpend.dining ?? 0);
+        total += state.districts[districtId]?.demand.dining ?? 0;
+      }
+      return total > 0 ? fromGuests / total : 0;
+    })(),
     lateHotels: hotels.filter((b) => b.builtDay >= state.time.day / 2).length,
     hotelOccupancy: Object.fromEntries(Object.entries(occupancy).map(([season, { sum, days }]) => [season, sum / Math.max(1, days)])),
   };
@@ -5857,6 +5876,11 @@ section('Turizm: otel ve ziyaretçi', () => {
     'Mevsim: limanda otellerin yaz doluluğu kışınkinin en az iki katı; başkentte (iş seyahati) yaz/kış oranı ortalamada 1,5’in altında',
     swing(city('liman')).every((x) => x >= 2) && mean(swing(city('başkent'))) < 1.5,
     `liman ${swing(city('liman')).map((x) => x.toFixed(1)).join('/')} · başkent ${swing(city('başkent')).map((x) => x.toFixed(1)).join('/')} · dengeli ${swing(city('dengeli')).map((x) => x.toFixed(1)).join('/')}`,
+  );
+  expect(
+    'Turistin şehri (Tur 93): oyuncu otel açınca rakipler de otel kuruyor (her şehirde en az bir rakip oteli); misafir otellerin bölgesinde yeme-içme talebinin en az %5’i',
+    touristy.every(({ runs }) => runs.every((r) => r.rivalHotels >= 1 && r.guestDiningShare >= 0.05)),
+    touristy.map(({ label, runs }) => `${label} ${runs.map((r) => `${r.rivalHotels} rakip oteli, misafir ${pc(r.guestDiningShare)}`).join(' · ')}`).join(' — '),
   );
   expect(
     'Geç oyunda yeni iş: turizm vekili her şehirde koşunun ikinci yarısında da otel kuruyor',

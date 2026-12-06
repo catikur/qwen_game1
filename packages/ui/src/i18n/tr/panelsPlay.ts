@@ -135,6 +135,8 @@ export const panelsPlay = {
   'panels.hotel.target': 'Bugünkü talepte',
   'panels.hotel.demand': 'Turizm talebi {index}: {cityType} {type}, {season} {seasonFactor}, hava {weather} {weatherFactor}.',
   'panels.hotel.attraction': 'Çekicilik {value} (kalite, bölge ve yakındaki mekânlar: {venues}). Şehirde {rooms} otel odası; şehrin ağırlayabildiği ~{absorbable}.',
+  'panels.hotel.event': 'Süren olay: {name} {factor}.',
+  'panels.hotel.guests': 'Dün gece {guests} misafir. Bölgede harcadıkları: yeme-içme {dining}, perakende {retail}, hizmet {services} birim (bölgenin bütün mağazaları paylaşıyor).',
   'panels.hotel.full': 'Talep odaları aşıyor: fiyatı artırmak kazandırır.',
   'panels.hotel.level': 'Oda ×{rate} ({price}/gece) · bugün {income}',
   'panels.hotel.lower': 'Oda fiyatını düşür',

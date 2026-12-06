@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.7.0',
+    date: '2026-12-06',
+    notes: {
+      tr: [
+        'Turistin şehri: otelin misafirleri bulunduğu bölgede yiyor, alışveriş yapıyor. Yeme-içme, perakende ve hizmet talebi artıyor; bölgenin bütün mağazaları (rakipler de) paylaşıyor. Otelin masası dün geceki misafirleri ve harcamalarını gösteriyor.',
+        'Turizmin takvimi: her yaz festival, her sonbahar fuar, bazı yazlar kayıp sezon. Şehrin türüne göre; olay başlarken haber geliyor, sürerken otelin masasında görünüyor.',
+        'Rakip oteli: sen otel açınca rakipler de birer otel kuruyor ve şehrin ziyaretçisini paylaşıyor.',
+        'Meclis şehirde otel varsa konaklamaya da vergi ya da teşvik önerebiliyor.',
+      ],
+      en: [
+        "The tourist's city: hotel guests eat and shop in the hotel's district. Dining, retail and services demand rises there, shared by all the district's stores, rivals' included. The hotel's desk shows last night's guests and their spending.",
+        'The tourism calendar: a festival every summer, a trade fair every autumn, a lost season in some summers. It depends on the city type; news arrives as an event starts and the hotel desk shows it while it runs.',
+        'Rival hotels: once you open a hotel, rivals open one each and share the city\'s visitors.',
+        'With a hotel in the city, the council can also propose a tax or a subsidy on lodging.',
+      ],
+      de: [
+        'Die Stadt der Touristen: Hotelgäste essen und kaufen im Viertel des Hotels ein. Die Nachfrage nach Gastronomie, Einzelhandel und Dienstleistungen steigt dort und alle Läden im Viertel teilen sie sich, auch die der Rivalen. Das Hotelpult zeigt die Gäste der letzten Nacht und ihre Ausgaben.',
+        'Der Tourismuskalender: jeden Sommer ein Fest, jeden Herbst eine Messe, in manchen Sommern eine verlorene Saison. Je nach Stadttyp; zu Beginn kommt eine Nachricht, solange es läuft, zeigt es das Hotelpult.',
+        'Rivalisierende Hotels: Sobald du ein Hotel eröffnest, eröffnen die Rivalen je eines und teilen sich die Besucher der Stadt.',
+        'Gibt es ein Hotel in der Stadt, kann der Stadtrat auch eine Steuer oder Förderung für die Beherbergung vorschlagen.',
+      ],
+    },
+  },
+  {
     version: '1.6.0',
     date: '2026-12-06',
     notes: {

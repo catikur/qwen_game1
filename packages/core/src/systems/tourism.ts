@@ -1,5 +1,10 @@
-import { BUILDING_BY_ID, CATEGORIES, REAL_ESTATE, SEASONS, SEASON_WEATHER, TOURISM } from '@capital/content';
-import type { BuildingDef, CityTypeId, SeasonId, WeatherId } from '@capital/content';
+import { BUILDING_BY_ID, CATEGORIES, REAL_ESTATE, SEASONS, SEASON_WEATHER, TOURISM, TOURISM_EVENTS } from '@capital/content';
+import type { BuildingDef, CategoryId, CityTypeId, SeasonId, TourismEventDef, WeatherId } from '@capital/content';
+import { createRng, nextFloat } from '../rng';
+import { tc } from '../i18n';
+import '../i18n/gameTr';
+import { pushNews } from '../news';
+import { seasonOf } from './living';
 import type { BuildingInstance, GameState } from '../types';
 import { cityTypeOf } from './cityType';
 import { cityWeather } from './weather';
@@ -20,31 +25,104 @@ export function isHotel(def: BuildingDef | undefined): boolean {
 }
 
 export interface TourismDemand {
-  /** Talep: taban × şehrin türü × mevsim × hava. */
+  /** Talep: taban × şehrin türü × mevsim × hava × süren turizm olayı. */
   index: number;
   cityType: CityTypeId;
   season: SeasonId;
   weather: WeatherId;
+  /** Süren turizm olayları (Tur 93; festival, fuar, kayıp sezon). */
+  events: TourismEventDef[];
   /** Çarpanlar (arayüz için). */
-  factors: { cityType: number; season: number; weather: number };
+  factors: { cityType: number; season: number; weather: number; event: number };
 }
 
 /** Şehrin bugünkü turizm talebi. */
 export function tourismDemand(state: GameState): TourismDemand {
   const cityType = cityTypeOf(state).id;
   const { weather, season } = cityWeather(state);
+  const events = activeTourismEvents(state);
   const factors = {
     cityType: TOURISM.cityType[cityType] ?? 1,
     season: TOURISM.season[cityType]?.[season.id] ?? 1,
     weather: TOURISM.weather[weather.id] ?? 1,
+    event: events.reduce((product, def) => product * def.factor, 1),
   };
   return {
-    index: TOURISM.base * factors.cityType * factors.season * factors.weather,
+    index: TOURISM.base * factors.cityType * factors.season * factors.weather * factors.event,
     cityType,
     season: season.id,
     weather: weather.id,
+    events,
     factors,
   };
+}
+
+// ------------------------------------------------------------ takvim (Tur 93)
+
+const YEAR_DAYS = 365;
+const EVENT_SALT = 0x5be0cd19;
+const seasonSpans = new Map<string, [number, number] | null>();
+
+/** Yılın içinde mevsimin ilk ve son günü (kış dışındaki mevsimler yılın içinde bitişik). */
+function seasonSpan(year: number, season: SeasonId): [number, number] | null {
+  const key = `${year}:${season}`;
+  if (seasonSpans.has(key)) return seasonSpans.get(key)!;
+  let first = -1;
+  let last = -1;
+  for (let day = year * YEAR_DAYS; day < (year + 1) * YEAR_DAYS; day++) {
+    if (seasonOf(day).id !== season) continue;
+    if (first < 0) first = day;
+    last = day;
+  }
+  const span: [number, number] | null = first < 0 ? null : [first, last];
+  seasonSpans.set(key, span);
+  return span;
+}
+
+/**
+ * Olayın o yılki penceresi: mevsimin içinde, tohumdan ve yıldan. Şansı olan
+ * olay o yıl gelmeyebilir. Durumsuz; `state.rng` çekilmiyor.
+ */
+export function tourismEventWindow(seed: number, def: TourismEventDef, year: number): { start: number; end: number } | null {
+  const index = TOURISM_EVENTS.indexOf(def);
+  const die = createRng(((seed ^ EVENT_SALT) ^ Math.imul(year * 16 + index + 1, 0x9e3779b1)) >>> 0);
+  const roll = nextFloat(die);
+  if (def.chance !== undefined && roll >= def.chance) return null;
+  const span = seasonSpan(year, def.season);
+  if (!span) return null;
+  const room = Math.max(1, span[1] - span[0] + 1 - def.days);
+  const start = span[0] + Math.floor(nextFloat(die) * room);
+  return { start, end: start + def.days };
+}
+
+/** Bugün süren turizm olayları (şehrin türüne göre). Rastgele olaylar kapalıysa yok. */
+export function activeTourismEvents(state: GameState): TourismEventDef[] {
+  if (state.flags.randomEvents === false) return [];
+  const day = state.time.day;
+  const year = Math.floor(day / YEAR_DAYS);
+  const cityType = cityTypeOf(state).id;
+  const out: TourismEventDef[] = [];
+  for (const def of TOURISM_EVENTS) {
+    if (!def.cityTypes.includes(cityType)) continue;
+    const window = tourismEventWindow(state.meta.seed, def, year);
+    if (window && day >= window.start && day < window.end) out.push(def);
+  }
+  return out;
+}
+
+/** Bugün başlayan turizm olayları (haber için). */
+export function startingTourismEvents(state: GameState): Array<{ def: TourismEventDef; days: number }> {
+  if (state.flags.randomEvents === false) return [];
+  const day = state.time.day;
+  const year = Math.floor(day / YEAR_DAYS);
+  const cityType = cityTypeOf(state).id;
+  const out: Array<{ def: TourismEventDef; days: number }> = [];
+  for (const def of TOURISM_EVENTS) {
+    if (!def.cityTypes.includes(cityType)) continue;
+    const window = tourismEventWindow(state.meta.seed, def, year);
+    if (window && window.start === day) out.push({ def, days: window.end - window.start });
+  }
+  return out;
 }
 
 /**
@@ -69,8 +147,9 @@ export function yearlyDemand(state: GameState): TourismDemand {
     season += factor / SEASONS.length;
     weighted += (factor * (sum > 0 ? weather / sum : 1)) / SEASONS.length;
   }
-  const factors = { cityType: today.factors.cityType, season, weather: season > 0 ? weighted / season : 1 };
-  return { ...today, index: TOURISM.base * factors.cityType * weighted, factors };
+  // Olaylar yılın birkaç haftası: ortalamaya katılmıyor.
+  const factors = { cityType: today.factors.cityType, season, weather: season > 0 ? weighted / season : 1, event: 1 };
+  return { ...today, events: [], index: TOURISM.base * factors.cityType * weighted, factors };
 }
 
 /**
@@ -166,31 +245,64 @@ export function hotelDay(
   return { occupancy, raw, revenue, cogs: revenue * CATEGORIES.lodging.costRatio * costMultiplier };
 }
 
+/** Pazar adımının otel günü (Tur 93: talepten önce planlanıyor, misafirler mağazalara harcıyor). */
+export interface HotelPlan {
+  building: BuildingInstance;
+  day: HotelDay;
+}
+
 /**
- * Pazar adımı (kiralıklardan sonra): her otelin doluluğu ve defteri. Rakip
- * otel yok (Tur 93); oyuncunun otelleri şehrin ziyaretçisini paylaşıyor.
+ * Otellerin bugünü, pazarın talep adımından önce: doluluk mağazaların
+ * satışına bağlı değil (talep, çekicilik, kalabalık, fiyat). Otel yoksa boş.
  */
-export function runHotels(state: GameState, buildings: BuildingInstance[], costMultiplier: number): void {
-  let hotels: BuildingInstance[] | null = null;
-  for (const building of buildings) {
-    if (!isHotel(BUILDING_BY_ID[building.defId])) continue;
-    (hotels ??= []).push(building);
-  }
-  if (!hotels) return;
+export function planHotels(state: GameState, buildings: BuildingInstance[], costMultiplier: number): HotelPlan[] {
+  const hotels: BuildingInstance[] = [];
+  for (const building of buildings) if (isHotel(BUILDING_BY_ID[building.defId])) hotels.push(building);
+  if (hotels.length === 0) return [];
   const demand = tourismDemand(state);
   const rooms = cityRooms(hotels);
+  const plans: HotelPlan[] = [];
   for (const building of hotels) {
+    if (!state.companies[building.companyId]) continue;
     const def = BUILDING_BY_ID[building.defId]!;
-    const company = state.companies[building.companyId];
-    if (!company) continue;
-    const day = hotelDay(state, def, building.tileId, building.districtId, rooms, roomRateOf(building), demand, costMultiplier);
+    plans.push({ building, day: hotelDay(state, def, building.tileId, building.districtId, rooms, roomRateOf(building), demand, costMultiplier) });
+  }
+  return plans;
+}
+
+/** Bölge → bu gece oteldeki misafir (dolu oda). */
+export function hotelGuests(plans: HotelPlan[]): Map<number, number> {
+  const guests = new Map<number, number>();
+  for (const { building, day } of plans) {
+    const def = BUILDING_BY_ID[building.defId]!;
+    guests.set(building.districtId, (guests.get(building.districtId) ?? 0) + def.capacity * day.occupancy);
+  }
+  return guests;
+}
+
+/** Misafirlerin bölgeye getirdiği talep (birim, kategoriye göre). */
+export function guestDemand(guests: number): Partial<Record<CategoryId, number>> {
+  const out: Partial<Record<CategoryId, number>> = {};
+  for (const [category, perGuest] of Object.entries(TOURISM.guestSpend) as Array<[CategoryId, number]>) out[category] = guests * perGuest;
+  return out;
+}
+
+/**
+ * Pazar adımı (kiralıklardan sonra): otellerin defteri. Meclisin konaklama
+ * vergisi ya da teşviki (Tur 93) ciroya, mağazalardaki gibi.
+ */
+export function applyHotels(state: GameState, plans: HotelPlan[], revenueRate = 0): void {
+  for (const { building, day } of plans) {
+    const def = BUILDING_BY_ID[building.defId]!;
+    const company = state.companies[building.companyId]!;
+    const revenue = day.revenue * (1 + revenueRate);
     building.last.unitsSold = def.capacity * day.occupancy;
     building.last.capacityUsed = day.occupancy;
-    building.last.revenue = day.revenue;
+    building.last.revenue = revenue;
     building.last.cogs = day.cogs;
-    building.last.profit += day.revenue - day.cogs;
+    building.last.profit += revenue - day.cogs;
     building.last.share = day.occupancy;
-    company.today.revenue += day.revenue;
+    company.today.revenue += revenue;
     company.today.cogs += day.cogs;
   }
 }
@@ -240,3 +352,26 @@ export function hotelOutlook(state: GameState, buildingId: string, rate?: number
 
 /** Oda fiyatının sınırları: kiranınkiler (aynı komut). */
 export const ROOM_RATE = REAL_ESTATE.rent;
+
+/**
+ * Günlük adım (Tur 93): turizm olayı başlarken haber — yalnız oyuncunun
+ * oteli varsa (otelsiz oyuncu için gürültü). Durum değiştirmiyor.
+ */
+export function runTourismTick(state: GameState): void {
+  const starting = startingTourismEvents(state);
+  if (starting.length === 0) return;
+  const hasHotel = Object.values(state.buildings).some((b) => b.companyId === state.playerCompanyId && isHotel(BUILDING_BY_ID[b.defId]));
+  if (!hasHotel) return;
+  for (const { def, days } of starting) {
+    pushNews(state, def.factor >= 1 ? 'good' : 'bad', tc('core.tourism.eventTitle', { name: def.name, days }), def.body);
+  }
+}
+
+/** Şehirde otel var mı (meclisin konaklama önergesi, rakip oteli). */
+export function cityHasHotel(state: GameState, companyId?: string): boolean {
+  for (const building of Object.values(state.buildings)) {
+    if (companyId !== undefined && building.companyId !== companyId) continue;
+    if (isHotel(BUILDING_BY_ID[building.defId])) return true;
+  }
+  return false;
+}

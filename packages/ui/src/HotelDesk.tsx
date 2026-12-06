@@ -1,6 +1,6 @@
 import type { ReactElement } from 'react';
 import { BUILDING_BY_ID, SEASON_BY_ID, TOURISM, WEATHER_BY_ID, formatDecimal, formatPercent, getCityType, numberLocale } from '@capital/content';
-import { ROOM_RATE, formatMoney, hotelOutlook } from '@capital/core';
+import { ROOM_RATE, formatMoney, guestDemand, hotelOutlook } from '@capital/core';
 import { t } from './i18n';
 import { useGame, useGameState } from './useGame';
 import './i18n/playTr';
@@ -45,6 +45,9 @@ export function HotelDesk({ buildingId }: { buildingId: string }): ReactElement 
     return t('panels.hotel.option', { rate: formatDecimal(rate, 2), target: pct(next.target), income: formatMoney(next.revenueAtTarget) });
   };
   const { demand } = outlook;
+  // Dün geceki misafirler ve bölgedeki harcamaları (Tur 93).
+  const guests = def.capacity * building.last.capacityUsed;
+  const spend = guestDemand(guests);
 
   return (
     <div className="rent-desk hotel-desk" data-hotel-desk={building.id}>
@@ -88,6 +91,21 @@ export function HotelDesk({ buildingId }: { buildingId: string }): ReactElement 
           absorbable: Math.round(outlook.absorbable).toLocaleString(numberLocale()),
         })}
       </p>
+      {demand.events.map((event) => (
+        <p key={event.id} className={`muted ${event.factor >= 1 ? 'pos' : 'neg'}`} data-tourism-event={event.id}>
+          {t('panels.hotel.event', { name: event.name, factor: factor(event.factor) })}
+        </p>
+      ))}
+      {guests > 0 && (
+        <p className="muted" data-hotel-guests={Math.round(guests)}>
+          {t('panels.hotel.guests', {
+            guests: Math.round(guests).toLocaleString(numberLocale()),
+            dining: Math.round(spend.dining ?? 0).toLocaleString(numberLocale()),
+            retail: Math.round(spend.retail ?? 0).toLocaleString(numberLocale()),
+            services: Math.round(spend.services ?? 0).toLocaleString(numberLocale()),
+          })}
+        </p>
+      )}
       {outlook.raw > 1 && (
         <p className="muted pos" data-hotel-full>
           {t('panels.hotel.full')}

@@ -468,10 +468,19 @@ Turlar (92–95 Tur 91'in ölçümünden; kullanıcı değiştirebilir):
   - Turizm yolu (eşik %6), lig parmak izinde turizm yoklaması, kayıt v10.
   - Rakipler otel kurmuyor (Tur 93).
 
-  — bu PR
+  — bitti (#122); sunucu dağıtıldı
 - **93 · Turistin şehri.** Misafir yakındaki yeme-içme ve perakende
   mağazalarına harcıyor. Turizm sezonunun olayları (festival, fuar). Rakip
   oteli, meclisin turizm politikası, sezon kaybı krizi.
+  - Misafir otelin bölgesinde yeme-içme, perakende ve hizmete talep
+    getiriyor (dolu oda başına); bütün mağazalar paylaşıyor.
+  - Turizmin takvimi durumsuz: her yaz festival, her sonbahar fuar, bazı
+    yazlar kayıp sezon (kriz yerine); şehrin türüne göre.
+  - Oyuncu otel açınca rakipler birer otel kuruyor; meclis konaklamaya
+    vergi ya da teşvik önerebiliyor. Otelsiz koşu Tur 92'dekiyle aynı.
+  - Sürüm 1.7.0.
+
+  — bu PR
 - **94 · Senaryo paketi III.** Turizmle iki senaryo (liman kentinde yaz,
   başkentte fuar), yeni hedef türü (geceleme), rozetler ve Steam
   başarımları; üç dilde.

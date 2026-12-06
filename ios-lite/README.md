@@ -611,6 +611,10 @@ kategori, lig parmak izinde turizm yoklaması. Yalnız 3. adım (ya da B'nin
 "sunucu bu sürümü henüz tanımıyor" diye bekliyor, canlı denetim kırmızı.
 Lite etkilenmiyor.
 
+**Tur 93 (turistin şehri):** şemalar değişmedi, simülasyon değişti
+(misafirin harcaması, turizmin takvimi, rakip oteli, meclisin konaklama
+önergesi; parmak izinde yoklaması). Yalnız 3. adım. Lite etkilenmiyor.
+
 **Sürüm uyumu.** Sunucu koşuyu yalnız kendi simülasyon sürümüyle
 yargılayabiliyor. Pages'teki oyun her `main` birleşmesinde kendiliğinden
 güncelleniyor, Worker elle. Oyunun simülasyonunu değiştiren bir birleşmeden

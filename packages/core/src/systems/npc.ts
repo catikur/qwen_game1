@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   CONSUMER_CATEGORIES,
   RELATION,
+  TOURISM,
 } from '@capital/content';
 import type { BuildingDef, CategoryId, NpcProfileDef } from '@capital/content';
 import { build, buyTile, buyoutTile, demolish, sellTile } from '../actions';
@@ -16,6 +17,7 @@ import { pushNews, takeNews } from '../news';
 import { rivalProfiles } from '../profiles';
 import { nextFloat } from '../rng';
 import { estimateInvestment } from './market';
+import { cityHasHotel, isHotel } from './tourism';
 import { stanceOf } from './relations';
 import { isDistrictOpen, tilePrice } from './city';
 import {
@@ -536,6 +538,9 @@ function actFor(state: GameState, profile: NpcProfileDef): void {
   // Zincir hamlesi önce değerlendirilir ama kart "henüz erken" dediği
   // sürece geçmez; yani rakipler de doğal olarak önce mağaza açıp ölçek
   // kurar, zinciri sonra kapatır. Ayrı bir sıralama kuralına gerek yok.
+  // Rakip oteli (Tur 93): yalnız oyuncunun oteli varken; yoksa zar ve nakit eskisi.
+  if (tryHotelMove(state, profile, budget)) return;
+
   if (tryChainMove(state, profile)) return;
 
   // Kol hamlesi genişlemeden ÖNCE, ama yalnızca ölçek kapısını geçenler.
@@ -674,6 +679,47 @@ function reportExpansion(
     tc('core.npc.expandDigestBody', { list, name: profile.name, latest: body }),
     { companyId: profile.id, tileId, group, tally },
   );
+}
+
+/**
+ * Rakip oteli (Tur 93): oyuncu otel açınca rakipler de turizme giriyor.
+ * Oyuncunun oteli yokken hiç çalışmıyor (zar çekmiyor, nakde dokunmuyor):
+ * otelsiz koşu eskisiyle aynı. Rakibin en çok `TOURISM.rivalHotels`
+ * oteli; izinli bölgelerde, yılın talebiyle geri ödemesi
+ * `rivalMaxPayback` günün altındaki en kârlı parsel. Oda fiyatı piyasanın.
+ */
+export function tryHotelMove(state: GameState, profile: NpcProfileDef, budget: number): boolean {
+  const company = state.companies[profile.id];
+  if (!company || !cityHasHotel(state, state.playerCompanyId)) return false;
+  let own = 0;
+  for (const building of Object.values(state.buildings)) {
+    if (building.companyId === company.id && isHotel(BUILDING_BY_ID[building.defId])) own++;
+  }
+  if (own >= TOURISM.rivalHotels) return false;
+  let best: { def: BuildingDef; districtId: number; spot: { tileId: number; needsBuyout: boolean }; profit: number } | null = null;
+  for (const def of BUILDINGS) {
+    if (!isHotel(def) || def.cost > budget || company.netWorth < def.unlockNetWorth) continue;
+    for (const district of state.districts) {
+      if (!isDistrictOpen(state, district.id)) continue;
+      if (def.zones && !def.zones.includes(district.archetype)) continue;
+      const spot = findTile(state, district.id, budget - def.cost, false);
+      if (!spot) continue;
+      const estimate = estimateInvestment(state, district.id, def.id, company.id, spot.tileId);
+      if (!estimate || estimate.paybackDays > TOURISM.rivalMaxPayback) continue;
+      if (!best || estimate.dailyProfit > best.profit) best = { def, districtId: district.id, spot, profit: estimate.dailyProfit };
+    }
+  }
+  if (!best) return false;
+  const acquired = best.spot.needsBuyout ? buyoutTile(state, profile.id, best.spot.tileId) : buyTile(state, profile.id, best.spot.tileId);
+  if (!acquired.ok || !build(state, profile.id, best.spot.tileId, best.def.id).ok) return false;
+  pushNews(
+    state,
+    'rival',
+    tc('core.tourism.rivalHotelTitle', { name: profile.name }),
+    tc('core.tourism.rivalHotelBody', { name: profile.name, building: best.def.name, district: state.districts[best.districtId]?.name ?? '' }),
+    { companyId: profile.id, tileId: best.spot.tileId },
+  );
+  return true;
 }
 
 function buildOnce(state: GameState, profile: NpcProfileDef, budget: number, isLandlord: boolean): boolean {

@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_BY_ID, CATEGORIES, REAL_ESTATE, TOURISM } from '@capital/content';
+import { BUILDING_BY_ID, CATEGORIES, NPC_PROFILES, REAL_ESTATE, TOURISM, TOURISM_EVENTS } from '@capital/content';
 import type { CityTypeId } from '@capital/content';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
@@ -21,6 +21,9 @@ import {
   yearlyDemand,
 } from '../src/systems/tourism';
 import { seasonOf } from '../src/systems/living';
+import { generateMotions } from '../src/systems/council';
+import { tryHotelMove } from '../src/systems/npc';
+import { activeTourismEvents, guestDemand, runTourismTick, tourismEventWindow } from '../src/systems/tourism';
 import { playerStrategy } from './proxy';
 import type { GameState } from '../src/types';
 
@@ -124,13 +127,16 @@ describe('otel ve ziyaretçi (Tur 92)', () => {
     const id = hotelAt(state, 'boutique_hotel');
     const building = state.buildings[id]!;
     const def = BUILDING_BY_ID.boutique_hotel!;
-    marketDay(state);
+    // Otel talepten önce planlanıyor (Tur 93): ağırlanabilen, kiralıkların o gün büyüttüğü nüfustan önce.
+    state.time.day += 1;
+    resetDailyLedgers(state);
     const demand = tourismDemand(state);
     const raw = demand.index * hotelAttraction(state, def, building.tileId, building.districtId) - crowding(def.capacity, absorbableRooms(state));
+    runMarketTick(state);
     const occupancy = hotelOccupancy(raw, 1);
-    assert.ok(Math.abs(building.last.capacityUsed - occupancy) < 1e-12);
-    assert.ok(Math.abs(building.last.revenue - def.capacity * occupancy * CATEGORIES.lodging.basePrice) < 1e-6);
-    assert.ok(building.last.cogs > 0 && building.last.wages > 0);
+    assert.ok(Math.abs(building.last.capacityUsed - occupancy) < 1e-12, `doluluk ${building.last.capacityUsed} ≠ ${occupancy}`);
+    assert.ok(Math.abs(building.last.revenue - def.capacity * occupancy * CATEGORIES.lodging.basePrice) < 1e-6, `ciro ${building.last.revenue} ≠ ${def.capacity * occupancy * CATEGORIES.lodging.basePrice}`);
+    assert.ok(building.last.cogs > 0 && building.last.wages > 0, `gider ${building.last.cogs} ${building.last.wages}`);
     delete state.sources;
     notePathSources(state);
     assert.notEqual(building.last.profit, 0);
@@ -215,5 +221,119 @@ describe('otel ve ziyaretçi (Tur 92)', () => {
     me.netWorth = BUILDING_BY_ID.boutique_hotel!.unlockNetWorth;
     assert.ok(build(state, me.id, tileId, 'boutique_hotel').ok);
     assert.ok(BUILDING_BY_ID.grand_hotel!.unlockNetWorth > BUILDING_BY_ID.boutique_hotel!.unlockNetWorth);
+  });
+});
+
+describe('turistin şehri (Tur 93)', () => {
+  test('misafir otelin bölgesinde harcıyor: dolu oda × kişi başı, yeme-içme, perakende, hizmet; otelsiz bölgede talep aynı', () => {
+    const state = fresh();
+    const twin = JSON.parse(JSON.stringify(state)) as GameState;
+    const id = hotelAt(state, 'boutique_hotel');
+    const hotel = state.buildings[id]!;
+    // İkizde otel yok, parsel de aynı alınmış olsun diye parsel olduğu gibi kalıyor.
+    marketDay(state);
+    marketDay(twin);
+    const guests = BUILDING_BY_ID.boutique_hotel!.capacity * hotel.last.capacityUsed;
+    const extra = guestDemand(guests);
+    const here = state.districts[hotel.districtId]!;
+    const there = twin.districts[hotel.districtId]!;
+    for (const category of ['dining', 'retail', 'services'] as const) {
+      assert.ok(Math.abs(here.demand[category] - there.demand[category] - (extra[category] ?? 0)) < 1e-6, `${category}: ${here.demand[category] - there.demand[category]} ≠ ${extra[category]}`);
+    }
+    assert.equal(here.demand.grocery, there.demand.grocery);
+    for (const district of state.districts) {
+      if (district.id === hotel.districtId) continue;
+      assert.equal(district.demand.dining, twin.districts[district.id]!.demand.dining, district.name);
+    }
+  });
+
+  test('takvim: festival her yaz, fuar her sonbahar, kayıp sezon bazı yazlar; durumsuz, türüne göre', () => {
+    const [festival, fair, lost] = ['festival', 'fair', 'lost_season'].map((id) => TOURISM_EVENTS.find((def) => def.id === id)!);
+    let lostYears = 0;
+    for (let year = 0; year < 60; year++) {
+      const f = tourismEventWindow(7, festival!, year)!;
+      assert.equal(seasonOf(f.start).id, 'summer');
+      assert.equal(seasonOf(f.end - 1).id, 'summer');
+      assert.equal(f.end - f.start, festival!.days);
+      assert.deepEqual(tourismEventWindow(7, festival!, year), f, 'aynı tohum aynı takvim');
+      const a = tourismEventWindow(7, fair!, year)!;
+      assert.equal(seasonOf(a.start).id, 'autumn');
+      if (tourismEventWindow(7, lost!, year)) lostYears++;
+    }
+    assert.ok(lostYears >= 4 && lostYears <= 24, `kayıp sezon ${lostYears}/60 yıl`);
+    // Festivalin ortasında limanda talep festival çarpanıyla; sanayide festival yok.
+    const state = fresh();
+    const window = tourismEventWindow(state.meta.seed, festival!, 1)!;
+    state.time.day = window.start + 3;
+    state.cityType = 'port';
+    assert.ok(activeTourismEvents(state).some((def) => def.id === 'festival'));
+    const demand = tourismDemand(state);
+    assert.ok(Math.abs(demand.index - TOURISM.base * demand.factors.cityType * demand.factors.season * demand.factors.weather * demand.factors.event) < 1e-12);
+    assert.ok(demand.factors.event >= festival!.factor - 1e-12);
+    state.cityType = 'industrial';
+    assert.ok(!activeTourismEvents(state).some((def) => def.id === 'festival'));
+    state.cityType = 'port';
+    state.flags.randomEvents = false;
+    assert.deepEqual(activeTourismEvents(state), []);
+  });
+
+  test('olay başlarken haber yalnız oyuncunun oteli varsa', () => {
+    const state = fresh();
+    const festival = TOURISM_EVENTS.find((def) => def.id === 'festival')!;
+    state.cityType = undefined;
+    state.time.day = tourismEventWindow(state.meta.seed, festival, 1)!.start;
+    const announced = () => state.news.some((item) => item.title.includes(festival.name));
+    assert.equal(announced(), false);
+    runTourismTick(state);
+    assert.equal(announced(), false, 'otelsiz oyuncuya haber yok');
+    hotelAt(state, 'boutique_hotel');
+    runTourismTick(state);
+    assert.ok(announced());
+  });
+
+  test('meclis: konaklama vergisi otelin cirosundan düşüyor; konaklama önergesi yalnız şehirde otel varken', () => {
+    const state = fresh();
+    state.policies = [];
+    const twin = JSON.parse(JSON.stringify(state)) as GameState;
+    const id = hotelAt(state, 'boutique_hotel');
+    hotelAt(twin, 'boutique_hotel');
+    const twinId = Object.keys(twin.buildings).find((key) => twin.buildings[key]!.defId === 'boutique_hotel')!;
+    state.policies = [{ kind: 'category_tax', category: 'lodging', rate: 0.08, untilDay: state.time.day + 100, title: 'vergi' }];
+    marketDay(state);
+    marketDay(twin);
+    assert.ok(Math.abs(state.buildings[id]!.last.revenue - twin.buildings[twinId]!.last.revenue * 0.92) < 1e-6);
+    // Önergeler: 400 günde otelsiz şehirde konaklama hiç, otelli şehirde en az bir kez.
+    const plain = fresh();
+    const withHotel = fresh();
+    hotelAt(withHotel, 'boutique_hotel');
+    let plainLodging = 0;
+    let hotelLodging = 0;
+    for (let day = 200; day < 600; day++) {
+      plain.time.day = day;
+      withHotel.time.day = day;
+      plainLodging += generateMotions(plain).filter((motion) => motion.category === 'lodging').length;
+      hotelLodging += generateMotions(withHotel).filter((motion) => motion.category === 'lodging').length;
+    }
+    assert.equal(plainLodging, 0);
+    assert.ok(hotelLodging > 0, `${hotelLodging}`);
+  });
+
+  test('rakip oteli: oyuncunun oteli yokken hiçbir şey yapmıyor (zar ve nakit aynı); varken bir otel, ikincisini kurmuyor', () => {
+    const state = fresh();
+    const rival = Object.values(state.companies).find((company) => !company.isPlayer && NPC_PROFILES.some((profile) => profile.id === company.id))!;
+    const profile = NPC_PROFILES.find((p) => p.id === rival.id)!;
+    rival.cash += 30_000_000;
+    rival.netWorth += 30_000_000;
+    const rng = JSON.stringify(state.rng);
+    const cash = rival.cash;
+    assert.equal(tryHotelMove(state, profile, rival.cash), false);
+    assert.equal(JSON.stringify(state.rng), rng);
+    assert.equal(rival.cash, cash);
+    hotelAt(state, 'boutique_hotel');
+    assert.equal(tryHotelMove(state, profile, rival.cash), true);
+    const rivalHotels = () => Object.values(state.buildings).filter((b) => b.companyId === rival.id && BUILDING_BY_ID[b.defId]?.role === 'hotel').length;
+    assert.equal(rivalHotels(), TOURISM.rivalHotels);
+    assert.equal(tryHotelMove(state, profile, rival.cash), false);
+    assert.equal(rivalHotels(), TOURISM.rivalHotels);
   });
 });

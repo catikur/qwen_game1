@@ -237,7 +237,10 @@ export {
   isHotel,
   roomPrice,
   roomRateOf,
+  activeTourismEvents,
+  guestDemand,
   tourismDemand,
+  tourismEventWindow,
   yearlyDemand,
 } from './systems/tourism';
 export type { HotelOutlook, TourismDemand } from './systems/tourism';
