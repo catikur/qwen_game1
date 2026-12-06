@@ -5610,7 +5610,7 @@ section('Yollar: zafere farklı yollar', () => {
    *   devralma     551–621. gün · 2–3 devralma, portföy 25–45 M ₺
    *   nakliye      564–634      · ücret kârın %4–5'i
    *   gayrimenkul  579–653      · kira %21–27, binaların %33–43'ü kiralık
-   *   turizm (Tur 92, üç şehir) 567–606 · turizm %7–8, 9–11 otel
+   *   turizm (Tur 92, üç şehir) 577–618 · turizm %8–11, 5 otel
    *   perakende    626–713      · kira %1–3
    *   enerji       641–700      · enerji %8–12
    * Burada üç şehir (süre bütçesi).
@@ -5803,15 +5803,17 @@ section('Turizm: otel ve ziyaretçi', () => {
    * Koşular "Yollar" ve "Şehir türleri" bölümlerinin koşuları.
    *
    * Ölçülen (tohum 1/7/42; DURUM Tur 92):
-   *   dengeli  567–606. gün · turizm %7–8  · doluluk kış %25–39, yaz %67–76
-   *   liman    596–620      · turizm %9–12 · kış %12–19, yaz %86–90
-   *   başkent  564–589      · turizm %8–10 · kış %40–48, yaz %59–62 (iş seyahati düz)
-   *   sanayi   613–638      · turizm %2–3 (3–4 otel; ziyaretçi az, yol değil)
+   *   dengeli  577–618. gün · turizm %8–11  · 5 otel · doluluk kış %48–52, yaz %73–84
+   *   liman    576–629      · turizm %11–12 · 5–7 otel · kış %35–42, yaz %95–97
+   *   başkent  571–589      · turizm %8–10  · 6–8 otel · kış %55–63, yaz %69–71 (iş seyahati düz)
+   *   sanayi   624–672      · turizm %2 (2–3 otel; ziyaretçi az, yol değil)
    * İlk sürümde kalabalığın cezası ağırlanabilen odada duruyordu (en çok
    * 40 puan): vekil 33–39 otel kuruyordu. Ceza artık sınırsız; tahmin de
    * bugünün değil yılın talebiyle (yazın kurulan otel kışı da yaşıyor).
    * Oteller 3 M ₺'de açılınca şehri 300. günde dolduruyordu, ikinci yarıda
    * yeni otel yoktu: kilit 10/25 M ₺, şehrin kapasitesi çekicilikle büyüyor.
+   * Tahmin kendi otellerinin kalabalıktan kaybını saymıyordu (Codex #122):
+   * vekil 9–13 otel kuruyordu; kayıp düşülünce 5–8, doluluk ve oda fiyatı yüksek.
    */
   const pc = (v: number) => `%${Math.round(v * 100)}`;
   const share = PATHS.find((def) => def.id === 'tourism')!.share!;
