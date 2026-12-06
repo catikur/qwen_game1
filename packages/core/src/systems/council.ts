@@ -1,5 +1,5 @@
 import { CATEGORIES, COUNCIL, CONSUMER_CATEGORIES, MOTION_BIAS, MOTION_TEXT, RELATION } from '@capital/content';
-import { cityHasHotel } from './tourism';
+import { cityHasHotel, cityRooms } from './tourism';
 import type { CategoryId, MotionKind, NpcProfileDef } from '@capital/content';
 import { createRng, nextInt, nextRange } from '../rng';
 import { pushNews } from '../news';
@@ -150,6 +150,18 @@ function ownedShareIn(state: GameState, companyId: string, districtId: number): 
 }
 
 /**
+ * Şirketin kategorideki payı: tüketici kategorisinde pazar payı; konaklamada
+ * (Tur 93) şehrin otel odalarındaki payı — pazar payı yalnız tüketici
+ * kategorilerinde tutuluyor, konaklamanınki hep sıfırdı (Codex #123).
+ */
+function categoryExposure(state: GameState, companyId: string, category: CategoryId): number {
+  if (category !== 'lodging') return state.companies[companyId]?.marketShare[category] ?? 0;
+  const all = Object.values(state.buildings);
+  const total = cityRooms(all);
+  return total > 0 ? cityRooms(all.filter((building) => building.companyId === companyId)) / total : 0;
+}
+
+/**
  * Bir şirketin önergeye çıkarı, −1..1.
  *
  * Doktrin burada konuşuyor: vergi gelen kategoride payın büyükse karşı,
@@ -161,9 +173,9 @@ export function interestOf(state: GameState, company: CompanyState, motion: Moti
   const clamp = (value: number) => Math.max(-1, Math.min(1, value));
   switch (motion.kind) {
     case 'category_tax':
-      return clamp(-(company.marketShare[motion.category!] ?? 0) * 3);
+      return clamp(-categoryExposure(state, company.id, motion.category!) * 3);
     case 'category_relief':
-      return clamp((company.marketShare[motion.category!] ?? 0) * 3);
+      return clamp(categoryExposure(state, company.id, motion.category!) * 3);
     case 'infrastructure': {
       const share = ownedShareIn(state, company.id, motion.districtId!);
       return clamp(share * 4 * (profile?.trait === 'landlord' ? 1.5 : 1));

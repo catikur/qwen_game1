@@ -21,7 +21,7 @@ import {
   yearlyDemand,
 } from '../src/systems/tourism';
 import { seasonOf } from '../src/systems/living';
-import { generateMotions } from '../src/systems/council';
+import { generateMotions, interestOf } from '../src/systems/council';
 import { tryHotelMove } from '../src/systems/npc';
 import { activeTourismEvents, guestDemand, runTourismTick, tourismEventWindow } from '../src/systems/tourism';
 import { playerStrategy } from './proxy';
@@ -336,6 +336,18 @@ describe('turistin şehri (Tur 93)', () => {
     }
     assert.equal(plainLodging, 0);
     assert.ok(hotelLodging > 0, `${hotelLodging}`);
+  });
+
+  test('meclis: konaklama önergesinde çıkar otel odalarının payından; oteli olan karşı (vergi) ya da lehte (teşvik), olmayan nötr (Codex #123)', () => {
+    const state = fresh();
+    hotelAt(state, 'boutique_hotel');
+    const player = state.companies[state.playerCompanyId]!;
+    const rival = Object.values(state.companies).find((company) => !company.isPlayer)!;
+    const motion = (kind: 'category_tax' | 'category_relief') =>
+      ({ id: 'm', kind, title: '', summary: '', category: 'lodging', baseSupport: 0.5, lobby: {} }) as Parameters<typeof interestOf>[2];
+    assert.ok(interestOf(state, player, motion('category_tax')) < 0, 'otelci vergiye karşı');
+    assert.ok(interestOf(state, player, motion('category_relief')) > 0, 'otelci teşvike lehte');
+    assert.equal(Math.abs(interestOf(state, rival, motion('category_tax'))), 0, 'oteli olmayan nötr');
   });
 
   test('rakip oteli: oyuncunun oteli yokken hiçbir şey yapmıyor (zar ve nakit aynı); varken bir otel, ikincisini kurmuyor', () => {
