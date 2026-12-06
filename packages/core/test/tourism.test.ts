@@ -23,7 +23,7 @@ import {
 import { seasonOf } from '../src/systems/living';
 import { generateMotions, interestOf } from '../src/systems/council';
 import { tryHotelMove } from '../src/systems/npc';
-import { activeTourismEvents, guestDemand, runTourismTick, tourismEventWindow } from '../src/systems/tourism';
+import { activeTourismEvents, eventStartRange, guestDemand, runTourismTick, tourismEventWindow } from '../src/systems/tourism';
 import { playerStrategy } from './proxy';
 import type { GameState } from '../src/types';
 
@@ -367,6 +367,13 @@ describe('turistin şehri (Tur 93)', () => {
     state.cityType = 'port';
     state.flags.randomEvents = false;
     assert.deepEqual(activeTourismEvents(state), []);
+  });
+
+  test('olayın başlangıcı mevsimin ilk gününden son gününü de kapsayan son başlangıca kadar (Bugbot #123)', () => {
+    // Mevsim 100–191 (92 gün), olay 12 gün: son başlangıç 180, pencere 180–191.
+    assert.deepEqual(eventStartRange(100, 191, 12), { min: 100, max: 180 });
+    // Olay mevsimden uzunsa başlangıç mevsimin ilk günü.
+    assert.deepEqual(eventStartRange(100, 105, 12), { min: 100, max: 100 });
   });
 
   test('olay başlarken haber yalnız oyuncunun oteli varsa', () => {

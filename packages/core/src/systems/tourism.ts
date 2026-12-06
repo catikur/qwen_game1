@@ -80,6 +80,15 @@ function seasonSpan(year: number, season: SeasonId): [number, number] | null {
 }
 
 /**
+ * Olayın başlayabileceği günler: mevsimin ilk gününden, mevsimin son gününü
+ * de kapsayan son başlangıca kadar (ikisi de dahil; Bugbot #123). Olay
+ * mevsimden uzunsa yalnız ilk gün.
+ */
+export function eventStartRange(first: number, last: number, days: number): { min: number; max: number } {
+  return { min: first, max: Math.max(first, last - days + 1) };
+}
+
+/**
  * Olayın o yılki penceresi: mevsimin içinde, tohumdan ve yıldan. Şansı olan
  * olay o yıl gelmeyebilir. Durumsuz; `state.rng` çekilmiyor.
  */
@@ -90,8 +99,8 @@ export function tourismEventWindow(seed: number, def: TourismEventDef, year: num
   if (def.chance !== undefined && roll >= def.chance) return null;
   const span = seasonSpan(year, def.season);
   if (!span) return null;
-  const room = Math.max(1, span[1] - span[0] + 1 - def.days);
-  const start = span[0] + Math.floor(nextFloat(die) * room);
+  const range = eventStartRange(span[0], span[1], def.days);
+  const start = range.min + Math.floor(nextFloat(die) * (range.max - range.min + 1));
   return { start, end: start + def.days };
 }
 
