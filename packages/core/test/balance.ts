@@ -5852,8 +5852,8 @@ section('Turizm: otel ve ziyaretçi', () => {
   const swing = (runs: PathRun[]) => runs.map((r) => season(r, 'summer') / Math.max(0.01, season(r, 'winter')));
   const mean = (xs: number[]) => xs.reduce((sum, x) => sum + x, 0) / Math.max(1, xs.length);
   expect(
-    'Mevsim: limanda otellerin yaz doluluğu kışınkinin en az iki katı; başkentte (iş seyahati) yaz/kış oranı limanınkinin yarısından az',
-    swing(city('liman')).every((x) => x >= 2) && mean(swing(city('başkent'))) < mean(swing(city('liman'))) / 2,
+    'Mevsim: limanda otellerin yaz doluluğu kışınkinin en az iki katı; başkentte (iş seyahati) yaz/kış oranı ortalamada 1,5’in altında',
+    swing(city('liman')).every((x) => x >= 2) && mean(swing(city('başkent'))) < 1.5,
     `liman ${swing(city('liman')).map((x) => x.toFixed(1)).join('/')} · başkent ${swing(city('başkent')).map((x) => x.toFixed(1)).join('/')} · dengeli ${swing(city('dengeli')).map((x) => x.toFixed(1)).join('/')}`,
   );
   expect(

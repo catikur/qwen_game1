@@ -138,6 +138,28 @@ describe('otel ve ziyaretçi (Tur 92)', () => {
     assert.ok(Math.abs(tourism(state) - building.last.profit) < 1e-6);
   });
 
+  test('yapı menüsü: yeni otelin tahmini oyuncunun öbür otellerinin kalabalıktan kaybını düşüyor (Codex #122)', () => {
+    const state = fresh();
+    const first = hotelAt(state, 'boutique_hotel');
+    const hotel = state.buildings[first]!;
+    const def = BUILDING_BY_ID.boutique_hotel!;
+    const tileId = freePlot(state, 'boutique_hotel', [hotel.tileId]);
+    const districtId = state.map.tiles[tileId]!.districtId;
+    const estimate = estimateInvestment(state, districtId, 'boutique_hotel', state.playerCompanyId, tileId)!;
+    // Birinci otelin yılın talebinde günlük brüt kârı: bugünkü odalarla ve ikinci otel eklenince.
+    const demand = yearlyDemand(state);
+    const absorbable = absorbableRooms(state);
+    const gross = (rooms: number) => {
+      const raw = demand.index * hotelAttraction(state, def, hotel.tileId, hotel.districtId) - crowding(rooms, absorbable);
+      const revenue = def.capacity * hotelOccupancy(raw, 1) * roomPrice(1);
+      return revenue * (1 - CATEGORIES.lodging.costRatio);
+    };
+    const lost = gross(def.capacity) - gross(def.capacity * 2);
+    assert.ok(lost > 0, `kayıp ${lost}`);
+    assert.ok(Math.abs(estimate.cannibalized - lost) < 1e-6, `${estimate.cannibalized} ≠ ${lost}`);
+    assert.ok(Math.abs(estimate.dailyProfit - (estimate.revenue - estimate.cogs - estimate.fixedCosts - lost)) < 1e-6);
+  });
+
   test('kalabalık: ikinci otel ilkinin doluluğunu düşürüyor; çekicilik: yakındaki sinema artırıyor', () => {
     const state = fresh();
     const first = hotelAt(state, 'boutique_hotel');
