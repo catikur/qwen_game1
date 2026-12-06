@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BY_ID, CEO_BY_ID, CONSORTIUM, CRISES, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TREND } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CEO_BY_ID, CONSORTIUM, CRISES, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
@@ -12,7 +12,8 @@ import { runMarketTick } from './systems/market';
 import { FREIGHT, acceptFreight, runFreightTick } from './systems/freight';
 import { energyPrice, lockFuel } from './systems/energy';
 import { runRealEstateTick, setRent } from './systems/realestate';
-import { isHotel, tourismDemand } from './systems/tourism';
+import { isHotel, tourismDemand, tourismEventWindow } from './systems/tourism';
+import { tryHotelMove } from './systems/npc';
 import { makeAmends, noteRelation, runRelationsTick, temperamentOf } from './systems/relations';
 import { revengeDay } from './systems/rivalry';
 import { runCouncilTick } from './systems/council';
@@ -657,6 +658,24 @@ function tourismProbe(world: GameState): string[] {
   resetDailyLedgers(world);
   runMarketTick(world);
   parts.push(`probe-tourism-rate:${priced}:${ledger()}`);
+  // Tur 93: misafirin harcaması (otelin bölgesinin talebi), takvim, rakip oteli.
+  const district = world.districts[world.buildings[ids[0]!]!.districtId]!;
+  parts.push(`probe-tourism-guests:${district.id}:${(['dining', 'retail', 'services'] as const).map((c) => district.demand[c].toFixed(4)).join(',')}`);
+  parts.push(
+    `tourism-calendar:${TOURISM_EVENTS.map((def) => [0, 1, 2].map((year) => {
+      const window = tourismEventWindow(world.meta.seed, def, year);
+      return window ? `${window.start}-${window.end}` : '-';
+    }).join('/')).join(',')}`,
+  );
+  const rival = rivalProfiles(world).find((profile) => world.companies[profile.id]);
+  if (rival) {
+    const company = world.companies[rival.id]!;
+    company.cash += 30_000_000;
+    company.netWorth += 30_000_000;
+    const moved = tryHotelMove(world, rival, company.cash);
+    const hotel = Object.values(world.buildings).find((b) => b.companyId === rival.id && isHotel(BUILDING_BY_ID[b.defId]));
+    parts.push(`probe-tourism-rival:${moved}:${hotel ? `${hotel.defId}@${hotel.tileId}` : '-'}`);
+  }
   return parts;
 }
 

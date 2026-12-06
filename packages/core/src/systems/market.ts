@@ -42,7 +42,7 @@ import {
   underConstruction,
 } from './realestate';
 import type { FreightClient } from './supply';
-import { cityRooms, hotelDay, isHotel, roomRateOf, runHotels, yearlyDemand } from './tourism';
+import { applyHotels, cityRooms, guestDemand, hotelDay, hotelGuests, isHotel, planHotels, roomRateOf, yearlyDemand } from './tourism';
 import type { BuildingInstance, CompanyState, DistrictState, GameState } from '../types';
 import { scopedMemo, scopedOutlets, withBuildingIndex } from './buildingIndex';
 
@@ -392,6 +392,9 @@ export function estimateInvestment(
     const today = cityRooms(all);
     const demand = yearlyDemand(state);
     const day = hotelDay(state, def, tileId ?? -1, districtId, today + def.capacity, 1, demand);
+    // Meclisin konaklama vergisi ya da teşviki (Codex #123): pazar adımı
+    // (`applyHotels`) ciroyu bu oranla çarpıyor; tahmin de aynısını.
+    const lift = 1 + (state.policies?.length ? categoryRevenueRate(state, 'lodging') : 0);
     // Kendi otellerinin kaybı (Codex #122): yeni odalar şehrin kalabalığını
     // artırıyor, şirketin öbür otellerinin doluluğu düşüyor. Mağazanın
     // yamyamlığı gibi kârdan düşülüyor.
@@ -402,14 +405,15 @@ export function estimateInvestment(
       const rate = roomRateOf(other);
       const before = hotelDay(state, otherDef, other.tileId, other.districtId, today, rate, demand);
       const after = hotelDay(state, otherDef, other.tileId, other.districtId, today + def.capacity, rate, demand);
-      cannibalized += before.revenue - before.cogs - (after.revenue - after.cogs);
+      cannibalized += before.revenue * lift - before.cogs - (after.revenue * lift - after.cogs);
     }
-    const dailyProfit = day.revenue - day.cogs - fixedCosts - cannibalized;
+    const revenue = day.revenue * lift;
+    const dailyProfit = revenue - day.cogs - fixedCosts - cannibalized;
     return {
       direct: true,
       expectedUnits: def.capacity * day.occupancy,
       utilisation: day.occupancy,
-      revenue: day.revenue,
+      revenue,
       cogs: day.cogs,
       fixedCosts,
       dailyProfit,
@@ -842,6 +846,17 @@ function marketStep(state: GameState): void {
     }
   }
 
+  // Otellerin bugünü talepten önce (Tur 93): misafirler otelin bölgesinde
+  // yiyor, alışveriş yapıyor. Otel yoksa plan boş, talep eskisi.
+  const hotelPlans = planHotels(state, buildings, mods.costMultiplier);
+  for (const [districtId, guests] of hotelGuests(hotelPlans)) {
+    const district = state.districts[districtId];
+    if (!district) continue;
+    for (const [categoryId, units] of Object.entries(guestDemand(guests)) as Array<[CategoryId, number]>) {
+      district.demand[categoryId] = (district.demand[categoryId] ?? 0) + units;
+    }
+  }
+
   /**
    * ---- 2. Kapasite bütçesi: bölgelere ORANTILI ----
    *
@@ -1099,8 +1114,8 @@ function marketStep(state: GameState): void {
     }
   }
 
-  // ---- Oteller (Tur 92) ----
-  runHotels(state, buildings, mods.costMultiplier);
+  // ---- Oteller (Tur 92; meclisin konaklama önergesi Tur 93) ----
+  if (hotelPlans.length > 0) applyHotels(state, hotelPlans, state.policies?.length ? categoryRevenueRate(state, 'lodging') : 0);
 
   // ---- Şirket toplamları, marka ve pazar payı ----
   for (const building of buildings) {

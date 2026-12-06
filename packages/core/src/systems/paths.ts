@@ -1,6 +1,10 @@
 import { BUILDING_BY_ID, PATHS, PATH_BY_ID, PATH_SOURCES } from '@capital/content';
-import type { PathDef, PathId, PathSource } from '@capital/content';
+import type { CategoryId, PathDef, PathId, PathSource } from '@capital/content';
 import type { BuildingInstance, GameState } from '../types';
+import { guestDemand } from './tourism';
+import { accessWeight } from './market';
+import { shelfReach } from './demand';
+import { activeFad } from './living';
 
 /**
  * Şirketin yolu (Tur 61): kârın kaynağı ve zafere giden iş kolu.
@@ -30,10 +34,64 @@ export function sourceOf(building: BuildingInstance): PathSource {
   }
 }
 
+/**
+ * Misafirin payı (Tur 93): otelli bölgede kategorinin talebinin misafirden
+ * gelen oranı. Gün sonunda: otellerin defteri (dolu oda) ve bölgenin
+ * talebi (misafirinki dahil) henüz silinmedi. Otel yoksa boş.
+ */
+function guestShares(state: GameState): Map<number, Partial<Record<CategoryId, number>>> {
+  const guests = new Map<number, number>();
+  for (const building of Object.values(state.buildings)) {
+    const def = BUILDING_BY_ID[building.defId];
+    if (def?.role !== 'hotel') continue;
+    guests.set(building.districtId, (guests.get(building.districtId) ?? 0) + def.capacity * building.last.capacityUsed);
+  }
+  const shares = new Map<number, Partial<Record<CategoryId, number>>>();
+  for (const [districtId, count] of guests) {
+    const district = state.districts[districtId];
+    if (!district || count <= 0) continue;
+    const share: Partial<Record<CategoryId, number>> = {};
+    for (const [category, units] of Object.entries(guestDemand(count)) as Array<[CategoryId, number]>) {
+      const demand = district.demand[category] ?? 0;
+      if (demand > 0) share[category] = Math.min(1, units / demand);
+    }
+    shares.set(districtId, share);
+  }
+  return shares;
+}
+
+/**
+ * Mağazanın eriştiği bölgelerde misafirin payı, pazarın ağırlığıyla: talep ×
+ * rafın erişimi (bölgenin halkının raftaki mallara düşen payı) × erişim
+ * (Bugbot #123). Rafı dar mağaza, rafına uymayan bölgeden az pay alıyor.
+ */
+function servedGuestShare(
+  state: GameState,
+  tourists: Map<number, Partial<Record<CategoryId, number>>>,
+  building: BuildingInstance,
+  category: CategoryId,
+  fadGoodId: string | null,
+): number {
+  let weighted = 0;
+  let total = 0;
+  for (const district of state.districts) {
+    const weight =
+      (district.demand[category] ?? 0) *
+      shelfReach(district.archetype, category, building.stocked, fadGoodId) *
+      accessWeight(state, district.id, building.districtId);
+    if (weight <= 0) continue;
+    weighted += weight * (tourists.get(district.id)?.[category] ?? 0);
+    total += weight;
+  }
+  return total > 0 ? weighted / total : 0;
+}
+
 export function notePathSources(state: GameState): void {
   const playerId = state.playerCompanyId;
   if (!state.companies[playerId]) return;
   let sources = state.sources;
+  let tourists: Map<number, Partial<Record<CategoryId, number>>> | null = null;
+  let fadGoodId: string | null = null;
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== playerId) continue;
     let profit = building.last.profit;
@@ -55,6 +113,24 @@ export function notePathSources(state: GameState): void {
       sources.freight = (sources.freight ?? 0) + fees;
       sources.retail = (sources.retail ?? 0) + profit - fees;
       continue;
+    }
+    // Mağazanın kârında misafirin payı turizmin (Tur 93): turist otelin
+    // bölgesinde yiyor, alışveriş yapıyor. Yalnız kârlı günde; zarar mağazanın.
+    // Mağaza komşu bölgelere de satıyor: pay, eriştiği bölgelerin talebiyle
+    // (pazarın kapasiteyi böldüğü ağırlık: talep × raf × erişim) ağırlıklı
+    // (Codex ve Bugbot #123).
+    const def = BUILDING_BY_ID[building.defId];
+    if (def?.role === 'outlet' && profit > 0) {
+      if (!tourists) {
+        tourists = guestShares(state);
+        fadGoodId = activeFad(state)?.goodId ?? null;
+      }
+      const share = tourists.size > 0 ? servedGuestShare(state, tourists, building, def.category, fadGoodId) : 0;
+      if (share > 0) {
+        const part = profit * share;
+        sources.tourism = (sources.tourism ?? 0) + part;
+        profit -= part;
+      }
     }
     sources[source] = (sources[source] ?? 0) + profit;
   }

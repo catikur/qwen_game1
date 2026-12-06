@@ -6655,6 +6655,8 @@ async function finish(browser, consoleErrors) {
     const rooms = Number(await hp.locator('[data-hotel-rooms]').getAttribute('data-hotel-rooms').catch(() => NaN));
     const demandText = (await hp.locator('[data-tourism-demand]').textContent().catch(() => '')) ?? '';
     check('Otelin masası: oda sayısı ve turizm talebinin kaynağı (şehir, mevsim, hava)', rooms === 70 && /Turizm talebi/.test(demandText), `${rooms} oda · ${demandText.slice(0, 90)}`);
+    const guestsText = (await hp.locator('[data-hotel-guests]').textContent().catch(() => '')) ?? '';
+    check('Masada dün geceki misafirler ve bölgedeki harcamaları (Tur 93)', /misafir/.test(guestsText) && /yeme-içme/.test(guestsText), guestsText.slice(0, 120));
     const before = await hp.locator('[data-rate-level]').getAttribute('data-rate-level').catch(() => '');
     await hp.locator('[data-rate-up]').click();
     await hp.waitForTimeout(300);

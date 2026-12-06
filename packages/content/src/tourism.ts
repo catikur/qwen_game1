@@ -1,6 +1,7 @@
 import type { CityTypeId } from './cityTypes';
 import type { SeasonId } from './living';
-import type { DistrictArchetypeId } from './types';
+import type { CategoryId, DistrictArchetypeId } from './types';
+import { localizeList } from './localize';
 import type { WeatherId } from './weather';
 
 /**
@@ -25,7 +26,12 @@ import type { WeatherId } from './weather';
  *     `elasticity`nin onda biri kadar düşük. Talep odaları aşınca (yaz) fiyat
  *     kazandırıyor, kışın kaybettiriyor.
  *
- * Rakipler otel kurmuyor (Tur 93'te); eski binaların hesabı aynı.
+ * Tur 93 (turistin şehri): misafir yakındaki mağazalarda harcıyor
+ * (`guestSpend`), turizmin takvimi (festival, fuar, kayıp sezon:
+ * `TOURISM_EVENTS`), oyuncu otel açınca rakipler de birer otel kuruyor
+ * (`rivalHotels`), meclisin önergeleri konaklamayı da vergiliyor ya da
+ * teşvik ediyor. Şehirde otel yoksa hiçbiri devrede değil: otelsiz koşu
+ * Tur 92'dekiyle aynı.
  */
 export const TOURISM = {
   /** Talebin tabanı (Dengeli şehir, nötr mevsim, bulutlu hava). */
@@ -75,4 +81,68 @@ export const TOURISM = {
   elasticity: 0.65,
   /** Doluluğun tabanı: kötü günde de birkaç misafir. */
   floor: 0.1,
+  /**
+   * Misafirin günlük harcaması (Tur 93): otelin dolu odası başına, otelin
+   * bölgesinde tüketici talebi (birim). Turist dışarıda yiyor, alışveriş
+   * yapıyor; bölgenin halkının talebine ekleniyor, mağazaların hepsi
+   * (rakipler de) paylaşıyor.
+   */
+  guestSpend: { dining: 2.5, retail: 0.6, services: 0.3 } as Partial<Record<CategoryId, number>>,
+  /**
+   * Rakip oteli (Tur 93): oyuncunun oteli varken rakip haftalık kararında
+   * en çok bu kadar otel kuruyor; geri ödemesi bu günün altındaysa.
+   */
+  rivalHotels: 1,
+  rivalMaxPayback: 300,
 } as const;
+
+/**
+ * Turizmin takvimi (Tur 93): her yıl, şehrin türüne göre. Durumsuz: tohum,
+ * yıl ve olaydan hesaplanıyor; zar çekmiyor. Olay sürerken turizmin talebi
+ * `factor` kadar. Kayıp sezon her yıl gelmiyor (`chance`).
+ */
+export interface TourismEventDef {
+  id: 'festival' | 'fair' | 'lost_season';
+  name: string;
+  /** Başlarken haberin gövdesi (süre başlıkta). */
+  body: string;
+  season: SeasonId;
+  days: number;
+  factor: number;
+  cityTypes: CityTypeId[];
+  /** Yılda gelme olasılığı (verilmezse her yıl). */
+  chance?: number;
+}
+
+export const TOURISM_EVENTS: TourismEventDef[] = [
+  {
+    id: 'festival',
+    name: 'Yaz festivali',
+    body: 'Şehir festivalde: oteller dolu, misafirler sokakta.',
+    season: 'summer',
+    days: 12,
+    factor: 1.35,
+    cityTypes: ['balanced', 'port', 'capital'],
+  },
+  {
+    id: 'fair',
+    name: 'Uluslararası fuar',
+    body: 'Fuar açıldı: iş seyahati, oteller ve restoranlar kalabalık.',
+    season: 'autumn',
+    days: 8,
+    factor: 1.3,
+    cityTypes: ['balanced', 'capital', 'industrial'],
+  },
+  {
+    id: 'lost_season',
+    name: 'Kayıp sezon',
+    body: 'Turist gelmiyor: yaz sezonu yarı yarıya boş.',
+    season: 'summer',
+    days: 40,
+    factor: 0.6,
+    cityTypes: ['balanced', 'port'],
+    chance: 0.2,
+  },
+];
+
+localizeList(TOURISM_EVENTS, 'tourismEvent', ['name', 'body']);

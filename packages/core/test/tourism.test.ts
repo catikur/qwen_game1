@@ -1,26 +1,33 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_BY_ID, CATEGORIES, REAL_ESTATE, TOURISM } from '@capital/content';
-import type { CityTypeId } from '@capital/content';
+import { BUILDING_BY_ID, CATEGORIES, NPC_PROFILES, REAL_ESTATE, TOURISM, TOURISM_EVENTS } from '@capital/content';
+import type { CategoryId, CityTypeId } from '@capital/content';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { build, buyTile } from '../src/actions';
 import { isDistrictOpen, isPurchasable } from '../src/systems/city';
-import { estimateInvestment, runMarketTick } from '../src/systems/market';
+import { accessWeight, estimateInvestment, runMarketTick } from '../src/systems/market';
 import { notePathSources } from '../src/systems/paths';
 import { setRent } from '../src/systems/realestate';
 import { resetDailyLedgers } from '../src/systems/supply';
 import {
   absorbableRooms,
+  cityRooms,
   crowding,
   hotelAttraction,
+  hotelDay,
   hotelOccupancy,
   hotelOutlook,
   roomPrice,
+  roomRateOf,
   tourismDemand,
   yearlyDemand,
 } from '../src/systems/tourism';
-import { seasonOf } from '../src/systems/living';
+import { activeFad, seasonOf } from '../src/systems/living';
+import { shelfReach } from '../src/systems/demand';
+import { generateMotions, interestOf } from '../src/systems/council';
+import { tryHotelMove } from '../src/systems/npc';
+import { activeTourismEvents, eventStartRange, guestDemand, runTourismTick, tourismEventWindow } from '../src/systems/tourism';
 import { playerStrategy } from './proxy';
 import type { GameState } from '../src/types';
 
@@ -68,6 +75,42 @@ function hotelAt(state: GameState, defId: string, avoid: number[] = []): string 
   const result = build(state, me, tileId, defId);
   assert.ok(result.ok, result.ok ? '' : result.reason);
   return state.map.tiles[tileId]!.buildingId!;
+}
+
+/**
+ * Defterin turizmi (bağımsız hesap): oyuncunun otellerinin kârı ve
+ * mağazalarının kârlı gündeki misafir payı — eriştiği bölgelerin talep ×
+ * erişim ağırlığıyla, her bölgede misafirin talepteki oranı.
+ */
+function expectedTourism(state: GameState): number {
+  const guests = new Map<number, number>();
+  for (const b of Object.values(state.buildings)) {
+    const def = BUILDING_BY_ID[b.defId];
+    if (def?.role === 'hotel') guests.set(b.districtId, (guests.get(b.districtId) ?? 0) + def.capacity * b.last.capacityUsed);
+  }
+  const share = (districtId: number, category: CategoryId): number => {
+    const count = guests.get(districtId) ?? 0;
+    const demand = state.districts[districtId]!.demand[category] ?? 0;
+    return count > 0 && demand > 0 ? Math.min(1, (guestDemand(count)[category] ?? 0) / demand) : 0;
+  };
+  let total = 0;
+  for (const b of Object.values(state.buildings)) {
+    if (b.companyId !== state.playerCompanyId) continue;
+    const def = BUILDING_BY_ID[b.defId]!;
+    if (def.role === 'hotel') total += b.last.profit;
+    if (def.role !== 'outlet' || b.last.profit <= 0) continue;
+    let weighted = 0;
+    let sum = 0;
+    const fad = activeFad(state)?.goodId ?? null;
+    for (const d of state.districts) {
+      const w = (d.demand[def.category] ?? 0) * shelfReach(d.archetype, def.category, b.stocked, fad) * accessWeight(state, d.id, b.districtId);
+      if (w <= 0) continue;
+      weighted += w * share(d.id, def.category);
+      sum += w;
+    }
+    if (sum > 0) total += b.last.profit * (weighted / sum);
+  }
+  return total;
 }
 
 function marketDay(state: GameState): void {
@@ -124,18 +167,21 @@ describe('otel ve ziyaretçi (Tur 92)', () => {
     const id = hotelAt(state, 'boutique_hotel');
     const building = state.buildings[id]!;
     const def = BUILDING_BY_ID.boutique_hotel!;
-    marketDay(state);
+    // Otel talepten önce planlanıyor (Tur 93): ağırlanabilen, kiralıkların o gün büyüttüğü nüfustan önce.
+    state.time.day += 1;
+    resetDailyLedgers(state);
     const demand = tourismDemand(state);
     const raw = demand.index * hotelAttraction(state, def, building.tileId, building.districtId) - crowding(def.capacity, absorbableRooms(state));
+    runMarketTick(state);
     const occupancy = hotelOccupancy(raw, 1);
-    assert.ok(Math.abs(building.last.capacityUsed - occupancy) < 1e-12);
-    assert.ok(Math.abs(building.last.revenue - def.capacity * occupancy * CATEGORIES.lodging.basePrice) < 1e-6);
-    assert.ok(building.last.cogs > 0 && building.last.wages > 0);
+    assert.ok(Math.abs(building.last.capacityUsed - occupancy) < 1e-12, `doluluk ${building.last.capacityUsed} ≠ ${occupancy}`);
+    assert.ok(Math.abs(building.last.revenue - def.capacity * occupancy * CATEGORIES.lodging.basePrice) < 1e-6, `ciro ${building.last.revenue} ≠ ${def.capacity * occupancy * CATEGORIES.lodging.basePrice}`);
+    assert.ok(building.last.cogs > 0 && building.last.wages > 0, `gider ${building.last.cogs} ${building.last.wages}`);
     delete state.sources;
     notePathSources(state);
     assert.notEqual(building.last.profit, 0);
     const tourism = (of: GameState): number => of.sources?.tourism ?? 0;
-    assert.ok(Math.abs(tourism(state) - building.last.profit) < 1e-6);
+    assert.ok(Math.abs(tourism(state) - expectedTourism(state)) < 1e-6, `${tourism(state)} ≠ ${expectedTourism(state)}`);
   });
 
   test('yapı menüsü: yeni otelin tahmini oyuncunun öbür otellerinin kalabalıktan kaybını düşüyor (Codex #122)', () => {
@@ -215,5 +261,255 @@ describe('otel ve ziyaretçi (Tur 92)', () => {
     me.netWorth = BUILDING_BY_ID.boutique_hotel!.unlockNetWorth;
     assert.ok(build(state, me.id, tileId, 'boutique_hotel').ok);
     assert.ok(BUILDING_BY_ID.grand_hotel!.unlockNetWorth > BUILDING_BY_ID.boutique_hotel!.unlockNetWorth);
+  });
+});
+
+describe('turistin şehri (Tur 93)', () => {
+  test('misafir otelin bölgesinde harcıyor: dolu oda × kişi başı, yeme-içme, perakende, hizmet; otelsiz bölgede talep aynı', () => {
+    const state = fresh();
+    const twin = JSON.parse(JSON.stringify(state)) as GameState;
+    const id = hotelAt(state, 'boutique_hotel');
+    const hotel = state.buildings[id]!;
+    // İkizde otel yok, parsel de aynı alınmış olsun diye parsel olduğu gibi kalıyor.
+    marketDay(state);
+    marketDay(twin);
+    const guests = BUILDING_BY_ID.boutique_hotel!.capacity * hotel.last.capacityUsed;
+    const extra = guestDemand(guests);
+    const here = state.districts[hotel.districtId]!;
+    const there = twin.districts[hotel.districtId]!;
+    for (const category of ['dining', 'retail', 'services'] as const) {
+      assert.ok(Math.abs(here.demand[category] - there.demand[category] - (extra[category] ?? 0)) < 1e-6, `${category}: ${here.demand[category] - there.demand[category]} ≠ ${extra[category]}`);
+    }
+    assert.equal(here.demand.grocery, there.demand.grocery);
+    for (const district of state.districts) {
+      if (district.id === hotel.districtId) continue;
+      assert.equal(district.demand.dining, twin.districts[district.id]!.demand.dining, district.name);
+    }
+  });
+
+  test('kâr defteri: oyuncunun otelli bölgedeki mağazasında misafirin payı turizmin (yalnız kârlı günde)', () => {
+    const state = fresh();
+    const hotelId = hotelAt(state, 'boutique_hotel');
+    const hotel = state.buildings[hotelId]!;
+    const me = state.playerCompanyId;
+    const plot = state.map.tiles.find((t) => t.districtId === hotel.districtId && isPurchasable(t) && !t.structureId && !t.buildingId && !t.ownerId)!;
+    assert.ok(buyTile(state, me, plot.id).ok);
+    assert.ok(build(state, me, plot.id, 'restaurant').ok);
+    const shop = state.buildings[state.map.tiles[plot.id]!.buildingId!]!;
+    marketDay(state);
+    delete state.sources;
+    notePathSources(state);
+    const district = state.districts[hotel.districtId]!;
+    const guests = BUILDING_BY_ID.boutique_hotel!.capacity * hotel.last.capacityUsed;
+    const share = Math.min(1, (guestDemand(guests).dining ?? 0) / district.demand.dining);
+    assert.ok(share > 0 && shop.last.profit > 0, `pay ${share}, kâr ${shop.last.profit}`);
+    const tourism = (of: GameState): number => of.sources?.tourism ?? 0;
+    assert.ok(Math.abs(tourism(state) - expectedTourism(state)) < 1e-6, `${tourism(state)} ≠ ${expectedTourism(state)}`);
+  });
+
+  test('kâr defteri: misafirin payı mağazanın eriştiği bölgelerin talebiyle ağırlıklı — otelsiz komşu bölgedeki restoran da pay alıyor (Codex #123)', () => {
+    const state = fresh();
+    const hotelId = hotelAt(state, 'boutique_hotel');
+    const hotel = state.buildings[hotelId]!;
+    const me = state.playerCompanyId;
+    const hotelDistricts = new Set(Object.values(state.buildings).filter((b) => BUILDING_BY_ID[b.defId]?.role === 'hotel').map((b) => b.districtId));
+    const plot = state.map.tiles.find(
+      (t) =>
+        !hotelDistricts.has(t.districtId) &&
+        accessWeight(state, t.districtId, hotel.districtId) > 0 &&
+        isDistrictOpen(state, t.districtId) &&
+        isPurchasable(t) && !t.structureId && !t.buildingId && !t.ownerId,
+    )!;
+    assert.ok(plot, 'komşu bölgede parsel yok');
+    assert.ok(buyTile(state, me, plot.id).ok);
+    assert.ok(build(state, me, plot.id, 'restaurant').ok);
+    const shop = state.buildings[state.map.tiles[plot.id]!.buildingId!]!;
+    marketDay(state);
+    delete state.sources;
+    notePathSources(state);
+    const district = state.districts[hotel.districtId]!;
+    const guests = BUILDING_BY_ID.boutique_hotel!.capacity * hotel.last.capacityUsed;
+    const local = Math.min(1, (guestDemand(guests).dining ?? 0) / district.demand.dining);
+    let weighted = 0;
+    let total = 0;
+    for (const d of state.districts) {
+      const w = d.demand.dining * accessWeight(state, d.id, shop.districtId);
+      if (w <= 0) continue;
+      weighted += w * (d.id === hotel.districtId ? local : 0);
+      total += w;
+    }
+    const share = weighted / total;
+    assert.ok(share > 0 && shop.last.profit > 0, `pay ${share}, kâr ${shop.last.profit}`);
+    const tourism = (of: GameState): number => of.sources?.tourism ?? 0;
+    assert.ok(Math.abs(tourism(state) - expectedTourism(state)) < 1e-6, `${tourism(state)} ≠ ${expectedTourism(state)}`);
+  });
+
+  test('takvim: festival her yaz, fuar her sonbahar, kayıp sezon bazı yazlar; durumsuz, türüne göre', () => {
+    const [festival, fair, lost] = ['festival', 'fair', 'lost_season'].map((id) => TOURISM_EVENTS.find((def) => def.id === id)!);
+    let lostYears = 0;
+    for (let year = 0; year < 60; year++) {
+      const f = tourismEventWindow(7, festival!, year)!;
+      assert.equal(seasonOf(f.start).id, 'summer');
+      assert.equal(seasonOf(f.end - 1).id, 'summer');
+      assert.equal(f.end - f.start, festival!.days);
+      assert.deepEqual(tourismEventWindow(7, festival!, year), f, 'aynı tohum aynı takvim');
+      const a = tourismEventWindow(7, fair!, year)!;
+      assert.equal(seasonOf(a.start).id, 'autumn');
+      if (tourismEventWindow(7, lost!, year)) lostYears++;
+    }
+    assert.ok(lostYears >= 4 && lostYears <= 24, `kayıp sezon ${lostYears}/60 yıl`);
+    // Festivalin ortasında limanda talep festival çarpanıyla; sanayide festival yok.
+    const state = fresh();
+    const window = tourismEventWindow(state.meta.seed, festival!, 1)!;
+    state.time.day = window.start + 3;
+    state.cityType = 'port';
+    assert.ok(activeTourismEvents(state).some((def) => def.id === 'festival'));
+    const demand = tourismDemand(state);
+    assert.ok(Math.abs(demand.index - TOURISM.base * demand.factors.cityType * demand.factors.season * demand.factors.weather * demand.factors.event) < 1e-12);
+    assert.ok(demand.factors.event >= festival!.factor - 1e-12);
+    state.cityType = 'industrial';
+    assert.ok(!activeTourismEvents(state).some((def) => def.id === 'festival'));
+    state.cityType = 'port';
+    state.flags.randomEvents = false;
+    assert.deepEqual(activeTourismEvents(state), []);
+  });
+
+  test('otelin masası: gelirin önizlemesi meclisin konaklama vergisi ya da teşvikiyle, defterdeki gibi (Codex #123)', () => {
+    const state = fresh();
+    state.policies = [];
+    const id = hotelAt(state, 'boutique_hotel');
+    const plain = hotelOutlook(state, id)!;
+    const plainCheap = hotelOutlook(state, id, 0.9)!;
+    state.policies = [{ kind: 'category_tax', category: 'lodging', rate: 0.08, untilDay: state.time.day + 100, title: 'vergi' }];
+    const taxed = hotelOutlook(state, id)!;
+    const taxedCheap = hotelOutlook(state, id, 0.9)!;
+    assert.ok(plain.revenueAtTarget > 0);
+    assert.ok(Math.abs(taxed.revenueAtTarget - plain.revenueAtTarget * 0.92) < 1e-6, `${taxed.revenueAtTarget} ≠ ${plain.revenueAtTarget * 0.92}`);
+    assert.ok(Math.abs(taxedCheap.revenueAtTarget - plainCheap.revenueAtTarget * 0.92) < 1e-6);
+    // Doluluk ve fiyat aynı: vergi cirodan.
+    assert.equal(taxed.target, plain.target);
+    assert.equal(taxed.price, plain.price);
+    // Masanın söylediği, pazar adımının deftere yazdığı (talep aynı gün).
+    runMarketTick(state);
+    assert.ok(Math.abs(state.buildings[id]!.last.revenue - taxed.revenueAtTarget) < 1e-6, `${state.buildings[id]!.last.revenue} ≠ ${taxed.revenueAtTarget}`);
+    // Teşvikte ×1,05 (pazar adımından sonraki tabanla).
+    state.policies = [];
+    const base = hotelOutlook(state, id)!.revenueAtTarget;
+    state.policies = [{ kind: 'category_relief', category: 'lodging', rate: 0.05, untilDay: state.time.day + 100, title: 'teşvik' }];
+    assert.ok(Math.abs(hotelOutlook(state, id)!.revenueAtTarget - base * 1.05) < 1e-6);
+  });
+
+  test('yapı menüsü: meclisin konaklama vergisi ya da teşviki otelin tahmininde de (Codex #123)', () => {
+    const state = fresh();
+    state.policies = [];
+    hotelAt(state, 'boutique_hotel');
+    const tileId = freePlot(state, 'boutique_hotel');
+    const districtId = state.map.tiles[tileId]!.districtId;
+    const plain = estimateInvestment(state, districtId, 'boutique_hotel', state.playerCompanyId, tileId)!;
+    state.policies = [{ kind: 'category_tax', category: 'lodging', rate: 0.08, untilDay: state.time.day + 100, title: 'vergi' }];
+    const taxed = estimateInvestment(state, districtId, 'boutique_hotel', state.playerCompanyId, tileId)!;
+    assert.ok(Math.abs(taxed.revenue - plain.revenue * 0.92) < 1e-6, `${taxed.revenue} ≠ ${plain.revenue * 0.92}`);
+    // Öbür otelin kaybı da vergili ciroyla (bağımsız hesap): ciro × 0,92 − gider.
+    const def = BUILDING_BY_ID.boutique_hotel!;
+    const all = Object.values(state.buildings);
+    const today = cityRooms(all);
+    const demand = yearlyDemand(state);
+    let lostRevenue = 0;
+    let lostCogs = 0;
+    for (const b of all) {
+      const d = BUILDING_BY_ID[b.defId]!;
+      if (b.companyId !== state.playerCompanyId || d.role !== 'hotel') continue;
+      const before = hotelDay(state, d, b.tileId, b.districtId, today, roomRateOf(b), demand);
+      const after = hotelDay(state, d, b.tileId, b.districtId, today + def.capacity, roomRateOf(b), demand);
+      lostRevenue += before.revenue - after.revenue;
+      lostCogs += before.cogs - after.cogs;
+    }
+    assert.ok(lostRevenue > 0);
+    assert.ok(Math.abs(plain.cannibalized - (lostRevenue - lostCogs)) < 1e-6);
+    assert.ok(Math.abs(taxed.cannibalized - (lostRevenue * 0.92 - lostCogs)) < 1e-6, `${taxed.cannibalized}`);
+    assert.ok(taxed.dailyProfit < plain.dailyProfit);
+    state.policies = [{ kind: 'category_relief', category: 'lodging', rate: 0.05, untilDay: state.time.day + 100, title: 'teşvik' }];
+    const relief = estimateInvestment(state, districtId, 'boutique_hotel', state.playerCompanyId, tileId)!;
+    assert.ok(Math.abs(relief.revenue - plain.revenue * 1.05) < 1e-6);
+    assert.ok(relief.dailyProfit > plain.dailyProfit);
+  });
+
+  test('olayın başlangıcı mevsimin ilk gününden son gününü de kapsayan son başlangıca kadar (Bugbot #123)', () => {
+    // Mevsim 100–191 (92 gün), olay 12 gün: son başlangıç 180, pencere 180–191.
+    assert.deepEqual(eventStartRange(100, 191, 12), { min: 100, max: 180 });
+    // Olay mevsimden uzunsa başlangıç mevsimin ilk günü.
+    assert.deepEqual(eventStartRange(100, 105, 12), { min: 100, max: 100 });
+  });
+
+  test('olay başlarken haber yalnız oyuncunun oteli varsa', () => {
+    const state = fresh();
+    const festival = TOURISM_EVENTS.find((def) => def.id === 'festival')!;
+    state.cityType = undefined;
+    state.time.day = tourismEventWindow(state.meta.seed, festival, 1)!.start;
+    const announced = () => state.news.some((item) => item.title.includes(festival.name));
+    assert.equal(announced(), false);
+    runTourismTick(state);
+    assert.equal(announced(), false, 'otelsiz oyuncuya haber yok');
+    hotelAt(state, 'boutique_hotel');
+    runTourismTick(state);
+    assert.ok(announced());
+  });
+
+  test('meclis: konaklama vergisi otelin cirosundan düşüyor; konaklama önergesi yalnız şehirde otel varken', () => {
+    const state = fresh();
+    state.policies = [];
+    const twin = JSON.parse(JSON.stringify(state)) as GameState;
+    const id = hotelAt(state, 'boutique_hotel');
+    hotelAt(twin, 'boutique_hotel');
+    const twinId = Object.keys(twin.buildings).find((key) => twin.buildings[key]!.defId === 'boutique_hotel')!;
+    state.policies = [{ kind: 'category_tax', category: 'lodging', rate: 0.08, untilDay: state.time.day + 100, title: 'vergi' }];
+    marketDay(state);
+    marketDay(twin);
+    assert.ok(Math.abs(state.buildings[id]!.last.revenue - twin.buildings[twinId]!.last.revenue * 0.92) < 1e-6);
+    // Önergeler: 400 günde otelsiz şehirde konaklama hiç, otelli şehirde en az bir kez.
+    const plain = fresh();
+    const withHotel = fresh();
+    hotelAt(withHotel, 'boutique_hotel');
+    let plainLodging = 0;
+    let hotelLodging = 0;
+    for (let day = 200; day < 600; day++) {
+      plain.time.day = day;
+      withHotel.time.day = day;
+      plainLodging += generateMotions(plain).filter((motion) => motion.category === 'lodging').length;
+      hotelLodging += generateMotions(withHotel).filter((motion) => motion.category === 'lodging').length;
+    }
+    assert.equal(plainLodging, 0);
+    assert.ok(hotelLodging > 0, `${hotelLodging}`);
+  });
+
+  test('meclis: konaklama önergesinde çıkar otel odalarının payından; oteli olan karşı (vergi) ya da lehte (teşvik), olmayan nötr (Codex #123)', () => {
+    const state = fresh();
+    hotelAt(state, 'boutique_hotel');
+    const player = state.companies[state.playerCompanyId]!;
+    const rival = Object.values(state.companies).find((company) => !company.isPlayer)!;
+    const motion = (kind: 'category_tax' | 'category_relief') =>
+      ({ id: 'm', kind, title: '', summary: '', category: 'lodging', baseSupport: 0.5, lobby: {} }) as Parameters<typeof interestOf>[2];
+    assert.ok(interestOf(state, player, motion('category_tax')) < 0, 'otelci vergiye karşı');
+    assert.ok(interestOf(state, player, motion('category_relief')) > 0, 'otelci teşvike lehte');
+    assert.equal(Math.abs(interestOf(state, rival, motion('category_tax'))), 0, 'oteli olmayan nötr');
+  });
+
+  test('rakip oteli: oyuncunun oteli yokken hiçbir şey yapmıyor (zar ve nakit aynı); varken bir otel, ikincisini kurmuyor', () => {
+    const state = fresh();
+    const rival = Object.values(state.companies).find((company) => !company.isPlayer && NPC_PROFILES.some((profile) => profile.id === company.id))!;
+    const profile = NPC_PROFILES.find((p) => p.id === rival.id)!;
+    rival.cash += 30_000_000;
+    rival.netWorth += 30_000_000;
+    const rng = JSON.stringify(state.rng);
+    const cash = rival.cash;
+    assert.equal(tryHotelMove(state, profile, rival.cash), false);
+    assert.equal(JSON.stringify(state.rng), rng);
+    assert.equal(rival.cash, cash);
+    hotelAt(state, 'boutique_hotel');
+    assert.equal(tryHotelMove(state, profile, rival.cash), true);
+    const rivalHotels = () => Object.values(state.buildings).filter((b) => b.companyId === rival.id && BUILDING_BY_ID[b.defId]?.role === 'hotel').length;
+    assert.equal(rivalHotels(), TOURISM.rivalHotels);
+    assert.equal(tryHotelMove(state, profile, rival.cash), false);
+    assert.equal(rivalHotels(), TOURISM.rivalHotels);
   });
 });
