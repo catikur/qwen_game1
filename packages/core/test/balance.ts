@@ -5834,8 +5834,8 @@ section('Turizm: otel ve ziyaretçi', () => {
    * Tahmin kendi otellerinin kalabalıktan kaybını saymıyordu (Codex #122):
    * vekil 9–13 otel kuruyordu; kayıp düşülünce 5–8, doluluk ve oda fiyatı yüksek.
    * Tur 93 (misafirin harcaması, takvim, rakip oteli, misafirin payı turizmin):
-   *   dengeli 561–607 · turizm %6–9 · rakip oteli 2–4 · misafir talebin %7–10'u
-   *   liman   588–607 · %12–13 · 2 · %5–18;  başkent 569–588 · %8–10 · 2–4 · %6–7
+   *   dengeli 561–607 · turizm %8–9 · rakip oteli 2–4 · misafir talebin %7–10'u
+   *   liman   588–607 · %11–13 · 2 · %5–18;  başkent 569–588 · %9–11 · 2–4 · %6–7
    */
   const pc = (v: number) => `%${Math.round(v * 100)}`;
   const share = PATHS.find((def) => def.id === 'tourism')!.share!;

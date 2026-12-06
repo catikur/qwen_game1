@@ -2,6 +2,7 @@ import { BUILDING_BY_ID, PATHS, PATH_BY_ID, PATH_SOURCES } from '@capital/conten
 import type { CategoryId, PathDef, PathId, PathSource } from '@capital/content';
 import type { BuildingInstance, GameState } from '../types';
 import { guestDemand } from './tourism';
+import { accessWeight } from './market';
 
 /**
  * Şirketin yolu (Tur 61): kârın kaynağı ve zafere giden iş kolu.
@@ -57,6 +58,24 @@ function guestShares(state: GameState): Map<number, Partial<Record<CategoryId, n
   return shares;
 }
 
+/** Mağazanın eriştiği bölgelerde misafirin payı, talep × erişim ağırlıklı. */
+function servedGuestShare(
+  state: GameState,
+  tourists: Map<number, Partial<Record<CategoryId, number>>>,
+  districtId: number,
+  category: CategoryId,
+): number {
+  let weighted = 0;
+  let total = 0;
+  for (const district of state.districts) {
+    const weight = (district.demand[category] ?? 0) * accessWeight(state, district.id, districtId);
+    if (weight <= 0) continue;
+    weighted += weight * (tourists.get(district.id)?.[category] ?? 0);
+    total += weight;
+  }
+  return total > 0 ? weighted / total : 0;
+}
+
 export function notePathSources(state: GameState): void {
   const playerId = state.playerCompanyId;
   if (!state.companies[playerId]) return;
@@ -86,10 +105,12 @@ export function notePathSources(state: GameState): void {
     }
     // Mağazanın kârında misafirin payı turizmin (Tur 93): turist otelin
     // bölgesinde yiyor, alışveriş yapıyor. Yalnız kârlı günde; zarar mağazanın.
+    // Mağaza komşu bölgelere de satıyor: pay, eriştiği bölgelerin talebiyle
+    // (pazarın kapasiteyi böldüğü ağırlık: talep × erişim) ağırlıklı (Codex #123).
     const def = BUILDING_BY_ID[building.defId];
     if (def?.role === 'outlet' && profit > 0) {
       tourists ??= guestShares(state);
-      const share = tourists.get(building.districtId)?.[def.category] ?? 0;
+      const share = tourists.size > 0 ? servedGuestShare(state, tourists, building.districtId, def.category) : 0;
       if (share > 0) {
         const part = profit * share;
         sources.tourism = (sources.tourism ?? 0) + part;
