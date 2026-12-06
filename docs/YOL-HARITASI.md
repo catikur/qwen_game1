@@ -493,9 +493,16 @@ Turlar (92–95 Tur 91'in ölçümünden; kullanıcı değiştirebilir):
   - Paket ve editör: geceleme hedefi, otel devralınabiliyor, paket başına
     16 senaryo. Lig izi aynı, sunucu dağıtımı gerekmiyor. Sürüm 1.8.0.
 
-  — bu PR
+  — bitti (#124)
 - **95 · Değerlendirme ve Faz 10 raporu.** `pnpm census` yeniden: geç
   oyunda yeni tür, turizmin kâr payı.
+  - Turizm gerçek bir yol (vekili %8–13 turizmle, öbür yollar kadar hızlı
+    kazanıyor), ama ekonominin toplamında %1; on bina hâlâ hiç kurulmuyor.
+  - Yapı menüsünün önerisi imara bakıyor: kurulamayan bina en iyi seçim
+    olamıyor. Sürüm 1.8.1.
+  - Faz 11 kullanıcıya soruluyor.
+
+  — bu PR
 
 92 ve 93 simülasyonu değiştirdi: lig izi değişti, sunucu birleşmeden sonra
 dağıtıldı (Faz 3'teki gibi). 94 izi değiştirmiyor (senaryolar ve rozetler).
@@ -532,6 +539,7 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
+| **Faz 11: Faz 10'dan sonra ne?** | sıra | **kullanıcıya soruluyor** (Tur 95). Seçenekler: tedarik zincirinin hiç kurulmayan kolları (tekstil, deri, tahıl; depo, araştırma, pazarlama), ana oyunun Steam yayını, ilk oyuncular (mağaza hesapları), Lite'a yeni içerik |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |
 | **Faz 9: Faz 8'den sonra ne?** | sıra | **Yayın ve canlı işletim** (kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan). Öbür seçenekler kullanıcı isterse: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |
 | **Canlı sunucunun günlük denetimi** | Tur 86 | **her gün bir kez, yalnız okuma** (varsayılan): sağlık ve iki iz; hesap açmıyor, dağıtmıyor. Hesap açan denetim bugünkü gibi birleşmede ve elle |

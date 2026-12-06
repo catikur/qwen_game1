@@ -25,6 +25,21 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8.1',
+    date: '2026-12-06',
+    notes: {
+      tr: [
+        'Yapı menüsünün "bu parsel için en iyi" önerisi artık imara bakıyor: seçili bölgeye kurulamayan bina (ör. sanayi bölgesinde otel) önerilmiyor, kartında nedeni yazıyor ve listenin sonuna düşüyor.',
+      ],
+      en: [
+        'The build menu’s “best for this plot” now checks zoning: a building that can’t go in the selected district (such as a hotel in an industrial district) is no longer suggested, its card says why, and it moves to the end of the list.',
+      ],
+      de: [
+        'Der Vorschlag „ideal für dieses Grundstück“ im Baumenü beachtet jetzt die Bebauung: Ein Gebäude, das im gewählten Viertel nicht erlaubt ist (etwa ein Hotel im Industrieviertel), wird nicht mehr vorgeschlagen, seine Karte nennt den Grund und es rückt ans Ende der Liste.',
+      ],
+    },
+  },
+  {
     version: '1.8.0',
     date: '2026-12-06',
     notes: {
