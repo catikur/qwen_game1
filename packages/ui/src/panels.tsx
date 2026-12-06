@@ -111,7 +111,7 @@ export function BuildPanel(): ReactElement {
   // kapladığına göre oyuncunun sorusu "param ne zaman geri döner" değil,
   // "bu parselden en çok ne çıkar" — cevabı da günlük kâr.
   const ranked = districtId !== null ? rankedBuildOptions(state, districtId, selectedTile?.id) : null;
-  const options = ranked ?? buildOptions(state).map((o) => ({ ...o, estimate: null, bestPick: false, indirect: null }));
+  const options = ranked ?? buildOptions(state).map((o) => ({ ...o, estimate: null, bestPick: false, indirect: null, zoning: null }));
   const freePlots = districtId !== null ? freePlotsIn(state, districtId) : null;
   const { open, toggle } = useCollapsible();
 
@@ -171,7 +171,7 @@ export function BuildPanel(): ReactElement {
       </header>
 
       <ul className="buildlist">
-        {options.map(({ def, unlocked, cost, affordable, estimate, bestPick, indirect }) => {
+        {options.map(({ def, unlocked, cost, affordable, estimate, bestPick, indirect, zoning }) => {
           const selected = view.ghostDefId === def.id;
 
           return (
@@ -218,6 +218,11 @@ export function BuildPanel(): ReactElement {
                   {!unlocked ? (
                     <span className="buildcard-lock">
                       {t('panels.build.locked', { netWorth: formatMoney(def.unlockNetWorth) })}
+                    </span>
+                  ) : zoning ? (
+                    // İmar (Tur 95): seçili bölgeye kurulamıyor; tahmin değil neden.
+                    <span className="buildcard-lock" data-zoning={def.id}>
+                      {zoning}
                     </span>
                   ) : estimate ? (
                     <EstimateLine estimate={estimate} indirect={indirect} role={def.role} buildDays={def.buildDays} />

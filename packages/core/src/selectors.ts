@@ -1,6 +1,6 @@
 import { BUILDING_BY_ID, BUILDINGS, CONSUMER_CATEGORIES, numberLocale } from '@capital/content';
 import type { BuildingDef, CategoryId } from '@capital/content';
-import { buildCost } from './actions';
+import { buildCost, zoningBlocker } from './actions';
 import { estimateInvestment } from './systems/market';
 import type { InvestmentEstimate } from './systems/market';
 import { indirectEstimate } from './systems/indirect';
@@ -270,6 +270,13 @@ export interface RankedBuildOption extends BuildOption {
   indirect?: IndirectEstimate | null;
   /** Bu bölgede parsel başına en çok kazandıran, inşa edilebilir seçenek. */
   bestPick: boolean;
+  /**
+   * İmar (Tur 95): bina bu bölgeye kurulamıyorsa nedeni, kurulabiliyorsa
+   * `null`. Kurulamayan seçenek kilitli gibi sona düşüyor, en iyi seçim
+   * olamıyor (sayım: zengin oyuncuya sekiz bölgenin altısında oraya
+   * kurulamayan Büyük Otel öneriliyordu).
+   */
+  zoning: string | null;
 }
 
 /**
@@ -303,7 +310,7 @@ export function rankedBuildOptions(state: GameState, districtId: number, tileId?
   const player = getPlayer(state);
   const rows: RankedBuildOption[] = buildOptions(state).map((option) => {
     const estimate = estimateInvestment(state, districtId, option.def.id, player.id, tileId);
-    const row: RankedBuildOption = { ...option, estimate, bestPick: false };
+    const row: RankedBuildOption = { ...option, estimate, bestPick: false, zoning: zoningBlocker(state, districtId, option.def.id) };
     // Kilitli binada pahalı deneyi koşmaya gerek yok.
     if (estimate && !estimate.direct && option.unlocked) row.indirect = indirectEstimate(state, player.id, option.def.id, districtId, tileId);
     return row;
@@ -315,13 +322,14 @@ export function rankedBuildOptions(state: GameState, districtId: number, tileId?
   rows.sort((a, b) => {
     // İnşa EDİLEBİLİR seçenekler önce: listenin tepesinde bugün
     // dokunamayacağın bir bina durması tavsiye değil, hayal kırıklığı.
-    const buildableA = a.unlocked && a.affordable ? 1 : 0;
-    const buildableB = b.unlocked && b.affordable ? 1 : 0;
+    // İmarın izin vermediği bina da bugün kurulamıyor (Tur 95).
+    const buildableA = a.unlocked && a.affordable && a.zoning === null ? 1 : 0;
+    const buildableB = b.unlocked && b.affordable && b.zoning === null ? 1 : 0;
     if (buildableA !== buildableB) return buildableB - buildableA;
     return score(b) - score(a);
   });
 
-  const best = rows.find((row) => row.unlocked && row.affordable && score(row) > 0);
+  const best = rows.find((row) => row.unlocked && row.affordable && row.zoning === null && score(row) > 0);
   if (best) best.bestPick = true;
   return rows;
 }

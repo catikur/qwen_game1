@@ -2503,14 +2503,15 @@ console.log('\n--- parsel getirisi ---');
 
   const district = state.districts.find((d) => d.archetype === 'mid_residential')!;
   const ranked = rankedBuildOptions(state, district.id);
-  const buildable = ranked.filter((r) => r.unlocked && r.affordable && r.estimate?.direct);
+  // İmarın izin vermediği bina da bugün kurulamıyor (Tur 95).
+  const buildable = ranked.filter((r) => r.unlocked && r.affordable && r.zoning === null && r.estimate?.direct);
 
-  // Kilitli ya da pahalı seçenekler listenin sonuna düşmeli: tepede
-  // bugün dokunamayacağın bir bina durması tavsiye değil.
-  const reachable = ranked.filter((r) => r.unlocked && r.affordable).length;
-  const firstUnreachable = ranked.findIndex((r) => !(r.unlocked && r.affordable));
+  // Kilitli, pahalı ya da imarı tutmayan seçenekler listenin sonuna düşmeli:
+  // tepede bugün dokunamayacağın bir bina durması tavsiye değil.
+  const reachable = ranked.filter((r) => r.unlocked && r.affordable && r.zoning === null).length;
+  const firstUnreachable = ranked.findIndex((r) => !(r.unlocked && r.affordable && r.zoning === null));
   expect(
-    'kilitli ve pahalı seçenekler listenin sonunda',
+    'kilitli, pahalı ve imarı tutmayan seçenekler listenin sonunda',
     firstUnreachable === -1 || firstUnreachable === reachable,
     `${reachable} ulaşılabilir seçenek, ilk ulaşılamayan ${firstUnreachable}. sırada`,
   );
