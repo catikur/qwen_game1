@@ -8,6 +8,7 @@ import { seasonOf } from './living';
 import type { BuildingInstance, GameState } from '../types';
 import { cityTypeOf } from './cityType';
 import { cityWeather } from './weather';
+import { categoryRevenueRate } from './council';
 
 /**
  * Otel ve ziyaretçi (Tur 92): turizmin talebi, otelin çekiciliği ve doluluğu.
@@ -323,7 +324,7 @@ export interface HotelOutlook {
   price: number;
   /** Bugünkü doluluk (dünün defteri: son pazar adımı). */
   occupancy: number;
-  /** Bu fiyatla bugünkü talepte doluluk ve gelir. */
+  /** Bu fiyatla bugünkü talepte doluluk ve gelir (meclisin konaklama oranıyla). */
   target: number;
   revenueAtTarget: number;
   /** Fiyatsız ham doluluk: 1'i aşarsa oda yetmiyor, fiyat kazandırır. */
@@ -344,13 +345,16 @@ export function hotelOutlook(state: GameState, buildingId: string, rate?: number
   const demand = tourismDemand(state);
   const rooms = cityRooms(Object.values(state.buildings));
   const day = hotelDay(state, def, building.tileId, building.districtId, rooms, level, demand);
+  // Meclisin konaklama vergisi ya da teşviki (Codex #123): masanın geliri
+  // pazar adımının deftere yazdığıyla (`applyHotels`) aynı.
+  const lift = 1 + (state.policies?.length ? categoryRevenueRate(state, 'lodging') : 0);
   return {
     rooms: def.capacity,
     rate: level,
     price: roomPrice(level),
     occupancy: building.last.capacityUsed,
     target: day.occupancy,
-    revenueAtTarget: day.revenue,
+    revenueAtTarget: day.revenue * lift,
     raw: day.raw,
     demand,
     attraction: hotelAttraction(state, def, building.tileId, building.districtId),

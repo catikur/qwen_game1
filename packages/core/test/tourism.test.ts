@@ -374,6 +374,31 @@ describe('turistin şehri (Tur 93)', () => {
     assert.deepEqual(activeTourismEvents(state), []);
   });
 
+  test('otelin masası: gelirin önizlemesi meclisin konaklama vergisi ya da teşvikiyle, defterdeki gibi (Codex #123)', () => {
+    const state = fresh();
+    state.policies = [];
+    const id = hotelAt(state, 'boutique_hotel');
+    const plain = hotelOutlook(state, id)!;
+    const plainCheap = hotelOutlook(state, id, 0.9)!;
+    state.policies = [{ kind: 'category_tax', category: 'lodging', rate: 0.08, untilDay: state.time.day + 100, title: 'vergi' }];
+    const taxed = hotelOutlook(state, id)!;
+    const taxedCheap = hotelOutlook(state, id, 0.9)!;
+    assert.ok(plain.revenueAtTarget > 0);
+    assert.ok(Math.abs(taxed.revenueAtTarget - plain.revenueAtTarget * 0.92) < 1e-6, `${taxed.revenueAtTarget} ≠ ${plain.revenueAtTarget * 0.92}`);
+    assert.ok(Math.abs(taxedCheap.revenueAtTarget - plainCheap.revenueAtTarget * 0.92) < 1e-6);
+    // Doluluk ve fiyat aynı: vergi cirodan.
+    assert.equal(taxed.target, plain.target);
+    assert.equal(taxed.price, plain.price);
+    // Masanın söylediği, pazar adımının deftere yazdığı (talep aynı gün).
+    runMarketTick(state);
+    assert.ok(Math.abs(state.buildings[id]!.last.revenue - taxed.revenueAtTarget) < 1e-6, `${state.buildings[id]!.last.revenue} ≠ ${taxed.revenueAtTarget}`);
+    // Teşvikte ×1,05 (pazar adımından sonraki tabanla).
+    state.policies = [];
+    const base = hotelOutlook(state, id)!.revenueAtTarget;
+    state.policies = [{ kind: 'category_relief', category: 'lodging', rate: 0.05, untilDay: state.time.day + 100, title: 'teşvik' }];
+    assert.ok(Math.abs(hotelOutlook(state, id)!.revenueAtTarget - base * 1.05) < 1e-6);
+  });
+
   test('yapı menüsü: meclisin konaklama vergisi ya da teşviki otelin tahmininde de (Codex #123)', () => {
     const state = fresh();
     state.policies = [];
