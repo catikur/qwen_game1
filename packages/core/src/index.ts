@@ -38,6 +38,7 @@ export {
   chainGoalStatus,
   freightGoalStatus,
   holdingCities,
+  nightsStatus,
   nightsToday,
   rentalGoalStatus,
   rivalsLeft,

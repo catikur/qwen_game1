@@ -18,14 +18,29 @@ import type { GameState, ScenarioLostReason, ScenarioState } from '../types';
  */
 
 /**
- * Geceleme (Tur 94): holding'in bütün şehirlerinde oyuncunun otellerinin
- * bugünkü dolu odası. Pazar adımının defterinden: senaryo günü pazardan sonra.
- * Kaybedilen şehir yaşamıyor, defteri donmuş: sayılmıyor (Codex #124).
+ * Geceleme (Tur 94): holding'in bütün yaşayan şehirlerinde oyuncunun
+ * otelleri, odaları ve bugünkü dolu odası. Pazar adımının defterinden:
+ * senaryo günü pazardan sonra. Kaybedilen şehir yaşamıyor, defteri donmuş:
+ * sayılmıyor (Codex #124). Hedef paneli de buradan okuyor: otel, oda ve
+ * doluluk gecelemeyle aynı otelleri anlatıyor (Bugbot #124).
  */
+export function nightsStatus(state: GameState): { hotels: number; rooms: number; nights: number } {
+  const status = { hotels: 0, rooms: 0, nights: 0 };
+  for (const city of [state, ...(state.holding?.dormant ?? []).map((entry) => entry.state)]) {
+    if (city.gameOver) continue;
+    for (const building of Object.values(city.buildings)) {
+      const def = BUILDING_BY_ID[building.defId];
+      if (building.companyId !== city.playerCompanyId || def?.role !== 'hotel') continue;
+      status.hotels++;
+      status.rooms += def.capacity;
+    }
+    status.nights += hotelNightsToday(city).nights;
+  }
+  return status;
+}
+
 export function nightsToday(state: GameState): number {
-  let nights = state.gameOver ? 0 : hotelNightsToday(state).nights;
-  for (const city of state.holding?.dormant ?? []) if (!city.state.gameOver) nights += hotelNightsToday(city.state).nights;
-  return nights;
+  return nightsStatus(state).nights;
 }
 
 /** Senaryo sürüyor mu (bitmemiş)? */

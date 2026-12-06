@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { BUILDING_BY_ID, CATEGORIES, GOOD_BY_ID, formatDecimal, formatNumber, formatPercent, ruleName } from '@capital/content';
+import { CATEGORIES, GOOD_BY_ID, formatDecimal, formatNumber, formatPercent, ruleName } from '@capital/content';
 import type { ScenarioDef } from '@capital/content';
 import {
   chainGoalStatus,
@@ -9,9 +9,7 @@ import {
   freightTerminals,
   holdingCities,
   hostileRivals,
-  hotelNightsToday,
-  isHotel,
-  nightsToday,
+  nightsStatus,
   upcomingTourismEvents,
   rentalGoalStatus,
   getPlayer,
@@ -421,25 +419,23 @@ function TradeChecklist({ state }: { state: GameState }): ReactElement {
 /**
  * Geceleme (Tur 94): otellerin ve odaların, dün gece dolu oda, süren ya da
  * senaryonun içinde gelecek turizm olayı (festival, fuar, kayıp sezon).
+ * Otel, oda, geceleme ve doluluk aynı otellerden: holding'in bütün yaşayan
+ * şehirleri, hedefin saydığı gibi (Bugbot #124). Olaylar oynanan şehrin.
  */
-function NightsChecklist({ state, endDay }: { state: GameState; endDay: number }): ReactElement {
-  const player = state.playerCompanyId;
-  const hotels = Object.values(state.buildings).filter((building) => building.companyId === player && isHotel(BUILDING_BY_ID[building.defId]));
-  const rooms = hotels.reduce((sum, building) => sum + (BUILDING_BY_ID[building.defId]?.capacity ?? 0), 0);
-  const tonight = nightsToday(state);
-  const here = hotelNightsToday(state).nights;
+export function NightsChecklist({ state, endDay }: { state: GameState; endDay: number }): ReactElement {
+  const { hotels, rooms, nights } = nightsStatus(state);
   const events = upcomingTourismEvents(state, endDay);
   return (
     <ul className="scenario-checklist" aria-label={t('hud.scenario.nightsLabel')}>
-      <li className={hotels.length > 0 ? 'done' : undefined} data-nights-hotels={hotels.length} data-done={hotels.length > 0 ? '1' : '0'}>
-        <span aria-hidden="true">{hotels.length > 0 ? '✓' : '○'}</span>{' '}
-        {hotels.length > 0 ? t('hud.scenario.nightsHotels', { count: hotels.length, rooms: formatNumber(rooms) }) : t('hud.scenario.nightsNoHotel')}
+      <li className={hotels > 0 ? 'done' : undefined} data-nights-hotels={hotels} data-done={hotels > 0 ? '1' : '0'}>
+        <span aria-hidden="true">{hotels > 0 ? '✓' : '○'}</span>{' '}
+        {hotels > 0 ? t('hud.scenario.nightsHotels', { count: hotels, rooms: formatNumber(rooms) }) : t('hud.scenario.nightsNoHotel')}
       </li>
-      {hotels.length > 0 && (
-        <li data-nights-today={Math.round(tonight)}>
+      {hotels > 0 && (
+        <li data-nights-today={Math.round(nights)}>
           {t('hud.scenario.nightsToday', {
-            nights: formatNumber(Math.round(tonight)),
-            occupancy: formatPercent(rooms > 0 ? Math.round((here / rooms) * 100) : 0),
+            nights: formatNumber(Math.round(nights)),
+            occupancy: formatPercent(rooms > 0 ? Math.round((nights / rooms) * 100) : 0),
           })}
         </li>
       )}
