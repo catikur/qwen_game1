@@ -1,6 +1,7 @@
 import { BUILDING_BY_ID, PATHS, PATH_BY_ID, PATH_SOURCES } from '@capital/content';
-import type { PathDef, PathId, PathSource } from '@capital/content';
+import type { CategoryId, PathDef, PathId, PathSource } from '@capital/content';
 import type { BuildingInstance, GameState } from '../types';
+import { guestDemand } from './tourism';
 
 /**
  * Şirketin yolu (Tur 61): kârın kaynağı ve zafere giden iş kolu.
@@ -30,10 +31,37 @@ export function sourceOf(building: BuildingInstance): PathSource {
   }
 }
 
+/**
+ * Misafirin payı (Tur 93): otelli bölgede kategorinin talebinin misafirden
+ * gelen oranı. Gün sonunda: otellerin defteri (dolu oda) ve bölgenin
+ * talebi (misafirinki dahil) henüz silinmedi. Otel yoksa boş.
+ */
+function guestShares(state: GameState): Map<number, Partial<Record<CategoryId, number>>> {
+  const guests = new Map<number, number>();
+  for (const building of Object.values(state.buildings)) {
+    const def = BUILDING_BY_ID[building.defId];
+    if (def?.role !== 'hotel') continue;
+    guests.set(building.districtId, (guests.get(building.districtId) ?? 0) + def.capacity * building.last.capacityUsed);
+  }
+  const shares = new Map<number, Partial<Record<CategoryId, number>>>();
+  for (const [districtId, count] of guests) {
+    const district = state.districts[districtId];
+    if (!district || count <= 0) continue;
+    const share: Partial<Record<CategoryId, number>> = {};
+    for (const [category, units] of Object.entries(guestDemand(count)) as Array<[CategoryId, number]>) {
+      const demand = district.demand[category] ?? 0;
+      if (demand > 0) share[category] = Math.min(1, units / demand);
+    }
+    shares.set(districtId, share);
+  }
+  return shares;
+}
+
 export function notePathSources(state: GameState): void {
   const playerId = state.playerCompanyId;
   if (!state.companies[playerId]) return;
   let sources = state.sources;
+  let tourists: Map<number, Partial<Record<CategoryId, number>>> | null = null;
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== playerId) continue;
     let profit = building.last.profit;
@@ -55,6 +83,18 @@ export function notePathSources(state: GameState): void {
       sources.freight = (sources.freight ?? 0) + fees;
       sources.retail = (sources.retail ?? 0) + profit - fees;
       continue;
+    }
+    // Mağazanın kârında misafirin payı turizmin (Tur 93): turist otelin
+    // bölgesinde yiyor, alışveriş yapıyor. Yalnız kârlı günde; zarar mağazanın.
+    const def = BUILDING_BY_ID[building.defId];
+    if (def?.role === 'outlet' && profit > 0) {
+      tourists ??= guestShares(state);
+      const share = tourists.get(building.districtId)?.[def.category] ?? 0;
+      if (share > 0) {
+        const part = profit * share;
+        sources.tourism = (sources.tourism ?? 0) + part;
+        profit -= part;
+      }
     }
     sources[source] = (sources[source] ?? 0) + profit;
   }

@@ -247,6 +247,26 @@ describe('turistin şehri (Tur 93)', () => {
     }
   });
 
+  test('kâr defteri: oyuncunun otelli bölgedeki mağazasında misafirin payı turizmin (yalnız kârlı günde)', () => {
+    const state = fresh();
+    const hotelId = hotelAt(state, 'boutique_hotel');
+    const hotel = state.buildings[hotelId]!;
+    const me = state.playerCompanyId;
+    const plot = state.map.tiles.find((t) => t.districtId === hotel.districtId && isPurchasable(t) && !t.structureId && !t.buildingId && !t.ownerId)!;
+    assert.ok(buyTile(state, me, plot.id).ok);
+    assert.ok(build(state, me, plot.id, 'restaurant').ok);
+    const shop = state.buildings[state.map.tiles[plot.id]!.buildingId!]!;
+    marketDay(state);
+    delete state.sources;
+    notePathSources(state);
+    const district = state.districts[hotel.districtId]!;
+    const guests = BUILDING_BY_ID.boutique_hotel!.capacity * hotel.last.capacityUsed;
+    const share = Math.min(1, (guestDemand(guests).dining ?? 0) / district.demand.dining);
+    assert.ok(share > 0 && shop.last.profit > 0, `pay ${share}, kâr ${shop.last.profit}`);
+    const tourism = (of: GameState): number => of.sources?.tourism ?? 0;
+    assert.ok(Math.abs(tourism(state) - (hotel.last.profit + shop.last.profit * share)) < 1e-6, `${tourism(state)}`);
+  });
+
   test('takvim: festival her yaz, fuar her sonbahar, kayıp sezon bazı yazlar; durumsuz, türüne göre', () => {
     const [festival, fair, lost] = ['festival', 'fair', 'lost_season'].map((id) => TOURISM_EVENTS.find((def) => def.id === id)!);
     let lostYears = 0;
