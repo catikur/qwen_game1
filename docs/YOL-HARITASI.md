@@ -43,7 +43,12 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **6 · Yayına hazırlık** | Steam'de 1.0 | 71–75 | Masaüstü bir uygulama gibi davranıyor, oyun kumandayla oynanıyor, Workshop ve skor tabloları Steam'de, 1.0 çıktı | **bitti** (Tur 75) |
 | **7 · İkinci şehir ve ticaret** | Şehirler birbirine bağlansın | 76–80 | İkinci şehrin kendi kimliği var, şehirler arasında mal akıyor, ticaret bir yol | **bitti** (Tur 80) |
 | **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **bitti** (Tur 85) |
-| **9 · Yayın ve canlı işletim** | Oyunlar oyuncuya çıksın, sunucu gözlensin | 86–90 | Sunucunun hatası ve haftası görülüyor, oyuncu sorununu uygulamadan iletebiliyor, gönderim adımları otomatik ya da tek düğme | **sürüyor** (86 bu PR) |
+| **9 · Yayın ve canlı işletim** | Oyunlar oyuncuya çıksın, sunucu gözlensin | 86–90 | Sunucunun hatası ve haftası görülüyor, oyuncu sorununu uygulamadan iletebiliyor, gönderim adımları otomatik ya da tek düğme | **bitti** (Tur 90) |
+| **10 · Turizm ve konaklama** | Geç oyuna yeni bir iş ve kendi kâr kaynağı | 91–95 | Otel ve ziyaretçi oynanıyor, turizm kârın kendi kaynağı, turizmle senaryolar | **bitti** (Tur 95) |
+| **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **sürüyor** (96 bu PR) |
+| **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | planlı |
+| **13 · Kampanya** | Senaryolar bir hikâyede | 105–108 | Şehirden şehre ilerleyen bir kampanya oynanıyor | planlı |
+| **14 · Yayın** | Oyunlar oyuncuya çıksın | 109– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
 
 ### Faz 1 · Ürün temeli
 
@@ -500,12 +505,66 @@ Turlar (92–95 Tur 91'in ölçümünden; kullanıcı değiştirebilir):
     kazanıyor), ama ekonominin toplamında %1; on bina hâlâ hiç kurulmuyor.
   - Yapı menüsünün önerisi imara bakıyor: kurulamayan bina en iyi seçim
     olamıyor. Sürüm 1.8.1.
-  - Faz 11 kullanıcıya soruluyor.
+  - Faz 11 kullanıcıya soruldu: ölü kollar, sağlık, kampanya, yayın.
 
-  — bu PR
+  — bitti (#125)
 
 92 ve 93 simülasyonu değiştirdi: lig izi değişti, sunucu birleşmeden sonra
 dağıtıldı (Faz 3'teki gibi). 94 izi değiştirmiyor (senaryolar ve rozetler).
+
+### Faz 11 · Zincirin ölü kolları
+
+Kullanıcı Faz 10'un sonunda sırayı verdi: önce zincirin ölü kolları, sonra
+sağlık, sonra kampanya, en son yayın. Tur 95'in sayımında 42 binanın 10'u
+hiç kurulmuyor. Faz bir teşhisle açılıyor (Tur 96, `pnpm deadweight`):
+
+- *Zincirin tekstil, deri ve tahıl kolu* (pamuk, besi, buğday çiftliği;
+  dokuma, tabakhane, nişasta): giyim, ayakkabı ve bisküviyi 0–11 mağaza
+  rafında tutuyor; fabrika 460–720 birimlik, zincir kartı günde 220–2.400
+  birim görüyor. Öneri "erken" diyor; 400. günden sonra bütün zincir
+  önerileri "erken" ya da "kâr etmiyor". Buğday çiftliği 200. günde
+  öneriliyor ama kahve ve yemek zincirlerine sırada kaybediyor.
+- *Depo:* tahmini doğru (gerçek etki tahminin %70–80'i) ve en iyi
+  mağazadan kârlı (günde 2–12 bin ₺, geri ödeme 6–31 gün); ama yapı
+  menüsünün "en iyi seçimi" dolaylı binaları sıralamıyor, vekil de
+  kurmuyor.
+- *Araştırma ve pazarlama:* tahmin tutmuyor (tahmin +5,5 bin, gerçek −2
+  bin ₺); etkisi 60–150 günde küçük ve işareti değişken.
+- *Residence:* her bölgede konut sitesine ve ofis kulesine yeniliyor
+  (günde 2–2,7 bin ₺, geri ödeme 167–237 gün).
+
+Turlar (taslak; kullanıcı değiştirebilir):
+
+- **96 · Teşhis.** `pnpm deadweight`: zincir kartı, destek binalarının
+  tahmini ve dolaylı binanın gerçek etkisi. Yol haritası.
+
+  — bu PR
+- **97 · Depo ve önerinin dolaylı binaları.** Yapı menüsü güvenilir
+  dolaylı tahmini (depo) en iyi seçime katıyor; vekil kuruyor; denge.
+- **98 · Dokuma, deri ve tahıl.** Hangi mağaza giyim, ayakkabı ve
+  bisküvi satıyor; fabrikanın ölçeği talebe; çiftlikler ve zincirin
+  geç oyundaki önerisi.
+- **99 · Araştırma ve pazarlama.** Etkisi ölçülebilir ve görünür;
+  tahmin gerçeği tutuyor.
+- **100 · Residence ve değerlendirme.** Konutun büyük basamağı bir yer
+  buluyor; `pnpm census` ve `pnpm deadweight` yeniden, Faz 11 raporu.
+
+### Faz 12 · Sağlık
+
+Faz 10'un yöntemiyle yeni sektör (kullanıcı, Faz 10'un sonunda: "5'in
+sağlık kısmı"): hastane, salgın olayı, sağlığın kendi kâr kaynağı ya da
+yolu. Turlar Faz 11'in sonunda çıkarılacak.
+
+### Faz 13 · Kampanya
+
+On dört senaryoyu bir hikâyeyle bağlayan, şehirden şehre ilerleyen bir
+mod (kullanıcı, Faz 10'un sonunda). Turlar Faz 12'nin sonunda.
+
+### Faz 14 · Yayın
+
+Ana oyunun Steam yayını, Lite'ın mağazalara çıkışı ve ilk oyuncular,
+web'in vitrini (kullanıcı, Faz 10'un sonunda: "A altındaki maddeler").
+Hesaplar ve sırlar kullanıcıda; depo tarafı adım adım hazırlanıyor.
 
 ## Her fazda sürecek işler
 
@@ -539,7 +598,7 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
-| **Faz 11: Faz 10'dan sonra ne?** | sıra | **kullanıcıya soruluyor** (Tur 95). Seçenekler: tedarik zincirinin hiç kurulmayan kolları (tekstil, deri, tahıl; depo, araştırma, pazarlama), ana oyunun Steam yayını, ilk oyuncular (mağaza hesapları), Lite'a yeni içerik |
+| **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |
 | **Faz 9: Faz 8'den sonra ne?** | sıra | **Yayın ve canlı işletim** (kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan). Öbür seçenekler kullanıcı isterse: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |
 | **Canlı sunucunun günlük denetimi** | Tur 86 | **her gün bir kez, yalnız okuma** (varsayılan): sağlık ve iki iz; hesap açmıyor, dağıtmıyor. Hesap açan denetim bugünkü gibi birleşmede ve elle |
