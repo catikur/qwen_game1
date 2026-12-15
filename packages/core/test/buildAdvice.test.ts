@@ -107,3 +107,27 @@ describe('yapı menüsünün önerisi ve depo', () => {
     }
   });
 });
+
+describe('yapı menüsünün önerisi: dolu parsel', () => {
+  const engine = new GameEngine(createNewGame({ seed: 1, companyName: 'Depo AŞ' }));
+  const state = engine.getState();
+  for (let day = 1; day <= 250; day++) {
+    if (day % 5 === 0) playerStrategy(engine);
+    engine.runDay();
+  }
+
+  test('dolu parselde depo "bu parsel için en iyi" değil: tahmin mevcut binayı da sayıyor (Bugbot #127)', () => {
+    let checked = 0;
+    for (const building of Object.values(state.buildings)) {
+      if (building.companyId !== state.playerCompanyId || BUILDING_BY_ID[building.defId]?.role !== 'outlet') continue;
+      const district = building.districtId;
+      // Bölgenin boş parselinde depo en iyi seçimse, mağazanın dolu parselinde olmamalı.
+      const free = rankedBuildOptions(state, district).find((row) => row.bestPick);
+      if (free?.def.id !== 'warehouse') continue;
+      const best = rankedBuildOptions(state, district, building.tileId).find((row) => row.bestPick);
+      assert.notEqual(best?.def.id, 'warehouse', `${state.districts[district]!.archetype}: ${building.defId} parseli`);
+      checked++;
+    }
+    assert.ok(checked > 0, 'deponun en iyi olduğu bölgede mağaza parseli');
+  });
+});

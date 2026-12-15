@@ -320,12 +320,15 @@ export function rankedBuildOptions(state: GameState, districtId: number, tileId?
   });
 
   // Depo (Tur 97) dolaylı ama tahmini güvenilir (Tur 96: gerçek etki
-  // tahminin %70–80'i): katkısıyla sıralamada. Araştırma ve pazarlamanın
-  // tahmini tutmuyor; onlar sıralamanın dışında (Tur 99).
+  // tahminin %108–114'ü): katkısıyla sıralamada. Araştırma ve pazarlamanın
+  // tahmini tutmuyor; onlar sıralamanın dışında (Tur 99). Dolu parselde
+  // dolaylı tahmin parseldeki binayı da sayıyor (yerine geçeceği binayı):
+  // orada sıralanmıyor (Bugbot #127).
+  const occupied = tileId !== undefined && Boolean(state.map.tiles[tileId]?.buildingId);
   const score = (row: RankedBuildOption): number =>
     row.estimate?.direct
       ? row.estimate.dailyProfit
-      : RANKED_INDIRECT.has(row.def.id) && row.indirect
+      : !occupied && RANKED_INDIRECT.has(row.def.id) && row.indirect
         ? row.indirect.dailyProfit
         : Number.NEGATIVE_INFINITY;
 
