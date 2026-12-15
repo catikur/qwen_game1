@@ -11,13 +11,13 @@
  *   - Destek binaları ve kiralıklar: açık ve imarın izin verdiği bölgeler
  *     arasında en iyi tahmini (dolaylı binada katkı) ve aynı bölgede
  *     yapı menüsünün en iyi seçimi.
- *   - Dolaylı binanın tahmini gerçek mi: aynı şehrin iki kopyası, birine
- *     bina kuruluyor, kimse başka bir şeye dokunmuyor; günlük kâr farkı.
+ *   - Dolaylı binanın tahmini gerçek mi: oyunun kontrollü projeksiyonu
+ *     (`projectBuilding`), iki kopya, rakipler donuk; günlük kâr farkı.
  *
  * Termometre: geçip kalmıyor, sayıyı söylüyor. Çalıştırma: `pnpm deadweight`.
  */
 import { BUILDING_BY_ID, GOODS } from '@capital/content';
-import { GameEngine, chainCards, createNewGame, isDistrictOpen, rankedBuildOptions } from '../src/index';
+import { GameEngine, chainCards, createNewGame, isDistrictOpen, projectBuilding, rankedBuildOptions } from '../src/index';
 import type { GameState } from '../src/types';
 import { pathStrategy } from './proxy';
 
@@ -97,16 +97,21 @@ export function supportDiagnosis(state: GameState, defIds: readonly string[] = S
 export interface Trial {
   defId: string;
   archetype: string;
+  /** Denemenin parseli (tahminin en yüksek olduğu bölgede boş parsel). */
+  tileId: number;
   /** Yapı menüsünün tahmini (günlük katkı). */
   estimate: number;
-  /** İki kopyanın günlük kâr farkı, `days` gün ortalaması. */
+  /** Projeksiyonun son 10 gününde günlük kâr farkı (binanın gideri ve ücreti düşülmüş). */
   real: number;
 }
 
 /**
  * Dolaylı binanın tahmini gerçek mi: tahmini en yüksek bölgenin bir boş
- * parselinde, şehrin iki kopyası `days` gün kimse dokunmadan yaşıyor.
- * Kurulan kopyaya bina parası eklendi (nakit kısıtı ölçüyü bozmasın).
+ * parselinde oyunun kendi kontrollü projeksiyonu (`projectBuilding`):
+ * şehrin iki kopyası `days` gün yaşıyor, birinde bina kurulu. Rakiplerin
+ * yeni hamlesi, parsel ihalesi, kart, balon ve görev iki kolda da donuk;
+ * parsel iki kolda da oyuncunun, nakit eşit. Fark yalnız binanın kendisi
+ * (Codex #126: serbest kopyalarda rakipler başka yere kurup farka giriyordu).
  */
 export function indirectTrial(state: GameState, defId: string, days: number): Trial | null {
   let best: { districtId: number; tileId: number; estimate: number } | null = null;
@@ -119,23 +124,9 @@ export function indirectTrial(state: GameState, defId: string, days: number): Tr
     if (!best || row.indirect.dailyProfit > best.estimate) best = { districtId: district.id, tileId: tile.id, estimate: row.indirect.dailyProfit };
   }
   if (!best) return null;
-  const snapshot = JSON.stringify(state);
-  const live = (build: boolean): number => {
-    const engine = new GameEngine(JSON.parse(snapshot) as GameState);
-    const copy = engine.getState();
-    copy.companies[copy.playerCompanyId]!.cash += 5_000_000;
-    if (build) {
-      engine.dispatch({ type: 'BUY_TILE', tileId: best!.tileId });
-      if (!engine.dispatch({ type: 'BUILD', tileId: best!.tileId, defId }).ok) return NaN;
-    }
-    let profit = 0;
-    for (let day = 0; day < days; day++) {
-      engine.runDay();
-      profit += copy.companies[copy.playerCompanyId]!.today.profit;
-    }
-    return profit / days;
-  };
-  return { defId, archetype: state.districts[best.districtId]!.archetype, estimate: best.estimate, real: live(true) - live(false) };
+  const projection = projectBuilding(state, state.playerCompanyId, defId, best.tileId, days);
+  if (!projection) return null;
+  return { defId, archetype: state.districts[best.districtId]!.archetype, tileId: best.tileId, estimate: best.estimate, real: projection.finalProfit };
 }
 
 export const SEEDS = [1, 7, 42];
@@ -188,7 +179,7 @@ export function report(snapshots: Snapshot[]): void {
       console.log(`    ${row.defId.padEnd(17)} ${where}${row.bestPick ? ` · en iyi seçim ${row.bestPick.defId} ${round(row.bestPick.daily)}/gün` : ''}`);
     }
   }
-  console.log('\n\x1b[1mDolaylı binanın tahmini ve gerçek etkisi (400. gün, iki kopya)\x1b[0m');
+  console.log('\n\x1b[1mDolaylı binanın tahmini ve gerçek etkisi (400. gün, projeksiyon: iki kopya, rakipler donuk)\x1b[0m');
   for (const snap of snapshots) {
     for (const trial of snap.trials) console.log(`  tohum ${snap.seed} · ${trial.defId.padEnd(17)} ${trial.archetype}: tahmin ${round(trial.estimate)}/gün · gerçek ${round(trial.real)}/gün`);
   }

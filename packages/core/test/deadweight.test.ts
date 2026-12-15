@@ -4,6 +4,7 @@ import { BUILDING_BY_ID } from '@capital/content';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { zoningBlocker } from '../src/actions';
+import { projectBuilding } from '../src/projection';
 import { CHAIN_GOODS, chainDiagnosis, indirectTrial, supportDiagnosis } from './deadweightRun';
 import { playerStrategy } from './proxy';
 
@@ -36,6 +37,14 @@ describe('ölü binaların teşhisi', () => {
       assert.equal(zoningBlocker(state, district.id, row.defId), null, `${row.defId} @ ${row.archetype}`);
       assert.ok(Number.isFinite(row.daily));
     }
+  });
+
+  test('dolaylı binanın denemesi oyunun kontrollü projeksiyonu: rakipler ve ihale donuk, parsel iki kolda da (Codex #126)', () => {
+    const trial = indirectTrial(state, 'warehouse', 20);
+    assert.ok(trial);
+    const projection = projectBuilding(state, state.playerCompanyId, 'warehouse', trial!.tileId, 20);
+    assert.ok(projection);
+    assert.equal(trial!.real, projection!.finalProfit);
   });
 
   test('dolaylı binanın denemesi: iki kopya, durum değişmiyor', () => {

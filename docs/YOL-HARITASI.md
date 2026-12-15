@@ -524,12 +524,13 @@ hiç kurulmuyor. Faz bir teşhisle açılıyor (Tur 96, `pnpm deadweight`):
   birim görüyor. Öneri "erken" diyor; 400. günden sonra bütün zincir
   önerileri "erken" ya da "kâr etmiyor". Buğday çiftliği 200. günde
   öneriliyor ama kahve ve yemek zincirlerine sırada kaybediyor.
-- *Depo:* tahmini doğru (gerçek etki tahminin %70–80'i) ve en iyi
-  mağazadan kârlı (günde 2–12 bin ₺, geri ödeme 6–31 gün); ama yapı
+- *Depo:* tahmini doğru (gerçek etki tahminin %108–114'ü) ve en iyi
+  mağazadan kârlı (günde 2,5–12 bin ₺, geri ödeme 6–31 gün); ama yapı
   menüsünün "en iyi seçimi" dolaylı binaları sıralamıyor, vekil de
   kurmuyor.
-- *Araştırma ve pazarlama:* tahmin tutmuyor (tahmin +5,5 bin, gerçek −2
-  bin ₺); etkisi 60–150 günde küçük ve işareti değişken.
+- *Araştırma ve pazarlama:* tahmin tutmuyor. Pazarlamanın gerçek etkisi
+  üç şehirde de artı (0,5–3,9 bin ₺) iken tahmin eksi; araştırmada
+  işaretler ayrışıyor.
 - *Residence:* her bölgede konut sitesine ve ofis kulesine yeniliyor
   (günde 2–2,7 bin ₺, geri ödeme 167–237 gün).
 
