@@ -99,6 +99,8 @@ export interface Trial {
   archetype: string;
   /** Denemenin parseli (tahminin en yüksek olduğu bölgede boş parsel). */
   tileId: number;
+  /** Denemenin süresi: istenen gün, ama en az ısınma artı 10 gün (Bugbot #126). */
+  days: number;
   /** Yapı menüsünün tahmini (günlük katkı). */
   estimate: number;
   /** Projeksiyonun son 10 gününde günlük kâr farkı (binanın gideri ve ücreti düşülmüş). */
@@ -114,19 +116,24 @@ export interface Trial {
  * (Codex #126: serbest kopyalarda rakipler başka yere kurup farka giriyordu).
  */
 export function indirectTrial(state: GameState, defId: string, days: number): Trial | null {
-  let best: { districtId: number; tileId: number; estimate: number } | null = null;
+  let best: { districtId: number; tileId: number; estimate: number; ramp: number } | null = null;
   for (const district of state.districts) {
     if (!isDistrictOpen(state, district.id)) continue;
     const tile = state.map.tiles.find((t) => t.districtId === district.id && t.kind === 'plot' && !t.ownerId && !t.buildingId && !t.structureId);
     if (!tile) continue;
     const row = rankedBuildOptions(state, district.id, tile.id).find((option) => option.def.id === defId);
     if (!row || row.zoning || !row.unlocked || !row.indirect) continue;
-    if (!best || row.indirect.dailyProfit > best.estimate) best = { districtId: district.id, tileId: tile.id, estimate: row.indirect.dailyProfit };
+    if (!best || row.indirect.dailyProfit > best.estimate) {
+      best = { districtId: district.id, tileId: tile.id, estimate: row.indirect.dailyProfit, ramp: row.indirect.rampDays };
+    }
   }
   if (!best) return null;
-  const projection = projectBuilding(state, state.playerCompanyId, defId, best.tileId, days);
+  // Tahmin oturmuş katkıyı söylüyor: araştırma ~92, pazarlama ~66 günde
+  // oturuyor. Son 10 gün ısınmanın dışında kalsın (Bugbot #126).
+  const window = Math.max(days, Math.ceil(best.ramp) + 10);
+  const projection = projectBuilding(state, state.playerCompanyId, defId, best.tileId, window);
   if (!projection) return null;
-  return { defId, archetype: state.districts[best.districtId]!.archetype, tileId: best.tileId, estimate: best.estimate, real: projection.finalProfit };
+  return { defId, archetype: state.districts[best.districtId]!.archetype, tileId: best.tileId, days: window, estimate: best.estimate, real: projection.finalProfit };
 }
 
 export const SEEDS = [1, 7, 42];
@@ -181,6 +188,6 @@ export function report(snapshots: Snapshot[]): void {
   }
   console.log('\n\x1b[1mDolaylı binanın tahmini ve gerçek etkisi (400. gün, projeksiyon: iki kopya, rakipler donuk)\x1b[0m');
   for (const snap of snapshots) {
-    for (const trial of snap.trials) console.log(`  tohum ${snap.seed} · ${trial.defId.padEnd(17)} ${trial.archetype}: tahmin ${round(trial.estimate)}/gün · gerçek ${round(trial.real)}/gün`);
+    for (const trial of snap.trials) console.log(`  tohum ${snap.seed} · ${trial.defId.padEnd(17)} ${trial.archetype}: tahmin ${round(trial.estimate)}/gün · gerçek ${round(trial.real)}/gün (${trial.days} gün)`);
   }
 }

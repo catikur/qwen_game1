@@ -5,6 +5,7 @@ import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { zoningBlocker } from '../src/actions';
 import { projectBuilding } from '../src/projection';
+import { rankedBuildOptions } from '../src/selectors';
 import { CHAIN_GOODS, chainDiagnosis, indirectTrial, supportDiagnosis } from './deadweightRun';
 import { playerStrategy } from './proxy';
 
@@ -45,6 +46,18 @@ describe('ölü binaların teşhisi', () => {
     const projection = projectBuilding(state, state.playerCompanyId, 'warehouse', trial!.tileId, 20);
     assert.ok(projection);
     assert.equal(trial!.real, projection!.finalProfit);
+  });
+
+  test('deneme etkinin oturmasını bekliyor: süre ısınma günü artı 10 gün (Bugbot #126)', () => {
+    for (const defId of ['research_center', 'marketing_office', 'warehouse']) {
+      const trial = indirectTrial(state, defId, 20);
+      if (!trial) continue;
+      const district = state.map.tiles[trial.tileId]!.districtId;
+      const row = rankedBuildOptions(state, district, trial.tileId).find((option) => option.def.id === defId)!;
+      const ramp = Math.ceil(row.indirect!.rampDays);
+      assert.equal(trial.days, Math.max(20, ramp + 10), `${defId}: ısınma ${ramp}`);
+      if (ramp > 0) assert.ok(trial.days > 20, `${defId}: 20 günlük pencere ısınmanın içinde kalırdı`);
+    }
   });
 
   test('dolaylı binanın denemesi: iki kopya, durum değişmiyor', () => {

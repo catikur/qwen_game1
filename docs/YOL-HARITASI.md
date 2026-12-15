@@ -528,9 +528,8 @@ hiç kurulmuyor. Faz bir teşhisle açılıyor (Tur 96, `pnpm deadweight`):
   mağazadan kârlı (günde 2,5–12 bin ₺, geri ödeme 6–31 gün); ama yapı
   menüsünün "en iyi seçimi" dolaylı binaları sıralamıyor, vekil de
   kurmuyor.
-- *Araştırma ve pazarlama:* tahmin tutmuyor. Pazarlamanın gerçek etkisi
-  üç şehirde de artı (0,5–3,9 bin ₺) iken tahmin eksi; araştırmada
-  işaretler ayrışıyor.
+- *Araştırma ve pazarlama:* kârlı (oturmuş etki günde 0,3–5 bin ₺), ama
+  yapı menüsünün tahmini çok düşük, çoğu zaman eksi.
 - *Residence:* her bölgede konut sitesine ve ofis kulesine yeniliyor
   (günde 2–2,7 bin ₺, geri ödeme 167–237 gün).
 
