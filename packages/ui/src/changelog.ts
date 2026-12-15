@@ -25,6 +25,21 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.9.0',
+    date: '2026-12-16',
+    notes: {
+      tr: [
+        'Yapı menüsü depoyu da öneriyor: depo menzilindeki kendi mağazalarının dağıtım maliyetini düşürüyor ve çoğu zaman bölgenin en iyi mağazası kadar kazandırıyor. Katkısı bölgenin en iyi seçiminden büyükse "bu parsel için en iyi" depo.',
+      ],
+      en: [
+        'The build menu now suggests the warehouse too: it cuts the distribution cost of your own stores in its range and often earns as much as the best store in the district. When its contribution beats the district’s other options, the warehouse is “best for this plot”.',
+      ],
+      de: [
+        'Das Baumenü schlägt jetzt auch das Lager vor: Es senkt die Vertriebskosten deiner eigenen Läden in seiner Reichweite und bringt oft so viel wie der beste Laden im Viertel. Ist sein Beitrag größer als die übrigen Optionen, ist das Lager „ideal für dieses Grundstück“.',
+      ],
+    },
+  },
+  {
     version: '1.8.1',
     date: '2026-12-06',
     notes: {

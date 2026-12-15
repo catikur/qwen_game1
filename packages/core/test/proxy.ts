@@ -35,6 +35,7 @@ import {
   renewalFee,
   rentOf,
   rentalOutlook,
+  ownDepotRelief,
   underConstruction,
   powerPlants,
   getPlayer,
@@ -244,6 +245,55 @@ export function expandOutletsVacantOnly(engine: GameEngine): void {
 export function playerStrategy(engine: GameEngine): void {
   followChainAdvice(engine);
   expandOutlets(engine);
+}
+
+/**
+ * Yapı menüsünün önerisine uyan oyuncu (Tur 97): temel vekil artı depo.
+ * Temel vekil bilerek değişmedi: denge testinin bölümleri (grev, banka,
+ * senaryoların üç yıldızı) onunla ölçüldü; depoyu kuran vekille beşi kırılıyordu.
+ * Önerinin dolaylı binalarının etkisi bu vekille, kendi bölümünde
+ * ("Depo: önerinin dolaylı binası") ve sayımda ölçülüyor.
+ */
+export function advisorStrategy(engine: GameEngine): void {
+  playerStrategy(engine);
+  placeDepot(engine);
+}
+
+/** Deponun kurulduğu en az kapsanmamış mağaza (Tur 97). */
+export const DEPOT_MIN_OUTLETS = 4;
+
+/**
+ * Depo (Tur 97): önerisine uyan oyuncunun (`advisorStrategy`) adımı. Tur 96'nın
+ * teşhisi: depo en iyi mağaza kadar kârlı (gerçek etki tahminin
+ * %70–80'i) ama hiç önerilmediği için kimse kurmuyordu. Vekil bir depo
+ * menziline girmemiş en az dört mağazası olunca, onların çoğunu menziline
+ * alan boş parsele depo kuruyor (nakdin yarısıyla, mağazadan sonra).
+ * Pahalı karşı-olgusal tahmin yerine kapsama: depo menzildeki her kendi
+ * mağazasının dağıtım maliyetinden aynı payı siliyor.
+ */
+export function placeDepot(engine: GameEngine): void {
+  const state = engine.getState();
+  const player = getPlayer(state);
+  const def = BUILDING_BY_ID.warehouse!;
+  if (player.netWorth < def.unlockNetWorth) return;
+  const outlets = Object.values(state.buildings).filter(
+    (b) => b.companyId === player.id && BUILDING_BY_ID[b.defId]?.role === 'outlet' && ownDepotRelief(state, b) === 0,
+  );
+  if (outlets.length < DEPOT_MIN_OUTLETS) return;
+  const spots = outlets.map((b) => state.map.tiles[b.tileId]!);
+  let best: { tileId: number; covered: number; price: number } | null = null;
+  for (const tile of state.map.tiles) {
+    if (tile.kind !== 'plot' || tile.ownerId || tile.buildingId || tile.structureId) continue;
+    if (!isDistrictOpen(state, tile.districtId)) continue;
+    const covered = spots.filter((spot) => Math.abs(spot.x - tile.x) + Math.abs(spot.y - tile.y) <= def.radius).length;
+    if (covered < DEPOT_MIN_OUTLETS) continue;
+    const price = tilePrice(state, tile.id, player.id);
+    if (price <= 0 || price + def.cost > player.cash * 0.5) continue;
+    if (!best || covered > best.covered || (covered === best.covered && price < best.price)) best = { tileId: tile.id, covered, price };
+  }
+  if (!best) return;
+  if (!engine.dispatch({ type: 'BUY_TILE', tileId: best.tileId }).ok) return;
+  engine.dispatch({ type: 'BUILD', tileId: best.tileId, defId: def.id });
 }
 
 /**

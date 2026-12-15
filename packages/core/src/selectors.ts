@@ -306,6 +306,9 @@ export interface RankedBuildOption extends BuildOption {
  * Bir bina bir parsel kapladığı için "parsel başına getiri" tam olarak
  * `dailyProfit`. Formül değil, doğru sütuna bakmak.
  */
+/** Katkı tahmini güvenilir dolaylı binalar: "en iyi seçim" sıralamasında (Tur 97). */
+export const RANKED_INDIRECT: ReadonlySet<string> = new Set(['warehouse']);
+
 export function rankedBuildOptions(state: GameState, districtId: number, tileId?: number): RankedBuildOption[] {
   const player = getPlayer(state);
   const rows: RankedBuildOption[] = buildOptions(state).map((option) => {
@@ -316,8 +319,15 @@ export function rankedBuildOptions(state: GameState, districtId: number, tileId?
     return row;
   });
 
+  // Depo (Tur 97) dolaylı ama tahmini güvenilir (Tur 96: gerçek etki
+  // tahminin %70–80'i): katkısıyla sıralamada. Araştırma ve pazarlamanın
+  // tahmini tutmuyor; onlar sıralamanın dışında (Tur 99).
   const score = (row: RankedBuildOption): number =>
-    row.estimate?.direct ? row.estimate.dailyProfit : Number.NEGATIVE_INFINITY;
+    row.estimate?.direct
+      ? row.estimate.dailyProfit
+      : RANKED_INDIRECT.has(row.def.id) && row.indirect
+        ? row.indirect.dailyProfit
+        : Number.NEGATIVE_INFINITY;
 
   rows.sort((a, b) => {
     // İnşa EDİLEBİLİR seçenekler önce: listenin tepesinde bugün
