@@ -4,7 +4,7 @@
 > `pnpm bench` çıktısından; iddialar `pnpm balance` ve `pnpm playtest`
 > tarafından her koşuda doğrulanıyor.
 >
-> Son güncelleme: şema **v10**, 97 tur (Tur 33 denendi ve geri alındı; Tur 34 eski görünüme canlılık ekledi; Tur 35 arayüzü Lite'ın "Cam & Bulut" diline taşıdı; Tur 36 şehre ayrıntı kattı; Tur 37a geç oyuna yönetim yükü, servet vergisi ve kriz dönemleri getirdi; Tur 37b karar kartlarını ve rakip hikâyelerini ekledi; Tur 37c fırsat balonlarını ve aylık görev panosunu getirdi; Tur 37d canlı pazarı, şehir projesi ihalesini ve rakip konsorsiyumunu getirdi; Tur 38 değerlendirme turuydu: geç oyun hızı, gündem ve haber akışı, zorluk eğrisi; Tur 39a senaryo modunu getirdi: Kurtarma ve Krizin ortasında; Tur 39b Konsorsiyuma karşı, Zincir ustası ve Şehrin sponsoru senaryolarını ekledi; Tur 39c Büyük şehir fethi ve Holding: iki şehir ile listeyi yediye tamamladı; Tur 40 cila ve performans; Tur 41 başarımlar ve kariyer; Tur 42 açılışta gölgelendirici derlemesi; Tur 43 oyun içi akıcılık; Tur 44 değerlendirme turuydu: Türkçe sayı biçimi, yardımın kapsamı, haber akışı; Tur 45 dört ek kural getirdi: Fırtınalı yıllar, Aç gözlü rakipler, Sıkı banka, Kıt arsa; Tur 46 açılış paketini böldü: kurulum ekranı telefonda yarı sürede; Tur 47 tek Ayarlar paneli ve erişilebilirlik getirdi: metin boyutu, renk körlüğüne uygun palet, hareket, ses düzeyleri, pencerelerde klavye; Tur 48 oyunu kurulabilir ve çevrimdışı açılır yaptı, yayından sonra "yeni sürüm hazır" diyor; Tur 49 müziği getirdi: gündüz, gece ve kriz, şehirle birlikte dönüyor; Tur 50 Faz 1'i değerlendirdi ve tanıtım paketini hazırladı; Tur 51 Faz 2'yi açtı: Lite'ın lig sunucusu ana oyunun Tohum Ligi koşularını da alıyor, tablo herkese açık; Tur 52'de sunucu her koşuyu gönderimde yeniden oynatıyor, tabloya yalnız doğrulanmış skor giriyor; Tur 53 ligin her haftasına bir ek kural ve 90 günlük günün koşusunu getirdi; Tur 54 liderlerin eğrisini senin koşunun üstüne koydu ve liderin o günlerde ne yaptığını koşu kodundan anlatıyor; Tur 55 davet kodlu arkadaş liglerini getirdi ve Faz 2'yi kapattı; Tur 56 Faz 3'ü açtı: nakliye terminali rakip mağazalarına taşıma sözleşmesiyle taşıyor; Tur 57 enerjiyi getirdi: şebeke fiyatı, santraller, enerji krizi; Tur 58 gayrimenkul geliştiricisini getirdi: konut ve ofis projeleri, kira ve doluluk, kentsel dönüşüm hakkı ve başvurusu; Tur 59 rakiplere hafıza verdi: CEO'nun mizacı, husumet ve ittifak, fiyat savaşı ve lobiyle tepki, uzlaşma; Tur 60 Faz 3'ün sektörleriyle üç senaryo ekledi: Herkesin nakliyecisi, Karanlık kış, Kentsel dönüşüm, her biri bir ek kuralla; Tur 61 Faz 3'ü değerlendirdi ve kapattı: zafere üç gerçek yol var, şirketin yolu kârın kaynağından okunuyor; Tur 62 Faz 4'ü açtı: mevsim ve hava şehirde görünüyor, ağaçlar mevsimin renginde, yağmur ve kar yağıyor; Tur 63 önemli anları getirdi: inşaatın tozu, devralmanın renk dalgası, çatılardan yükselen kâr, zafer gecesinin havai fişekleri; Tur 64 şehir kartını getirdi: koşunun özeti ve şehrin kuşbakışı tek bir görselde, indirilip paylaşılıyor; Tur 65 Faz 4'ü değerlendirdi ve kapattı: telefonda günün JS'i kısaldı, tuvalin yeri her karede okunmuyor; Tur 66 Faz 5'i açtı: masaüstü sürümü, kayıtlar ve ayarlar dosyada, Steam'e hazırlık; Tur 67 içerik paketlerini getirdi: senaryo ve kurallar dosyadan, senaryolar kodla ve bağlantıyla paylaşılıyor; Tur 68 senaryo editörünü getirdi: paket tarayıcıda alan alan kuruluyor, sınırlar formda, taslak kaydetmeden deneniyor; Tur 69 üçüncü dili getirdi: oyunun her metni Almancada, sayı ve para dil başına biçimde; Tur 70 Steam'i getirdi ve Faz 5'i kapattı: 29 rozet Steam başarımı, tek pencere, üç işletim sisteminin Steam deposu, üç dilde mağaza sayfası; Tur 71 Faz 6'yı açtı: masaüstü bir uygulama gibi davranıyor, dar pencerede paneller üst üste binmiyor, Steam Deck'te metin büyük, lig sunucusunun eski simülasyonu canlı denetimde görünüyor; Tur 72 oyunu kumandayla ve yalnız klavyeyle oynanır yaptı: haritada nişangâh, düğme ipuçları, Deck'in ekran klavyesi; Tur 73 Steam Workshop'u ve skor tablolarını getirdi: paketler Workshop'tan rafa, Tohum Ligi'nin puanı Steam'e; Tur 74 sürüm 1.0'ı getirdi: Yenilikler, oyunun içinden hata bildirme, yayın listesi; Tur 75 Faz 6'yı değerlendirdi ve kapattı: hata raporu oyunda açılıyor, kaydın neden açılmadığı oyuncunun dilinde, yeni sürümün otomatik kaydı ezilmiyor; Tur 76 Faz 7'yi açtı: şehrin türü — liman kenti, sanayi kenti ve başkent, her birinin bölgeleri, hammadde fiyatları, rakipleri ve kuralı; sürüm 1.1.0; Tur 77 şehirler arası hattı getirdi: nakliye terminali iki şehri bir malla bağlıyor, bir şehrin fazlası öbürünün havuzuna giriyor, yoldaki mal bilançoda; sürüm 1.2.0; Tur 78 ticaretin fiyatını getirdi: hat malı çıkışın pazarından da alıyor, şehirlerin fiyatları yan yana, fark alımla ve satışla daralıyor, rakipler kârlı yolu kopyalıyor; sürüm 1.3.0; Tur 79 ticaretle zaferi getirdi: hatların kârıyla kazanılan iki senaryo, Kahve yolu ve Başkentin tedarikçisi, zarar eden hat gündemde; sürüm 1.4.0; Tur 80 Faz 7'yi değerlendirdi ve kapattı: hat formu hattın kendi etkisini 30 gün önceden tahmin ediyor, yardımda şehirler arası hattın adımı, kumandada sayı kutusu, açılışın ana parçası 69,7'den 52,7 KB'a; sürüm 1.5.0; Tur 81 Faz 8'i açtı: Lite'ın bugünü — sunucuyla sözleşmesi bozulmamış, adsız hesap da siliniyor, eksikler sunucunun sözleşmesi ve oyuncunun gözü diye iki listede; Tur 82 sunucunun sözleşmesini kapattı: Lite modelinin izi sunucuda ve isteklerde, uyuşmazlıkta açık hata; App Attest anahtarı cihaz başına, kayıt ucunda saatlik sınır, adsız hesap 180 gün, uygulamaya erişemeyen için silme sayfası; Tur 83 Lite'a erişilebilirliği getirdi: yazı boyu, renk körlüğüne uygun palet, hareketi azalt, ses düzeyi; Tur 84 Lite'a Almancayı getirdi: iOS, web ve Android, mağaza metinleri ve site sayfaları üç dilde, sığmayan metin küçülüyor; Tur 85 Faz 8'i değerlendirdi ve kapattı: iki mağazada aynı gizlilik yanıtları, üç dilde başlıklı mağaza görselleri ve sürüm notu, Lite 0.7.0; Tur 86 Faz 9'u açtı: yayının ve canlı işletimin önü ölçüldü, canlı sunucu her gün salt okunur denetleniyor; Tur 87 sunucunun gözünü getirdi: beklenmedik hatalar kişisel verisiz bir sayaçta, haftalık geçiş sağlık ucunda, günlük denetim ikisinde de kırmızı, işletmecinin hazır sorguları ve uygunsuz adın yordamı; Tur 88 oyuncunun sesini getirdi: Lite'ta Sorun bildir, e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor, ilk oyuncular için TestFlight ve Play kapalı test yönergesi; Tur 89 gönderimi tek düğmeye indirdi: Actions → Lite gönderim, iOS TestFlight'a, Android Play'in iç testine, yapı numarası kendiliğinden; Tur 90 Faz 9'u değerlendirdi ve kapattı: yayın listesi Lite'ı da anlatıyor, depo tarafı hazır, kalan adımlar kullanıcının mağaza hesaplarında; Tur 91 Faz 10'u açtı: içeriğin haritası — kârın %91'i perakendeden, mağazaların %43'ü kafe ve restoran, geç oyunda kurulanların %83–100'ü önceden kurulmuş türlerden, yeni sektör turizm ve konaklama; Tur 92 oteli getirdi: Butik ve Büyük Otel, doluluk mevsime, havaya, şehrin türüne ve çekiciliğine bağlı, oda fiyatı, kârın yeni kaynağı turizm; Tur 93 turistin şehrini getirdi: misafir bölgede harcıyor, turizmin takvimi (festival, fuar, kayıp sezon), rakip oteli, meclisin konaklama önergesi; Tur 94 senaryo paketi III'ü getirdi: Liman kentinde yaz ve Başkentte fuar, geceleme hedefi, Otelci ve Kapalı gişe rozetleri; sürüm 1.8.0; Tur 95 Faz 10'u değerlendirdi ve kapattı: turizm gerçek bir yol ama ekonominin toplamında %1, yapı menüsünün önerisi artık imara bakıyor; sürüm 1.8.1; Tur 96 Faz 11'i açtı: hiç kurulmayan on binanın teşhisi — depo, araştırma ve pazarlama kârlı ama önerilmiyor ya da zararlı görünüyor, dokuma ve deri kolunun rafı dar, residence yeniliyor; Tur 97 yapı menüsüne depoyu getirdi: önerisine uyan oyuncu ortalamada %10 erken kazanıyor; sürüm 1.9.0). Önümüzdeki işin sırası `docs/YOL-HARITASI.md`'de.
+> Son güncelleme: şema **v10**, 97 tur (Tur 33 denendi ve geri alındı; Tur 34 eski görünüme canlılık ekledi; Tur 35 arayüzü Lite'ın "Cam & Bulut" diline taşıdı; Tur 36 şehre ayrıntı kattı; Tur 37a geç oyuna yönetim yükü, servet vergisi ve kriz dönemleri getirdi; Tur 37b karar kartlarını ve rakip hikâyelerini ekledi; Tur 37c fırsat balonlarını ve aylık görev panosunu getirdi; Tur 37d canlı pazarı, şehir projesi ihalesini ve rakip konsorsiyumunu getirdi; Tur 38 değerlendirme turuydu: geç oyun hızı, gündem ve haber akışı, zorluk eğrisi; Tur 39a senaryo modunu getirdi: Kurtarma ve Krizin ortasında; Tur 39b Konsorsiyuma karşı, Zincir ustası ve Şehrin sponsoru senaryolarını ekledi; Tur 39c Büyük şehir fethi ve Holding: iki şehir ile listeyi yediye tamamladı; Tur 40 cila ve performans; Tur 41 başarımlar ve kariyer; Tur 42 açılışta gölgelendirici derlemesi; Tur 43 oyun içi akıcılık; Tur 44 değerlendirme turuydu: Türkçe sayı biçimi, yardımın kapsamı, haber akışı; Tur 45 dört ek kural getirdi: Fırtınalı yıllar, Aç gözlü rakipler, Sıkı banka, Kıt arsa; Tur 46 açılış paketini böldü: kurulum ekranı telefonda yarı sürede; Tur 47 tek Ayarlar paneli ve erişilebilirlik getirdi: metin boyutu, renk körlüğüne uygun palet, hareket, ses düzeyleri, pencerelerde klavye; Tur 48 oyunu kurulabilir ve çevrimdışı açılır yaptı, yayından sonra "yeni sürüm hazır" diyor; Tur 49 müziği getirdi: gündüz, gece ve kriz, şehirle birlikte dönüyor; Tur 50 Faz 1'i değerlendirdi ve tanıtım paketini hazırladı; Tur 51 Faz 2'yi açtı: Lite'ın lig sunucusu ana oyunun Tohum Ligi koşularını da alıyor, tablo herkese açık; Tur 52'de sunucu her koşuyu gönderimde yeniden oynatıyor, tabloya yalnız doğrulanmış skor giriyor; Tur 53 ligin her haftasına bir ek kural ve 90 günlük günün koşusunu getirdi; Tur 54 liderlerin eğrisini senin koşunun üstüne koydu ve liderin o günlerde ne yaptığını koşu kodundan anlatıyor; Tur 55 davet kodlu arkadaş liglerini getirdi ve Faz 2'yi kapattı; Tur 56 Faz 3'ü açtı: nakliye terminali rakip mağazalarına taşıma sözleşmesiyle taşıyor; Tur 57 enerjiyi getirdi: şebeke fiyatı, santraller, enerji krizi; Tur 58 gayrimenkul geliştiricisini getirdi: konut ve ofis projeleri, kira ve doluluk, kentsel dönüşüm hakkı ve başvurusu; Tur 59 rakiplere hafıza verdi: CEO'nun mizacı, husumet ve ittifak, fiyat savaşı ve lobiyle tepki, uzlaşma; Tur 60 Faz 3'ün sektörleriyle üç senaryo ekledi: Herkesin nakliyecisi, Karanlık kış, Kentsel dönüşüm, her biri bir ek kuralla; Tur 61 Faz 3'ü değerlendirdi ve kapattı: zafere üç gerçek yol var, şirketin yolu kârın kaynağından okunuyor; Tur 62 Faz 4'ü açtı: mevsim ve hava şehirde görünüyor, ağaçlar mevsimin renginde, yağmur ve kar yağıyor; Tur 63 önemli anları getirdi: inşaatın tozu, devralmanın renk dalgası, çatılardan yükselen kâr, zafer gecesinin havai fişekleri; Tur 64 şehir kartını getirdi: koşunun özeti ve şehrin kuşbakışı tek bir görselde, indirilip paylaşılıyor; Tur 65 Faz 4'ü değerlendirdi ve kapattı: telefonda günün JS'i kısaldı, tuvalin yeri her karede okunmuyor; Tur 66 Faz 5'i açtı: masaüstü sürümü, kayıtlar ve ayarlar dosyada, Steam'e hazırlık; Tur 67 içerik paketlerini getirdi: senaryo ve kurallar dosyadan, senaryolar kodla ve bağlantıyla paylaşılıyor; Tur 68 senaryo editörünü getirdi: paket tarayıcıda alan alan kuruluyor, sınırlar formda, taslak kaydetmeden deneniyor; Tur 69 üçüncü dili getirdi: oyunun her metni Almancada, sayı ve para dil başına biçimde; Tur 70 Steam'i getirdi ve Faz 5'i kapattı: 29 rozet Steam başarımı, tek pencere, üç işletim sisteminin Steam deposu, üç dilde mağaza sayfası; Tur 71 Faz 6'yı açtı: masaüstü bir uygulama gibi davranıyor, dar pencerede paneller üst üste binmiyor, Steam Deck'te metin büyük, lig sunucusunun eski simülasyonu canlı denetimde görünüyor; Tur 72 oyunu kumandayla ve yalnız klavyeyle oynanır yaptı: haritada nişangâh, düğme ipuçları, Deck'in ekran klavyesi; Tur 73 Steam Workshop'u ve skor tablolarını getirdi: paketler Workshop'tan rafa, Tohum Ligi'nin puanı Steam'e; Tur 74 sürüm 1.0'ı getirdi: Yenilikler, oyunun içinden hata bildirme, yayın listesi; Tur 75 Faz 6'yı değerlendirdi ve kapattı: hata raporu oyunda açılıyor, kaydın neden açılmadığı oyuncunun dilinde, yeni sürümün otomatik kaydı ezilmiyor; Tur 76 Faz 7'yi açtı: şehrin türü — liman kenti, sanayi kenti ve başkent, her birinin bölgeleri, hammadde fiyatları, rakipleri ve kuralı; sürüm 1.1.0; Tur 77 şehirler arası hattı getirdi: nakliye terminali iki şehri bir malla bağlıyor, bir şehrin fazlası öbürünün havuzuna giriyor, yoldaki mal bilançoda; sürüm 1.2.0; Tur 78 ticaretin fiyatını getirdi: hat malı çıkışın pazarından da alıyor, şehirlerin fiyatları yan yana, fark alımla ve satışla daralıyor, rakipler kârlı yolu kopyalıyor; sürüm 1.3.0; Tur 79 ticaretle zaferi getirdi: hatların kârıyla kazanılan iki senaryo, Kahve yolu ve Başkentin tedarikçisi, zarar eden hat gündemde; sürüm 1.4.0; Tur 80 Faz 7'yi değerlendirdi ve kapattı: hat formu hattın kendi etkisini 30 gün önceden tahmin ediyor, yardımda şehirler arası hattın adımı, kumandada sayı kutusu, açılışın ana parçası 69,7'den 52,7 KB'a; sürüm 1.5.0; Tur 81 Faz 8'i açtı: Lite'ın bugünü — sunucuyla sözleşmesi bozulmamış, adsız hesap da siliniyor, eksikler sunucunun sözleşmesi ve oyuncunun gözü diye iki listede; Tur 82 sunucunun sözleşmesini kapattı: Lite modelinin izi sunucuda ve isteklerde, uyuşmazlıkta açık hata; App Attest anahtarı cihaz başına, kayıt ucunda saatlik sınır, adsız hesap 180 gün, uygulamaya erişemeyen için silme sayfası; Tur 83 Lite'a erişilebilirliği getirdi: yazı boyu, renk körlüğüne uygun palet, hareketi azalt, ses düzeyi; Tur 84 Lite'a Almancayı getirdi: iOS, web ve Android, mağaza metinleri ve site sayfaları üç dilde, sığmayan metin küçülüyor; Tur 85 Faz 8'i değerlendirdi ve kapattı: iki mağazada aynı gizlilik yanıtları, üç dilde başlıklı mağaza görselleri ve sürüm notu, Lite 0.7.0; Tur 86 Faz 9'u açtı: yayının ve canlı işletimin önü ölçüldü, canlı sunucu her gün salt okunur denetleniyor; Tur 87 sunucunun gözünü getirdi: beklenmedik hatalar kişisel verisiz bir sayaçta, haftalık geçiş sağlık ucunda, günlük denetim ikisinde de kırmızı, işletmecinin hazır sorguları ve uygunsuz adın yordamı; Tur 88 oyuncunun sesini getirdi: Lite'ta Sorun bildir, e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor, ilk oyuncular için TestFlight ve Play kapalı test yönergesi; Tur 89 gönderimi tek düğmeye indirdi: Actions → Lite gönderim, iOS TestFlight'a, Android Play'in iç testine, yapı numarası kendiliğinden; Tur 90 Faz 9'u değerlendirdi ve kapattı: yayın listesi Lite'ı da anlatıyor, depo tarafı hazır, kalan adımlar kullanıcının mağaza hesaplarında; Tur 91 Faz 10'u açtı: içeriğin haritası — kârın %91'i perakendeden, mağazaların %43'ü kafe ve restoran, geç oyunda kurulanların %83–100'ü önceden kurulmuş türlerden, yeni sektör turizm ve konaklama; Tur 92 oteli getirdi: Butik ve Büyük Otel, doluluk mevsime, havaya, şehrin türüne ve çekiciliğine bağlı, oda fiyatı, kârın yeni kaynağı turizm; Tur 93 turistin şehrini getirdi: misafir bölgede harcıyor, turizmin takvimi (festival, fuar, kayıp sezon), rakip oteli, meclisin konaklama önergesi; Tur 94 senaryo paketi III'ü getirdi: Liman kentinde yaz ve Başkentte fuar, geceleme hedefi, Otelci ve Kapalı gişe rozetleri; sürüm 1.8.0; Tur 95 Faz 10'u değerlendirdi ve kapattı: turizm gerçek bir yol ama ekonominin toplamında %1, yapı menüsünün önerisi artık imara bakıyor; sürüm 1.8.1; Tur 96 Faz 11'i açtı: hiç kurulmayan on binanın teşhisi — depo, araştırma ve pazarlama kârlı ama önerilmiyor ya da zararlı görünüyor, dokuma ve deri kolunun rafı dar, residence yeniliyor; Tur 97 yapı menüsüne depoyu getirdi: önerisine uyan oyuncu ortalamada %10 erken kazanıyor; sürüm 1.9.0; Tur 98a denge testinin şansa yaslanan denetimlerini ölçülen iddiaya çevirdi ve sarsıntı ayarını (`--jitter`) getirdi; açık bulgu: liman kentinde enerji yolu, Kentsel dönüşümde proje sayısı). Önümüzdeki işin sırası `docs/YOL-HARITASI.md`'de.
 
 ---
 
@@ -11396,7 +11396,119 @@ vekilin en az %85'i).
 - Denge: yeni "Depo: önerinin dolaylı binası" bölümü geçti.
 - Tip denetimi temiz. Lig izi aynı: sunucu dağıtımı gerekmiyor.
 
-**Kalan.** Tur 98: dokuma, deri ve tahıl.
+**Kalan.** Tur 98: dokuma, deri ve tahıl. Deri değişikliği denge testinde
+yedi denetimi çevirdi; önce denetimler (Tur 98a), deri ardından (Tur 98b).
+
+---
+
+### Tur 98a — Denge testinin şansa yaslanan denetimleri
+
+Faz 11'in üçüncü turu, Tur 98'in ilk yarısı. Yalnız test: simülasyon
+değişmedi, lig izi aynı (`be50d5911e80dd63`), sürüm yok.
+
+**Neden.** Tur 98'in deri değişikliği (deri 25 → 27 ₺, ayakkabının raf
+maliyeti 7,5 → 5,5) tam denge koşusunda beş bölümde yedi denetimi çevirdi.
+Oyunla ilgisiz bir sarsıntı (berberin bedeli +500 ₺) da aynı bölümlerde
+beş denetimi çevirdi. Simülasyon kaotik: küçük bir değişiklik bütün
+gidişatı kaydırıyor, tek tohuma ya da tek koşuya bakan denetim dönüyor.
+Deri değişikliğinin denge testi bu yüzden hiçbir şey söylemiyordu.
+Kullanıcının kararı (A): önce denetimler, deri ardından (Tur 98b).
+
+**Ne değişti.**
+- *Sarsıntı ayarı.* `pnpm balance --jitter=N` (N 1–6) bir mağazanın
+  bedelini 500 ₺ oynatıp koşuyor: 1–2 berber ±, 3–4 spor salonu ±, 5–6
+  sinema ±. Aynı yöndeki sarsıntılar neredeyse aynı koşuyu veriyordu
+  (berber +500, +1000 ve +1500 ₺: 349 satırın 3–5'i farklı); bu yüzden
+  bina ve işaret değişiyor. Sarsıntıda dönen denetim şansa yaslanıyor.
+  `--` ile başlayan argümanlar artık bölüm süzgeci sayılmıyor.
+- *Şansa yaslanan denetimler ölçülen iddiaya çevrildi.* Deri ve dört
+  sarsıntıda (1–4) dönen on sekiz denetim ve fetih avcısı; yanlarındaki
+  birkaç denetim onlarla birlikte değişti (aynı bölümün tohumları,
+  dönüşümün üç yıldızı). Denetim sayısı aynı: 435. İlke: tohum başına "her"
+  iddiası → daha çok tohumda çoğunluk ve ortalama; ortalama kıyası → daha
+  çok tohum, eşik on iki tohumluk ölçüme göre (on iki tohumun her sekizli
+  alt kümesinde de geçen); tek koşu → üç tempo (4/5/6 gün), çoğunluk; uç
+  tohumun sürüklediği ortalama → ortanca; yolların hızı → yalnız kazanılan
+  koşular, kazanıp kazanmamak ayrıca. Ölçülemeyen iddia açıkça indi.
+
+| bölüm | eski | yeni |
+|---|---|---|
+| Tedarik zinciri | zincir kurulabilen her tohumda kazandırıyor (3 tohum) | beş tohum; kurulabilenlerin çoğunda |
+| Senaryolar III | devralma emriyle avlanan tekelde (5 günde bir) | üç tempoda ortalama kalan rakip yalnız büyüyenden az (devralınan koşu hiç rakip yutmamış sayılıyor); payı toplayıp vuran tekelde ve hiçbir avcı ondan önce ulaşmıyor |
+| Zorluk değiştiricileri | beş tohum; Fırtınalı yıllar yavaşı ≥40 gün erken düşürüyor; dört kuralla bilgili "çoğunlukla kazanıyor", ≥%8 geç; yavaş ≥150 gün erken | sekiz tohum; Fırtınalı yıllar oyunu kolaylaştırmıyor (40 gün pay); dört kural ≥%15 geç ya da zafersiz, sekizin en az ikisinde zafer; yavaş ≥120 gün erken |
+| Tohum Ligi | her kural iki vekilin ortalamasını düşürüyor | Fırtınalı yıllar ve Sıkı banka düşürüyor; Kıt arsa ve Aç gözlü rakipler kolaylaştırmıyor (en çok +%5) |
+| Rakipler 2.0 | hafızanın bedeli %2–20; uzlaşan ortalamada geride değil | hafızanın bedeli %15'ten az; uzlaşan her şehirde daha az husumet günü görüyor, bedeli %3'ten az |
+| Senaryolar IV | Kentsel dönüşüm: sekiz projeli geliştirici kazanıyor (tek koşu) | ihaleye kararlı giren (taban fiyatın 6 katına kadar) geliştirici dört, beş ve altı günlük tempodan en az ikisinde |
+| Depo | öneriye uyan ortalamada erken | ortanca şehirde erken |
+| Şehir türleri | her yol her şehirde kazanıyor; hızlar bütün koşulardan; enerji dengeliden ≥%2 hızlı; terminalin geri ödemesi (3 tohum) ≥%10 kısa | liman kentinin enerji yolu tohumlarının çoğunda (açık bulgu, 4.12); hızlar yalnız kıyaslanan bütün koşuların kazandığı tohumlardan; enerji altı tohumda yavaş değil, her şehirde koşuların çoğunda zafer; geri ödeme altı tohumun toplamında ≥%10 kısa |
+| Turizm | her şehirde ikinci yarıda otel | her türde koşuların çoğunda |
+| Ticaretin fiyatı | hatlar hiçbir çiftte küçültmüyor, başkente giden ikisinde >%3 büyütüyor; yalnız hat boştan iyi | üç çiftin ortalamasında küçültmüyor (%2 pay); yalnız hat her çiftte mağazanın %10'undan az, ortalamada boştan geri değil (1 M ₺ pay) |
+| Senaryolar V | hattını ayarlayan her şehirde dört kamyonluktan çok kazanıyor | her şehirde kârda; şehirlerin çoğunda ve toplamda çok kazanıyor |
+
+**Ölçüm** (on iki tohum: 1, 3–11, 42, 202; kuralsız oyun).
+- *Zorluk.* Bilgili vekilin zaferi ortalama 663. gün (12/12). Sıkı banka
+  +%18, Kıt arsa +%11, dört kural +%31 (12'de 6 zafer). Yavaş vekilin
+  düşüşü 865. gün; Fırtınalı yıllar −38 gün (tohum başına sapma 100–150
+  gün, eski beş tohumluk iddia sekizli alt kümelerin %46'sında
+  geçiyordu), Aç gözlü −155, Sıkı banka −195, dördü −271.
+- *Hafıza.* Husumetli ve kör vekilin farkı ortalama −%1,9, sapma 7,9
+  puan (−%10,5 … +%13,8): bedel ölçülemiyor, yalnız sınırı.
+- *Uzlaşma.* Kazanç ortalama −%0,5, sapma 1,6 puan; geç husumet günleri
+  12 tohumun 12'sinde azalıyor.
+- *Lig haftası* (20 hafta, iki vekil). Fırtınalı yıllar −%3 … −8, Sıkı
+  banka −%13 … −21, Kıt arsa −%7 … +5 (ortalama −2,6), Aç gözlü −%9 …
+  +1,3 (ortalama −3,6).
+- *Kentsel dönüşüm* (sekiz varyant: ana dal, deri, altı sarsıntı; 3–7
+  günlük tempo). Taban fiyatın 4 katına kadar artıran geliştirici yalnız
+  beş günlük tempoda kazanıyor (8 varyantın 7'si); dört, altı ve yedi
+  günde çoğunlukla devralınıyor, her gün savunsa da. 6 katına kadar
+  artıran 4–6 günde 24 koşunun 24'ünü kazanıyor. Dönüşüme girmeyen 40
+  koşunun hiçbirini kazanmıyor. Dört projeyle yetinen 4–6 günde 24 koşunun
+  birini, ama 3 ve 7 günde çoğunu kazanıyor: dört ile sekiz proje
+  arasındaki fark tempoya bağlı (4.12).
+- *Ticaret.* Altı varyantta (ana dal, deri, dört sarsıntı) çiftlerin
+  ortalama oranı ×1,000–1,030; yalnız hatla oynayanın boşa farkı +0,07 …
+  +3,0 M ₺. Tek çiftin oranı her varyantta başka yöne dönüyordu.
+
+**Açık bulgu: liman kentinde enerji yolu.** Sekiz tohumun ikisinde (4 ve
+6) enerji vekili hiç kazanmıyor; Meridyen 260–330 M ₺'ye kaçıyor ve zafer
+"en büyük rakipten büyük" şartına takılıyor. Deri değişikliğinden önce de
+vardı (eski fiyatlarla da 4 ve 6); üç tohumlu eski denetim görmüyordu.
+Denetim artık bu yolu ayrı satırda sayıyor; çözümü Tur 100'ün
+değerlendirmesine (4.12).
+
+**Doğrulama.**
+- Tam denge dört kez: ana dal, deri (Tur 98b), hiç denenmemiş iki sarsıntı
+  (sinema ±500 ₺). Dördünde de 434/435. Kalan, ölçerken şansa yaslandığı
+  görülen Kentsel dönüşüm denetimiydi; yeni hâliyle o bölüm ve bu turda
+  sonradan değişen iki bölüm (Senaryolar III, Şehir türleri) aynı dört
+  varyantta yeniden: 31/31.
+- Etkilenen on bir bölüm dört eski sarsıntıyla (berber ±, spor salonu ±):
+  dördünde de 144/144.
+- Cursor Bugbot #128'in dört bulgusu, dördü de gerçek. İddiaların
+  kararları saf yardımcılara çıktı (`packages/core/test/claims.ts`) ve
+  birim testli:
+  - devralınan büyüyen sonsuz rakip sayılıyordu; avcının her sonlu
+    ortalaması ondan "ileride" çıkıyordu. Artık devralınan koşu başlangıçtaki
+    rakip sayısıyla, hiçbirini yutmamış sayılıyor;
+  - payı toplayıp vuranın "avcıdan erken" kıyası avcıların ortancasıylaydı;
+    ikisi tekele ulaşmayınca ortanca sonsuz ve kıyas boşa düşüyordu. Artık
+    tekele ulaşan her avcıyla: hiçbiri ondan önce ulaşmıyor;
+  - liman kentinin enerji yolu "her yol kazanıyor" denetiminden muaftı;
+    kayıpları ne sayılıyor ne ortalamaya giriyordu. Artık tohumlarının
+    çoğunda kazanmalı;
+  - hız kıyasları (türün ortalaması, türün içindeki yollar, enerji) her
+    dizinin kendi kazandığı tohumlardandı; kaybı düşen liman başka
+    tohumlarla kıyaslanıyordu. Artık yalnız kıyaslanan bütün koşuların
+    kazandığı tohumlardan.
+- Birim testleri 1121/1121, 6'sı yeni (`claims.test.ts`; dördü Bugbot'un
+  bulgularıyla eski mantıkta kırmızı). Tip denetimi temiz. Lig izi aynı:
+  sunucu dağıtımı gerekmiyor.
+- Denge testi 435 kontrol, 41 bölüm. Ana dalda bölümler CI'da 17 dk;
+  Zorluk değiştiricileri (sekiz tohum) ve Şehir türleri (altı tohum)
+  yerel ölçüme göre ~4–5 dk ekliyor.
+
+**Kalan.** Tur 98b: deri zinciri bu denge testiyle yeniden sınanacak.
 
 ---
 
@@ -11500,8 +11612,8 @@ mağazalar açıyordu. Tahmin düzelince bol nakitte de her tohumda önde
 |---|---|
 | Determinizm | birebir |
 | Simülasyon hızı | ~1.050–2.000 gün/sn (makineye göre; Tur 21'de bina indeksi). Senaryo şehirlerinde gün 3–17 ms (`pnpm dayperf`, Tur 43) |
-| Birim testi | **1115 test** (`pnpm test`; Tur 24'te render paketi, Tur 39'da arayüz paketi, Tur 40'ta yazı tipleri, Tur 41'de kariyer, Tur 42'de bloom ve GPU tanıma, Tur 43'te örnek tamponu yüklemesi, Tur 44'te Türkçe sayı biçimi, Tur 45'te ek kurallar, Tur 46'da sonradan yüklenen dil, Tur 47'de ayarlar, Tur 48'de hizmet çalışanı, Tur 49'da müzik, Tur 50'de İngilizce tekil/çoğul, Tur 51'de lig sunucusunun ana oyun uçları ve oyunun istemcisi de, Tur 52'de sunucuda tekrar, Tur 53'te haftanın kuralı ve günün koşusu, Tur 54'te hayalet eğri, Tur 55'te davetli ligler, Tur 56'da taşıma sözleşmeleri, Tur 57'de enerji, Tur 58'de gayrimenkul, Tur 59'da rakiplerin hafızası, Tur 60'ta senaryo paketi II, Tur 61'de şirketin yolu, Tur 62'de hava ve mevsimin görünümü, Tur 63'te önemli anlar, Tur 64'te şehir kartı, Tur 65'te telefon performansı, Tur 66'da masaüstü sürümü, Tur 67'de içerik paketleri, Tur 68'de senaryo editörü, Tur 69'da üçüncü dil, Tur 70'te Steam başarımları, Tur 71'de canlı sunucunun simülasyon izi ve Steam Deck'in varsayılanları, Tur 72'de kumanda, Tur 73'te Workshop ve skor tabloları, Tur 74'te sürüm, yenilikler ve hata raporu, Tur 75'te kaydın açılmama nedeni ve yeni sürümün kaydı, Tur 76'da şehrin türü, Tur 77'de şehirler arası hat, Tur 78'de ticaretin fiyatı, Tur 79'da ticaret hedefi, Tur 80'de hattın kendi etkisi ve geç inen sözlüklerin kaydı, Tur 82'de Lite modelinin izi ve sunucunun sözleşmesi, Tur 83'te Lite'ın renk körlüğüne uygun paleti, Tur 84'te Lite'ın üç dili ve biçimi, Tur 85'te Lite'ın mağaza paketi, Tur 86'da günlük canlı denetim, Tur 87'de sunucunun hata sayacı, haftalık geçiş ve işletmecinin sorguları, Tur 88'de Lite'ın Sorun bildir iletisi, Tur 89'da Lite'ın gönderimi, Tur 90'da yayın listesinin Lite bölümü, Tur 91'de içerik sayımı, Tur 92'de otel ve ziyaretçi, Tur 93'te turistin şehri, Tur 94'te senaryo paketi III, Tur 95'te önerinin imarı, Tur 96'da ölü binaların teşhisi, Tur 97'de önerinin deposu); Rust tarafı 32 test (`cargo test`, `apps/desktop/src-tauri`; Steam'li derlemede 29) |
-| Denge testi | **415 kontrol, hepsi geçiyor** (38 bölüm, süreleriyle; ~23 dk; Tur 76'da "Şehir türleri", Tur 77'de "Şehirler arası hat", Tur 78'de "Ticaretin fiyatı", Tur 79'da "Senaryolar V: ticaretle zafer", Tur 80'de "Hattın kendi etkisi: formun tahmini") |
+| Birim testi | **1121 test** (`pnpm test`; Tur 24'te render paketi, Tur 39'da arayüz paketi, Tur 40'ta yazı tipleri, Tur 41'de kariyer, Tur 42'de bloom ve GPU tanıma, Tur 43'te örnek tamponu yüklemesi, Tur 44'te Türkçe sayı biçimi, Tur 45'te ek kurallar, Tur 46'da sonradan yüklenen dil, Tur 47'de ayarlar, Tur 48'de hizmet çalışanı, Tur 49'da müzik, Tur 50'de İngilizce tekil/çoğul, Tur 51'de lig sunucusunun ana oyun uçları ve oyunun istemcisi de, Tur 52'de sunucuda tekrar, Tur 53'te haftanın kuralı ve günün koşusu, Tur 54'te hayalet eğri, Tur 55'te davetli ligler, Tur 56'da taşıma sözleşmeleri, Tur 57'de enerji, Tur 58'de gayrimenkul, Tur 59'da rakiplerin hafızası, Tur 60'ta senaryo paketi II, Tur 61'de şirketin yolu, Tur 62'de hava ve mevsimin görünümü, Tur 63'te önemli anlar, Tur 64'te şehir kartı, Tur 65'te telefon performansı, Tur 66'da masaüstü sürümü, Tur 67'de içerik paketleri, Tur 68'de senaryo editörü, Tur 69'da üçüncü dil, Tur 70'te Steam başarımları, Tur 71'de canlı sunucunun simülasyon izi ve Steam Deck'in varsayılanları, Tur 72'de kumanda, Tur 73'te Workshop ve skor tabloları, Tur 74'te sürüm, yenilikler ve hata raporu, Tur 75'te kaydın açılmama nedeni ve yeni sürümün kaydı, Tur 76'da şehrin türü, Tur 77'de şehirler arası hat, Tur 78'de ticaretin fiyatı, Tur 79'da ticaret hedefi, Tur 80'de hattın kendi etkisi ve geç inen sözlüklerin kaydı, Tur 82'de Lite modelinin izi ve sunucunun sözleşmesi, Tur 83'te Lite'ın renk körlüğüne uygun paleti, Tur 84'te Lite'ın üç dili ve biçimi, Tur 85'te Lite'ın mağaza paketi, Tur 86'da günlük canlı denetim, Tur 87'de sunucunun hata sayacı, haftalık geçiş ve işletmecinin sorguları, Tur 88'de Lite'ın Sorun bildir iletisi, Tur 89'da Lite'ın gönderimi, Tur 90'da yayın listesinin Lite bölümü, Tur 91'de içerik sayımı, Tur 92'de otel ve ziyaretçi, Tur 93'te turistin şehri, Tur 94'te senaryo paketi III, Tur 95'te önerinin imarı, Tur 96'da ölü binaların teşhisi, Tur 97'de önerinin deposu, Tur 98a'da denge testinin iddia yardımcıları); Rust tarafı 32 test (`cargo test`, `apps/desktop/src-tauri`; Steam'li derlemede 29) |
+| Denge testi | **435 kontrol, hepsi geçiyor** (41 bölüm, süreleriyle; bölümler CI'da ~21 dk; Tur 76'da "Şehir türleri", Tur 77'de "Şehirler arası hat", Tur 78'de "Ticaretin fiyatı", Tur 79'da "Senaryolar V: ticaretle zafer", Tur 80'de "Hattın kendi etkisi: formun tahmini", Tur 92'de "Turizm", Tur 94'te "Senaryolar VI: turizm", Tur 97'de "Depo"; Tur 98a'da sarsıntı ayarı: `pnpm balance --jitter=1…6` bir mağazanın bedelini 500 ₺ oynatıyor, denetimler onda da geçmeli) |
 | Tarayıcı testi | **860 kontrol** (Tur 80'de 11 yeni, Tur 79'da 10, Tur 78'de 11, Tur 77'de 11, Tur 76'da 11, Tur 75'te 11; Tur 74'teki 790 lig sunucusu bölümünün yarıda kalan bir koşusundan sayılmıştı, bölüm 24 kontrol), son tam koşu 858/858 (Tur 80, ~72 dk; incelemenin iki yeni kontrolü son derlemeyle Faz 7'nin beş bölümünde, 54/54; Tur 79'da 848/849, kalan kontrol ek kuralı olan tam üç senaryo kartı bekliyordu, düzeltildi, bölüm tek başına 10/10; Tur 78'de 839/839; Tur 77'de 827/828, kalan kontrol kayıt biçimini sabit 7 bekliyordu, düzeltildi; Tur 76'da 817/817; Tur 75'te 805/806, yük altında düşen müzik kontrolü tek başına geçti; Tur 69'da 719/719), 0 konsol hatası (bu yavaş makinede ~59 dk, CI'da `main`'de ~64 dk); duman koşusu 132 (CI'da ~5 dk, rehber dahil) |
 | Lite | web/Android uçtan uca **39 kontrol**, yerel sunucuyla (`tools/lite-web-e2e.mjs`, CI'da her PR'da), 37 kare; TS modeli ve lig sunucusu 181 birim testi (`pnpm test`'te); Swift 35 test ve 5 senaryoluk eşitlik fikstürü (CI'ın macOS işi, `ios-lite/**` ve `packages/lite-model/**` değişince); iOS'un App Store derlemesi Xcode 26.3; Android hedef API 36 (Tur 81) |
 | CI | her PR'da tip + test + denge + paket + paket bütçesi (Tur 46; Tur 48'den beri hizmet çalışanı ve manifest de) + duman oynanışı; `main`'de tam oynanış (Tur 72'den beri 120 dk sınırı); masaüstüne dokunan PR'da Rust testleri, sürüm derlemesi ve gerçek pencerede 38 kontrol (Tur 66'da 17) |
@@ -11749,6 +11861,34 @@ Tur 79'un üç kalemi:
   Ayrıntı Tur 80'de.
 - **Yardımda şehirler arası hatların adımı yoktu.** Artık holding'den
   hemen sonra; holding'in adımı yeni şehrin türünü anlatıyor.
+
+### 4.12 Şansa yaslanan iki tasarım bulgusu (Tur 98a)
+
+**Liman kentinde enerji yolu kazanamıyor.**
+
+Tur 98a'nın sekiz tohumluk ölçümü (1, 7, 42, 2, 3, 4, 5, 6): liman
+kentinde enerji yolunun vekili 4. ve 6. tohumda hiç kazanmıyor, öbür altı
+tohumda 603–738. günde kazanıyor. Kaybettiği koşularda Meridyen 260–330
+M ₺'ye kaçıyor; zafer oyuncunun en büyük rakipten büyük olmasını da
+istiyor. Deri değişikliğinden önce de böyleydi; üç tohumlu eski denetim
+görmüyordu.
+
+Denge testi bu yolu "her yol her şehirde kazanıyor" denetiminin dışında
+tutuyor ve kazandığı koşuları ayrı satırda sayıyor. Rakibin neden
+kaçtığı ölçülmedi; Tur 100'ün değerlendirmesinde.
+
+**Kentsel dönüşümde dört ile sekiz proje arasındaki fark tempoya bağlı.**
+Senaryo "dört projeyle yetinen kazanamıyor, sekiz projeli geliştirici
+kazanıyor" diye kurulmuştu (Tur 60). Sekiz varyantta ve 3–7 günlük
+tempoda ölçünce:
+- dört projeyle yetinen 4–6 günde 24 koşunun birini kazanıyor, 3 ve 7
+  günde çoğunu;
+- sekiz projeli geliştirici, ihalede taban fiyatın 4 katına kadar
+  artırınca yalnız beş günde kazanıyor, 6 katına kadar artırınca 4–6
+  günde hep.
+Senaryoyu belirleyen proje sayısı değil, dönüşüm ihalesini almak. Denge
+testi artık bunu sınıyor; "dört proje yetmiyor" iddiası yalnız beş
+günlük tempoda doğru ve öyle kaldı. Tur 100'ün değerlendirmesinde.
 
 ## 5. Nasıl koşulur
 
