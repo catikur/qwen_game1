@@ -1,0 +1,68 @@
+/**
+ * Denge testinin iddia yardımcıları (Tur 98a).
+ *
+ * Denge testinin karşılaştırmaları kaotik koşulara bakıyor; bir koşunun
+ * kaybı ya da bir tohumun eksikliği iddiayı sessizce boşa düşürebiliyor
+ * (Cursor Bugbot #128). Kararlar burada, saf ve birim testli.
+ */
+
+/** Bir senaryo koşusunun sonucu (denge testinin `result()` biçimi). */
+export interface Outcome {
+  won: boolean;
+  /** Kaybın nedeni: 'time' süre doldu, 'takeover' devralındı… */
+  reason?: string;
+  /** Süre dolunca senaryonun skoru (fetihte kalan rakip sayısı). */
+  score: number;
+  day: number;
+}
+
+/**
+ * Fetihte koşunun sonunda kalan rakip. Kazanan hepsini yutmuş; süresi
+ * dolanın skoru kalan rakip sayısı; devralınan hiçbirini yutmamış sayılıyor
+ * (skoru 0, ama ne avcı ne büyüyen için "rakip kalmadı" demek değil).
+ */
+export function rivalsLeftAt(run: Outcome, startRivals: number): number {
+  if (run.won) return 0;
+  return run.reason === 'time' ? run.score : startRivals;
+}
+
+/**
+ * Öncü tekele ulaşıyor ve öbürlerinin hiçbiri ondan önce (ya da aynı gün)
+ * ulaşmıyor. Hiçbiri ulaşmadıysa öncünün ulaşması yetiyor: kıyas sonsuz bir
+ * ortancaya karşı boşa düşmüyor, kazanan her koşuya karşı yapılıyor.
+ */
+export function noneEarlier(lead: Outcome, others: Outcome[]): boolean {
+  return lead.won && others.every((run) => !run.won || lead.day < run.day);
+}
+
+/**
+ * Birkaç koşu dizisinin (aynı tohum sırasıyla) hepsinin kazandığı
+ * tohumlardaki ortalama zafer günleri: kaybı düşen dizi öbürlerinden başka
+ * tohumlarla kıyaslanmıyor. Ortak tohum yoksa ortalamalar NaN.
+ */
+export function commonWonMeans(series: Array<Array<number | null>>): { means: number[]; seeds: number } {
+  if (series.length === 0) return { means: [], seeds: 0 };
+  const length = Math.min(...series.map((days) => days.length));
+  const common = Array.from({ length }, (_, i) => i).filter((i) => series.every((days) => days[i] != null));
+  const means = series.map((days) => (common.length > 0 ? common.reduce((sum, i) => sum + days[i]!, 0) / common.length : Number.NaN));
+  return { means, seeds: common.length };
+}
+
+/** İki dizinin ikisinin de kazandığı tohumlardaki ortalamalar. */
+export function pairedWonMeans(a: Array<number | null>, b: Array<number | null>): { a: number; b: number; seeds: number } {
+  const { means, seeds } = commonWonMeans([a, b]);
+  return { a: means[0]!, b: means[1]!, seeds };
+}
+
+/** Koşuların yarıdan çoğu kazanılmış. */
+export function mostlyWon(days: Array<number | null>): boolean {
+  return days.filter((day) => day !== null).length * 2 > days.length;
+}
+
+/**
+ * Bir yolun vekili şehrin her tohumunda kazanıyor. Bilinen açık bulgu olan
+ * yol (liman kentinin enerji yolu) muaf değil: tohumlarının çoğunda kazanmalı.
+ */
+export function pathWins(days: Array<number | null>, knownGap: boolean): boolean {
+  return knownGap ? mostlyWon(days) : days.every((day) => day !== null);
+}

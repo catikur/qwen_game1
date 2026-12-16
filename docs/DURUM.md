@@ -11434,13 +11434,13 @@ Kullanıcının kararı (A): önce denetimler, deri ardından (Tur 98b).
 | bölüm | eski | yeni |
 |---|---|---|
 | Tedarik zinciri | zincir kurulabilen her tohumda kazandırıyor (3 tohum) | beş tohum; kurulabilenlerin çoğunda |
-| Senaryolar III | devralma emriyle avlanan tekelde (5 günde bir) | üç tempoda ortalama kalan rakip yalnız büyüyenden az; payı toplayıp vuran avcıların ortancasından erken |
+| Senaryolar III | devralma emriyle avlanan tekelde (5 günde bir) | üç tempoda ortalama kalan rakip yalnız büyüyenden az (devralınan koşu hiç rakip yutmamış sayılıyor); payı toplayıp vuran tekelde ve hiçbir avcı ondan önce ulaşmıyor |
 | Zorluk değiştiricileri | beş tohum; Fırtınalı yıllar yavaşı ≥40 gün erken düşürüyor; dört kuralla bilgili "çoğunlukla kazanıyor", ≥%8 geç; yavaş ≥150 gün erken | sekiz tohum; Fırtınalı yıllar oyunu kolaylaştırmıyor (40 gün pay); dört kural ≥%15 geç ya da zafersiz, sekizin en az ikisinde zafer; yavaş ≥120 gün erken |
 | Tohum Ligi | her kural iki vekilin ortalamasını düşürüyor | Fırtınalı yıllar ve Sıkı banka düşürüyor; Kıt arsa ve Aç gözlü rakipler kolaylaştırmıyor (en çok +%5) |
 | Rakipler 2.0 | hafızanın bedeli %2–20; uzlaşan ortalamada geride değil | hafızanın bedeli %15'ten az; uzlaşan her şehirde daha az husumet günü görüyor, bedeli %3'ten az |
 | Senaryolar IV | Kentsel dönüşüm: sekiz projeli geliştirici kazanıyor (tek koşu) | ihaleye kararlı giren (taban fiyatın 6 katına kadar) geliştirici dört, beş ve altı günlük tempodan en az ikisinde |
 | Depo | öneriye uyan ortalamada erken | ortanca şehirde erken |
-| Şehir türleri | her yol her şehirde kazanıyor; hızlar bütün koşulardan; enerji dengeliden ≥%2 hızlı; terminalin geri ödemesi (3 tohum) ≥%10 kısa | liman kentinin enerji yolu hariç (açık bulgu, 4.12); hızlar kazanılan koşulardan; enerji altı tohumda yavaş değil, her şehirde koşuların çoğunda zafer; geri ödeme altı tohumun toplamında ≥%10 kısa |
+| Şehir türleri | her yol her şehirde kazanıyor; hızlar bütün koşulardan; enerji dengeliden ≥%2 hızlı; terminalin geri ödemesi (3 tohum) ≥%10 kısa | liman kentinin enerji yolu tohumlarının çoğunda (açık bulgu, 4.12); hızlar yalnız kıyaslanan bütün koşuların kazandığı tohumlardan; enerji altı tohumda yavaş değil, her şehirde koşuların çoğunda zafer; geri ödeme altı tohumun toplamında ≥%10 kısa |
 | Turizm | her şehirde ikinci yarıda otel | her türde koşuların çoğunda |
 | Ticaretin fiyatı | hatlar hiçbir çiftte küçültmüyor, başkente giden ikisinde >%3 büyütüyor; yalnız hat boştan iyi | üç çiftin ortalamasında küçültmüyor (%2 pay); yalnız hat her çiftte mağazanın %10'undan az, ortalamada boştan geri değil (1 M ₺ pay) |
 | Senaryolar V | hattını ayarlayan her şehirde dört kamyonluktan çok kazanıyor | her şehirde kârda; şehirlerin çoğunda ve toplamda çok kazanıyor |
@@ -11485,8 +11485,25 @@ değerlendirmesine (4.12).
   varyantta yeniden: 31/31.
 - Etkilenen on bir bölüm dört eski sarsıntıyla (berber ±, spor salonu ±):
   dördünde de 144/144.
-- Birim testleri 1115/1115; tip denetimi temiz. Lig izi aynı: sunucu
-  dağıtımı gerekmiyor.
+- Cursor Bugbot #128'in dört bulgusu, dördü de gerçek. İddiaların
+  kararları saf yardımcılara çıktı (`packages/core/test/claims.ts`) ve
+  birim testli:
+  - devralınan büyüyen sonsuz rakip sayılıyordu; avcının her sonlu
+    ortalaması ondan "ileride" çıkıyordu. Artık devralınan koşu başlangıçtaki
+    rakip sayısıyla, hiçbirini yutmamış sayılıyor;
+  - payı toplayıp vuranın "avcıdan erken" kıyası avcıların ortancasıylaydı;
+    ikisi tekele ulaşmayınca ortanca sonsuz ve kıyas boşa düşüyordu. Artık
+    tekele ulaşan her avcıyla: hiçbiri ondan önce ulaşmıyor;
+  - liman kentinin enerji yolu "her yol kazanıyor" denetiminden muaftı;
+    kayıpları ne sayılıyor ne ortalamaya giriyordu. Artık tohumlarının
+    çoğunda kazanmalı;
+  - hız kıyasları (türün ortalaması, türün içindeki yollar, enerji) her
+    dizinin kendi kazandığı tohumlardandı; kaybı düşen liman başka
+    tohumlarla kıyaslanıyordu. Artık yalnız kıyaslanan bütün koşuların
+    kazandığı tohumlardan.
+- Birim testleri 1121/1121, 6'sı yeni (`claims.test.ts`; dördü Bugbot'un
+  bulgularıyla eski mantıkta kırmızı). Tip denetimi temiz. Lig izi aynı:
+  sunucu dağıtımı gerekmiyor.
 - Denge testi 435 kontrol, 41 bölüm. Ana dalda bölümler CI'da 17 dk;
   Zorluk değiştiricileri (sekiz tohum) ve Şehir türleri (altı tohum)
   yerel ölçüme göre ~4–5 dk ekliyor.
@@ -11595,7 +11612,7 @@ mağazalar açıyordu. Tahmin düzelince bol nakitte de her tohumda önde
 |---|---|
 | Determinizm | birebir |
 | Simülasyon hızı | ~1.050–2.000 gün/sn (makineye göre; Tur 21'de bina indeksi). Senaryo şehirlerinde gün 3–17 ms (`pnpm dayperf`, Tur 43) |
-| Birim testi | **1115 test** (`pnpm test`; Tur 24'te render paketi, Tur 39'da arayüz paketi, Tur 40'ta yazı tipleri, Tur 41'de kariyer, Tur 42'de bloom ve GPU tanıma, Tur 43'te örnek tamponu yüklemesi, Tur 44'te Türkçe sayı biçimi, Tur 45'te ek kurallar, Tur 46'da sonradan yüklenen dil, Tur 47'de ayarlar, Tur 48'de hizmet çalışanı, Tur 49'da müzik, Tur 50'de İngilizce tekil/çoğul, Tur 51'de lig sunucusunun ana oyun uçları ve oyunun istemcisi de, Tur 52'de sunucuda tekrar, Tur 53'te haftanın kuralı ve günün koşusu, Tur 54'te hayalet eğri, Tur 55'te davetli ligler, Tur 56'da taşıma sözleşmeleri, Tur 57'de enerji, Tur 58'de gayrimenkul, Tur 59'da rakiplerin hafızası, Tur 60'ta senaryo paketi II, Tur 61'de şirketin yolu, Tur 62'de hava ve mevsimin görünümü, Tur 63'te önemli anlar, Tur 64'te şehir kartı, Tur 65'te telefon performansı, Tur 66'da masaüstü sürümü, Tur 67'de içerik paketleri, Tur 68'de senaryo editörü, Tur 69'da üçüncü dil, Tur 70'te Steam başarımları, Tur 71'de canlı sunucunun simülasyon izi ve Steam Deck'in varsayılanları, Tur 72'de kumanda, Tur 73'te Workshop ve skor tabloları, Tur 74'te sürüm, yenilikler ve hata raporu, Tur 75'te kaydın açılmama nedeni ve yeni sürümün kaydı, Tur 76'da şehrin türü, Tur 77'de şehirler arası hat, Tur 78'de ticaretin fiyatı, Tur 79'da ticaret hedefi, Tur 80'de hattın kendi etkisi ve geç inen sözlüklerin kaydı, Tur 82'de Lite modelinin izi ve sunucunun sözleşmesi, Tur 83'te Lite'ın renk körlüğüne uygun paleti, Tur 84'te Lite'ın üç dili ve biçimi, Tur 85'te Lite'ın mağaza paketi, Tur 86'da günlük canlı denetim, Tur 87'de sunucunun hata sayacı, haftalık geçiş ve işletmecinin sorguları, Tur 88'de Lite'ın Sorun bildir iletisi, Tur 89'da Lite'ın gönderimi, Tur 90'da yayın listesinin Lite bölümü, Tur 91'de içerik sayımı, Tur 92'de otel ve ziyaretçi, Tur 93'te turistin şehri, Tur 94'te senaryo paketi III, Tur 95'te önerinin imarı, Tur 96'da ölü binaların teşhisi, Tur 97'de önerinin deposu); Rust tarafı 32 test (`cargo test`, `apps/desktop/src-tauri`; Steam'li derlemede 29) |
+| Birim testi | **1121 test** (`pnpm test`; Tur 24'te render paketi, Tur 39'da arayüz paketi, Tur 40'ta yazı tipleri, Tur 41'de kariyer, Tur 42'de bloom ve GPU tanıma, Tur 43'te örnek tamponu yüklemesi, Tur 44'te Türkçe sayı biçimi, Tur 45'te ek kurallar, Tur 46'da sonradan yüklenen dil, Tur 47'de ayarlar, Tur 48'de hizmet çalışanı, Tur 49'da müzik, Tur 50'de İngilizce tekil/çoğul, Tur 51'de lig sunucusunun ana oyun uçları ve oyunun istemcisi de, Tur 52'de sunucuda tekrar, Tur 53'te haftanın kuralı ve günün koşusu, Tur 54'te hayalet eğri, Tur 55'te davetli ligler, Tur 56'da taşıma sözleşmeleri, Tur 57'de enerji, Tur 58'de gayrimenkul, Tur 59'da rakiplerin hafızası, Tur 60'ta senaryo paketi II, Tur 61'de şirketin yolu, Tur 62'de hava ve mevsimin görünümü, Tur 63'te önemli anlar, Tur 64'te şehir kartı, Tur 65'te telefon performansı, Tur 66'da masaüstü sürümü, Tur 67'de içerik paketleri, Tur 68'de senaryo editörü, Tur 69'da üçüncü dil, Tur 70'te Steam başarımları, Tur 71'de canlı sunucunun simülasyon izi ve Steam Deck'in varsayılanları, Tur 72'de kumanda, Tur 73'te Workshop ve skor tabloları, Tur 74'te sürüm, yenilikler ve hata raporu, Tur 75'te kaydın açılmama nedeni ve yeni sürümün kaydı, Tur 76'da şehrin türü, Tur 77'de şehirler arası hat, Tur 78'de ticaretin fiyatı, Tur 79'da ticaret hedefi, Tur 80'de hattın kendi etkisi ve geç inen sözlüklerin kaydı, Tur 82'de Lite modelinin izi ve sunucunun sözleşmesi, Tur 83'te Lite'ın renk körlüğüne uygun paleti, Tur 84'te Lite'ın üç dili ve biçimi, Tur 85'te Lite'ın mağaza paketi, Tur 86'da günlük canlı denetim, Tur 87'de sunucunun hata sayacı, haftalık geçiş ve işletmecinin sorguları, Tur 88'de Lite'ın Sorun bildir iletisi, Tur 89'da Lite'ın gönderimi, Tur 90'da yayın listesinin Lite bölümü, Tur 91'de içerik sayımı, Tur 92'de otel ve ziyaretçi, Tur 93'te turistin şehri, Tur 94'te senaryo paketi III, Tur 95'te önerinin imarı, Tur 96'da ölü binaların teşhisi, Tur 97'de önerinin deposu, Tur 98a'da denge testinin iddia yardımcıları); Rust tarafı 32 test (`cargo test`, `apps/desktop/src-tauri`; Steam'li derlemede 29) |
 | Denge testi | **435 kontrol, hepsi geçiyor** (41 bölüm, süreleriyle; bölümler CI'da ~21 dk; Tur 76'da "Şehir türleri", Tur 77'de "Şehirler arası hat", Tur 78'de "Ticaretin fiyatı", Tur 79'da "Senaryolar V: ticaretle zafer", Tur 80'de "Hattın kendi etkisi: formun tahmini", Tur 92'de "Turizm", Tur 94'te "Senaryolar VI: turizm", Tur 97'de "Depo"; Tur 98a'da sarsıntı ayarı: `pnpm balance --jitter=1…6` bir mağazanın bedelini 500 ₺ oynatıyor, denetimler onda da geçmeli) |
 | Tarayıcı testi | **860 kontrol** (Tur 80'de 11 yeni, Tur 79'da 10, Tur 78'de 11, Tur 77'de 11, Tur 76'da 11, Tur 75'te 11; Tur 74'teki 790 lig sunucusu bölümünün yarıda kalan bir koşusundan sayılmıştı, bölüm 24 kontrol), son tam koşu 858/858 (Tur 80, ~72 dk; incelemenin iki yeni kontrolü son derlemeyle Faz 7'nin beş bölümünde, 54/54; Tur 79'da 848/849, kalan kontrol ek kuralı olan tam üç senaryo kartı bekliyordu, düzeltildi, bölüm tek başına 10/10; Tur 78'de 839/839; Tur 77'de 827/828, kalan kontrol kayıt biçimini sabit 7 bekliyordu, düzeltildi; Tur 76'da 817/817; Tur 75'te 805/806, yük altında düşen müzik kontrolü tek başına geçti; Tur 69'da 719/719), 0 konsol hatası (bu yavaş makinede ~59 dk, CI'da `main`'de ~64 dk); duman koşusu 132 (CI'da ~5 dk, rehber dahil) |
 | Lite | web/Android uçtan uca **39 kontrol**, yerel sunucuyla (`tools/lite-web-e2e.mjs`, CI'da her PR'da), 37 kare; TS modeli ve lig sunucusu 181 birim testi (`pnpm test`'te); Swift 35 test ve 5 senaryoluk eşitlik fikstürü (CI'ın macOS işi, `ios-lite/**` ve `packages/lite-model/**` değişince); iOS'un App Store derlemesi Xcode 26.3; Android hedef API 36 (Tur 81) |

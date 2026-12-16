@@ -125,6 +125,7 @@ import {
   tradeTerminals,
 } from './proxy';
 import type { PathProxy, TradeOptions } from './proxy';
+import { commonWonMeans, mostlyWon, noneEarlier, pairedWonMeans, pathWins, rivalsLeftAt } from './claims';
 import { stanceOf, temperamentOf } from '../src/systems/relations';
 
 // Oyuncu vekili ve aktif rakip listesi tek kopya: `./proxy`.
@@ -4813,7 +4814,8 @@ section('Senaryolar III: fetih ve holding', () => {
   // üç rakip kalıyor); oyunla ilgisiz küçük bir değişiklik (berber
   // 73.000 → 73.500 ₺) beş günlük koşuyu da çeviriyordu. Ölçülen ve sağlam
   // olan: avcı yalnız büyüyenden çok rakip yutuyor. Tekel, payı toplayıp
-  // vuranın denetiminde; onun kıyası avcıların ortanca günüyle.
+  // vuranın denetiminde: hiçbir avcı ondan önce tekele ulaşmıyor. Devralınan
+  // koşu (avcı da büyüyen de) hiçbir rakibi yutmamış sayılıyor (claims.ts).
   const HUNT_EVERY = [4, 5, 6];
   const hunters = HUNT_EVERY.map((every) => conquest({ every, defend: 3, hunt: true }));
   const f = {
@@ -4824,22 +4826,19 @@ section('Senaryolar III: fetih ve holding', () => {
   };
   for (const [name, r] of Object.entries(f)) console.log(`  Büyük şehir fethi · ${name.padEnd(8)} ${show(r)}`);
   hunters.forEach((r, i) => console.log(`  Büyük şehir fethi · avcı/${HUNT_EVERY[i]}   ${show(r)}`));
-  const hunterMedian = hunters.map((r) => (r.won ? r.day : Infinity)).sort((a, b) => a - b)[1]!;
   expect('Büyük şehir fethi: el sürmeyen ve yalnız büyüyen tekele ulaşamıyor', !f.passive.won && !f.grow.won, `${show(f.passive)} | ${show(f.grow)}`);
-  // Süre dolunca skor kalan rakip sayısı; devralınan koşunun skoru 0 ama
-  // hiçbir rakibi yutmuş sayılmıyor (avcı da büyüyen de).
-  const leftOf = (r: Result) => (r.won ? 0 : r.reason === 'time' ? r.score : Number.POSITIVE_INFINITY);
-  const hunterLeft = hunters.reduce((sum, r) => sum + leftOf(r), 0) / hunters.length;
-  const growLeft = leftOf(f.grow);
+  const startRivals = rivalsLeft(base('conquest'));
+  const hunterLeft = hunters.reduce((sum, r) => sum + rivalsLeftAt(r, startRivals), 0) / hunters.length;
+  const growLeft = rivalsLeftAt(f.grow, startRivals);
   expect(
     'Büyük şehir fethi: devralma emriyle avlanan yalnız büyüyenden ileride (üç tempoda ortalama kalan rakip)',
     hunterLeft < growLeft,
-    `${hunterLeft.toFixed(1)} < ${growLeft} · ${hunters.map(show).join(' | ')}`,
+    `${hunterLeft.toFixed(1)} < ${growLeft} (başta ${startRivals}) · ${hunters.map(show).join(' | ')}`,
   );
   expect(
-    'Büyük şehir fethi: payı savunma eşiğinin altında toplayıp vuran tekelde, avcıdan erken',
-    f.creep.won && f.creep.day < hunterMedian,
-    `${show(f.creep)} < ${Number.isFinite(hunterMedian) ? `${hunterMedian}. gün` : 'avcıların çoğu tekele ulaşmadı'}`,
+    'Büyük şehir fethi: payı savunma eşiğinin altında toplayıp vuran tekelde; hiçbir avcı ondan önce ulaşmıyor',
+    noneEarlier(f.creep, hunters),
+    `${show(f.creep)} · avcılar ${hunters.map((r) => (r.won ? `${r.day}. gün` : 'tekel yok')).join(' / ')}`,
   );
   expect(
     'Büyük şehir fethi: üç yıldız vekilin en keskin oyunundan iyisini istiyor',
@@ -5902,59 +5901,61 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
    * ortalamasını birlikte bozuyordu. Liman kentinde enerji vekili sekiz
    * tohumun ikisinde (4, 6) bugün de hiç kazanamıyor: Meridyen 260–330 M ₺'ye
    * kaçıyor. Denetimin üç tohumu buna denk gelmiyordu; deri fiyatı tohum
-   * 7'yi de çevirdi (açık bulgu, YOL-HARITASI). Artık:
-   *   - "her yol her türde kazanıyor" limanın enerji yolu dışında; onun
-   *     zafer sayısı NOT satırında;
-   *   - hız kıyasları kazanılan koşuların günüyle (kaybı ilk denetim
-   *     yakalıyor);
+   * 7'yi de çevirdi (açık bulgu, DURUM 4.12). Artık:
+   *   - "her yol her türde kazanıyor"; limanın enerji yolu tohumlarının
+   *     çoğunda (açık bulgu), zafer sayısı NOT satırında;
+   *   - hız kıyasları zafer günüyle ve yalnız kıyaslanan bütün koşuların
+   *     kazandığı tohumlardan (claims.ts): kaybı düşen yol ya da şehir başka
+   *     tohumlarla kıyaslanmıyor (Cursor Bugbot #128);
    *   - enerji ve terminal kıyasları altı tohumda: tohum başına sapma 40–50
    *     gün, üç tohumun ortalaması %2'lik farkı ayırmıyordu. Enerji iddiası
    *     "en az %2 hızlı"dan "yavaş değil"e indi (ölçülen %4–5).
    */
-  const won = (results: PathRun[]) => results.filter((r) => r.day !== null).map((r) => r.day!);
+  const days = (results: PathRun[]) => results.map((r) => r.day);
   const knownGap = (type: CityTypeId, path: PathProxy) => type === 'port' && path === 'energy';
-  const pathMean = (runs: Array<{ path: PathProxy; results: PathRun[] }>, path: PathProxy) =>
-    mean(won(runs.find((run) => run.path === path)!.results));
-  const balancedMean = mean(balanced.flatMap(({ results }) => won(results)));
-  const typeMeans = typed.map(({ type, runs }) => ({ type, day: mean(runs.flatMap(({ results }) => won(results))) }));
-  console.log(`  ortalama zafer günü (kazanılan koşular): dengeli ${Math.round(balancedMean)} · ${typeMeans.map((t) => `${t.type} ${Math.round(t.day)}`).join(' · ')}`);
+  const balancedOf = (path: PathProxy) => balanced.find((run) => run.path === path)!.results;
+  // Tür ile dengeli şehir: her yol ve tohumda ikisinin de kazandığı koşular.
+  const typeMeans = typed.map(({ type, runs }) => {
+    const pair = pairedWonMeans(runs.flatMap(({ results }) => days(results)), runs.flatMap(({ path }) => days(balancedOf(path))));
+    return { type, day: pair.a, balanced: pair.b, seeds: pair.seeds };
+  });
+  console.log(
+    `  ortalama zafer günü (türde ve dengelide kazanılan koşular): ${typeMeans.map((t) => `${t.type} ${Math.round(t.day)} / dengeli ${Math.round(t.balanced)} (${t.seeds} koşu)`).join(' · ')}`,
+  );
   expect(
-    'Her türde her yolun vekili her şehirde kazanıyor (liman kentinin enerji yolu hariç: açık bulgu)',
-    typed.every(({ type, runs }) => runs.every(({ path, results }) => knownGap(type, path) || results.every((r) => r.day !== null))),
+    'Her türde her yolun vekili her şehirde kazanıyor (liman kentinin enerji yolu tohumlarının çoğunda: açık bulgu)',
+    typed.every(({ type, runs }) => runs.every(({ path, results }) => pathWins(days(results), knownGap(type, path)))),
     typed.map(({ type, runs }) => `${type}: ${runs.map(({ path, results }) => `${path} ${results.map((r) => r.day ?? '—').join('/')}`).join(', ')}`).join(' · '),
   );
   expect(
     'Hiçbir tür baskın değil: türün ortalama zafer günü dengelininkinin ±%6’sında (eşik şehrin ekonomisiyle)',
-    typeMeans.every((t) => Math.abs(t.day / balancedMean - 1) <= 0.06),
-    `dengeli ${Math.round(balancedMean)} · ${typeMeans.map((t) => `${t.type} ${Math.round(t.day)} (${t.day >= balancedMean ? '+' : ''}${Math.round((t.day / balancedMean - 1) * 100)}%)`).join(' · ')}`,
+    typeMeans.every((t) => t.seeds > 0 && Math.abs(t.day / t.balanced - 1) <= 0.06),
+    typeMeans.map((t) => `${t.type} ${Math.round(t.day)} / ${Math.round(t.balanced)} (${t.day >= t.balanced ? '+' : ''}${Math.round((t.day / t.balanced - 1) * 100)}%)`).join(' · '),
   );
+  // Türün içinde: bütün yolların kazandığı tohumlar.
   const spread = typed.map(({ type, runs }) => {
-    // Hiç kazanmayan yol (ortalaması 0) burada değil, yukarıdaki zafer denetiminde.
-    const means = PATH_PROXIES.map((path) => pathMean(runs, path)).filter((day) => day > 0).sort((a, b) => a - b);
-    return { type, ratio: means[0]! / means[means.length - 1]! };
+    const { means, seeds } = commonWonMeans(runs.map(({ results }) => days(results)));
+    const sorted = [...means].sort((a, b) => a - b);
+    return { type, seeds, ratio: sorted[0]! / sorted[sorted.length - 1]! };
   });
   expect(
-    'Türün içinde de hiçbir yol baskın değil: en hızlı yolun ortalaması en yavaşınkinin en az %80’i (kazanılan koşular)',
-    spread.every((t) => t.ratio >= 0.8),
-    spread.map((t) => `${t.type} ${t.ratio.toFixed(2)}`).join(' · '),
+    'Türün içinde de hiçbir yol baskın değil: en hızlı yolun ortalaması en yavaşınkinin en az %80’i (bütün yolların kazandığı tohumlar)',
+    spread.every((t) => t.seeds >= 2 && t.ratio >= 0.8),
+    spread.map((t) => `${t.type} ${t.ratio.toFixed(2)} (${t.seeds} tohum)`).join(' · '),
   );
   const WIDE_SEEDS = [...PATH_SEEDS, 2, 3, 4];
   const wide = (path: PathProxy, type?: CityTypeId) => WIDE_SEEDS.map((seed) => pathRun(seed, path, type));
   const portEnergy = wide('energy', 'port');
-  console.log(`  NOT: liman kentinde enerji vekili ${WIDE_SEEDS.length} tohumun ${won(portEnergy).length}'inde kazanıyor (${portEnergy.map((r) => r.day ?? '—').join(' / ')}); kazanamadığında bir rakip kaçıyor (açık bulgu)`);
-  // Hız yalnız kazanılan koşulardan; bu bölümün ortalaması boş listede 0
-  // verdiği için her şehrin koşularının çoğunda zafer de isteniyor.
+  const wins = (runs: PathRun[]) => days(runs).filter((day) => day !== null).length;
+  console.log(`  NOT: liman kentinde enerji vekili ${WIDE_SEEDS.length} tohumun ${wins(portEnergy)}'inde kazanıyor (${portEnergy.map((r) => r.day ?? '—').join(' / ')}); kazanamadığında bir rakip kaçıyor (açık bulgu)`);
+  // Her şehirde koşuların çoğunda zafer; hız ikisinin de kazandığı tohumlardan.
   const energy = { balanced: wide('energy'), port: portEnergy, industrial: wide('energy', 'industrial') };
-  const energyDay = (runs: PathRun[]) => mean(won(runs));
-  const mostlyWon = (runs: PathRun[]) => won(runs).length * 2 > runs.length;
+  const port = pairedWonMeans(days(energy.port), days(energy.balanced));
+  const industrial = pairedWonMeans(days(energy.industrial), days(energy.balanced));
   expect(
-    'Liman ve sanayi kentinde santral arazisi bol: enerji vekili dengeli şehirdekinden yavaş değil (altı tohum, kazanılan koşular)',
-    Object.values(energy).every(mostlyWon) &&
-      energyDay(energy.port) <= energyDay(energy.balanced) &&
-      energyDay(energy.industrial) <= energyDay(energy.balanced),
-    Object.entries(energy)
-      .map(([type, runs]) => `${type} ${Math.round(energyDay(runs))} (${won(runs).length}/${runs.length} zafer)`)
-      .join(' · '),
+    'Liman ve sanayi kentinde santral arazisi bol: enerji vekili dengeli şehirdekinden yavaş değil (altı tohum; ikisinin de kazandığı tohumlar)',
+    Object.values(energy).every((runs) => mostlyWon(days(runs))) && port.a <= port.b && industrial.a <= industrial.b,
+    `liman ${Math.round(port.a)} / dengeli ${Math.round(port.b)} (${port.seeds} tohum) · sanayi ${Math.round(industrial.a)} / dengeli ${Math.round(industrial.b)} (${industrial.seeds} tohum) · zafer ${Object.entries(energy).map(([type, runs]) => `${type} ${wins(runs)}/${runs.length}`).join(', ')}`,
   );
   // Terminalin geri ödemesi: şehrin fiyat listesindeki bedeli, terminal
   // başına günlük ücretten bakımı düşünce kaç günde çıkıyor. Altı tohumun
