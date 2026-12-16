@@ -32,6 +32,13 @@ export interface MusicDebug {
   played: Record<Layer, number>;
   /** Katmanların şu anki kazancı. */
   layers: Record<Layer, number>;
+  /**
+   * Katmanların gittiği düzey (son `setTargetAtTime`'ın hedefi). Kazanç ona
+   * ses saatinde yaklaşıyor; CI'ın sessiz tarayıcısında yük altında
+   * duraklatılmış oyunun kalp atışı 20 sn sonra hâlâ %2–3'te okunuyordu.
+   * Tarayıcı testi duraklamayı hedeften denetliyor.
+   */
+  targets: Record<Layer, number>;
 }
 
 const LOOKAHEAD_S = 1.5;
@@ -68,6 +75,7 @@ export class MusicPlayer {
   private bar = 0;
   private nextBarAt = 0;
   private readonly played: Record<Layer, number> = { pad: 0, bass: 0, arp: 0, lead: 0, pulse: 0 };
+  private readonly targets: Record<Layer, number> = { pad: 0, bass: 0, arp: 0, lead: 0, pulse: 0 };
   private timer: ReturnType<typeof setInterval> | null = null;
 
   constructor(
@@ -117,7 +125,8 @@ export class MusicPlayer {
     const now = this.ctx.currentTime;
     for (const layer of LAYERS) {
       const on = !this.mix.silent && (!this.mix.paused || layer === 'pad' || layer === 'bass');
-      this.layers[layer].gain.setTargetAtTime(on ? LAYER_LEVEL[layer] : 0, now, seconds / 3);
+      this.targets[layer] = on ? LAYER_LEVEL[layer] : 0;
+      this.layers[layer].gain.setTargetAtTime(this.targets[layer], now, seconds / 3);
     }
   }
 
@@ -235,6 +244,6 @@ export class MusicPlayer {
   debug(): MusicDebug {
     const layers = {} as Record<Layer, number>;
     for (const layer of LAYERS) layers[layer] = Math.round(this.layers[layer].gain.value * 1000) / 1000;
-    return { mood: this.mood, bar: this.bar, played: { ...this.played }, layers };
+    return { mood: this.mood, bar: this.bar, played: { ...this.played }, layers, targets: { ...this.targets } };
   }
 }

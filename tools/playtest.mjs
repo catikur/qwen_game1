@@ -174,6 +174,14 @@ const findTile = (page, kind) =>
  * şey değişirdi. Yalnızca "Rehber" bölümü temiz tarayıcıyla açılıyor.
  */
 const TUTORIAL_KEY = 'capitalforge.tutorial.v1';
+
+/*
+ * Kariyerin rozet sayısı oyunun kendi listesinden. Sabit 29 yazıyordu; Tur 94
+ * iki rozet ekleyince (Otelci, Kapalı gişe) main'in tam koşusu kırmızıya döndü,
+ * PR'lardaki duman koşusu Kariyer'e bakmadığı için fark edilmedi.
+ */
+const BADGES = (fs.readFileSync(new URL('../packages/content/src/achievements.ts', import.meta.url), 'utf8').match(/^\s+id: '/gm) ?? []).length;
+if (BADGES === 0) throw new Error('Rozet listesi okunamadı: packages/content/src/achievements.ts');
 function veteran(key) {
   try {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ seen: true, games: {} }));
@@ -4371,8 +4379,8 @@ async function finish(browser, consoleErrors) {
       done: document.querySelectorAll('[data-achievement][data-done="true"]').length,
       runs: document.querySelectorAll('.career-run').length,
     }));
-    check('Kurulumda Kariyer açılıyor: 29 rozet, hiçbiri kazanılmamış, koşu yok',
-      setupButton.includes('0/29') && empty.total === 29 && empty.done === 0 && empty.runs === 0, `${setupButton} · ${JSON.stringify(empty)}`);
+    check(`Kurulumda Kariyer açılıyor: ${BADGES} rozet, hiçbiri kazanılmamış, koşu yok`,
+      setupButton.includes(`0/${BADGES}`) && empty.total === BADGES && empty.done === 0 && empty.runs === 0, `${setupButton} · ${JSON.stringify(empty)}`);
     await cp.locator('.career-overlay .modal-head button.icon').click();
 
     await cp.locator('[data-newgame-start]').click();
@@ -4412,7 +4420,7 @@ async function finish(browser, consoleErrors) {
       return { done: el?.getAttribute('data-done'), when: el?.querySelector('.career-badge-when')?.textContent ?? '', runs: document.querySelectorAll('.career-run').length };
     });
     check('Hedefler panelinden Kariyer açılıyor; kazanılan rozet, açıldığı gün ve koşu satırı',
-      goalsButton.includes('2/29') && badge.done === 'true' && badge.when.includes('1. gün') && badge.runs === 1, `${goalsButton} · ${JSON.stringify(badge)}`);
+      goalsButton.includes(`2/${BADGES}`) && badge.done === 'true' && badge.when.includes('1. gün') && badge.runs === 1, `${goalsButton} · ${JSON.stringify(badge)}`);
     await cp.locator('.modal-head button.icon').click();
 
     // Zafer: ekran bu koşuda kazanılan rozetleri yazıyor (zaferin kendisi dahil).
@@ -4448,7 +4456,7 @@ async function finish(browser, consoleErrors) {
       first: document.querySelector('[data-achievement="public_company"] .career-badge-title')?.textContent ?? '',
       title: document.querySelector('.career-overlay .modal-head h2')?.textContent ?? '',
     }));
-    check('İngilizcede Kariyer çevrilmiş', enButton.includes('Career') && enButton.includes('0/29 badges') && enTexts.first === 'Going public' && enTexts.title === 'Career',
+    check('İngilizcede Kariyer çevrilmiş', enButton.includes('Career') && enButton.includes(`0/${BADGES} badges`) && enTexts.first === 'Going public' && enTexts.title === 'Career',
       `${enButton} · ${JSON.stringify(enTexts)}`);
     await enCtx.close();
 
@@ -5366,6 +5374,11 @@ async function finish(browser, consoleErrors) {
   {
     const lContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await lContext.addInitScript(veteran, TUTORIAL_KEY);
+    // Otomatik kaydın 30 sn'si bu sekmede 1,5 sn: yenileme oyunu ancak kayıttan açabiliyor.
+    await lContext.addInitScript(() => {
+      const interval = window.setInterval;
+      window.setInterval = (fn, ms, ...rest) => interval(fn, ms === 30_000 ? 1500 : ms, ...rest);
+    });
     const lp = await lContext.newPage();
     const lErrors = [];
     lp.on('pageerror', (e) => lErrors.push(e.message));
@@ -5428,6 +5441,29 @@ async function finish(browser, consoleErrors) {
     check('Türkçeye dönünce üst bar Türkçe, oyun yerinde', topbarTr.includes('Nakit') && dayAfter === dayBefore,
       `${topbarTr.slice(0, 60)} · gün ${dayBefore}→${dayAfter}`);
     // Bağlantıyla İngilizce: ?lang=en seçimi bir kez geçersiz kılıyor, hatırlanan Türkçe kalıyor.
+    // Yenileme oyunu otomatik kayıttan açıyor; kayıt bugüne gelmeden yenilenirse kurulum açılıyor.
+    // 30 sn'lik aralık yavaş CI'da kendiliğinden doluyordu, hızlı makinede dolmadan yenilenip
+    // `.topbar` 20 sn bekleyip çöküyordu. Şimdi kaydın bugüne gelmesi bekleniyor.
+    const savedDay = await lp.evaluate(async (day) => {
+      const read = () => new Promise((resolve) => {
+        const req = indexedDB.open('capital-game', 1);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('saves')) { db.close(); resolve(null); return; }
+          const get = db.transaction('saves', 'readonly').objectStore('saves').get(0);
+          get.onsuccess = () => { db.close(); resolve(get.result?.meta?.day ?? null); };
+          get.onerror = () => { db.close(); resolve(null); };
+        };
+        req.onerror = () => resolve(null);
+      });
+      for (let i = 0; i < 50; i++) {
+        const saved = await read();
+        if (saved === day) return saved;
+        await new Promise((r) => setTimeout(r, 200));
+      }
+      return read();
+    }, dayAfter);
+    check('Otomatik kayıt oyunun gününe geliyor', savedDay === dayAfter, `kayıt ${savedDay} · oyun ${dayAfter}`);
     const reloadStart = Date.now();
     await lp.goto('http://127.0.0.1:8811/?lang=en');
     await lp.waitForSelector('.topbar', { timeout: 20000 });
@@ -6002,10 +6038,13 @@ async function finish(browser, consoleErrors) {
       window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
     });
 
-    // Katmanlar sönene dek (yavaş makinede 2,5 sn'den uzun sürebiliyor; yük
-    // altında kalp atışı 8 sn'de %2,7'deydi, Tur 66'nın tam koşusu).
-    const paused = await until((m) => m.layers.pad > 0.3 && m.layers.bass > 0.3 && m.layers.arp < 0.02 && m.layers.lead < 0.02 && m.layers.pulse < 0.02, 20000);
-    check('Duraklayınca yalnız pad ve bas kalıyor', paused.ok, paused.last ? JSON.stringify(paused.last.layers) : 'müzik yok');
+    // Çaların hedefi: pad ve bas yerinde, öbür katmanlar sıfıra; kazançları da sönüyor (düzeyinin
+    // yarısının altında). Eski denetim kazancın %2'nin altına inmesini bekliyordu: CI'ın sessiz
+    // tarayıcısında yük altında kalp atışı 20 sn sonra hâlâ %2,2 ve %3,2'deydi (Tur 93 ve 95'in tam
+    // koşuları; yerelde 2–3 sn'de %1'in altında).
+    const paused = await until((m) => m.targets.pad > 0.3 && m.targets.bass > 0.3 && m.targets.arp === 0 && m.targets.lead === 0 && m.targets.pulse === 0
+      && m.layers.pad > 0.3 && m.layers.bass > 0.3 && m.layers.arp < 0.16 && m.layers.lead < 0.15 && m.layers.pulse < 0.3, 20000);
+    check('Duraklayınca yalnız pad ve bas kalıyor', paused.ok, paused.last ? `hedef ${JSON.stringify(paused.last.targets)} · kazanç ${JSON.stringify(paused.last.layers)}` : 'müzik yok');
 
     await mp.locator('.speeds [data-panel="settings"]').click();
     await mp.locator('[data-volume="music"]').focus();
@@ -7063,7 +7102,7 @@ async function finish(browser, consoleErrors) {
     };
     const empty = await goals();
     check('Hedefler panelinde şirketin yolu: kâr yokken "henüz kâr yok", eşikler yazıyor',
-      empty.path === 'retail' && /Henüz kâr yok/.test(empty.text) && /kira %15, enerji %6, nakliye ücreti %2 ya da 2 devralma/.test(empty.text), empty.text.slice(0, 160));
+      empty.path === 'retail' && /Henüz kâr yok/.test(empty.text) && /kira %15, turizm %6, enerji %6, nakliye ücreti %2 ya da 2 devralma/.test(empty.text), empty.text.slice(0, 160));
     await yp.keyboard.press('Escape');
 
     // Şehir büyüsün; defter gayrimenkulü gösterecek kadar kira yazsın.
@@ -9599,6 +9638,10 @@ async function finish(browser, consoleErrors) {
     await sp.fill('.newgame-field input[type="text"]', 'Steam Holding');
     await sp.locator('button:has-text("Şirketi kur")').click();
     await sp.waitForSelector('.topbar', { timeout: 30000 });
+    // Zaman hemen duruyor: lig paneli açılırken gerçek zamanda geçen günler dükkânın kurulduğu günü
+    // makineye göre kaydırıyordu. Yavaş CI'da (2026-W51) dükkân 5 sn geç kurulunca şirket 315. günde
+    // devralındı, sonuç ekranında "Tabloya" düğmesi hiç çıkmadı ve test 30 sn bekleyip çöktü.
+    await sp.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));
     const weekId = await sp.evaluate(() => window.__capital.getState().league.weekId);
     await sp.locator('.agenda [data-agenda="league"] button').first().click();
     await sp.waitForSelector('[data-league-table="steam"]', { timeout: 10000 }).catch(() => null);
@@ -9631,13 +9674,16 @@ async function finish(browser, consoleErrors) {
       return cap.getState().league.outcome === 'lost' ? null : cap.getState().league.score;
     });
     await sp.waitForSelector('.league-result', { timeout: 10000 }).catch(() => null);
-    await sp.locator('.league-result button:has-text("Tabloya")').click();
-    await sp.waitForSelector('[data-league-steam-rank]', { timeout: 10000 }).catch(() => null);
+    // Kaybedilen koşunun gönderilecek puanı yok, düğme de yok: çökmek yerine denetim nedenini yazıyor.
+    if (score !== null) {
+      await sp.locator('.league-result button:has-text("Tabloya")').click();
+      await sp.waitForSelector('[data-league-steam-rank]', { timeout: 10000 }).catch(() => null);
+    }
     const uploads = (await calls('steam_leaderboard_upload')).map(([, args]) => args);
     const rankLine = (await sp.locator('[data-league-steam-rank]').textContent().catch(() => '')) ?? '';
     check('Lig koşusu gönderilince puan Steam\'in o haftaki tablosuna da gidiyor; sonuç ekranında Steam\'deki sırası',
       uploads.length === 1 && uploads[0].weekId === weekId && uploads[0].score === score && /7\. sıradasın/.test(rankLine),
-      `${JSON.stringify(uploads)} · skor ${score} · ${rankLine}`);
+      `${JSON.stringify(uploads)} · ${score === null ? 'koşu kaybedildi, gönderilecek puan yok' : `skor ${score}`} · ${rankLine}`);
     // Oyunun içinden başka bir koşu açılıyor (Codex #103): ekran yerinde kalıyor (`replaceState`).
     // Önceki koşunun Steam sırası ve gönderimi yok, bu koşu tabloya yeniden gönderilebiliyor.
     await sp.evaluate(() => {
