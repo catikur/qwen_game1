@@ -211,6 +211,7 @@ const ONLY = process.argv
  * da simülasyonu değiştirince bununla sınanır.
  */
 const JITTER = Number(process.argv.find((arg) => arg.startsWith('--jitter='))?.slice('--jitter='.length) ?? 0);
+if (!Number.isInteger(JITTER) || JITTER < 0 || JITTER > 6) throw new Error(`--jitter 1–6 arasında bir tam sayı olmalı: ${JITTER}`);
 if (JITTER) {
   const JITTER_BUILDINGS = ['barber_shop', 'gym', 'cinema'];
   const def = BUILDING_BY_ID[JITTER_BUILDINGS[Math.floor((JITTER - 1) / 2) % JITTER_BUILDINGS.length]!]!;
@@ -4825,10 +4826,11 @@ section('Senaryolar III: fetih ve holding', () => {
   hunters.forEach((r, i) => console.log(`  Büyük şehir fethi · avcı/${HUNT_EVERY[i]}   ${show(r)}`));
   const hunterMedian = hunters.map((r) => (r.won ? r.day : Infinity)).sort((a, b) => a - b)[1]!;
   expect('Büyük şehir fethi: el sürmeyen ve yalnız büyüyen tekele ulaşamıyor', !f.passive.won && !f.grow.won, `${show(f.passive)} | ${show(f.grow)}`);
-  const rivalsLeft = (r: Result) => (r.won ? 0 : r.score);
+  // Süre dolunca skor kalan rakip sayısı; devralınan koşunun skoru 0 ama
+  // hiçbir rakibi yutmuş sayılmıyor (avcı da büyüyen de).
+  const rivalsLeft = (r: Result) => (r.won ? 0 : r.reason === 'time' ? r.score : Number.POSITIVE_INFINITY);
   const hunterLeft = hunters.reduce((sum, r) => sum + rivalsLeft(r), 0) / hunters.length;
-  // Devralınan büyüyen hiçbir rakibi yutmamış sayılıyor.
-  const growLeft = f.grow.reason === 'time' ? rivalsLeft(f.grow) : Number.POSITIVE_INFINITY;
+  const growLeft = rivalsLeft(f.grow);
   expect(
     'Büyük şehir fethi: devralma emriyle avlanan yalnız büyüyenden ileride (üç tempoda ortalama kalan rakip)',
     hunterLeft < growLeft,
@@ -5884,7 +5886,7 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
    * ŞANSA YASLANAN DÖRT DENETİM (Tur 98a). Zafersiz koşu 1400. gün
    * sayılıyordu: tek bir kaçan rakip türün, yolun ve enerji kıyasının
    * ortalamasını birlikte bozuyordu. Liman kentinde enerji vekili sekiz
-   * tohumun ikisinde (4, 6) bugün de hiç kazanamıyor: Meridyen 260–320 M ₺'ye
+   * tohumun ikisinde (4, 6) bugün de hiç kazanamıyor: Meridyen 260–330 M ₺'ye
    * kaçıyor. Denetimin üç tohumu buna denk gelmiyordu; deri fiyatı tohum
    * 7'yi de çevirdi (açık bulgu, YOL-HARITASI). Artık:
    *   - "her yol her türde kazanıyor" limanın enerji yolu dışında; onun
@@ -5913,6 +5915,7 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
     `dengeli ${Math.round(balancedMean)} · ${typeMeans.map((t) => `${t.type} ${Math.round(t.day)} (${t.day >= balancedMean ? '+' : ''}${Math.round((t.day / balancedMean - 1) * 100)}%)`).join(' · ')}`,
   );
   const spread = typed.map(({ type, runs }) => {
+    // Hiç kazanmayan yol (ortalaması 0) burada değil, yukarıdaki zafer denetiminde.
     const means = PATH_PROXIES.map((path) => pathMean(runs, path)).filter((day) => day > 0).sort((a, b) => a - b);
     return { type, ratio: means[0]! / means[means.length - 1]! };
   });
@@ -5925,12 +5928,19 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
   const wide = (path: PathProxy, type?: CityTypeId) => WIDE_SEEDS.map((seed) => pathRun(seed, path, type));
   const portEnergy = wide('energy', 'port');
   console.log(`  NOT: liman kentinde enerji vekili ${WIDE_SEEDS.length} tohumun ${won(portEnergy).length}'inde kazanıyor (${portEnergy.map((r) => r.day ?? '—').join(' / ')}); kazanamadığında bir rakip kaçıyor (açık bulgu)`);
-  const energyBalanced = mean(won(wide('energy')));
-  const energyIn = (type: CityTypeId) => mean(won(wide('energy', type)));
+  // Hız yalnız kazanılan koşulardan; bu bölümün ortalaması boş listede 0
+  // verdiği için her şehrin koşularının çoğunda zafer de isteniyor.
+  const energy = { balanced: wide('energy'), port: portEnergy, industrial: wide('energy', 'industrial') };
+  const energyDay = (runs: PathRun[]) => mean(won(runs));
+  const mostlyWon = (runs: PathRun[]) => won(runs).length * 2 > runs.length;
   expect(
     'Liman ve sanayi kentinde santral arazisi bol: enerji vekili dengeli şehirdekinden yavaş değil (altı tohum, kazanılan koşular)',
-    energyIn('port') <= energyBalanced && energyIn('industrial') <= energyBalanced,
-    `dengeli ${Math.round(energyBalanced)} · liman ${Math.round(energyIn('port'))} · sanayi ${Math.round(energyIn('industrial'))}`,
+    Object.values(energy).every(mostlyWon) &&
+      energyDay(energy.port) <= energyDay(energy.balanced) &&
+      energyDay(energy.industrial) <= energyDay(energy.balanced),
+    Object.entries(energy)
+      .map(([type, runs]) => `${type} ${Math.round(energyDay(runs))} (${won(runs).length}/${runs.length} zafer)`)
+      .join(' · '),
   );
   // Terminalin geri ödemesi: şehrin fiyat listesindeki bedeli, terminal
   // başına günlük ücretten bakımı düşünce kaç günde çıkıyor. Altı tohumun
