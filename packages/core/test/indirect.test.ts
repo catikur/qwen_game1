@@ -4,7 +4,7 @@ import { BUILDING_BY_ID } from '@capital/content';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { purchaseBlocker } from '../src/actions';
-import { rankedBuildOptions } from '../src/selectors';
+import { RANKED_INDIRECT, rankedBuildOptions } from '../src/selectors';
 import { indirectEstimate } from '../src/systems/indirect';
 import { projectBuilding } from '../src/projection';
 import { playerStrategy } from './proxy';
@@ -73,11 +73,11 @@ describe('dolaylı binaların tahmini', () => {
     assert.equal(JSON.stringify(state), before);
   });
 
-  test('yapı menüsü dolaylı tahmini taşıyor, sıralama doğrudan kâra göre', () => {
+  test('yapı menüsü dolaylı tahmini taşıyor; en iyi seçim doğrudan bina ya da tahmini güvenilir dolaylı bina (depo, Tur 97)', () => {
     const rows = rankedBuildOptions(state, district, near);
     const depot = rows.find((r) => r.def.id === 'warehouse')!;
     assert.ok(!depot.unlocked || depot.indirect, 'depo tahmini');
-    assert.ok(!rows.find((r) => r.bestPick && !r.estimate?.direct), 'en iyi seçim doğrudan bir bina');
+    assert.ok(!rows.find((r) => r.bestPick && !r.estimate?.direct && !RANKED_INDIRECT.has(r.def.id)), 'en iyi seçim doğrudan bina ya da depo');
   });
 
   test('projeksiyon iki kopyada oynuyor, durumu değiştirmiyor', () => {

@@ -62,3 +62,72 @@ describe('yapı menüsünün önerisi ve imar', () => {
     assert.ok(BUILDING_BY_ID.grand_hotel!.zones!.includes('downtown'));
   });
 });
+
+/**
+ * Depo öneride (Tur 97): Tur 96'nın teşhisi, depo en iyi mağaza kadar
+ * kârlı (gerçek etki tahminin %70–80'i) ama "en iyi seçim" yalnız doğrudan
+ * kârı sıralıyordu. Depo güvenilir dolaylı tahminiyle sıralamada; tahmini
+ * tutmayan araştırma ve pazarlama hâlâ dışarıda (Tur 99).
+ */
+describe('yapı menüsünün önerisi ve depo', () => {
+  const engine = new GameEngine(createNewGame({ seed: 1, companyName: 'Depo AŞ' }));
+  const state = engine.getState();
+  for (let day = 1; day <= 250; day++) {
+    if (day % 5 === 0) playerStrategy(engine);
+    engine.runDay();
+  }
+  // Depo yok: önerinin konusu kurulmamış depo.
+  for (const b of Object.values(state.buildings)) if (b.companyId === state.playerCompanyId && b.defId === 'warehouse') delete state.buildings[b.id];
+
+  test('depo tahmini bölgenin doğrudan seçeneklerini geçtiği yerde en iyi seçim', () => {
+    let checked = 0;
+    for (const district of state.districts) {
+      if (!isDistrictOpen(state, district.id)) continue;
+      const ranked = rankedBuildOptions(state, district.id);
+      const depot = ranked.find((row) => row.def.id === 'warehouse')!;
+      if (!depot.unlocked || !depot.affordable || depot.zoning || !depot.indirect) continue;
+      const direct = ranked.filter((row) => row.unlocked && row.affordable && row.zoning === null && row.estimate?.direct).map((row) => row.estimate!.dailyProfit);
+      const bestDirect = Math.max(0, ...direct);
+      const best = ranked.find((row) => row.bestPick);
+      if (depot.indirect.dailyProfit > bestDirect) {
+        assert.equal(best?.def.id, 'warehouse', `${district.archetype}: depo ${Math.round(depot.indirect.dailyProfit)} > ${Math.round(bestDirect)}`);
+        checked++;
+      } else {
+        assert.notEqual(best?.def.id, 'warehouse', district.archetype);
+      }
+    }
+    assert.ok(checked > 0, 'depo en az bir bölgede en iyi');
+  });
+
+  test('araştırma ve pazarlama en iyi seçim olmuyor (tahminleri tutmuyor)', () => {
+    for (const district of state.districts) {
+      if (!isDistrictOpen(state, district.id)) continue;
+      const best = rankedBuildOptions(state, district.id).find((row) => row.bestPick);
+      assert.ok(best?.def.id !== 'research_center' && best?.def.id !== 'marketing_office', `${district.archetype}: ${best?.def.id}`);
+    }
+  });
+});
+
+describe('yapı menüsünün önerisi: dolu parsel', () => {
+  const engine = new GameEngine(createNewGame({ seed: 1, companyName: 'Depo AŞ' }));
+  const state = engine.getState();
+  for (let day = 1; day <= 250; day++) {
+    if (day % 5 === 0) playerStrategy(engine);
+    engine.runDay();
+  }
+
+  test('dolu parselde depo "bu parsel için en iyi" değil: tahmin mevcut binayı da sayıyor (Bugbot #127)', () => {
+    let checked = 0;
+    for (const building of Object.values(state.buildings)) {
+      if (building.companyId !== state.playerCompanyId || BUILDING_BY_ID[building.defId]?.role !== 'outlet') continue;
+      const district = building.districtId;
+      // Bölgenin boş parselinde depo en iyi seçimse, mağazanın dolu parselinde olmamalı.
+      const free = rankedBuildOptions(state, district).find((row) => row.bestPick);
+      if (free?.def.id !== 'warehouse') continue;
+      const best = rankedBuildOptions(state, district, building.tileId).find((row) => row.bestPick);
+      assert.notEqual(best?.def.id, 'warehouse', `${state.districts[district]!.archetype}: ${building.defId} parseli`);
+      checked++;
+    }
+    assert.ok(checked > 0, 'deponun en iyi olduğu bölgede mağaza parseli');
+  });
+});

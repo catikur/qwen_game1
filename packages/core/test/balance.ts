@@ -116,6 +116,7 @@ import {
   followChainAdvice,
   energyStrategy,
   freightStrategy,
+  advisorStrategy,
   hotelStrategy,
   playerStrategy,
   pathStrategy,
@@ -5618,6 +5619,58 @@ function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun 
   pathRuns.set(key, result);
   return result;
 }
+
+section('Depo: önerinin dolaylı binası', () => {
+  /*
+   * Tur 97. Tur 96'nın teşhisi: depo en iyi mağaza kadar kârlı (tahmini
+   * doğru, gerçek etki %108–114) ama yapı menüsü dolaylı binaları
+   * sıralamıyordu; ne oyuncu vekili ne rakip kuruyordu. Öneri artık depoyu
+   * katkısıyla sıralıyor (`RANKED_INDIRECT`). Öneriye uyan vekil
+   * (`advisorStrategy`: temel vekil + depo) temel vekille aynı şehirlerde.
+   * Temel vekil bilerek değişmedi: öbür bölümler onunla ölçüldü.
+   */
+  const SEEDS_DEPOT = [1, 7, 42];
+  const run = (seed: number, advisor: boolean) => {
+    const engine = new GameEngine(createNewGame({ seed, companyName: 'Depo AŞ' }));
+    const state = engine.getState();
+    let advisedDepot = false;
+    for (let day = 1; day <= 1000 && !state.victory && !state.gameOver; day++) {
+      if (day % 5 === 0) {
+        (advisor ? advisorStrategy : playerStrategy)(engine);
+        defendAgainstRaids(engine);
+      }
+      // Öneri depoyu gösteriyor mu (temel vekilin koşusu, depo yokken): 300. gün.
+      if (!advisor && day === 300) {
+        advisedDepot = state.districts.some((d) => isDistrictOpen(state, d.id) && rankedBuildOptions(state, d.id).find((r) => r.bestPick)?.def.id === 'warehouse');
+      }
+      engine.runDay();
+    }
+    const depots = Object.values(state.buildings).filter((b) => b.companyId === state.playerCompanyId && b.defId === 'warehouse').length;
+    return { day: state.time.day, won: Boolean(state.victory) && !state.gameOver, depots, advisedDepot, worth: getPlayer(state).netWorth };
+  };
+  const rows = SEEDS_DEPOT.map((seed) => ({ seed, base: run(seed, false), advisor: run(seed, true) }));
+  for (const row of rows) {
+    console.log(`  tohum ${String(row.seed).padStart(2)}: temel ${row.base.won ? `${row.base.day}. gün` : 'kazanamadı'} (depo ${row.base.depots}, öneride depo ${row.base.advisedDepot ? 'var' : 'yok'}) · öneriye uyan ${row.advisor.won ? `${row.advisor.day}. gün` : 'kazanamadı'} (depo ${row.advisor.depots})`);
+  }
+  expect(
+    'Yapı menüsü depoyu öneriyor: temel vekilin şehrinde 300. günde en az bir bölgede en iyi seçim depo',
+    rows.every((row) => row.base.advisedDepot && row.base.depots === 0),
+    rows.map((row) => `${row.seed}: ${row.base.advisedDepot ? 'öneride' : 'yok'}`).join(' · '),
+  );
+  expect(
+    'Öneriye uyan vekil her şehirde depo kuruyor ve kazanıyor',
+    rows.every((row) => row.advisor.depots >= 1 && row.advisor.won),
+    rows.map((row) => `${row.seed}: ${row.advisor.depots} depo`).join(' · '),
+  );
+  const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+  const baseDay = mean(rows.map((row) => row.base.day));
+  const advisorDay = mean(rows.map((row) => row.advisor.day));
+  expect(
+    'Depo kazandırıyor ama oyunu bozmuyor: öneriye uyan ortalamada daha erken, temel vekilin en az %85\'i kadar günde',
+    advisorDay < baseDay && advisorDay >= baseDay * 0.85,
+    `temel ${Math.round(baseDay)}. gün · öneriye uyan ${Math.round(advisorDay)}. gün (%${Math.round((advisorDay / baseDay) * 100)})`,
+  );
+});
 
 section('Yollar: zafere farklı yollar', () => {
   /*
