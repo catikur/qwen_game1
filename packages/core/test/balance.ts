@@ -4828,9 +4828,9 @@ section('Senaryolar III: fetih ve holding', () => {
   expect('Büyük şehir fethi: el sürmeyen ve yalnız büyüyen tekele ulaşamıyor', !f.passive.won && !f.grow.won, `${show(f.passive)} | ${show(f.grow)}`);
   // Süre dolunca skor kalan rakip sayısı; devralınan koşunun skoru 0 ama
   // hiçbir rakibi yutmuş sayılmıyor (avcı da büyüyen de).
-  const rivalsLeft = (r: Result) => (r.won ? 0 : r.reason === 'time' ? r.score : Number.POSITIVE_INFINITY);
-  const hunterLeft = hunters.reduce((sum, r) => sum + rivalsLeft(r), 0) / hunters.length;
-  const growLeft = rivalsLeft(f.grow);
+  const leftOf = (r: Result) => (r.won ? 0 : r.reason === 'time' ? r.score : Number.POSITIVE_INFINITY);
+  const hunterLeft = hunters.reduce((sum, r) => sum + leftOf(r), 0) / hunters.length;
+  const growLeft = leftOf(f.grow);
   expect(
     'Büyük şehir fethi: devralma emriyle avlanan yalnız büyüyenden ileride (üç tempoda ortalama kalan rakip)',
     hunterLeft < growLeft,
@@ -5606,20 +5606,34 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
     [r.passive, r.base, r.four, r.noRenewal, r.slow].every((result) => !result.won),
     [r.passive, r.base, r.four, r.noRenewal, r.slow].map(show).join(' | '),
   );
-  // Tur 98a: beş günlük tek koşu şansa yaslanıyordu (deri fiyatı oynayınca
-  // 265. günde devralındı). Aynı geliştirici dört, beş ve altı günde bir.
-  const developers = [4, 5, 6].map((every) =>
-    every === 5 ? r.informed : play('renewal', { every, defend: 3, extra: develop({ maxProjects: 8, maxPayback: 450 }) }),
+  /*
+   * Tur 98a: "sekiz projeli geliştirici kazanıyor" beş günlük tek koşuya
+   * bakıyordu; deri fiyatı oynayınca 265. günde devralındı. Sekiz varyantta
+   * (ana dal, deri, altı sarsıntı) ve 3–7 günlük tempoda ölçüldü:
+   *   - dönüşüm ihalesinde taban fiyatın 4 katına kadar artıran geliştirici
+   *     yalnız beş günlük tempoda kazanıyor (8 varyantın 7'si); dört, altı ve
+   *     yedi günde çoğunlukla devralınıyor, her gün savunsa da;
+   *   - 6 katına kadar artıran 4, 5 ve 6 günlük tempoda 24 koşunun 24'ünü
+   *     kazanıyor;
+   *   - dönüşüme girmeyen 40 koşunun hiçbirini kazanmıyor; dört projeyle
+   *     yetinen 4–6 günde 24 koşunun birini, ama 3 ve 7 günde çoğunu
+   *     kazanıyor (açık bulgu: dört ile sekiz proje arasındaki fark tempoya
+   *     bağlı).
+   * Senaryoyu kazandıran dönüşüm ihalesini almak; iddia onun üstüne.
+   */
+  const bidders = [4, 5, 6].map((every) =>
+    every === 5 ? r.bidder : play('renewal', { every, defend: 3, extra: develop({ maxProjects: 8, maxPayback: 450, bidCeiling: 6 }) }),
   );
   expect(
-    'Kentsel dönüşüm: sekiz projeli geliştirici dönüşümle kazanıyor (dört, beş ve altı günlük tempodan en az ikisinde)',
-    developers.filter((d) => d.won).length >= 2,
-    developers.map(show).join(' | '),
+    'Kentsel dönüşüm: ihaleye kararlı giren sekiz projeli geliştirici dönüşümle kazanıyor (dört, beş ve altı günlük tempodan en az ikisinde)',
+    bidders.filter((d) => d.won).length >= 2,
+    bidders.map(show).join(' | '),
   );
+  const sharpest = Math.min(...[...bidders, r.informed].filter((d) => d.won).map((d) => d.day));
   expect(
     'Kentsel dönüşüm: üç yıldız vekilin en keskin oyunundan iyisini istiyor',
-    r.bidder.won && Math.min(r.bidder.day, r.informed.day) > renewal.stars.three,
-    `${show(r.bidder)} > ${renewal.stars.three}`,
+    Number.isFinite(sharpest) && sharpest > renewal.stars.three,
+    `${sharpest}. gün > ${renewal.stars.three}`,
   );
   console.log(`  Kentsel dönüşüm · kıt arsa: kural ${show(r.informed)} · kuralsız ${show(r.plenty)}`);
 

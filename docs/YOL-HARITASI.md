@@ -557,8 +557,10 @@ Turlar (taslak; kullanıcı değiştirebilir):
     ölçülen etkiye göre. Ölçülemeyen iddialar açıkça indi (hafızanın
     bedeli, Fırtınalı yıllar'ın yavaş oyuncuya etkisi, lig haftasında Kıt
     arsa ve Aç gözlü rakipler).
-  - Açık bulgu: liman kentinde enerji yolu sekiz tohumun ikisinde hiç
-    kazanmıyor (Meridyen kaçıyor). Tur 100'ün değerlendirmesine.
+  - Açık bulgular, Tur 100'ün değerlendirmesine: liman kentinde enerji
+    yolu sekiz tohumun ikisinde hiç kazanmıyor (Meridyen kaçıyor);
+    Kentsel dönüşümde dört ile sekiz proje arasındaki fark tempoya bağlı,
+    senaryoyu belirleyen dönüşüm ihalesini almak.
   - Lig izi aynı; sürüm yok (yalnız test).
 
   — bu PR
@@ -572,7 +574,7 @@ Turlar (taslak; kullanıcı değiştirebilir):
 - **100 · Residence ve değerlendirme.** Konutun büyük basamağı bir yer
   buluyor; `pnpm census` ve `pnpm deadweight` yeniden, Faz 11 raporu.
   Tur 98a'dan kalan: liman kentinde enerji yolunun kaçan rakibi (sekiz
-  tohumun ikisi). Tur 98'den kalan soru: zincir kartının 240 günlük
+  tohumun ikisi); Kentsel dönüşümde proje sayısının tempoya bağlı farkı. Tur 98'den kalan soru: zincir kartının 240 günlük
   "erken" eşiği sabit, ücret ve yönetim yükü büyüyor; geç oyunda bütün
   zincir hamleleri "erken".
 

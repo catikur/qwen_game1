@@ -11436,9 +11436,9 @@ Kullanıcının kararı (A): önce denetimler, deri ardından (Tur 98b).
 | Zorluk değiştiricileri | beş tohum; Fırtınalı yıllar yavaşı ≥40 gün erken düşürüyor; dört kuralla bilgili "çoğunlukla kazanıyor", ≥%8 geç; yavaş ≥150 gün erken | sekiz tohum; Fırtınalı yıllar oyunu kolaylaştırmıyor (40 gün pay); dört kural ≥%15 geç ya da zafersiz, sekizin en az ikisinde zafer; yavaş ≥120 gün erken |
 | Tohum Ligi | her kural iki vekilin ortalamasını düşürüyor | Fırtınalı yıllar ve Sıkı banka düşürüyor; Kıt arsa ve Aç gözlü rakipler kolaylaştırmıyor (en çok +%5) |
 | Rakipler 2.0 | hafızanın bedeli %2–20; uzlaşan ortalamada geride değil | hafızanın bedeli %15'ten az; uzlaşan her şehirde daha az husumet günü görüyor, bedeli %3'ten az |
-| Senaryolar IV | Kentsel dönüşüm: geliştirici kazanıyor (tek tempo) | dört, beş ve altı günlük tempodan en az ikisinde |
+| Senaryolar IV | Kentsel dönüşüm: sekiz projeli geliştirici kazanıyor (tek koşu) | ihaleye kararlı giren (taban fiyatın 6 katına kadar) geliştirici dört, beş ve altı günlük tempodan en az ikisinde |
 | Depo | öneriye uyan ortalamada erken | ortanca şehirde erken |
-| Şehir türleri | her yol her şehirde kazanıyor; hızlar bütün koşulardan; enerji dengeliden ≥%2 hızlı; terminalin geri ödemesi (3 tohum) ≥%10 kısa | liman kentinin enerji yolu hariç (açık bulgu, 4.12); hızlar kazanılan koşulardan; enerji altı tohumda yavaş değil; geri ödeme altı tohumun toplamında ≥%10 kısa |
+| Şehir türleri | her yol her şehirde kazanıyor; hızlar bütün koşulardan; enerji dengeliden ≥%2 hızlı; terminalin geri ödemesi (3 tohum) ≥%10 kısa | liman kentinin enerji yolu hariç (açık bulgu, 4.12); hızlar kazanılan koşulardan; enerji altı tohumda yavaş değil, her şehirde koşuların çoğunda zafer; geri ödeme altı tohumun toplamında ≥%10 kısa |
 | Turizm | her şehirde ikinci yarıda otel | her türde koşuların çoğunda |
 | Ticaretin fiyatı | hatlar hiçbir çiftte küçültmüyor, başkente giden ikisinde >%3 büyütüyor; yalnız hat boştan iyi | üç çiftin ortalamasında küçültmüyor (%2 pay); yalnız hat her çiftte mağazanın %10'undan az, ortalamada boştan geri değil (1 M ₺ pay) |
 | Senaryolar V | hattını ayarlayan her şehirde dört kamyonluktan çok kazanıyor | her şehirde kârda; şehirlerin çoğunda ve toplamda çok kazanıyor |
@@ -11456,6 +11456,14 @@ Kullanıcının kararı (A): önce denetimler, deri ardından (Tur 98b).
 - *Lig haftası* (20 hafta, iki vekil). Fırtınalı yıllar −%3 … −8, Sıkı
   banka −%13 … −21, Kıt arsa −%7 … +5 (ortalama −2,6), Aç gözlü −%9 …
   +1,3 (ortalama −3,6).
+- *Kentsel dönüşüm* (sekiz varyant: ana dal, deri, altı sarsıntı; 3–7
+  günlük tempo). Taban fiyatın 4 katına kadar artıran geliştirici yalnız
+  beş günlük tempoda kazanıyor (8 varyantın 7'si); dört, altı ve yedi
+  günde çoğunlukla devralınıyor, her gün savunsa da. 6 katına kadar
+  artıran 4–6 günde 24 koşunun 24'ünü kazanıyor. Dönüşüme girmeyen 40
+  koşunun hiçbirini kazanmıyor. Dört projeyle yetinen 4–6 günde 24 koşunun
+  birini, ama 3 ve 7 günde çoğunu kazanıyor: dört ile sekiz proje
+  arasındaki fark tempoya bağlı (4.12).
 - *Ticaret.* Altı varyantta (ana dal, deri, dört sarsıntı) çiftlerin
   ortalama oranı ×1,000–1,030; yalnız hatla oynayanın boşa farkı +0,07 …
   +3,0 M ₺. Tek çiftin oranı her varyantta başka yöne dönüyordu.
@@ -11830,7 +11838,9 @@ Tur 79'un üç kalemi:
 - **Yardımda şehirler arası hatların adımı yoktu.** Artık holding'den
   hemen sonra; holding'in adımı yeni şehrin türünü anlatıyor.
 
-### 4.12 Liman kentinde enerji yolu kazanamıyor (Tur 98a)
+### 4.12 Şansa yaslanan iki tasarım bulgusu (Tur 98a)
+
+**Liman kentinde enerji yolu kazanamıyor.**
 
 Tur 98a'nın sekiz tohumluk ölçümü (1, 7, 42, 2, 3, 4, 5, 6): liman
 kentinde enerji yolunun vekili 4. ve 6. tohumda hiç kazanmıyor, öbür altı
@@ -11842,6 +11852,19 @@ görmüyordu.
 Denge testi bu yolu "her yol her şehirde kazanıyor" denetiminin dışında
 tutuyor ve kazandığı koşuları ayrı satırda sayıyor. Rakibin neden
 kaçtığı ölçülmedi; Tur 100'ün değerlendirmesinde.
+
+**Kentsel dönüşümde dört ile sekiz proje arasındaki fark tempoya bağlı.**
+Senaryo "dört projeyle yetinen kazanamıyor, sekiz projeli geliştirici
+kazanıyor" diye kurulmuştu (Tur 60). Sekiz varyantta ve 3–7 günlük
+tempoda ölçünce:
+- dört projeyle yetinen 4–6 günde 24 koşunun birini kazanıyor, 3 ve 7
+  günde çoğunu;
+- sekiz projeli geliştirici, ihalede taban fiyatın 4 katına kadar
+  artırınca yalnız beş günde kazanıyor, 6 katına kadar artırınca 4–6
+  günde hep.
+Senaryoyu belirleyen proje sayısı değil, dönüşüm ihalesini almak. Denge
+testi artık bunu sınıyor; "dört proje yetmiyor" iddiası yalnız beş
+günlük tempoda doğru ve öyle kaldı. Tur 100'ün değerlendirmesinde.
 
 ## 5. Nasıl koşulur
 
