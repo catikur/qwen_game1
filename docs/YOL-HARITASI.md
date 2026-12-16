@@ -566,7 +566,7 @@ Turlar (taslak; kullanıcı değiştirebilir):
   — bu PR
 - **98b · Dokuma, deri ve tahıl.** Hangi mağaza giyim, ayakkabı ve
   bisküvi satıyor; fabrikanın ölçeği talebe; çiftlikler ve zincirin
-  geç oyundaki önerisi. Hazır (dal `t98b-deri`): deri 27, ayakkabının raf
+  geç oyundaki önerisi. Hazır: deri 27, ayakkabının raf
   maliyeti 5,5; tabakhane 18 koşunun 9'unda kuruluyor (önce 0). 98a'nın
   denge testiyle yeniden sınanacak.
 - **99 · Araştırma ve pazarlama.** Etkisi ölçülebilir ve görünür;
