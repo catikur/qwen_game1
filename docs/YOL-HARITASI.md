@@ -563,20 +563,32 @@ Turlar (taslak; kullanıcı değiştirebilir):
     senaryoyu belirleyen dönüşüm ihalesini almak.
   - Lig izi aynı; sürüm yok (yalnız test).
 
-  — bu PR
+  — bitti (#128)
 - **98b · Dokuma, deri ve tahıl.** Hangi mağaza giyim, ayakkabı ve
   bisküvi satıyor; fabrikanın ölçeği talebe; çiftlikler ve zincirin
-  geç oyundaki önerisi. Hazır: deri 27, ayakkabının raf
-  maliyeti 5,5; tabakhane 18 koşunun 9'unda kuruluyor (önce 0). 98a'nın
-  denge testiyle yeniden sınanacak.
+  geç oyundaki önerisi.
+  - Deri kolu: deri 27, ayakkabının raf maliyeti 5,5 (zincirsiz maliyet
+    aynı); tabakhanenin katma değeri dokumanınkine eşit. Tabakhane artık
+    kuruluyor.
+  - Dokuma, nişasta ve çiftlikler ölçüldü, değişmedi: nedenleri
+    DURUM'da (dokuma 200. günden sonra "erken" ya da tempo freninde,
+    nişasta iki şehirde bisküvi rafı olmadığı için kâr etmiyor;
+    çiftliklerin geri ödemesi 240 günlük "erken" eşiğinin hemen altında
+    kalibre, ücret ve yönetim yüküyle eşiği aşıyor).
+  - 98a'nın denge testi deride ve sarsıntılarda yeşil.
+  - Sürüm 1.10.0; lig izi değişti (`68e0d03b0ba82e41`): sunucu
+    dağıtımı kullanıcının onayıyla.
+
+  — bu PR
 - **99 · Araştırma ve pazarlama.** Etkisi ölçülebilir ve görünür;
   tahmin gerçeği tutuyor.
 - **100 · Residence ve değerlendirme.** Konutun büyük basamağı bir yer
   buluyor; `pnpm census` ve `pnpm deadweight` yeniden, Faz 11 raporu.
   Tur 98a'dan kalan: liman kentinde enerji yolunun kaçan rakibi (sekiz
-  tohumun ikisi); Kentsel dönüşümde proje sayısının tempoya bağlı farkı. Tur 98'den kalan soru: zincir kartının 240 günlük
-  "erken" eşiği sabit, ücret ve yönetim yükü büyüyor; geç oyunda bütün
-  zincir hamleleri "erken".
+  tohumun ikisi); Kentsel dönüşümde proje sayısının tempoya bağlı farkı.
+  Tur 98'den kalan soru: zincir kartının 240 günlük "erken" eşiği sabit,
+  ücret ve yönetim yükü büyüyor; geç oyunda bütün zincir hamleleri
+  "erken". Eşik mi değişmeli, yoksa geç oyunda zincirin yeri bu mu?
 
 ### Faz 12 · Sağlık
 

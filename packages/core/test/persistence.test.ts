@@ -14,6 +14,7 @@ import type { SaveBackend, SaveRecord } from '../../persistence/src/index';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { SCHEMA_VERSION } from '../src/types';
+import { GOOD_BY_ID } from '@capital/content';
 
 function playedState(days = 40) {
   const engine = new GameEngine(createNewGame({ seed: 314 }));
@@ -114,9 +115,9 @@ describe('kayıt', () => {
       assert.ok((market.reference[id] ?? 0) > 100, `${id} referansı ${market.reference[id]}`);
       assert.ok(market.spot[id]! > 0, `${id} spot ${market.spot[id]}`);
     }
-    // Üretim yokken fiyat referansta: deri 25, ham deri 12.
-    assert.equal(Math.round(market.spot.leather!), 25);
-    assert.equal(Math.round(market.spot.hide!), 12);
+    // Üretim yokken fiyat referansta (deri 27, ham deri 12; Tur 98'den önce deri 25).
+    assert.equal(Math.round(market.spot.leather!), GOOD_BY_ID.leather!.basePrice);
+    assert.equal(Math.round(market.spot.hide!), GOOD_BY_ID.hide!.basePrice);
   });
 
   test('gelecek sürümün kaydı açıkça reddedilir', () => {

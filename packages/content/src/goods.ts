@@ -270,6 +270,14 @@ export const GOODS: GoodDef[] = [
    *
    * Her ürün en az bir bölgede rafın en iyisi olmalı (yoksa tek raflı
    * dükkânın seçimi sahte): ayakkabı öğrenci ve çarşı bölgelerinde önde.
+   *
+   * DERİ 27, RAF 5,5 (Tur 98b). Önce deri 25, raf 7,5'ti ve tabakhane hiçbir
+   * koşuda kurulmuyordu (Tur 96, `pnpm deadweight`). Ayakkabı perakendenin
+   * en dar rafı; tabakhanenin derisinin çoğu fazla olarak pazara %15
+   * indirimle gidiyor ve 13 ₺'lik katma değerle fazla deri sabit gideri
+   * ancak karşılıyordu (geri ödeme 300–700 gün, kart "erken"). Artık katma
+   * değer dokumanınkine eşit (27 − 12 = 26 − 11 = 15); zincir kurmayanın
+   * ayakkabı maliyeti aynı (27 + 5,5 = 32,5).
    */
   {
     id: 'hide',
@@ -288,7 +296,7 @@ export const GOODS: GoodDef[] = [
     tier: 'intermediate',
     category: null,
     inputGoodId: 'hide',
-    basePrice: 25,
+    basePrice: 27,
     retailCost: 0,
     demandShare: 0,
     color: '#7b5132',
@@ -300,7 +308,7 @@ export const GOODS: GoodDef[] = [
     category: 'retail',
     inputGoodId: 'leather',
     basePrice: 0,
-    retailCost: 7.5,
+    retailCost: 5.5,
     demandShare: 0.45,
     archetypeWeights: {
       student: 1.5,
