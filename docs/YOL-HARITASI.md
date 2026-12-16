@@ -545,14 +545,36 @@ Turlar (taslak; kullanıcı değiştirebilir):
     kazanıyor; temel vekil değişmedi (bölümler onunla ölçüldü).
   - Sürüm 1.9.0; lig izi aynı.
 
+  — bitti (#127)
+- **98a · Denge testinin şansa yaslanan denetimleri.** Tur 98'in deri
+  değişikliği tam koşuda beş bölümde yedi denetimi çevirdi; oyunla
+  ilgisiz bir sarsıntı (berberin bedeli +500 ₺) da aynı bölümlerde beşini.
+  Kullanıcının kararı (A): önce denge testi, sonra deri.
+  - `pnpm balance --jitter=N`: bir mağazanın bedeli ±500 ₺ (berber, spor
+    salonu, sinema); denetimler sarsıntıda da geçmeli.
+  - Deri ve dört sarsıntıda dönen on sekiz denetim ve fetih avcısı:
+    daha çok tohum, çoğunluk, ortanca ya da kazanılan koşular; eşik
+    ölçülen etkiye göre. Ölçülemeyen iddialar açıkça indi (hafızanın
+    bedeli, Fırtınalı yıllar'ın yavaş oyuncuya etkisi, lig haftasında Kıt
+    arsa ve Aç gözlü rakipler).
+  - Açık bulgu: liman kentinde enerji yolu sekiz tohumun ikisinde hiç
+    kazanmıyor (Meridyen kaçıyor). Tur 100'ün değerlendirmesine.
+  - Lig izi aynı; sürüm yok (yalnız test).
+
   — bu PR
-- **98 · Dokuma, deri ve tahıl.** Hangi mağaza giyim, ayakkabı ve
+- **98b · Dokuma, deri ve tahıl.** Hangi mağaza giyim, ayakkabı ve
   bisküvi satıyor; fabrikanın ölçeği talebe; çiftlikler ve zincirin
-  geç oyundaki önerisi.
+  geç oyundaki önerisi. Hazır (dal `t98b-deri`): deri 27, ayakkabının raf
+  maliyeti 5,5; tabakhane 18 koşunun 9'unda kuruluyor (önce 0). 98a'nın
+  denge testiyle yeniden sınanacak.
 - **99 · Araştırma ve pazarlama.** Etkisi ölçülebilir ve görünür;
   tahmin gerçeği tutuyor.
 - **100 · Residence ve değerlendirme.** Konutun büyük basamağı bir yer
   buluyor; `pnpm census` ve `pnpm deadweight` yeniden, Faz 11 raporu.
+  Tur 98a'dan kalan: liman kentinde enerji yolunun kaçan rakibi (sekiz
+  tohumun ikisi). Tur 98'den kalan soru: zincir kartının 240 günlük
+  "erken" eşiği sabit, ücret ve yönetim yükü büyüyor; geç oyunda bütün
+  zincir hamleleri "erken".
 
 ### Faz 12 · Sağlık
 
