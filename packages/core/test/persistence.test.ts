@@ -120,6 +120,21 @@ describe('kayıt', () => {
     assert.equal(Math.round(market.spot.hide!), GOOD_BY_ID.hide!.basePrice);
   });
 
+  test('kayıt açılınca tüketici mallarının maliyeti bugünün içeriğiyle (Cursor Bugbot #130)', () => {
+    // 1.10.0'dan önceki kayıt ayakkabıyı 7,5 ₺ perakende payıyla taşıyor (Tur 98b: 5,5).
+    const raw = JSON.parse(exportToJson(playedState(5)));
+    const player = raw.state.companies[raw.state.playerCompanyId];
+    const leather = player.unitCost.leather ?? 0;
+    player.unitCost.footwear = leather + 7.5;
+    const outcome = importFromJson(JSON.stringify(raw));
+    assert.ok(outcome.ok);
+    if (!outcome.ok) return;
+    const loaded = outcome.state.companies[outcome.state.playerCompanyId]!;
+    assert.equal(loaded.unitCost.footwear, leather + GOOD_BY_ID.footwear!.retailCost);
+    // Ara mallar kayıttaki gibi: onlar şirketin üretiminden ve spot fiyattan.
+    assert.equal(loaded.unitCost.leather, player.unitCost.leather);
+  });
+
   test('gelecek sürümün kaydı açıkça reddedilir', () => {
     const raw = JSON.parse(exportToJson(playedState(1)));
     raw.state.meta.schemaVersion = SCHEMA_VERSION + 1;

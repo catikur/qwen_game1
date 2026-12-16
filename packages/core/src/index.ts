@@ -263,4 +263,6 @@ export {
   SURPLUS_HAIRCUT,
   exportableSurplus,
   ownGoodFlow,
+  consumerUnitCost,
+  refreshConsumerUnitCosts,
 } from './systems/supply';

@@ -1,4 +1,4 @@
-import { SCHEMA_VERSION, seedSpotPrices, zeroByCategoryRecord, zeroByGood } from '@capital/core';
+import { SCHEMA_VERSION, refreshConsumerUnitCosts, seedSpotPrices, zeroByCategoryRecord, zeroByGood } from '@capital/core';
 import type { GameState } from '@capital/core';
 import { BUILDING_BY_ID, GOODS, GOOD_BY_ID, defaultGoodFor } from '@capital/content';
 
@@ -351,6 +351,12 @@ function migrate(raw: Record<string, unknown>): LoadOutcome {
 
   const validation = validate(current);
   if (!validation.ok) return validation;
+
+  // Tüketici mallarının maliyeti bugünün içeriğiyle (Cursor Bugbot #130): oynanan şehir ve bekleyen şehirler.
+  refreshConsumerUnitCosts(current as unknown as GameState);
+  for (const city of dormantStates(current)) {
+    if (city.state['companies'] && typeof city.state['companies'] === 'object') refreshConsumerUnitCosts(city.state as unknown as GameState);
+  }
 
   return from < SCHEMA_VERSION
     ? { ok: true, state: current as unknown as GameState, migratedFrom: from }
