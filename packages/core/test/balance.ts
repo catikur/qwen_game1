@@ -191,7 +191,32 @@ function expect(label: string, ok: boolean, detail: string): void {
  * yoksa hepsi. Her bölüm kendi süresini yazıyor: yavaşlayan bölüm
  * ölçümün kendisinde görünsün, tahminle aranmasın.
  */
-const ONLY = process.argv.slice(2).map((arg) => arg.toLocaleLowerCase('tr'));
+const ONLY = process.argv
+  .slice(2)
+  .filter((arg) => !arg.startsWith('--'))
+  .map((arg) => arg.toLocaleLowerCase('tr'));
+
+/*
+ * SARSINTI — kaos taraması (Tur 98a).
+ *
+ * Simülasyon kaotik: oyunla ilgisiz küçük bir değişiklik (berberin bedeli
+ * 73.000 → 73.500 ₺) rakiplerin kararlarını bir gün kaydırıyor ve tek
+ * koşunun sonucu başka bir yere düşüyor. Tek koşuya ya da üç tohuma bakan
+ * bir denetim böyle bir sarsıntıda dönüyorsa iddiası şansa yaslanıyor.
+ * `pnpm balance --jitter=N` bir mağazanın bedelini 500 ₺ oynatıp koşuyor:
+ * 1 berber +500, 2 berber −500, 3 spor salonu +500, 4 spor salonu −500, 5
+ * sinema +500, 6 sinema −500. Aynı yöndeki sarsıntılar birbirine benziyor
+ * (berber +500, +1.000, +1.500 neredeyse aynı koşu); bu yüzden yön ve bina
+ * değişiyor. Denetimler sarsıntıda da geçmeli. Yeni bir denetim yazınca ya
+ * da simülasyonu değiştirince bununla sınanır.
+ */
+const JITTER = Number(process.argv.find((arg) => arg.startsWith('--jitter='))?.slice('--jitter='.length) ?? 0);
+if (JITTER) {
+  const JITTER_BUILDINGS = ['barber_shop', 'gym', 'cinema'];
+  const def = BUILDING_BY_ID[JITTER_BUILDINGS[Math.floor((JITTER - 1) / 2) % JITTER_BUILDINGS.length]!]!;
+  def.cost += JITTER % 2 === 1 ? 500 : -500;
+  console.log(`SARSINTI ${JITTER}: ${def.id} bedeli ${def.cost} ₺`);
+}
 const timings: Array<[string, number]> = [];
 function section(name: string, body: () => void): void {
   const key = name.toLocaleLowerCase('tr');
@@ -4776,17 +4801,39 @@ section('Senaryolar III: fetih ve holding', () => {
     return result(state);
   }
   const conquestDef = SCENARIO_BY_ID.conquest!;
+  // Avcının tekeli şanstı (Tur 98): eski denetim tek bir koşuya
+  // bakıyordu (beş günde bir, 302. günde tekel). Aynı strateji dört ve altı
+  // günde bir oynanınca bugünkü oyunda da tekele ulaşmıyor (süre dolarken
+  // üç rakip kalıyor); oyunla ilgisiz küçük bir değişiklik (berber
+  // 73.000 → 73.500 ₺) beş günlük koşuyu da çeviriyordu. Ölçülen ve sağlam
+  // olan: avcı yalnız büyüyenden çok rakip yutuyor. Tekel, payı toplayıp
+  // vuranın denetiminde; onun kıyası avcıların ortanca günüyle.
+  const HUNT_EVERY = [4, 5, 6];
+  const hunters = HUNT_EVERY.map((every) => conquest({ every, defend: 3, hunt: true }));
   const f = {
     passive: conquest({ every: 0, defend: 0 }),
     grow: conquest({ every: 5, defend: 3 }),
-    hunter: conquest({ every: 5, defend: 3, hunt: true }),
     creep: conquest({ every: 5, defend: 3, hunt: true, creep: true }),
     sharp: conquest({ every: 3, defend: 1, hunt: true, creep: true }),
   };
   for (const [name, r] of Object.entries(f)) console.log(`  Büyük şehir fethi · ${name.padEnd(8)} ${show(r)}`);
+  hunters.forEach((r, i) => console.log(`  Büyük şehir fethi · avcı/${HUNT_EVERY[i]}   ${show(r)}`));
+  const hunterMedian = hunters.map((r) => (r.won ? r.day : Infinity)).sort((a, b) => a - b)[1]!;
   expect('Büyük şehir fethi: el sürmeyen ve yalnız büyüyen tekele ulaşamıyor', !f.passive.won && !f.grow.won, `${show(f.passive)} | ${show(f.grow)}`);
-  expect('Büyük şehir fethi: devralma emriyle avlanan tekelde', f.hunter.won, show(f.hunter));
-  expect('Büyük şehir fethi: payı savunma eşiğinin altında toplayıp vuran daha erken', f.creep.won && f.creep.day < f.hunter.day, `${show(f.creep)} < ${f.hunter.day}`);
+  const rivalsLeft = (r: Result) => (r.won ? 0 : r.score);
+  const hunterLeft = hunters.reduce((sum, r) => sum + rivalsLeft(r), 0) / hunters.length;
+  // Devralınan büyüyen hiçbir rakibi yutmamış sayılıyor.
+  const growLeft = f.grow.reason === 'time' ? rivalsLeft(f.grow) : Number.POSITIVE_INFINITY;
+  expect(
+    'Büyük şehir fethi: devralma emriyle avlanan yalnız büyüyenden ileride (üç tempoda ortalama kalan rakip)',
+    hunterLeft < growLeft,
+    `${hunterLeft.toFixed(1)} < ${growLeft} · ${hunters.map(show).join(' | ')}`,
+  );
+  expect(
+    'Büyük şehir fethi: payı savunma eşiğinin altında toplayıp vuran tekelde, avcıdan erken',
+    f.creep.won && f.creep.day < hunterMedian,
+    `${show(f.creep)} < ${Number.isFinite(hunterMedian) ? `${hunterMedian}. gün` : 'avcıların çoğu tekele ulaşmadı'}`,
+  );
   expect(
     'Büyük şehir fethi: üç yıldız vekilin en keskin oyunundan iyisini istiyor',
     f.sharp.won && f.sharp.day > conquestDef.stars.three,
