@@ -8,7 +8,7 @@ import {
   getCeoModifiers,
 } from '@capital/content';
 import { collectEventModifiers } from './events';
-import { zeroByGood } from './defaults';
+import { consumerUnitCost, zeroByGood } from './defaults';
 import { buildingStrikeFactor, wageFor } from './labor';
 import { overheadMultiplier } from './economy';
 import { boostMultiplier } from './cards';
@@ -75,7 +75,7 @@ const SPOT_FLOOR = 0.6;
 const SPOT_CEILING = 1.8;
 
 // Kayıt taşıma da kullanıyor; bağımlılıksız modülde (Tur 46).
-export { seedSpotPrices, zeroByGood } from './defaults';
+export { consumerUnitCost, refreshConsumerUnitCosts, seedSpotPrices, zeroByGood } from './defaults';
 
 /**
  * Spot pazarın referans hacmi — fazla üretimin fiyatı ne kadar kırdığını
@@ -699,8 +699,7 @@ export function runProductionTick(state: GameState): void {
   for (const good of GOODS) {
     if (good.tier !== 'consumer') continue;
     for (const company of Object.values(state.companies)) {
-      const inputCost = good.inputGoodId ? (company.unitCost[good.inputGoodId] ?? 0) : 0;
-      company.unitCost[good.id] = inputCost + good.retailCost;
+      company.unitCost[good.id] = consumerUnitCost(company, good);
       company.supplyRatio[good.id] = good.inputGoodId
         ? (company.supplyRatio[good.inputGoodId] ?? 0)
         : 1;

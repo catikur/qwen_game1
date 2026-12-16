@@ -25,6 +25,21 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.10.0',
+    date: '2026-12-16',
+    notes: {
+      tr: [
+        'Ayakkabı zinciri artık kâr ediyor: deri 27 ₺ (önce 25), ayakkabının raf maliyeti 5,5 ₺ (önce 7,5). Zincir kurmayan için ayakkabının maliyeti aynı; tabakhanenin katma değeri dokuma fabrikasınınkine eşit. İki ayakkabı dükkânı olan şirkette tabakhane eskiden 323, şimdi 195 günde dönüyor.',
+      ],
+      en: [
+        'The footwear chain now pays: leather costs 27 (was 25) and footwear’s retail cost is 5.5 (was 7.5). Footwear costs the same if you have no chain; the tannery now adds as much value as the textile mill. With two shoe shops, a tannery pays back in 195 days instead of 323.',
+      ],
+      de: [
+        'Die Schuhkette lohnt sich jetzt: Leder kostet 27 (vorher 25), die Verkaufskosten für Schuhe 5,5 (vorher 7,5). Ohne eigene Kette kosten Schuhe gleich viel; die Gerberei schafft jetzt so viel Wert wie die Textilfabrik. Mit zwei Schuhläden amortisiert sich eine Gerberei in 195 statt 323 Tagen.',
+      ],
+    },
+  },
+  {
     version: '1.9.0',
     date: '2026-12-16',
     notes: {
