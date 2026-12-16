@@ -11645,6 +11645,9 @@ fiyatı şehirdeki bütün kararların sırasını biraz kaydırıyor.
   maliyeti bugünün içeriğiyle yeniden yazılıyor (üretim adımının formülü,
   `consumerUnitCost`); testi eski kodda kırmızı. Kartın hesabına
   dokunulmadı: rakiplerin zincir kararı da ondan, lig izi aynı kaldı.
+  Yenileme `defaults.ts`'te: ilk sürüm `supply.ts`'teydi, kayıt okuma
+  pazarı açılış paketine çekti ve paket bütçesi CI'da kırıldı (kurulumun
+  yolu 209 KB, ana parça 132 KB; sınır 140 ve 60). Şimdi 131,6 ve 54,3 KB.
 - Denge: tam koşu 435/435, 98a'nın denetimleriyle. Deri, 98a'nın
   doğrulamasında sarsıntılarla birlikte de sınanmıştı (tam koşu; sonradan
   değişen bölümler 31/31 ve 18/18).

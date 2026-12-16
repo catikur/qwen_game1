@@ -8,7 +8,7 @@ import {
   getCeoModifiers,
 } from '@capital/content';
 import { collectEventModifiers } from './events';
-import { zeroByGood } from './defaults';
+import { consumerUnitCost, zeroByGood } from './defaults';
 import { buildingStrikeFactor, wageFor } from './labor';
 import { overheadMultiplier } from './economy';
 import { boostMultiplier } from './cards';
@@ -18,8 +18,8 @@ import { estimateBaselineDemand, goodShares } from './demand';
 import { energyPrice, gridUpkeep, powerGrid, servedUpkeep, settlePlants } from './energy';
 import { underConstruction } from './realestate';
 import { cityRule, cityUpkeepScale, referencePrice } from './cityType';
-import type { BuildingDef, GoodDef } from '@capital/content';
-import type { BuildingInstance, CompanyState, DistrictState, FreightDeal, GameState, Shipment, TradeLoad } from '../types';
+import type { BuildingDef } from '@capital/content';
+import type { BuildingInstance, DistrictState, FreightDeal, GameState, Shipment, TradeLoad } from '../types';
 
 /**
  * Tedarik zinciri.
@@ -75,7 +75,7 @@ const SPOT_FLOOR = 0.6;
 const SPOT_CEILING = 1.8;
 
 // Kayıt taşıma da kullanıyor; bağımlılıksız modülde (Tur 46).
-export { seedSpotPrices, zeroByGood } from './defaults';
+export { consumerUnitCost, refreshConsumerUnitCosts, seedSpotPrices, zeroByGood } from './defaults';
 
 /**
  * Spot pazarın referans hacmi — fazla üretimin fiyatı ne kadar kırdığını
@@ -254,34 +254,6 @@ function expectedDraw(outlet: BuildingInstance): number {
 }
 
 /** Günlük defterleri sıfırlar. Üretim ve pazar adımlarından ÖNCE koşar. */
-/**
- * Tüketici malının deposuz taban maliyeti: girdinin harmanlanmış maliyeti
- * artı perakende işleme. Üretim adımı her gün bunu yazıyor; zincir kartı
- * perakende payını ondan düşüp depo indirimiyle yeniden ekliyor.
- */
-export function consumerUnitCost(company: CompanyState, good: GoodDef): number {
-  const inputCost = good.inputGoodId ? (company.unitCost[good.inputGoodId] ?? 0) : 0;
-  return inputCost + good.retailCost;
-}
-
-/**
- * Kayıt açılınca tüketici mallarının maliyeti bugünün içeriğiyle (Cursor
- * Bugbot #130). Kayıt, üretim adımının yazdığı maliyeti taşıyor; içerik
- * değişince (Tur 98b: ayakkabının raf maliyeti 7,5 → 5,5) eski kaydın
- * maliyeti ilk üretim adımına kadar eski kalıyordu ve zincir kartı farkı
- * maliyete ekliyordu. Hammadde ve ara mallar kayıttaki gibi kalıyor: onlar
- * şirketin kendi üretiminden ve spot fiyattan, içerikten değil.
- */
-export function refreshConsumerUnitCosts(state: GameState): void {
-  for (const good of GOODS) {
-    if (good.tier !== 'consumer') continue;
-    for (const company of Object.values(state.companies)) {
-      // Bozuk kayıtta şirketin yerinde null olabiliyor: açılış hata fırlatmasın (Tur 75).
-      if (company?.unitCost) company.unitCost[good.id] = consumerUnitCost(company, good);
-    }
-  }
-}
-
 export function resetDailyLedgers(state: GameState): void {
   for (const company of Object.values(state.companies)) {
     company.today = { revenue: 0, cogs: 0, upkeep: 0, wages: 0, interest: 0, tax: 0, profit: 0 };
