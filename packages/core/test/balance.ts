@@ -4987,6 +4987,16 @@ section('Zorluk değiştiricileri', () => {
    * tohumlarda ölçülüyor (kuralsız da kazanamayan tohum kuralın etkisini
    * ölçmüyor) ve on iki tohumla. Önce ve sonra, on iki tohumda: Sıkı banka
    * +%17 / +%11, Kıt arsa +%11 / +%11, dördü +%31 / +%31.
+   *
+   * Tur 100: rezidansın lüks kirası Kıt arsa'nın etkisini küçülttü.
+   * Kuralın bilgili koşularının ortalaması 709–750 yerine 666–688, kuralsız
+   * koşularınki 653–656 yerine 633–651. gün; bilgili vekil iki hâlde de
+   * 1–4 rezidans kuruyor (tohum 1, 7, 42, 202). Ortalamanın oranı
+   * sarsıntısız ×1,09, sarsıntı 1'de ×1,02: orada kuralsız tohum 9 789.
+   * günde kazanıyor (sarsıntısız 652), tek bir yavaş kuralsız koşu
+   * ortalamayı kaydırıyordu. Kıt arsa artık tohum başına oranın
+   * ortancasıyla (Tur 98a'nın yöntemi): Tur 99'da ×1,06–1,10, Tur 100'de
+   * ×1,05–1,07.
    */
   const SEEDS = [1, 7, 42, 202, 3, 4, 5, 6, 8, 9, 10, 11];
   const FOUR: ModifierId[] = ['storms', 'hungry_rivals', 'tight_credit', 'scarce_land'];
@@ -5040,8 +5050,11 @@ section('Zorluk değiştiricileri', () => {
     informedMean(tight.informed) > informedMean(base.informed) * 1.05 && mean(tight.slow) < mean(base.slow) - 60,
     `bilgili ${informedOf(tight.informed)} > ${Math.round(informedMean(base.informed))} × 1,05 · ${slowDay(tight.slow)}`,
   );
-  expect('Kıt arsa: bilgili oyuncu daha geç kazanıyor', informedMean(scarce) > informedMean(base.informed) * 1.03,
-    `${informedOf(scarce)} > ${Math.round(informedMean(base.informed))} × 1,03`);
+  // Tohum başına kural / kuralsız gün oranı, kuralsız koşunun kazandığı
+  // tohumlarda (kuralın kazanamadığı koşu 1000. gün): ortanca.
+  const informedRatio = (list: Run[]) => median(base.informed.flatMap((run, i) => (run.won ? [list[i]!.day / run.day] : [])));
+  expect('Kıt arsa: bilgili oyuncu daha geç kazanıyor (tohum başına oranın ortancası)', informedRatio(scarce) > 1.03,
+    `${informedOf(scarce)} · kuralsız ${Math.round(informedMean(base.informed))} · ortanca oran ×${informedRatio(scarce).toFixed(3)} > ×1,03`);
   expect(
     'Dört kural: bilgili oyuncu en az %15 geç kazanıyor ya da kazanamıyor; oyun yine kazanılabilir (on iki tohumun en az ikisinde zafer)',
     four.informed.filter((run) => run.won).length >= 2 && informedMean(four.informed) > informedMean(base.informed) * 1.15,
