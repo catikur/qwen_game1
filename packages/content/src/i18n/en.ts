@@ -176,7 +176,7 @@ export const contentEn: Record<string, string> = {
   'content.cityType.industrial.facts.2': 'Farms and plants cost 20% less to run; the union organizes faster',
   'content.cityType.industrial.facts.3': 'Low incomes',
   'content.cityType.industrial.facts.4': 'Rivals are old industrial families, two vindictive and one proud, plus a cooperative',
-  'content.cityType.industrial.facts.5': 'Cheap production: 1.1× victory threshold',
+  'content.cityType.industrial.facts.5': 'Cheap production: 1.06× victory threshold',
   'content.cityType.capital.name': 'Capital',
   'content.cityType.capital.blurb': 'Ministries, embassies, expensive neighborhoods. Incomes are high and land is dear. Factories get little room; raw materials come from outside.',
   'content.cityType.capital.facts.0': 'Many downtown and luxury districts; little industry, no harbor',

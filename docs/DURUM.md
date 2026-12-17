@@ -11945,7 +11945,10 @@ ofis kampüsü kuruyor).
 - *Şehir türleri: sanayi kenti.* Türün kıyası (aynı yol ve tohumun
   oranlarının ortancası) sanayide ×1,03–1,06; sarsıntı 2'de ×1,061, eşik
   ±%6. Tur 99'un koduyla da sınırdaydı (×1,02–1,06; sarsıntı 2'de
-  ×1,058). Zafer ölçeği (×1,1) ölçülüyor.
+  ×1,058). Sanayi kentinde lüks konut yok, gelir %5 düşük: lüks kiradan
+  pek yararlanmıyor, zengin bölgesi çok şehirler hızlanınca geride
+  kaldı. Zafer eşiği 1,1 → 1,06 katı: sarsıntısızda ×1,033 → ×1,012
+  («INDUSTRIAL»). Şehir türünün kartı ve Yenilikler üç dilde.
 
 **Lig izi.** 60 günlük iz rezidansı görmüyordu: rezidans 1,2 M ₺'de
 açılıyor, izin dünyasında kimse kurmuyor. Yalnız `REAL_ESTATE`'in eşiği

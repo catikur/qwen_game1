@@ -132,7 +132,7 @@ export const CITY_TYPES: CityTypeDef[] = [
       'Çiftlik ve tesislerin bakımı %20 az; sendika daha hızlı örgütleniyor',
       'Gelir düşük',
       'Rakipler eski sanayi aileleri, ikisi kindar, biri gururlu; bir de kooperatif',
-      'Üretim ucuz: zafer eşiği 1,1 katı',
+      'Üretim ucuz: zafer eşiği 1,06 katı',
     ],
     layouts: {
       // İki sanayi bölgesi köşede değil: kuruluşta ikisi de açık.
@@ -151,7 +151,10 @@ export const CITY_TYPES: CityTypeDef[] = [
     },
     goods: { silicon: 0.8, hide: 0.8, wheat: 0.9, coffee_bean: 1.15 },
     rivals: ['kilit_market', 'kule_gayrimenkul', 'nova_holding', 'anadolu_gida'],
-    victoryScale: 1.1,
+    // Tur 100: zengin bölgesi çok şehirler lüks kirayla hızlandı, sanayi
+    // kenti (gelir −%5, lüks konut yok) dengeli şehrin ~%4 gerisine düştü;
+    // 1,1 → 1,06 türün oranını ×1,03'ten ×1,01'e çekiyor.
+    victoryScale: 1.06,
     rule: { productionUpkeep: 0.8, unionPressure: 1.3, income: -0.05 },
     color: '#c99a5f',
   },

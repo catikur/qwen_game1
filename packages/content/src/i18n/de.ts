@@ -176,7 +176,7 @@ export const contentDe: Record<string, string> = {
   'content.cityType.industrial.facts.2': 'Höfe und Werke 20 % günstiger im Unterhalt; die Gewerkschaft organisiert sich schneller',
   'content.cityType.industrial.facts.3': 'Niedrige Einkommen',
   'content.cityType.industrial.facts.4': 'Die Rivalen sind alte Industriefamilien, zwei nachtragend, eine stolz – dazu eine Genossenschaft',
-  'content.cityType.industrial.facts.5': 'Günstige Produktion: Siegschwelle ×1,1',
+  'content.cityType.industrial.facts.5': 'Günstige Produktion: Siegschwelle ×1,06',
   'content.cityType.capital.name': 'Hauptstadt',
   'content.cityType.capital.blurb': 'Ministerien, Botschaften, teure Viertel. Die Einkommen sind hoch, Grund ist teuer. Für Fabriken bleibt wenig Platz; Rohstoffe kommen von außen.',
   'content.cityType.capital.facts.0': 'Viele Innenstadt- und Villenviertel; wenig Industrie, kein Hafen',

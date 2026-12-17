@@ -6106,6 +6106,10 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
    * Türün kıyası artık aynı yol ve tohumun oranlarının ortancası; türün
    * içinde her yolun kazandığı tohumların ortancası (kaybı düşen yolun
    * ortancası iyi tohumlarından: iddia için temkinli yön).
+   * Sanayi kentinin oranı Tur 99'da ×1,02–1,06 (sarsıntı 2'de ×1,058), Tur
+   * 100'de ×1,03–1,06 (sarsıntı 2'de ×1,061): zengin bölgesi az, lüks
+   * kiradan yararlanmıyor. Zafer eşiği 1,1 → 1,06 (sarsıntısızda ×1,033 →
+   * ×1,012).
    */
   const days = (results: PathRun[]) => results.map((r) => r.day);
   const knownGap = (type: CityTypeId, path: PathProxy) => type === 'port' && path === 'energy';
