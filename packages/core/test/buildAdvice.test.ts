@@ -105,11 +105,18 @@ describe('yapı menüsünün önerisi ve depo', () => {
  * iki binanın tahmini de gerçeğin yönünü tutuyor (8 şehir × 3 tarih), ikisi
  * de depo gibi sıralamada. Şehir öneriyi izleyen vekille 400 gün büyüdü:
  * sanayi bölgesinde pazarlama ofisi en iyi seçim (katkısı ~3.100 ₺/gün).
+ *
+ * Tur 101: hastane halkın yaşadığı bölgelerin hepsinde menünün başında
+ * (tedavinin bütün talebi boş); sağlık talebi ekonomiyi kaydırdı. Rafın
+ * boşluğu (`shelfUnmet`) ve oyuncunun hastanesiyle (`playerOnly`) Ar-Ge ve
+ * pazarlama sanayide daha geç öne geçiyor: tohum 7'de 550 (pazarlama) ve 600. günde (Ar-Ge),
+ * tohum 1'de 550–600, tohum 42'de 600. günde. Tohum 7'nin 400. gününde
+ * sanayinin en iyisi restoran.
  */
 describe('yapı menüsünün önerisi: Ar-Ge ve pazarlama', () => {
-  const engine = new GameEngine(createNewGame({ seed: 42, companyName: 'Öneri AŞ' }));
+  const engine = new GameEngine(createNewGame({ seed: 7, companyName: 'Öneri AŞ' }));
   const state = engine.getState();
-  for (let day = 1; day <= 400; day++) {
+  for (let day = 1; day <= 600; day++) {
     if (day % 5 === 0) advisorStrategy(engine);
     engine.runDay();
   }

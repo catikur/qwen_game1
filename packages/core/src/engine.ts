@@ -1,4 +1,4 @@
-import { BUILDING_BY_ID, CONSUMER_CATEGORIES, GOODS_BY_CATEGORY, formatDecimal, adoptPack, formatPercent } from '@capital/content';
+import { BUILDING_BY_ID, CONSUMER_CATEGORIES, shelfGoodsFor, formatDecimal, adoptPack, formatPercent } from '@capital/content';
 import { build, buyTile, buyoutTile, demolish, sellTile } from './actions';
 import { pushNews } from './news';
 import { stepLeadership } from './leadership';
@@ -265,8 +265,8 @@ export class GameEngine {
         const def = BUILDING_BY_ID[building.defId];
         if (def?.role !== 'outlet') return { ok: false, reason: tc('core.engine.noShelf') };
 
-        // Yalnızca kendi kategorisinin ürünleri, yuva sayısı kadar.
-        const allowed = new Set((GOODS_BY_CATEGORY[def.category] ?? []).map((good) => good.id));
+        // Yalnızca rafına girebilen ürünler (kategorisinin; klinikte yalnız muayene), yuva sayısı kadar.
+        const allowed = new Set(shelfGoodsFor(def).map((good) => good.id));
         const picked = [...new Set(command.goodIds)].filter((id) => allowed.has(id));
         if (picked.length === 0) return { ok: false, reason: tc('core.engine.pickOneGood') };
 

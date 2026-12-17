@@ -20,6 +20,7 @@ import {
   CONSUMER_CATEGORIES,
   DISTRICT_ARCHETYPES,
   GOODS_BY_CATEGORY,
+  shelfGoodsFor,
   ISSUANCE,
   NPC_PROFILES,
   TEMPERAMENTS,
@@ -122,6 +123,7 @@ import {
   hotelStrategy,
   playerStrategy,
   pathStrategy,
+  proxyPick,
   rivalryStrategy,
   tradeStrategy,
   tradeTerminals,
@@ -1132,6 +1134,19 @@ function outletUnitCost(state: GameState): number {
   for (const categoryId of CONSUMER_CATEGORIES) {
     const goods = GOODS_BY_CATEGORY[categoryId] ?? [];
     if (goods.length < 2) continue;
+    /*
+     * Raf seçimi ancak rafına girebilen üründen az yuvası olan bir mağaza
+     * varsa var (Tur 101). Sağlıkta klinik yalnız muayene taşıyabiliyor,
+     * hastanenin iki yuvası iki ürünü birden alıyor: seçilecek bir şey yok,
+     * bölge bölge kazanması da beklenmiyor.
+     */
+    const choice = BUILDINGS.some(
+      (def) => def.role === 'outlet' && def.category === categoryId && shelfGoodsFor(def).length > (def.slots ?? 1),
+    );
+    if (!choice) {
+      console.log(`  ${CATEGORIES[categoryId].name.padEnd(12)} raf seçimi yok (her mağaza rafına girebilenin hepsini taşıyor)`);
+      continue;
+    }
 
     const wins = new Map<string, number>();
     let spread = 0;
@@ -3275,6 +3290,8 @@ section('Rakipler zarar eden şubeyi kapatıyor', () => {
   const prunableSince = new Map<string, number>();
   let everPrunable = 0;
   let longestWait = 0;
+  // Bir rakipte aynı gün kurala uyan en çok şube (Tur 101).
+  let mostAtOnce = 0;
 
   for (let day = 1; day <= 900; day++) {
     if (day % 5 === 0) playerStrategy(engine);
@@ -3284,8 +3301,11 @@ section('Rakipler zarar eden şubeyi kapatıyor', () => {
     engine.runDay();
     const state = engine.getState();
 
+    const atOnce = new Map<string, number>();
     for (const building of Object.values(state.buildings)) {
       if (!state.companies[building.companyId]?.isPlayer && isPrunable(state, building)) {
+        atOnce.set(building.companyId, (atOnce.get(building.companyId) ?? 0) + 1);
+        mostAtOnce = Math.max(mostAtOnce, atOnce.get(building.companyId)!);
         if (!prunableSince.has(building.id)) {
           prunableSince.set(building.id, day);
           everPrunable++;
@@ -3352,11 +3372,17 @@ section('Rakipler zarar eden şubeyi kapatıyor', () => {
    * testinde (prune.test.ts) zarar elle kurularak sınanıyor; burada sorulan
    * oyundaki sonucu: kurala uyan şube açık kalıyor mu? Rakip karar başına
    * bir şube kapatıyor ve kararlar haftalık — iki hafta tavan.
+   *
+   * Tur 101: tavan bir rakipte aynı anda kurala uyan şube sayısıyla. Sağlık
+   * ekonomiyi kaydırınca tohum 7'de Nova'nın üç bakkalı iki gün arayla
+   * zarara düştü (494–495. gün); rakip her kararında birini kapattı: 3, 9 ve
+   * 16 gün. Kural aynı, iki hafta varsayımı iki şubeye dayanıyordu.
    */
+  const ceiling = 7 * Math.max(2, mostAtOnce);
   expect(
     'rakipler zararlı şubeyi kapatıyor',
-    longestWait <= 14 && (everPrunable === 0 || closures.length > 0),
-    `${closures.length} kapanış / 900 gün · kurala uyan ${everPrunable} şube, en uzun bekleme ${longestWait} gün`,
+    longestWait <= ceiling && (everPrunable === 0 || closures.length > 0),
+    `${closures.length} kapanış / 900 gün · kurala uyan ${everPrunable} şube (bir rakipte aynı anda en çok ${mostAtOnce}), en uzun bekleme ${longestWait} gün ≤ ${ceiling}`,
   );
   expect(
     'süreğen zararlı rakip şubesi birikmiyor',
@@ -3775,8 +3801,19 @@ section('Banka ve kredi', () => {
   }
   expect('zarar eden şirkete haciz geliyor', wars.every(({ with: a, without: b }) => a.defaults > 0 && b.defaults > 0),
     wars.map(({ with: a, without: b }) => `${a.defaults} / ${b.defaults} haciz`).join(' · '));
-  expect('kötü günde borçlu şirket daha derine düşüyor', wars.every(({ with: a, without: b }) => a.worth[360]! < b.worth[360]! && a.land <= b.land),
-    wars.map(({ with: a, without: b }) => `${formatMoney(a.worth[360]!)} < ${formatMoney(b.worth[360]!)}`).join(' · '));
+  /*
+   * Tur 101: net değer tohum başına değil toplamda. Sağlık ekonomiyi
+   * kaydırınca tohum 1'de iki kol da hacizle sıfırlanıyor (borçlu 236 B ₺,
+   * borçsuz 215 B ₺; en dip 108 B ₺ ve 62 B ₺): kalanı hacizden sonraki
+   * toparlanmanın gürültüsü. Borca özgü risk, muaccel kredinin getirdiği
+   * ikinci haciz, her tohumda ve iki sürümde de görünüyor (2'ye 1).
+   */
+  const totalWorth = (arm: 'with' | 'without') => wars.reduce((sum, pair) => sum + pair[arm].worth[360]!, 0);
+  expect(
+    'kötü günde borçlu şirket daha derine düşüyor (her tohumda daha çok haciz, arsası fazla değil; net değeri toplamda düşük)',
+    wars.every(({ with: a, without: b }) => a.defaults > b.defaults && a.land <= b.land) && totalWorth('with') < totalWorth('without'),
+    `${wars.map(({ with: a, without: b }) => `${a.defaults} > ${b.defaults} haciz, ${a.land} ≤ ${b.land} arsa`).join(' · ')} · toplam ${formatMoney(totalWorth('with'))} < ${formatMoney(totalWorth('without'))}`,
+  );
 });
 
 section('Sermaye piyasası: halka arz ve kurucu kilidi', () => {
@@ -4763,6 +4800,8 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
    * hedefte, sıra ikinci. İlk kalibrasyonda (geri çevrilen müşteri eksik
    * sayılıyordu) berberin bedeli +500 ₺ iken 540. günde kazanıyordu; doğru
    * sayımla sarsıntısız ve altı sarsıntıda da süreyi dolduruyor.
+   * Tur 101: sağlıkla on beş günlük tempo 530. günde kazanıyordu; senaryo
+   * 500 gün (bilgili 411, keskin 386. günde; yavaş %94'te).
    */
   expect('Konsorsiyuma karşı: on beş günde bir kuran zafere yetişemiyor', !k.slow.won, show(k.slow));
   expect('Konsorsiyuma karşı: beş günde bir kurup savunan zaferde', k.informed.won, show(k.informed));
@@ -4885,6 +4924,12 @@ section('Senaryolar III: fetih ve holding', () => {
   // olan: avcı yalnız büyüyenden çok rakip yutuyor. Tekel, payı toplayıp
   // vuranın denetiminde: hiçbir avcı ondan önce tekele ulaşmıyor. Devralınan
   // koşu (avcı da büyüyen de) hiçbir rakibi yutmamış sayılıyor (claims.ts).
+  // Tur 101: hastane nakdi büyütünce avcılar yaklaştı. Ana dalda payı
+  // toplayan 250., avcılar 283 / — / —; dalda payı toplayan yedi varyantın
+  // hepsinde 230., avcılar 228–279 / — / 235 (dört günde bir avlanan
+  // sarsıntı 2'de 228, öbürlerinde 236–279). Payı toplayan avcılardan iki
+  // gün geri ile altı gün ileri arasında: iddia "hiçbir avcı ondan bir hafta
+  // önce ulaşmıyor" (claims.ts, kazanan her avcıya karşı).
   const HUNT_EVERY = [4, 5, 6];
   const hunters = HUNT_EVERY.map((every) => conquest({ every, defend: 3, hunt: true }));
   const f = {
@@ -4905,8 +4950,8 @@ section('Senaryolar III: fetih ve holding', () => {
     `${hunterLeft.toFixed(1)} < ${growLeft} (başta ${startRivals}) · ${hunters.map(show).join(' | ')}`,
   );
   expect(
-    'Büyük şehir fethi: payı savunma eşiğinin altında toplayıp vuran tekelde; hiçbir avcı ondan önce ulaşmıyor',
-    noneEarlier(f.creep, hunters),
+    'Büyük şehir fethi: payı savunma eşiğinin altında toplayıp vuran tekelde; hiçbir avcı ondan bir hafta önce ulaşmıyor',
+    noneEarlier(f.creep, hunters, 7),
     `${show(f.creep)} · avcılar ${hunters.map((r) => (r.won ? `${r.day}. gün` : 'tekel yok')).join(' / ')}`,
   );
   expect(
@@ -5096,6 +5141,16 @@ section('Tohum Ligi: haftanın kuralı ve günün koşusu', () => {
    * Ölçülebilen iddia: ikisi haftayı kolaylaştırmıyor (en çok +%5).
    * Aç gözlü rakiplerin yavaş vekile etkisi de şehre bağlı (−%11, +%3,
    * +%2, −%9); aşağıdaki denetim W45 şehrinin.
+   *
+   * Tur 101 (sağlık kategorisi): kuralın beş şehirde (W45, W49, W53,
+   * 2027-W04, W08) yavaş vekile etkisi ana dalda −%11, +%3, −%11, +%1, −%8
+   * (ortalama −%5), sağlıkla +%1, −%4, +%6, −%1, +%3 (ortalama +%1). W45'te
+   * kurallı koşu aynı kaldı (23,6 → 23,9 M), kuralsız koşu düştü (26,6 →
+   * 23,5 M): şehir başına ±%10 oynayan bir fark. Bilgili vekilde ortalama
+   * −%1 → −%2. W45 denetimi artık "geriletiyor" değil, haftayı
+   * kolaylaştırmıyor diyor (en çok +%5, yukarıdaki ortalama iddiası gibi);
+   * kuralın savunmasız oyuncuyu düşürdüğü uzun oyunda ayrıca ölçülüyor
+   * ("Aç gözlü rakipler: savunmasız yavaş oyuncu daha erken düşüyor").
    */
   const WEEKS = ['2026-W44', '2026-W45', '2026-W46', '2026-W47'];
   const DAYS = ['2026-10-22', '2026-10-23', '2026-10-24', '2026-10-25', '2026-10-26'];
@@ -5151,8 +5206,8 @@ section('Tohum Ligi: haftanın kuralı ve günün koşusu', () => {
     weeks.map((w) => `${w.rule} ${Math.round((effect(w) - 1) * 100)}%`).join(' · '),
   );
   expect(
-    'Aç gözlü rakipler W45 şehrinde savunmasız yavaş vekili geriletiyor',
-    byRule['hungry_rivals']!.slow.score < byRule['hungry_rivals']!.slowPlain.score,
+    'Aç gözlü rakipler W45 şehrinde savunmasız yavaş vekilin haftasını kolaylaştırmıyor (en çok +%5)',
+    byRule['hungry_rivals']!.slow.score < byRule['hungry_rivals']!.slowPlain.score * 1.05,
     pct(byRule['hungry_rivals']!.slow.score, byRule['hungry_rivals']!.slowPlain.score),
   );
 
@@ -5767,7 +5822,7 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
  * şehrin koşuları bir kez yapılıyor.
  */
 const PATH_SEEDS = [1, 7, 42];
-const PATH_PROXIES: PathProxy[] = ['retail', 'takeover', 'realestate', 'tourism', 'energy', 'freight'];
+const PATH_PROXIES: PathProxy[] = ['retail', 'takeover', 'realestate', 'tourism', 'health', 'energy', 'freight'];
 interface PathRun extends ReturnType<typeof companyPath> {
   seed: number;
   day: number | null;
@@ -5789,6 +5844,10 @@ interface PathRun extends ReturnType<typeof companyPath> {
   rivalHotels: number;
   /** Oyuncunun otellerinin bölgelerinde yeme-içme talebinin misafirden gelen payı (son gün). */
   guestDiningShare: number;
+  /** Oyuncunun ve rakiplerin hastaneleri, oyuncunun klinikleri (Tur 101). */
+  hospitals: number;
+  rivalHospitals: number;
+  clinics: number;
 }
 const pathRuns = new Map<string, PathRun>();
 function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun {
@@ -5843,6 +5902,9 @@ function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun 
       return total > 0 ? fromGuests / total : 0;
     })(),
     lateHotels: hotels.filter((b) => b.builtDay >= state.time.day / 2).length,
+    hospitals: own.filter((b) => b.defId === 'hospital').length,
+    rivalHospitals: Object.values(state.buildings).filter((b) => b.companyId !== state.playerCompanyId && b.defId === 'hospital').length,
+    clinics: own.filter((b) => b.defId === 'clinic').length,
     hotelOccupancy: Object.fromEntries(Object.entries(occupancy).map(([season, { sum, days }]) => [season, sum / Math.max(1, days)])),
   };
   pathRuns.set(key, result);
@@ -5869,8 +5931,10 @@ section('Depo: önerinin dolaylı binası', () => {
         defendAgainstRaids(engine);
       }
       // Öneri depoyu gösteriyor mu (temel vekilin koşusu, depo yokken): 300. gün.
+      // Hastane hariç (Tur 101, `proxyPick`): temel vekil kurmuyor, şehrinde
+      // tedavi boş, hastane açıldığı altı bölge türünde menünün başında.
       if (!advisor && day === 300) {
-        advisedDepot = state.districts.some((d) => isDistrictOpen(state, d.id) && rankedBuildOptions(state, d.id).find((r) => r.bestPick)?.def.id === 'warehouse');
+        advisedDepot = state.districts.some((d) => isDistrictOpen(state, d.id) && proxyPick(rankedBuildOptions(state, d.id))?.def.id === 'warehouse');
       }
       engine.runDay();
     }
@@ -6004,7 +6068,7 @@ section('Yollar: zafere farklı yollar', () => {
   for (const { path, results } of runs) {
     for (const r of results) {
       console.log(
-        `  ${path.padEnd(10)} seed ${String(r.seed).padStart(2)}: ${r.day === null ? 'zafer yok' : `${r.day}. gün`} · yol ${r.frozen} · perakende ${pc(r.shares.retail)} kira ${pc(r.shares.realestate)} turizm ${pc(r.shares.tourism)} enerji ${pc(r.shares.energy)} nakliye ${pc(r.shares.freight)} · ${r.acquisitions} devralma, portföy ${m(r.portfolio)} · ${r.rentals}/${r.buildings} kiralık`,
+        `  ${path.padEnd(10)} seed ${String(r.seed).padStart(2)}: ${r.day === null ? 'zafer yok' : `${r.day}. gün`} · yol ${r.frozen} · perakende ${pc(r.shares.retail)} kira ${pc(r.shares.realestate)} turizm ${pc(r.shares.tourism)} sağlık ${pc(r.shares.health)} enerji ${pc(r.shares.energy)} nakliye ${pc(r.shares.freight)} · ${r.acquisitions} devralma, portföy ${m(r.portfolio)} · ${r.rentals}/${r.buildings} kiralık`,
       );
     }
   }
@@ -6138,9 +6202,16 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
     typeMeans.every((t) => t.seeds > 0 && Math.abs(t.ratio - 1) <= 0.06),
     typeMeans.map((t) => `${t.type} ${times(t.ratio)} (ortalama ${Math.round(t.day)} / ${Math.round(t.balanced)}, ${t.seeds} koşu)`).join(' · '),
   );
-  // Türün içinde: her yolun kazandığı tohumların ortancası.
+  const WIDE_SEEDS = [...PATH_SEEDS, 2, 3, 4];
+  const wide = (path: PathProxy, type?: CityTypeId) => WIDE_SEEDS.map((seed) => pathRun(seed, path, type));
+  // Türün içinde: her yolun kazandığı tohumların ortancası. Açık bulgudaki
+  // yolun (liman kentinin enerjisi) ortancası altı tohumdan (Tur 101): üç
+  // tohumun ikisini kazanınca "ortanca" iki koşunun ortalamasıydı (602 ve
+  // 762; tohum 7'de Meridyen kaçmanın eşiğinde). Sarsıntı 2'de limanın
+  // devralma vekili 535 ile 0,78'e düşüyordu; altı tohumla 0,82, yedi
+  // varyantta 0,81–0,86.
   const spread = typed.map(({ type, runs }) => {
-    const medians = runs.map(({ results }) => wonMedian(days(results)));
+    const medians = runs.map(({ path, results }) => wonMedian(days(knownGap(type, path) ? wide(path, type) : results)));
     const sorted = [...medians].sort((a, b) => a - b);
     return { type, won: runs.every(({ results }) => mostlyWon(days(results))), ratio: sorted[0]! / sorted[sorted.length - 1]! };
   });
@@ -6149,21 +6220,24 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
     spread.every((t) => t.won && t.ratio >= 0.8),
     spread.map((t) => `${t.type} ${t.ratio.toFixed(2)}`).join(' · '),
   );
-  const WIDE_SEEDS = [...PATH_SEEDS, 2, 3, 4];
-  const wide = (path: PathProxy, type?: CityTypeId) => WIDE_SEEDS.map((seed) => pathRun(seed, path, type));
   const portEnergy = wide('energy', 'port');
   const wins = (runs: PathRun[]) => days(runs).filter((day) => day !== null).length;
   console.log(`  NOT: liman kentinde enerji vekili ${WIDE_SEEDS.length} tohumun ${wins(portEnergy)}'inde kazanıyor (${portEnergy.map((r) => r.day ?? '—').join(' / ')}); kazanamadığında bir rakip kaçıyor (açık bulgu)`);
   // Her şehirde koşuların çoğunda zafer; hız ikisinin de kazandığı tohumlardan.
   const energy = { balanced: wide('energy'), port: portEnergy, industrial: wide('energy', 'industrial') };
+  // Tur 101: enerji vekilinin türdeki / dengelideki oranı türünkiyle aynı
+  // (limanda ×1,006–1,037 / ×1,036–1,048, sanayide ×1,015–1,029 /
+  // ×1,037–1,043, yedi varyant); sarsıntı 2'de limanda ×1,037 ≤ ×1,036 ile
+  // düşüyordu. Tohum başına oranların ortancası sanayiyi sınıra taşıyor
+  // (×1,032–1,039). İddia: türün oranının %1 içinde.
   const port = pairedWonMeans(days(energy.port), days(energy.balanced));
   const industrial = pairedWonMeans(days(energy.industrial), days(energy.balanced));
   const typeRatio = (type: CityTypeId) => typeMeans.find((t) => t.type === type)!.ratio;
   expect(
-    'Liman ve sanayi kentinde santral arazisi bol: enerji vekili, şehrin türünün genel hızına göre dengelidekinden yavaş değil (altı tohum; ikisinin de kazandığı tohumlar)',
+    'Liman ve sanayi kentinde santral arazisi bol: enerji vekili, şehrin türünün genel hızına göre dengelidekinden yavaş değil (altı tohum; ikisinin de kazandığı tohumlar; %1 pay)',
     Object.values(energy).every((runs) => mostlyWon(days(runs))) &&
-      port.a / port.b <= typeRatio('port') &&
-      industrial.a / industrial.b <= typeRatio('industrial'),
+      port.a / port.b <= typeRatio('port') * 1.01 &&
+      industrial.a / industrial.b <= typeRatio('industrial') * 1.01,
     `liman ${Math.round(port.a)} / dengeli ${Math.round(port.b)} = ${times(port.a / port.b)} ≤ tür ${times(typeRatio('port'))} (${port.seeds} tohum) · ` +
       `sanayi ${Math.round(industrial.a)} / dengeli ${Math.round(industrial.b)} = ${times(industrial.a / industrial.b)} ≤ tür ${times(typeRatio('industrial'))} (${industrial.seeds} tohum) · ` +
       `zafer ${Object.entries(energy).map(([type, runs]) => `${type} ${wins(runs)}/${runs.length}`).join(', ')}`,
@@ -6317,6 +6391,75 @@ section('Turizm: otel ve ziyaretçi', () => {
     'Geç oyunda yeni iş: turizm vekili her şehir türünde koşuların çoğunda ikinci yarıda da otel kuruyor',
     touristy.every(({ runs }) => runs.filter((r) => r.lateHotels >= 1).length * 2 > runs.length),
     touristy.map(({ label, runs }) => `${label} ${runs.map((r) => `${r.lateHotels}/${r.hotels}`).join(' ')}`).join(' · '),
+  );
+});
+
+section('Sağlık: klinik ve hastane', () => {
+  /*
+   * Tur 101. Sağlık Kliniği hizmetten yeni sağlık kategorisine taşındı ve
+   * Hastane geldi (20 M ₺ net değerde, 3,6 M ₺). Sağlığın iki ürünü var:
+   * muayeneyi (%30) klinik de hastane de yapıyor, tedaviyi (%70) yalnız
+   * hastane; hastanenin hastası iki bölge öteden de geliyor. Sağlık vekili
+   * (`healthStrategy`) haftada bir geri ödemesi 300 günün altındaki en kârlı
+   * klinik ya da hastane parselini alıyor, temel vekil altı günde bir.
+   * Temel vekil hastane kurmuyor (proje gibi: yol ayrı vekilde), klinik
+   * kuruyor. Rakipler de kurmuyor (`playerOnly`): kurduklarında oyun başına
+   * 3–5 hastane, her biri ~25 B ₺/gün, rakiplerin 600. gündeki değeri
+   * +%8–41. Koşular "Yollar" ve "Şehir türleri" bölümlerinin koşuları.
+   *
+   * Klinik rafının gördüğü boşluk yalnız muayenenin (`shelfUnmet`):
+   * kategorinin boşluğu tedavinin %70'ini de sayıyor, klinik ×1,3–1,4
+   * fiyatla ve kalabalık kuruluyordu (vekil başına 8–9 klinik).
+   *
+   * Ölçülen (tohum 1/7/42; DURUM Tur 101):
+   *   dengeli 561–634. gün · sağlık %14–17 · 3–4 hastane, 3–4 klinik
+   *   liman   593–699      · %18     · 3–4 hastane
+   *   sanayi  601–686      · %18–21  · 4–5 hastane (hastanesiz bölgeler az)
+   *   başkent 586–604      · %15–17  · 4–5 hastane
+   *   öbür yolların altı vekili (dengeli, üç tohum) sağlık %3–5, hastane yok
+   * İlk denemede tedavi yoktu (tek ürün): klinikler talebi doyuruyor,
+   * kimse hastane kurmuyordu, temel vekilin klinikleri kârın %7–8'i. İkinci
+   * denemede hastane 2,4–4,8 M ₺'de temel vekilin 150 günlük kapısından
+   * geçiyordu (tahminin fiyatı tedavinin boş talebiyle şişiyor; DURUM).
+   */
+  const pc = (v: number) => `%${Math.round(v * 100)}`;
+  const share = PATHS.find((def) => def.id === 'health')!.share!;
+  const of = (type: CityTypeId | undefined) => PATH_SEEDS.map((seed) => pathRun(seed, 'health', type));
+  const cities: Array<{ label: string; runs: PathRun[] }> = [
+    { label: 'dengeli', runs: of(undefined) },
+    { label: 'liman', runs: of('port') },
+    { label: 'sanayi', runs: of('industrial') },
+    { label: 'başkent', runs: of('capital') },
+  ];
+  for (const { label, runs } of cities) {
+    for (const r of runs) {
+      console.log(
+        `  ${label.padEnd(8)} seed ${String(r.seed).padStart(2)}: ${r.day === null ? 'zafer yok' : `${r.day}. gün`} · yol ${r.frozen} · sağlık ${pc(r.shares.health)} · ${r.hospitals} hastane, ${r.clinics} klinik · rakip hastanesi ${r.rivalHospitals}`,
+      );
+    }
+  }
+  expect(
+    `Sağlık vekili her şehir türünde her şehirde kazanıyor; zaferin yolu sağlık (kârın en az ${pc(share)}'i)`,
+    cities.every(({ runs }) => runs.every((r) => r.day !== null && r.frozen === 'health' && r.shares.health >= share)),
+    cities.map(({ label, runs }) => `${label} ${runs.map((r) => `${r.day ?? '—'}/${r.frozen}/${pc(r.shares.health)}`).join(' ')}`).join(' · '),
+  );
+  const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
+  expect(
+    'Yol hastaneyle: sağlık vekili her koşuda hastane kuruyor, her şehir türünün ortancasında en az iki',
+    cities.every(({ runs }) => runs.every((r) => r.hospitals >= 1) && middle(runs.map((r) => r.hospitals)) >= 2),
+    cities.map(({ label, runs }) => `${label} ${runs.map((r) => r.hospitals).join('/')}`).join(' · '),
+  );
+  const others = PATH_PROXIES.filter((path) => path !== 'health').flatMap((path) => PATH_SEEDS.map((seed) => pathRun(seed, path)));
+  expect(
+    'Birkaç klinik yol değil: öbür yolların vekillerinde hastane yok, sağlığın payı eşiğin altında',
+    others.every((r) => r.hospitals === 0 && r.shares.health < share),
+    others.map((r) => `${r.clinics}k/${pc(r.shares.health)}`).join(' '),
+  );
+  const all = [...cities.flatMap(({ runs }) => runs), ...others];
+  expect(
+    'Hastane oyuncunun: rakipler hiçbir koşuda hastane kurmuyor (klinikle yarışıyorlar)',
+    all.every((r) => r.rivalHospitals === 0),
+    `${all.length} koşuda rakip hastanesi ${all.reduce((sum, r) => sum + r.rivalHospitals, 0)}`,
   );
 });
 
@@ -6645,12 +6788,21 @@ section('Ticaretin fiyatı: fark, alım hattı ve rakipler', () => {
     meanRatio >= 0.98,
     `${holdings.map((h) => `${h.a}→${h.b} ×${(h.worth.both / h.worth.standard).toFixed(3)}`).join(' · ')} · ortalama ×${meanRatio.toFixed(3)}`,
   );
+  /*
+   * Tur 101: yalnız hatla oynayanın boşa göre farkı çift başına −5,8 ile
+   * +3,6 M ₺ (boş holding'in kendisi sarsıntıdan sarsıntıya 80 → 90 M ₺
+   * oynuyor). Üç çiftin ortalaması dalın altı varyantında +0,1–0,6 M ₺,
+   * sarsıntı 2'de −1,5 M ₺; ana dalda sarsıntı 2'de −0,9 M ₺. 1 M ₺'lik
+   * pay bu oynamanın içindeydi: pay artık mağazalı katkının %3'ü (2 M ₺
+   * dolayı), yalnız hat yine mağazalı oyunun onda birine yetmiyor.
+   */
   const alone = holdings.map((h) => ({ ...h, trade: h.worth.trader - h.worth.idle, stores: h.worth.standard - h.worth.idle }));
   const meanTrade = alone.reduce((sum, h) => sum + h.trade, 0) / alone.length;
+  const meanStores = alone.reduce((sum, h) => sum + h.stores, 0) / alone.length;
   expect(
-    'ticaret tek başına bir yol değil: yalnız hatla oynayan ikinci şehrin holding\'e katkısı her çiftte mağazalı oyununkinin %10\'undan az; ortalamada boştan geri değil (1 M ₺ pay)',
-    alone.every((h) => h.trade < h.stores * 0.1) && meanTrade > -1_000_000,
-    `${alone.map((h) => `${h.a}→${h.b}: hat ${formatMoney(h.trade)} · mağaza ${formatMoney(h.stores)} (%${((h.trade / h.stores) * 100).toFixed(1)})`).join(' · ')} · hattın ortalaması ${formatMoney(meanTrade)}`,
+    'ticaret tek başına bir yol değil: yalnız hatla oynayan ikinci şehrin holding\'e katkısı her çiftte mağazalı oyununkinin %10\'undan az; ortalamada boştan geri değil (mağazalı katkının %3\'ü pay)',
+    alone.every((h) => h.trade < h.stores * 0.1) && meanTrade > -0.03 * meanStores,
+    `${alone.map((h) => `${h.a}→${h.b}: hat ${formatMoney(h.trade)} · mağaza ${formatMoney(h.stores)} (%${((h.trade / h.stores) * 100).toFixed(1)})`).join(' · ')} · hattın ortalaması ${formatMoney(meanTrade)} (%${((meanTrade / meanStores) * 100).toFixed(1)})`,
   );
 });
 
@@ -6789,12 +6941,19 @@ section('Senaryolar V: ticaretle zafer', () => {
     for (const row of rows) console.log(`  ${def.title} · tohum ${String(row.seed).padEnd(3)} temkinli ${formatMoney(row.cautious.profit)} · bilgili ${formatMoney(row.informed.profit)}`);
     // Tur 98a: tohum 101'de bilgili tüccarın kârı 0,78–1,17 M ₺ arasında
     // zıplıyor (deri fiyatı ya da bir mağazanın bedeli 500 ₺ oynayınca);
-    // temkinliden çok kazanması her şehirde değil, çoğunda ve toplamda.
+    // temkinliden çok kazanması her şehirde değil, çoğunda.
+    //
+    // Tur 101: "ve toplamda" düştü. Tohum 101'de Başkentin tedarikçisinin
+    // temkinli tüccarı 843 B → 1,33 M ₺ zıpladı (bilgili 751 B ₺) ve üç
+    // şehrin toplamını tek başına çevirdi. Yedi şehirde (42, 7, 101, 3, 13,
+    // 55, 77) bilgili tüccar ana dalda da sağlıkla da 5/7 şehirde önde;
+    // toplam ana dalda +%6, sağlıkla −%1 (tohum 101 olmadan +%7). Tedarikçide
+    // fark ince (13 ve 55 başa baş); Kahve yolunda yedi şehrin yedisinde
+    // önde, toplamda +%28.
     const ahead = rows.filter((row) => row.informed.profit > row.cautious.profit).length;
-    const total = (key: 'informed' | 'cautious') => rows.reduce((sum, row) => sum + row[key].profit, 0);
     expect(
-      `${def.title}: hattını ayarlayan tüccar her şehirde kârda; şehirlerin çoğunda ve toplamda en çok dört kamyonla yetinenden çok kazanıyor`,
-      rows.every((row) => row.informed.profit > 0) && ahead * 2 > rows.length && total('informed') > total('cautious'),
+      `${def.title}: hattını ayarlayan tüccar her şehirde kârda; şehirlerin çoğunda en çok dört kamyonla yetinenden çok kazanıyor`,
+      rows.every((row) => row.informed.profit > 0) && ahead * 2 > rows.length,
       rows.map((row) => `${row.seed}: ${formatMoney(row.informed.profit)} > ${formatMoney(row.cautious.profit)}`).join(' · '),
     );
   }

@@ -195,7 +195,8 @@ export const SECTOR_EVENTS: EventDef[] = [
     durationDays: 16,
     weight: 8,
     tone: 'good',
-    effects: { demandMultiplier: { services: 1.2 } },
+    // Tur 101: klinik sağlıkta; kampanya ikisini de dolduruyor.
+    effects: { demandMultiplier: { services: 1.2, health: 1.2 } },
   },
   {
     id: 'box_office_hit',

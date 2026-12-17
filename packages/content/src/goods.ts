@@ -414,6 +414,32 @@ export const GOODS: GoodDef[] = [
     demandShare: 1,
     color: '#e8c85b',
   },
+
+  // ---- Zincirsiz: sağlık (Sağlık · 70 ₺ × 0,35 = 24,50; Tur 101) ----
+  // Hizmet gibi tedariki yok: maliyeti kadronun sarf malzemesi. Muayeneyi
+  // klinik de hastane de yapar; tedaviyi yalnızca hastane (`BuildingDef.goods`).
+  {
+    id: 'care',
+    name: 'Muayene',
+    tier: 'consumer',
+    category: 'health',
+    inputGoodId: null,
+    basePrice: 0,
+    retailCost: 24.5,
+    demandShare: 0.3,
+    color: '#5fb3a8',
+  },
+  {
+    id: 'treatment',
+    name: 'Tedavi',
+    tier: 'consumer',
+    category: 'health',
+    inputGoodId: null,
+    basePrice: 0,
+    retailCost: 24.5,
+    demandShare: 0.7,
+    color: '#3f8f86',
+  },
 ];
 
 export const GOOD_BY_ID: Record<string, GoodDef> = Object.fromEntries(
@@ -438,6 +464,16 @@ export const GOODS_BY_CATEGORY: Record<CategoryId, GoodDef[]> = (() => {
   }
   return out;
 })();
+
+/**
+ * Bir outlet'in rafına girebilen ürünler (Tur 101): binanın `goods` listesi
+ * varsa yalnızca onlar, yoksa kategorinin bütün ürünleri.
+ */
+export function shelfGoodsFor(def: { category: CategoryId; goods?: readonly string[] }): GoodDef[] {
+  const all = GOODS_BY_CATEGORY[def.category] ?? [];
+  const only = def.goods;
+  return only ? all.filter((good) => only.includes(good.id)) : all;
+}
 
 /** Bir outlet'in raflarına varsayılan olarak konan ürün. */
 export function defaultGoodFor(category: CategoryId): string | null {

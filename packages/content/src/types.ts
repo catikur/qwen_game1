@@ -18,7 +18,9 @@ export type CategoryId =
   | 'housing'
   | 'office'
   /** Otel odası (Tur 92): ziyaretçinin gecesi; tüketici kategorisi değil. */
-  | 'lodging';
+  | 'lodging'
+  /** Hasta (Tur 101): klinik ve hastane; tüketici kategorisi. */
+  | 'health';
 
 export interface CategoryDef {
   id: CategoryId;
@@ -144,6 +146,11 @@ export interface BuildingDef {
   /** `outlet`: rafında kaç farklı ürün taşıyabilir (varsayılan 1). */
   slots?: number;
   /**
+   * `outlet`: rafına girebilen ürünler (Tur 101). Verilmezse kategorinin
+   * bütün ürünleri. Klinik yalnızca muayene yapar; tedavi hastanenin işi.
+   */
+  goods?: readonly string[];
+  /**
    * `research` / `marketing`: atandığı kategoriye kattığı tavan.
    *
    * `def.category` bu binalar için ANLAMSIZDIR — hangi kategoriye
@@ -187,6 +194,19 @@ export interface BuildingDef {
    * ayarına değil). Verilmezse prim yok.
    */
   luxury?: number;
+  /**
+   * `outlet`: geniş menzil (Tur 101). Komşu bölgelerin müşterisine daha
+   * yakın, iki bölge ötesine de erişiyor (`WIDE_ACCESS`). Hastane: hasta
+   * yakınındaki kliniğe değil, şehrin hastanesine gider. Verilmezse
+   * mağazanın erişimi (kendi bölgesi, komşu, çapraz).
+   */
+  wideReach?: boolean;
+  /**
+   * Rakipler kurmuyor (Tur 101), projeler gibi (Tur 58). Hastane: tedavinin
+   * talebi sağlık yolunu seçen oyuncunun; rakipler sağlıkta klinikle,
+   * muayenede yarışıyor. Verilmezse rakipler de kurar.
+   */
+  playerOnly?: boolean;
   /**
    * Kurulabileceği district arketipleri. Verilmezse her yere kurulur.
    *

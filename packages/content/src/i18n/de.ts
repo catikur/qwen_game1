@@ -28,13 +28,15 @@ export const contentDe: Record<string, string> = {
   'content.building.boutique_hotel.name': 'Boutique-Hotel',
   'content.building.boutique_hotel.description': 'Wenige Zimmer, guter Service. Die Auslastung hängt an den Besuchern: im Sommer und bei schönem Wetter voll, im Winter leer. Ein Kino und Restaurants in der Nähe helfen.',
   'content.building.grand_hotel.name': 'Grandhotel',
+  'content.building.hospital.name': 'Krankenhaus',
+  'content.building.hospital.description': 'Das Krankenhaus der Stadt: Nur hier gibt es Behandlungen, und Patienten kommen auch aus zwei Vierteln Entfernung. Teuer, mit viel Personal.',
   'content.building.grand_hotel.description': 'Das größte Hotel der Stadt: Kongresse, Messen, Urlaub. Viele Zimmer teilen sich die Besucher der Stadt; ein zweites Hotel leert auch das erste.',
   'content.building.barber_shop.name': 'Friseursalon',
   'content.building.barber_shop.description': 'Der Dienstleister von nebenan: günstig, schnell gebaut, kleine, aber treue Kundschaft.',
   'content.building.cinema.name': 'Kino',
   'content.building.cinema.description': 'Große Kapazität, hohe Fixkosten. Füllt seine Säle in Touristen- und Studentenvierteln.',
   'content.building.clinic.name': 'Gesundheitsklinik',
-  'content.building.clinic.description': 'Die Spitzenklasse der Dienstleistungen: gewinnt Marktanteile, braucht aber viel Personal. Einkommensstarke Viertel.',
+  'content.building.clinic.description': 'Die Gesundheit des Viertels: Sie macht Untersuchungen, Behandlungen sind Sache des Krankenhauses. Die Patienten kommen aus dem eigenen und dem Nachbarviertel.',
   'content.building.phone_shop.name': 'Handyladen',
   'content.building.phone_shop.description': 'Kleines Schaufenster, hoher Stückpreis. Der günstige Einstieg in die Elektronik.',
   'content.building.tech_store.name': 'Technikmarkt',
@@ -120,6 +122,8 @@ export const contentDe: Record<string, string> = {
   'content.good.sensor.name': 'Sensoren',
   'content.good.home_electronics.name': 'Unterhaltungselektronik',
   'content.good.service.name': 'Dienstleistungen',
+  'content.good.care.name': 'Untersuchungen',
+  'content.good.treatment.name': 'Behandlungen',
 
   // ---- Categories (categories.ts) ----
   'content.category.grocery.name': 'Lebensmittel',
@@ -130,6 +134,7 @@ export const contentDe: Record<string, string> = {
   'content.category.housing.name': 'Wohnen',
   'content.category.office.name': 'Büro',
   'content.category.lodging.name': 'Beherbergung',
+  'content.category.health.name': 'Gesundheit',
 
   // ---- District archetypes (districts.ts) ----
   'content.district.downtown.name': 'Innenstadt',
@@ -372,6 +377,8 @@ export const contentDe: Record<string, string> = {
   'content.path.realestate.blurb': 'Mietprojekte haben einen großen Teil des Gewinns eingebracht.',
   'content.path.tourism.name': 'Tourismus',
   'content.path.tourism.blurb': 'Deine Hotels haben die Besucher der Stadt beherbergt.',
+  'content.path.health.name': 'Gesundheit',
+  'content.path.health.blurb': 'Deine Kliniken und Krankenhäuser haben die Patienten der Stadt versorgt.',
   'content.tourismEvent.festival.name': 'Sommerfest',
   'content.tourismEvent.festival.body': 'Die Stadt feiert: Die Hotels sind voll, die Besucher auf den Straßen.',
   'content.tourismEvent.fair.name': 'Internationale Messe',
@@ -460,7 +467,7 @@ export const contentDe: Record<string, string> = {
   'content.ceo.girisimci.drawback': 'Startkapital 15\u00a0% niedriger',
   'content.ceo.hekim.title': 'Ärztin',
   'content.ceo.hekim.bio': 'Zehn Jahre in der Notaufnahme, dann die eigene Klinik. Weiß, worauf die Leute vertrauen – nicht nur, wofür sie zahlen.',
-  'content.ceo.hekim.perk': 'Dienstleistungsbetriebe mit höherer Qualität; Betriebskosten 6\u00a0% niedriger',
+  'content.ceo.hekim.perk': 'Gesundheitsbetriebe mit höherer Qualität; Betriebskosten 6\u00a0% niedriger',
   'content.ceo.hekim.drawback': 'Markenbekanntheit wächst langsam',
 
   // ---- Rivals (npc.ts) — company and CEO names are proper nouns and stay as they are ----
@@ -728,7 +735,7 @@ export const contentDe: Record<string, string> = {
   'content.scenario.rescue.title': 'Rettung',
   'content.scenario.rescue.tagline': 'Übernimm das Steuer eines verschuldeten, defizitären Unternehmens mitten in einem Übernahmeangriff.',
   'content.scenario.rescue.brief':
-    'Die vorige Geschäftsführung hat für Elektronik, eine Kategorie, in der das Unternehmen keinen einzigen Laden hat, zwei F&E-Zentren und zwei Marketingbüros gebaut und sie mit einem Kredit bezahlt. Der Gewinn von vier kleinen Filialen kann diese Last nicht tragen, und der stärkste Rivale der Stadt hat 30\u00a0% der Aktien aufgekauft.',
+    'Die vorige Geschäftsführung hat für Elektronik, eine Kategorie, in der das Unternehmen keinen einzigen Laden hat, zwei F&E-Zentren und zwei Marketingbüros gebaut und sie mit einem Kredit bezahlt. Der Gewinn von vier kleinen Filialen kann diese Last nicht tragen, und der stärkste Rivale der Stadt hat 27\u00a0% der Aktien aufgekauft.',
   'content.scenario.rescue.goalText': 'Steigere dein Nettovermögen innerhalb von {days|# Tag|# Tagen} auf {target}, ohne übernommen zu werden.',
   'content.scenario.rescue.facts.0':
     'Im Panel eines Gebäudes siehst du seinen Tagesgewinn: Reiß ein Gebäude ab, das umsonst arbeitet, oder stell seinen Schwerpunkt auf eine Kategorie um, in der du Läden hast.',

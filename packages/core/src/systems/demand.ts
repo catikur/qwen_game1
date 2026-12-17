@@ -97,9 +97,11 @@ export function defaultShelf(
   archetype: DistrictArchetypeId,
   categoryId: CategoryId,
   slots: number,
+  /** Binanın rafına girebilen ürünler (`BuildingDef.goods`, Tur 101); yoksa hepsi. */
+  allowed?: readonly string[],
 ): string[] {
   return goodShares(archetype, categoryId)
-    .slice()
+    .filter((entry) => !allowed || allowed.includes(entry.good.id))
     .sort((a, b) => b.share - a.share)
     .slice(0, Math.max(1, slots))
     .map((entry) => entry.good.id);

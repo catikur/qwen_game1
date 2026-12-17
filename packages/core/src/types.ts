@@ -10,7 +10,7 @@ import type { RngState } from './rng';
  * state'te sadece kimlik ve sayı taşınır.
  */
 
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 /**
  * Bir karenin şehirdeki rolü.
@@ -82,6 +82,14 @@ export interface DistrictState {
   demand: Record<CategoryId, number>;
   /** Karşılanamayan talep oranı 0..1 — NPC ve oyuncu için ana sinyal. */
   unmet: Record<CategoryId, number>;
+  /**
+   * Rafı kısıtlı binası olan kategorilerde (Tur 101: sağlık) ürün başına
+   * karşılanamayan talep oranı. Klinik tedavi yapamaz: hastanesiz şehirde
+   * tedavinin boş talebi kliniğin fiyatını şişirmesin, rakibi kliniğe
+   * çağırmasın (`shelfUnmet`). Yokluğu (eski kayıt, ilk gün) kategorinin
+   * oranı demek.
+   */
+  unmetGoods?: Record<string, number>;
   /** Bölgedeki ortalama fiyat / taban fiyat oranı. */
   priceIndex: Record<CategoryId, number>;
   /** Bu bölgede kaç rakip outlet var (kategori bazlı). */

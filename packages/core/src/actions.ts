@@ -239,7 +239,7 @@ export function build(
   const district = state.districts[tile.districtId];
   const stocked =
     def.role === 'outlet' && district
-      ? defaultShelf(district.archetype, def.category, def.slots ?? 1)
+      ? defaultShelf(district.archetype, def.category, def.slots ?? 1, def.goods)
       : [];
 
   // Ar-Ge merkezi / pazarlama ofisi kurulur kurulmaz şirketin en çok

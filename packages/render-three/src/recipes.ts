@@ -252,6 +252,27 @@ export function decorateBuilding(
       layer.add('box', x, footprint.roofY, z, footprint.roofWidth * 0.6, 0.02, footprint.roofWidth * 0.6, c(GREEN_ROOF));
       return;
     }
+    case 'hospital': {
+      // Tur 101: hastane — iki yanda alçak kanat, cam lobinin önünde ambulans
+      // saçağı, cephede büyük kırmızı haç, çatıda helikopter pisti.
+      const wing = (footprint.bodyTop - footprint.bodyBottom) * 0.45;
+      for (const k of [-1, 1]) {
+        const ox = side.nz !== 0 ? k * w * 0.38 : -side.nx * w * 0.28;
+        const oz = side.nx !== 0 ? k * w * 0.38 : -side.nz * w * 0.28;
+        layer.add('box', x + ox, footprint.bodyBottom, z + oz, w * 0.28, wing, w * 0.28, c('#eef2f0'));
+        layer.add('box', x + ox, footprint.bodyBottom + wing, z + oz, w * 0.3, 0.03, w * 0.3, roofColor);
+      }
+      onFace(layer, 'glass', x, z, side, w / 2, footprint.bodyBottom, w * 0.55, 0.24, 0.014, c('#ffffff'));
+      onFace(layer, 'box', x, z, side, w / 2 + 0.07, footprint.bodyBottom + 0.26, w * 0.7, 0.03, 0.16, c(METAL));
+      const y = footprint.bodyTop - 0.26;
+      onFace(layer, 'sign', x, z, side, w / 2, y, 0.26, 0.26, 0.012, c('#f4f4f4'));
+      onFace(layer, 'sign', x, z, side, w / 2 + 0.012, y + 0.09, 0.2, 0.08, 0.01, c('#d0342c'));
+      onFace(layer, 'sign', x, z, side, w / 2 + 0.012, y + 0.03, 0.08, 0.2, 0.01, c('#d0342c'));
+      layer.add('cylinder', x, footprint.roofY, z, footprint.roofWidth * 0.32, 0.02, footprint.roofWidth * 0.32, c('#3d4148'));
+      layer.add('box', x, footprint.roofY + 0.02, z, footprint.roofWidth * 0.22, 0.005, 0.04, c('#f4f4f4'));
+      layer.add('box', x, footprint.roofY + 0.02, z, 0.04, 0.005, footprint.roofWidth * 0.22, c('#f4f4f4'));
+      return;
+    }
     case 'residence':
       roofGear(layer, x, z, footprint, 'residential');
       // Çatı havuzu ve sokak yüzünde balkon bantları.

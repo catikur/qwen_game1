@@ -28,13 +28,15 @@ export const contentEn: Record<string, string> = {
   'content.building.boutique_hotel.name': 'Boutique Hotel',
   'content.building.boutique_hotel.description': 'Few rooms, good service. Its occupancy depends on visitors: full in summer and fair weather, empty in winter. Keep a cinema and restaurants nearby.',
   'content.building.grand_hotel.name': 'Grand Hotel',
+  'content.building.hospital.name': 'Hospital',
+  'content.building.hospital.description': "The city's hospital: only it gives treatment, and patients come from two districts away. Expensive, with a large staff.",
   'content.building.grand_hotel.description': "The city's biggest hotel: congresses, trade fairs, holidays. Many rooms share the city's visitors; a second hotel empties the first too.",
   'content.building.barber_shop.name': 'Barber Shop',
   'content.building.barber_shop.description': "The neighborhood's service shop: cheap, quick to build, small but steady customers.",
   'content.building.cinema.name': 'Cinema',
   'content.building.cinema.description': 'Big capacity, high fixed costs. Fills its screens in tourist and student districts.',
   'content.building.clinic.name': 'Health Clinic',
-  'content.building.clinic.description': 'The top tier of services: wins share, but needs a large staff. High-income districts.',
+  'content.building.clinic.description': "The neighbourhood's health: it does check-ups; treatment is the hospital's job. Patients come from its own district and the next one.",
   'content.building.phone_shop.name': 'Phone Shop',
   'content.building.phone_shop.description': 'Small storefront, high unit price. The cheap way into electronics.',
   'content.building.tech_store.name': 'Tech Store',
@@ -120,6 +122,8 @@ export const contentEn: Record<string, string> = {
   'content.good.sensor.name': 'Sensors',
   'content.good.home_electronics.name': 'Home Electronics',
   'content.good.service.name': 'Services',
+  'content.good.care.name': 'Check-ups',
+  'content.good.treatment.name': 'Treatment',
 
   // ---- Categories (categories.ts) ----
   'content.category.grocery.name': 'Grocery',
@@ -130,6 +134,7 @@ export const contentEn: Record<string, string> = {
   'content.category.housing.name': 'Housing',
   'content.category.office.name': 'Office',
   'content.category.lodging.name': 'Lodging',
+  'content.category.health.name': 'Health',
 
   // ---- District archetypes (districts.ts) ----
   'content.district.downtown.name': 'Downtown',
@@ -372,6 +377,8 @@ export const contentEn: Record<string, string> = {
   'content.path.realestate.blurb': 'Rental projects brought in a large share of the profit.',
   'content.path.tourism.name': 'Tourism',
   'content.path.tourism.blurb': "Your hotels hosted the city's visitors.",
+  'content.path.health.name': 'Health',
+  'content.path.health.blurb': "Your clinics and hospitals cared for the city's patients.",
   'content.tourismEvent.festival.name': 'Summer festival',
   'content.tourismEvent.festival.body': 'The city is celebrating: hotels are full and visitors fill the streets.',
   'content.tourismEvent.fair.name': 'International trade fair',
@@ -460,7 +467,7 @@ export const contentEn: Record<string, string> = {
   'content.ceo.girisimci.drawback': 'Starting capital 15% lower',
   'content.ceo.hekim.title': 'Physician',
   'content.ceo.hekim.bio': 'Worked ten years in an emergency room before opening a clinic. Knows what people trust, not just what they pay for.',
-  'content.ceo.hekim.perk': 'Higher-quality service businesses; operating costs 6% lower',
+  'content.ceo.hekim.perk': 'Higher-quality health businesses; operating costs 6% lower',
   'content.ceo.hekim.drawback': 'Brand awareness builds slowly',
 
   // ---- Rivals (npc.ts) — company and CEO names are proper nouns and stay as they are ----
@@ -728,7 +735,7 @@ export const contentEn: Record<string, string> = {
   'content.scenario.rescue.title': 'Rescue',
   'content.scenario.rescue.tagline': 'Take over an indebted, loss-making company under a raid.',
   'content.scenario.rescue.brief':
-    'The previous management built two research centres and two marketing offices for electronics, a category the company has no shops in, and paid for them with a loan. The profit of four small shops cannot carry that weight, and the strongest rival in the city has bought up 30% of the shares.',
+    'The previous management built two research centres and two marketing offices for electronics, a category the company has no shops in, and paid for them with a loan. The profit of four small shops cannot carry that weight, and the strongest rival in the city has bought up 27% of the shares.',
   'content.scenario.rescue.goalText': 'Raise your net worth to {target} within {days|# day|# days}, without being taken over.',
   'content.scenario.rescue.facts.0':
     "A building's window shows its daily profit: demolish a building that works for nothing, or switch its focus to a category you have shops in.",

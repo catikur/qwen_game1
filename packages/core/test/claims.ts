@@ -30,9 +30,11 @@ export function rivalsLeftAt(run: Outcome, startRivals: number): number {
  * Öncü tekele ulaşıyor ve öbürlerinin hiçbiri ondan önce (ya da aynı gün)
  * ulaşmıyor. Hiçbiri ulaşmadıysa öncünün ulaşması yetiyor: kıyas sonsuz bir
  * ortancaya karşı boşa düşmüyor, kazanan her koşuya karşı yapılıyor.
+ * `slack` gün pay (Tur 101): öbürlerinden biri öncüden en çok `slack - 1`
+ * gün önce ulaşabilir; kıyas yine kazanan her koşuya karşı.
  */
-export function noneEarlier(lead: Outcome, others: Outcome[]): boolean {
-  return lead.won && others.every((run) => !run.won || lead.day < run.day);
+export function noneEarlier(lead: Outcome, others: Outcome[], slack = 0): boolean {
+  return lead.won && others.every((run) => !run.won || lead.day < run.day + slack);
 }
 
 /**

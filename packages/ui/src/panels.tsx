@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { BUILDING_BY_ID, CATEGORIES, DISTRICT_ARCHETYPES, CONSUMER_CATEGORIES, GOODS_BY_CATEGORY, GOOD_BY_ID, REAL_ESTATE, STRUCTURE_BY_ID, formatDecimal, formatPercent, getDifficulty, numberLocale } from '@capital/content';
+import { BUILDING_BY_ID, CATEGORIES, DISTRICT_ARCHETYPES, CONSUMER_CATEGORIES, GOOD_BY_ID, REAL_ESTATE, STRUCTURE_BY_ID, shelfGoodsFor, formatDecimal, formatPercent, getDifficulty, numberLocale } from '@capital/content';
 import {
   AUCTION_PERIOD_DAYS,
   activeFad,
@@ -931,7 +931,8 @@ function ShelfEditor({ buildingId }: { buildingId: string }): ReactElement | nul
   const district = building ? state.districts[building.districtId] : undefined;
   if (!building || !def || !district) return null;
 
-  const goods = GOODS_BY_CATEGORY[def.category] ?? [];
+  // Rafına girebilen ürünler: klinikte yalnız muayene, seçim yok (Tur 101).
+  const goods = shelfGoodsFor(def);
   if (goods.length < 2) return null;
 
   const slots = def.slots ?? 1;

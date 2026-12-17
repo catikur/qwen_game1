@@ -692,7 +692,8 @@ async function finish(browser, consoleErrors) {
     const s2 = getState();
     const values = s2.districts.map((d) => {
       let units = 0;
-      for (const c of ['grocery', 'dining', 'retail', 'electronics', 'services']) {
+      // Oyunun lensiyle aynı kategoriler (districtOpportunityUnits; sağlık Tur 101).
+      for (const c of ['grocery', 'dining', 'retail', 'electronics', 'services', 'health']) {
         units += (d.demand[c] || 0) * (d.unmet[c] || 0);
       }
       return units;

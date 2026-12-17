@@ -1,9 +1,11 @@
 import {
+  BUILDINGS,
   BUILDING_BY_ID,
   CATEGORIES,
   CONSUMER_CATEGORIES,
   DISTRICT_ARCHETYPES,
   GOOD_BY_ID,
+  GOODS_BY_CATEGORY,
   getCeoModifiers,
 } from '@capital/content';
 import { categoryRevenueRate } from './council';
@@ -123,6 +125,56 @@ export function accessWeight(state: GameState, fromDistrict: number, toDistrict:
 
   if (dx <= 1 && dy <= 1) return dx === 1 && dy === 1 ? DIAGONAL_ACCESS : NEIGHBOR_ACCESS;
   return 0;
+}
+
+/**
+ * Geniş menzilli mağazanın (hastane, Tur 101) erişimi: komşudan ve
+ * çaprazdan hastanın çoğu, iki bölge öteden dörtte biri geliyor. Hasta
+ * yakınındaki kliniğe değil şehrin hastanesine gidiyor; kliniğin erişimi
+ * mağazanınki (`accessWeight`).
+ */
+export const WIDE_ACCESS = { neighbor: 0.7, diagonal: 0.5, far: 0.25 } as const;
+
+export function outletAccess(state: GameState, fromDistrict: number, toDistrict: number, wide: boolean | undefined): number {
+  if (!wide) return accessWeight(state, fromDistrict, toDistrict);
+  if (fromDistrict === toDistrict) return 1;
+  const a = state.districts[fromDistrict];
+  const b = state.districts[toDistrict];
+  if (!a || !b) return 0;
+  const size = a.x1 - a.x0 + 1;
+  const dx = Math.abs(a.x0 - b.x0) / size;
+  const dy = Math.abs(a.y0 - b.y0) / size;
+  if (dx <= 1 && dy <= 1) return dx === 1 && dy === 1 ? WIDE_ACCESS.diagonal : WIDE_ACCESS.neighbor;
+  if (dx <= 2 && dy <= 2) return WIDE_ACCESS.far;
+  return 0;
+}
+
+/** Rafı kısıtlı binası olan kategoriler (Tur 101: klinik tedavi yapamaz). */
+export const SHELF_LIMITED: ReadonlySet<CategoryId> = new Set(
+  BUILDINGS.filter((def) => def.goods).map((def) => def.category),
+);
+
+/**
+ * Bir binanın RAFININ görebildiği karşılanmamış talep oranı (Tur 101).
+ *
+ * Kategorinin oranı rafa giremeyen ürünü de sayıyor: hastanesiz şehirde
+ * tedavinin hepsi boş kalıyor ve kliniğin fiyatı, rakibin "boş talep"
+ * puanı bu hayalet talebe göre şişiyordu. Raf kısıtı yoksa kategorinin
+ * oranı, birebir.
+ */
+export function shelfUnmet(district: DistrictState, def: BuildingDef): number {
+  const unmet = district.unmet[def.category] ?? 0;
+  const only = def.goods;
+  const perGood = district.unmetGoods;
+  if (!only || !perGood) return unmet;
+  let weighted = 0;
+  let total = 0;
+  for (const { good, share } of goodShares(district.archetype, def.category)) {
+    if (!only.includes(good.id)) continue;
+    weighted += share * (perGood[good.id] ?? unmet);
+    total += share;
+  }
+  return total > 0 ? weighted / total : unmet;
 }
 
 /**
@@ -499,7 +551,7 @@ export function estimateInvestment(
   // aksi halde tahmin sistematik olarak gerçeğin altında kalır.
   // Yeni mağazanın geri çevireceği müşteri bilinmiyor: Tur 21'in fiyatı.
   const priceMultiplier = autoPriceMultiplier(
-    district.unmet[def.category] ?? 0,
+    shelfUnmet(district, def),
     district.outletCount[def.category] ?? 0,
     qualityEdge(def.id),
     premiumEdge(state, companyId, def.category),
@@ -532,7 +584,7 @@ export function estimateInvestment(
    */
   // Raf, inşaatın koyacağı raf: kalıcı karar, modaya göre değil (actions.ts).
   // Erişim ise bugünün payıyla — moda süresince satışın kullandığı paylar (Codex #64).
-  const shelf = defaultShelf(district.archetype, def.category, def.slots ?? 1);
+  const shelf = defaultShelf(district.archetype, def.category, def.slots ?? 1, def.goods);
   const fadGood = activeFad(state)?.goodId ?? null;
   const self =
     Math.pow(qualityFor(state, companyId, defId), 1.15) *
@@ -542,35 +594,57 @@ export function estimateInvestment(
     projectAttraction(state, companyId, districtId);
   const sources = categoryAttractiveness(state, def.category, companyId);
 
+  // Rafı kısıtlı mağaza varsa (klinik tedavi yapamaz, Tur 101) pay ürün ürün
+  // hesaplanıyor: hastanenin tedavisine klinikler rakip değil, kendi
+  // kliniklerin de ondan kaybetmiyor. Kısıt yoksa eski tek geçiş, birebir.
+  let blockedAny = false;
+  for (const source of sources.values()) if (source.blocked) blockedAny = true;
+
   let reachable = 0;
   let ownLossUnits = 0;
   for (const target of state.districts) {
-    const access = accessWeight(state, target.id, districtId);
+    const access = outletAccess(state, target.id, districtId, def.wideReach);
     if (access <= 0) continue;
-    const demand =
-      (target.demand[def.category] || estimateBaselineDemand(target, def.category)) *
-      // Outlet yalnızca RAFINDAKİ ürünlerin talebine erişir: tek yuvalı bir
-      // bakkal kategorinin tamamını değil, taşıdığı ürünün payını yakalar.
-      shelfReach(target.archetype, def.category, shelf, fadGood);
-    if (demand <= 0) continue;
+    const base = target.demand[def.category] || estimateBaselineDemand(target, def.category);
+    // Outlet yalnızca RAFINDAKİ ürünlerin talebine erişir: tek yuvalı bir
+    // bakkal kategorinin tamamını değil, taşıdığı ürünün payını yakalar.
+    const parts: Array<{ reach: number; goodId: string | null }> = blockedAny
+      ? goodShares(target.archetype, def.category, fadGood)
+          .filter((entry) => shelf.includes(entry.good.id))
+          .map((entry) => ({ reach: entry.share, goodId: entry.good.id }))
+      : [{ reach: shelfReach(target.archetype, def.category, shelf, fadGood), goodId: null }];
 
-    let total = 0;
-    let own = 0;
-    for (const [sourceId, source] of sources) {
-      const weight = accessWeight(state, target.id, sourceId);
-      if (weight <= 0) continue;
-      total += source.total * weight;
-      own += source.own * weight;
-    }
+    for (const part of parts) {
+      const demand = base * part.reach;
+      if (demand <= 0) continue;
 
-    const mine = self * access;
-    const share = mine / (mine + total);
-    reachable += demand * share;
-    // Eski şubelerin bu bölgedeki satışı payları oranında küçülür; boş
-    // talep varsa kapasitesi dolu şube kaybını oradan telafi eder.
-    if (own > 0) {
-      const served = demand * (1 - Math.min(1, Math.max(0, target.unmet[def.category] ?? 0)));
-      ownLossUnits += served * (own / total) * share;
+      let total = 0;
+      let own = 0;
+      for (const [sourceId, source] of sources) {
+        const weight = accessWeight(state, target.id, sourceId);
+        // Rakibin hastanesi (Tur 101) iki bölge öteden de çekiyor.
+        const wide = source.wideTotal > 0 ? outletAccess(state, target.id, sourceId, true) : 0;
+        if (weight <= 0 && wide <= 0) continue;
+        const blocked = part.goodId ? source.blocked?.get(part.goodId) : undefined;
+        total +=
+          Math.max(0, source.total - (blocked?.total ?? 0)) * weight +
+          Math.max(0, source.wideTotal - (blocked?.wideTotal ?? 0)) * wide;
+        own +=
+          Math.max(0, source.own - (blocked?.own ?? 0)) * weight +
+          Math.max(0, source.wideOwn - (blocked?.wideOwn ?? 0)) * wide;
+      }
+
+      const mine = self * access;
+      const share = mine / (mine + total);
+      reachable += demand * share;
+      // Eski şubelerin bu bölgedeki satışı payları oranında küçülür; boş
+      // talep varsa kapasitesi dolu şube kaybını oradan telafi eder.
+      if (own > 0) {
+        // Ürün ürün geçişte o ürünün boşluğu (Tur 101): tedavinin boşluğu muayeneyi doymamış göstermesin.
+        const gap = (part.goodId ? target.unmetGoods?.[part.goodId] : undefined) ?? target.unmet[def.category] ?? 0;
+        const served = demand * (1 - Math.min(1, Math.max(0, gap)));
+        ownLossUnits += served * (own / total) * share;
+      }
     }
   }
   const expectedUnits = Math.min(def.capacity, reachable);
@@ -608,6 +682,14 @@ interface SourceAttractiveness {
   total: number;
   /** Aynısı yalnızca sorulan şirketin mağazaları için. */
   own: number;
+  /** Geniş menzilli mağazalar (hastane, Tur 101) ayrı: erişimleri başka. */
+  wideTotal: number;
+  wideOwn: number;
+  /**
+   * Ürün → o ürünü rafına KOYAMAYAN mağazaların payı (Tur 101: klinik
+   * tedavi yapamaz). Rafı kısıtlı mağaza yoksa tanımsız.
+   */
+  blocked?: Map<string, { total: number; own: number; wideTotal: number; wideOwn: number }>;
 }
 
 /**
@@ -637,9 +719,30 @@ function categoryAttractiveness(
         priceFactor *
         boostMultiplier(state, building.companyId, 'attraction', categoryId) *
         projectAttraction(state, building.companyId, building.districtId);
-      const entry = byDistrict.get(building.districtId) ?? { total: 0, own: 0 };
-      entry.total += value;
-      if (building.companyId === companyId) entry.own += value;
+      const entry: SourceAttractiveness = byDistrict.get(building.districtId) ?? { total: 0, own: 0, wideTotal: 0, wideOwn: 0 };
+      const mine = building.companyId === companyId;
+      if (def.wideReach) {
+        entry.wideTotal += value;
+        if (mine) entry.wideOwn += value;
+      } else {
+        entry.total += value;
+        if (mine) entry.own += value;
+      }
+      if (def.goods) {
+        for (const good of GOODS_BY_CATEGORY[categoryId] ?? []) {
+          if (def.goods.includes(good.id)) continue;
+          entry.blocked ??= new Map();
+          const blocked = entry.blocked.get(good.id) ?? { total: 0, own: 0, wideTotal: 0, wideOwn: 0 };
+          if (def.wideReach) {
+            blocked.wideTotal += value;
+            if (mine) blocked.wideOwn += value;
+          } else {
+            blocked.total += value;
+            if (mine) blocked.own += value;
+          }
+          entry.blocked.set(good.id, blocked);
+        }
+      }
       byDistrict.set(building.districtId, entry);
     };
     if (scopedOutlets(state, 0) !== null) {
@@ -665,7 +768,7 @@ function applyAutoPricing(state: GameState): void {
     if (!district) continue;
 
     const target = autoPriceMultiplier(
-      district.unmet[def.category] ?? 0,
+      shelfUnmet(district, def),
       district.outletCount[def.category] ?? 0,
       qualityEdge(def.id),
       premiumEdge(state, building.companyId, def.category),
@@ -841,6 +944,8 @@ function marketStep(state: GameState): void {
   // yalnız o kategorinin mağazalarını geziyor, şehrin bütün mağazalarını
   // değil. Bölge sırası ve bölge içindeki sıra aynı — sonuç birebir aynı.
   const outletsByDistrictCategory = new Map<number, Map<CategoryId, OutletDay[]>>();
+  // Geniş menzilli mağazası olan bölgeler (Tur 101).
+  const wideSources = new Set<number>();
   for (const district of state.districts) district.outletCount = zeroByCategory();
 
   for (const building of buildings) {
@@ -865,6 +970,7 @@ function marketStep(state: GameState): void {
 
     const district = state.districts[building.districtId];
     if (district) district.outletCount[def.category] += 1;
+    if (def.wideReach) wideSources.add(building.districtId);
   }
 
   // Şehir geneli pazar payı için birikimler. Şirketin satışı `OutletDay.companySold`'da.
@@ -925,13 +1031,20 @@ function marketStep(state: GameState): void {
    */
   for (const [sourceDistrictId, list] of outletsByDistrict) {
     // Kaynak bölgeden erişilen bölgeler bir kez (Tur 43); bölge sırası aynı.
-    const reachable: Array<{ district: DistrictState; access: number }> = [];
-    for (const district of state.districts) {
-      const access = accessWeight(state, district.id, sourceDistrictId);
-      if (access > 0) reachable.push({ district, access });
-    }
+    // Geniş menzilli mağazanınki (hastane, Tur 101) ayrı liste.
+    const reachableOf = (wide: boolean): Array<{ district: DistrictState; access: number }> => {
+      const out: Array<{ district: DistrictState; access: number }> = [];
+      for (const district of state.districts) {
+        const access = outletAccess(state, district.id, sourceDistrictId, wide);
+        if (access > 0) out.push({ district, access });
+      }
+      return out;
+    };
+    const reachableNear = reachableOf(false);
+    let reachableWide: Array<{ district: DistrictState; access: number }> | null = null;
     for (const outlet of list) {
       const { building, def, budget } = outlet;
+      const reachable = def.wideReach ? (reachableWide ??= reachableOf(true)) : reachableNear;
       // Raf erişimi arketip başına bir kez: bölgeler aynı arketipi paylaşıyor.
       const reachByArchetype = new Map<DistrictArchetypeId, number>();
       let total = 0;
@@ -965,15 +1078,20 @@ function marketStep(state: GameState): void {
   for (const district of state.districts) {
     // Erişim kaynak bölge başına bir kez (Tur 43); kategori ve ürün döngüsü
     // onu her seferinde yeniden soruyordu. Kaynak sırası aynı.
-    const sources: Array<{ byCategory: Map<CategoryId, OutletDay[]>; access: number }> = [];
+    // Geniş menzilli mağazası (hastane, Tur 101) olan kaynak iki bölge öteden de.
+    const sources: Array<{ byCategory: Map<CategoryId, OutletDay[]>; access: number; wide: number }> = [];
     for (const sourceDistrictId of outletsByDistrict.keys()) {
       const access = accessWeight(state, district.id, sourceDistrictId);
-      if (access <= 0) continue;
-      sources.push({ byCategory: outletsByDistrictCategory.get(sourceDistrictId)!, access });
+      const wide = wideSources.has(sourceDistrictId) ? outletAccess(state, district.id, sourceDistrictId, true) : 0;
+      if (access <= 0 && wide <= 0) continue;
+      sources.push({ byCategory: outletsByDistrictCategory.get(sourceDistrictId)!, access, wide });
     }
+    // Rafı kısıtlı kategorilerde ürün başına boşluk (Tur 101, `shelfUnmet`).
+    const goodsGap: Record<string, number> | null = SHELF_LIMITED.size > 0 ? {} : null;
     for (const categoryId of CONSUMER_CATEGORIES) {
       const category = CATEGORIES[categoryId];
       const demandUnits = district.demand[categoryId] ?? 0;
+      const perGood = goodsGap && SHELF_LIMITED.has(categoryId) ? goodsGap : null;
 
       let unservedTotal = 0;
       let priceSum = 0;
@@ -1013,13 +1131,15 @@ function marketStep(state: GameState): void {
           for (const outlet of list) {
             if (!outlet.building.stocked.includes(good.id)) continue;
             if (!outlet.company) continue;
+            const access = outlet.def.wideReach ? source.wide : source.access;
+            if (access <= 0) continue;
 
             // Kapasite, bu bölgeye ayrılmış bütçeden düşer — komşu
             // bölgelerin sırası bu bölgeyi aç bırakamaz. Bütçesi hiç
             // açılmamış bölge (çekişi yok) mağazanın müşterisi değil.
             const budget = outlet.budget[district.id]!;
             // ---- 3. Çekicilik ---- Çarpım sırası `outletDay`'deki notta.
-            const attractiveness = outlet.appeal * source.access * outlet.service * outlet.boost * outlet.project;
+            const attractiveness = outlet.appeal * access * outlet.service * outlet.boost * outlet.project;
             if (outlet.reaches[district.id] && attractiveness > 0) {
               drawing.push({ outlet, attractiveness });
               drawTotal += attractiveness;
@@ -1036,6 +1156,7 @@ function marketStep(state: GameState): void {
 
         if (candidates.length === 0) {
           unservedTotal += goodDemand;
+          if (perGood) perGood[good.id] = 1;
           continue;
         }
 
@@ -1067,6 +1188,7 @@ function marketStep(state: GameState): void {
         }
 
         unservedTotal += remaining;
+        if (perGood) perGood[good.id] = remaining / goodDemand;
         const servedUnits = goodDemand - remaining;
         const key = `${district.id}|${categoryId}`;
         servedByDistrictCategory.set(key, (servedByDistrictCategory.get(key) ?? 0) + servedUnits);
@@ -1123,6 +1245,7 @@ function marketStep(state: GameState): void {
       district.priceIndex[categoryId] =
         priceWeight > 0 ? priceSum / priceWeight / category.basePrice : 1;
     }
+    if (goodsGap) district.unmetGoods = goodsGap;
   }
 
   // Payları döngüden sonra tek seferde çöz.

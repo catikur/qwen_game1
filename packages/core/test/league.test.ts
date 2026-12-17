@@ -765,3 +765,34 @@ describe('lüks kira izde (Tur 100)', () => {
     assert.equal(computeSimFingerprint(), base);
   });
 });
+
+describe('sağlık izde (Tur 101)', () => {
+  test('iz hastaneyi ve rafın boşluğunu işletiyor: kapasite, menzil, rakibe kapalılık ve kliniğin rafı değişince iz değişiyor', () => {
+    const base = computeSimFingerprint();
+    const parts = simFingerprintParts();
+    const reach = parts.find((p) => p.startsWith('probe-health-reach:'));
+    assert.ok(reach && /:(treatment\+care|care\+treatment):/.test(reach), `yoklama hastane kurmadı: ${reach?.slice(0, 60)}`);
+    const day = parts.find((p) => p.startsWith('probe-health-day:'));
+    // Kliniğin fiyatı da izde (rafın boşluğundan): yoklama kliniği kurdu.
+    assert.ok(day && /^probe-health-day:\d+:health:[\d.]+:[\d.]+:[\d.]+:[\d.]+:\d\.\d+:/.test(day), `klinik yok: ${day?.slice(0, 90)}`);
+    const hospital = BUILDING_BY_ID.hospital as { capacity: number; playerOnly?: boolean };
+    const clinic = BUILDING_BY_ID.clinic as { goods?: readonly string[] };
+    const { capacity } = hospital;
+    const goods = clinic.goods;
+    try {
+      hospital.capacity = capacity + 50;
+      assert.notEqual(computeSimFingerprint(), base, 'hastanenin kapasitesi izi değiştirmiyor');
+      hospital.capacity = capacity;
+      hospital.playerOnly = false;
+      assert.notEqual(computeSimFingerprint(), base, 'rakibe kapalılık izi değiştirmiyor');
+      hospital.playerOnly = true;
+      clinic.goods = ['care', 'treatment'];
+      assert.notEqual(computeSimFingerprint(), base, 'kliniğin rafı izi değiştirmiyor');
+    } finally {
+      hospital.capacity = capacity;
+      hospital.playerOnly = true;
+      clinic.goods = goods;
+    }
+    assert.equal(computeSimFingerprint(), base);
+  });
+});

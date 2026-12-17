@@ -40,6 +40,7 @@ import {
   powerPlants,
   getPlayer,
   rankedBuildOptions,
+  RANKED_INDIRECT,
   isDistrictOpen,
   orderEstimate,
   sharePrice,
@@ -53,7 +54,7 @@ import {
   priceBoard,
   tradeLines,
 } from '../src/index';
-import type { ChainMove } from '../src/index';
+import type { ChainMove, RankedBuildOption } from '../src/index';
 import type { GameState } from '../src/types';
 
 /*
@@ -152,6 +153,9 @@ export function expandOutlets(engine: GameEngine): void {
       if (option.def.role !== 'outlet' && option.def.role !== 'rental') continue;
       // Temel vekil proje kurmuyor (Tur 58): geliştirici yolu ayrı vekilde.
       if (isProject(option.def)) continue;
+      // Hastane de kurmuyor (Tur 101): sağlık yolu ayrı vekilde; klinik
+      // mahallenin dükkânı gibi temel vekilin işi.
+      if (option.def.id === 'hospital') continue;
       if (tilePrice(state, tile.id) + option.def.cost > budget) continue;
 
       const estimate = estimateInvestment(state, district.id, option.def.id, player.id);
@@ -218,6 +222,7 @@ export function expandOutletsVacantOnly(engine: GameEngine): void {
       if (!option.unlocked) continue;
       if (option.def.role !== 'outlet' && option.def.role !== 'rental') continue;
       if (isProject(option.def)) continue;
+      if (option.def.id === 'hospital') continue;
       if (tilePrice(state, tile.id) + option.def.cost > budget) continue;
 
       const estimate = estimateInvestment(state, district.id, option.def.id, player.id);
@@ -278,6 +283,26 @@ export function focusAdvisorStrategy(engine: GameEngine): void {
   placeFocusIfAdvised(engine);
 }
 
+/**
+ * Menünün en iyi seçimi, hastane hariç (Tur 101). Temel vekil ve ondan
+ * türeyen öneri vekilleri hastane kurmuyor (sağlık yolu ayrı vekilde,
+ * `healthStrategy`); onların şehrinde tedavinin hepsi boş kaldığından
+ * hastane açıldığı bölgelerin hepsinde menünün başında. Vekil o zaman
+ * sıradakine bakıyor: menünün hastaneden sonraki en iyi seçimi.
+ */
+export function proxyPick(rows: readonly RankedBuildOption[]): RankedBuildOption | undefined {
+  const pick = rows.find((row) => row.bestPick);
+  if (pick?.def.id !== 'hospital') return pick;
+  return rows.find(
+    (row) =>
+      row.def.id !== 'hospital' &&
+      row.unlocked &&
+      row.affordable &&
+      row.zoning === null &&
+      (row.estimate?.direct ? row.estimate.dailyProfit > 0 : RANKED_INDIRECT.has(row.def.id) && (row.indirect?.dailyProfit ?? 0) > 0),
+  );
+}
+
 export function placeFocusIfAdvised(engine: GameEngine): string | null {
   const state = engine.getState();
   const player = getPlayer(state);
@@ -292,7 +317,7 @@ export function placeFocusIfAdvised(engine: GameEngine): string | null {
   }
   let choice: { tileId: number; defId: string; total: number } | null = null;
   for (const [districtId, plot] of cheapest) {
-    const pick = rankedBuildOptions(state, districtId, plot.tileId).find((row) => row.bestPick);
+    const pick = proxyPick(rankedBuildOptions(state, districtId, plot.tileId));
     if (!pick || (pick.def.id !== 'research_center' && pick.def.id !== 'marketing_office')) continue;
     const total = plot.price + pick.cost;
     if (!choice || total < choice.total) choice = { tileId: plot.tileId, defId: pick.def.id, total };
@@ -770,7 +795,42 @@ export function hotelStrategy(engine: GameEngine, options: { maxHotels?: number;
   engine.dispatch({ type: 'BUILD', tileId: best.tileId, defId: best.defId });
 }
 
-export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'energy' | 'freight';
+/**
+ * Sağlıkçı vekil (Tur 101): haftada bir, açık bölgelerin en ucuz dört boş
+ * parselinden tahmini kârı en yüksek klinik ya da hastane parselini alıp
+ * kuruyor (geri ödeme `maxPayback` güne kadar). Temel vekil sağlığı da
+ * kuruyor ama yalnız 150 günde dönen ve en kârlıysa.
+ */
+export function healthStrategy(engine: GameEngine, options: { maxPayback?: number } = {}): void {
+  const { maxPayback = 300 } = options;
+  const state = engine.getState();
+  if (state.time.day % 7 !== 4) return;
+  const player = getPlayer(state);
+  const defs = BUILDINGS.filter((def) => def.role === 'outlet' && def.category === 'health' && player.netWorth >= def.unlockNetWorth);
+  let best: { tileId: number; defId: string; profit: number } | null = null;
+  for (const district of state.districts) {
+    if (!isDistrictOpen(state, district.id)) continue;
+    const options = defs.filter((def) => !def.zones || def.zones.includes(district.archetype));
+    if (options.length === 0) continue;
+    const tiles = state.map.tiles
+      .filter((t) => t.districtId === district.id && t.kind === 'plot' && !t.ownerId && !t.buildingId && !t.structureId && state.auction?.tileId !== t.id)
+      .sort((a, b) => a.landValue - b.landValue || a.id - b.id)
+      .slice(0, 4);
+    for (const tile of tiles) {
+      for (const def of options) {
+        if (player.cash < (def.cost + tilePrice(state, tile.id, player.id)) * 1.5) continue;
+        const estimate = estimateInvestment(state, district.id, def.id, player.id, tile.id);
+        if (!estimate || estimate.paybackDays > maxPayback) continue;
+        if (!best || estimate.dailyProfit > best.profit) best = { tileId: tile.id, defId: def.id, profit: estimate.dailyProfit };
+      }
+    }
+  }
+  if (!best) return;
+  if (!engine.dispatch({ type: 'BUY_TILE', tileId: best.tileId }).ok) return;
+  engine.dispatch({ type: 'BUILD', tileId: best.tileId, defId: best.defId });
+}
+
+export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'health' | 'energy' | 'freight';
 
 /**
  * Yol vekilleri (Tur 61): her yol için ayrı bir oyuncu, her gün çağrılıyor.
@@ -784,6 +844,9 @@ export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'ener
  *   - turizm (Tur 92): otelci her gün (haftada bir iş görüyor), otel
  *     sınırı yok, geri ödeme 400 güne kadar; temel vekil beş günde bir
  *     (otel şehrin ziyaretçisiyle doyuyor, nakit birikmesin);
+ *   - sağlık (Tur 101): sağlıkçı her gün (haftada bir iş görüyor), klinik
+ *     ve hastane, geri ödeme 300 güne kadar; temel vekil altı günde bir
+ *     (beşte bir hastanenin nakdi birikmiyor; temel vekil hastane kurmuyor);
  *   - enerji: enerjici beş günde bir, santral sınırı yok, geri ödeme 400
  *     güne kadar; temel vekil yedi günde bir;
  *   - nakliye: nakliyeci beş günde bir, terminal sınırı yok, her teklifi
@@ -811,6 +874,10 @@ export function pathStrategy(engine: GameEngine, path: PathProxy): void {
     case 'tourism':
       hotelStrategy(engine, { maxPayback: 400 });
       if (every(5)) playerStrategy(engine);
+      break;
+    case 'health':
+      healthStrategy(engine, { maxPayback: 300 });
+      if (every(6)) playerStrategy(engine);
       break;
     case 'energy':
       if (every(5)) energyStrategy(engine, Infinity, 400);

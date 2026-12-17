@@ -129,7 +129,7 @@ describe('senaryo modu', () => {
     assert.equal(getPlayer(b).cash, getPlayer(a).cash);
   });
 
-  test('Kurtarma: dört kârlı şube, boşa çalışan dört destek binası, C notunda kredi, baskıncı %30', () => {
+  test('Kurtarma: dört kârlı şube, boşa çalışan dört destek binası, C notunda kredi, baskıncı %27', () => {
     const setup = SCENARIO_BY_ID.rescue!.setup;
     const idleSetup = setup.idle!;
     const engine = started('rescue');

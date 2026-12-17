@@ -232,7 +232,8 @@ export const BUILDINGS: BuildingDef[] = [
     id: 'clinic',
     name: 'Sağlık Kliniği',
     role: 'outlet',
-    category: 'services',
+    // Tur 101: hizmetten sağlığa taşındı.
+    category: 'health',
     tier: 2,
     cost: 277_000,
     upkeepPerDay: 700,
@@ -243,7 +244,8 @@ export const BUILDINGS: BuildingDef[] = [
     color: '#7fb3c9',
     height: 1.2,
     unlockNetWorth: 900_000,
-    description: 'Hizmetin en kalitelisi: pay kazandırır ama kadrosu kalabalık. Yüksek gelirli bölgeler.',
+    description: 'Mahallenin sağlığı: muayene yapar, tedavi hastanenin işi. Hastası kendi bölgesinden ve komşusundan gelir.',
+    goods: ['care'],
   },
   // ---- Kira üreten varlıklar ----
   {
@@ -844,6 +846,37 @@ export const BUILDINGS: BuildingDef[] = [
     unlockNetWorth: 25_000_000,
     description: 'Şehrin en büyük oteli: kongre, fuar, tatil. Çok oda şehrin ziyaretçisini paylaşıyor; ikinci otel ilkini de boşaltır.',
     zones: ['downtown', 'tourism', 'port'],
+  },
+  // ---- Sağlık (Tur 101) ----
+  // Listenin sonunda: eski binaların sırası aynı. Geç açılıyor, pahalı, çok
+  // çalışanı var; geniş menzilli: hasta iki bölge öteden de geliyor.
+  {
+    id: 'hospital',
+    name: 'Hastane',
+    role: 'outlet',
+    category: 'health',
+    tier: 3,
+    cost: 3_600_000,
+    upkeepPerDay: 3_500,
+    capacity: 600,
+    quality: 0.9,
+    jobs: 70,
+    radius: 0,
+    color: '#e9f1ee',
+    height: 3.4,
+    unlockNetWorth: 20_000_000,
+    description: 'Şehrin hastanesi: tedaviyi yalnızca o yapar, hasta iki bölge öteden de gelir. Pahalı ve kalabalık kadrolu.',
+    wideReach: true,
+    slots: 2,
+    // Rakipler kurmuyor (Tur 101). Ölçüm (temel vekil, tohum 1/7/42):
+    // rakipler kurunca oyun başına 3–5 hastane, tanesi günde ~25 bin ₺;
+    // 600. günde rakiplerin toplam değeri hastanesiz ekonomiden %8–41 yüksek,
+    // senaryoların ve denge testinin geç oyunu bütünüyle kayıyordu.
+    playerOnly: true,
+    // Halkın yaşadığı ve gezdiği bölgelerde (Tur 101): hasta iki bölge
+    // öteden de geldiği için şehrin her yerine yetişiyor; sanayi, liman ve
+    // iş parkının parseli kendi işine kalıyor.
+    zones: ['downtown', 'retail_strip', 'lux_residential', 'mid_residential', 'student', 'tourism'],
   },
 ];
 
