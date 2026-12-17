@@ -595,7 +595,7 @@ Turlar (taslak; kullanıcı değiştirebilir):
     şehirde ikişer Ar-Ge ve pazarlama kuruyor.
   - Denge testi: yeni bölüm; zorluk değiştiricileri on iki tohuma çıktı
     (Ar-Ge'li Meridyen'in kıl payı yarışları).
-  - Sürüm 1.11.0; lig izi değişti (`92d353ba721c9218`, izde dolu
+  - Sürüm 1.11.0; lig izi değişti (`259b949a44c07410`, izde dolu
     mağazanın yoklaması): sunucu dağıtımı kullanıcının onayıyla.
 
   — bu PR

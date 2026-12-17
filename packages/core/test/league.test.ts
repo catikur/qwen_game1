@@ -9,6 +9,7 @@ import {
   decodeRun,
   decodeRunChecked,
   encodeRun,
+  premiumProbe,
   rankLeague,
   replayRun,
   runFromState,
@@ -721,5 +722,21 @@ describe('dolu mağazanın primi izde (Tur 99)', () => {
     assert.equal(plain![2], 0.95, 'Ar-Ge yokken doymuş ve kalabalık bölgede fiyat tabanda');
     assert.ok(premium![2]! > plain![2]!, `Ar-Ge'li fiyat ${premium![2]} > ${plain![2]}`);
     assert.ok(plain![3]! > 0 && premium![3]! > 0, 'geri çevrilen müşteri kayıtlı');
+  });
+
+  test('yoklama dünkü satıştan bağımsız: geri çevrilen müşteri yalnız yoklamanın gününden (Bugbot #131)', () => {
+    const engine = new GameEngine(createLeagueGame('2026-W40', 'Lig AŞ', null));
+    for (let day = 0; day < 20; day++) {
+      if (day % 5 === 0) playerStrategy(engine);
+      engine.runDay();
+    }
+    const state = engine.getState();
+    const outlets = Object.values(state.buildings).filter(
+      (building) => building.companyId === state.playerCompanyId && BUILDING_BY_ID[building.defId]?.role === 'outlet',
+    );
+    assert.ok(outlets.length > 0, 'oyuncunun mağazası yok');
+    const busy = structuredClone(state);
+    for (const building of Object.values(busy.buildings)) building.last.unitsSold *= 3;
+    assert.deepEqual(premiumProbe(busy), premiumProbe(state));
   });
 });

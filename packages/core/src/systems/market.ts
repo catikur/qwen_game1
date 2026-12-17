@@ -212,18 +212,22 @@ export function qualityEdge(defId: string): number {
  * dönen müşteri azalıyor ve prim kendi dengesini buluyor. İki fiyattan
  * yüksek olanı geçerli: bölgenin boş talebi büyükse eski formül zaten üstte.
  *
- * Geri dönen müşteri yarım ağırlıkta (`TURNED_AWAY_WEIGHT`). Tam ağırlıkta
+ * Geri dönen müşteri 0,35 ağırlıkta (`TURNED_AWAY_WEIGHT`). Tam ağırlıkta
  * pazarlama ofisi dört mağazalı düelloda 68 günde dönüyordu — en iyi
  * mağazadan hızlı, düşünmeden kurulan bina (REKABET §4.5'in reddettiği
  * kalibrasyon) — ve Ar-Ge'li rakip "Krizin ortasında" senaryosunda beş
- * günde bir kuran vekili geçiyordu (×1,04 → ×0,92). Yarım ağırlıkta Ar-Ge
- * 4 mağazada 283, 8 mağazada 107 gün; pazarlama 198 ve 73; senaryo ×1,04.
+ * günde bir kuran vekili geçiyordu (×1,04 → ×0,92). Ağırlık önce yarımdı,
+ * ama o ölçümlerde geri dönen müşteri eksik sayılıyordu: kapasitesi önceki
+ * bir malda dolan mağaza sonraki malın müşterisini saymıyordu (Codex ve
+ * Bugbot #131; tam ağırlığın 68 günü de o eksik sayımla). Doğru sayımla
+ * 0,35 aynı düelloyu veriyor: Ar-Ge 4 mağazada 284, 8 mağazada 109 gün;
+ * pazarlama 198 ve 72 (yarım ağırlıkta 198/96 ve 131/61).
  *
  * Müşteri geri çevirmeyen mağazada, Ar-Ge'si ve pazarlaması olmayan
  * şirkette ve yeni mağazanın tahmininde (geri çevireceği müşteri henüz
  * bilinmiyor) formül Tur 21'deki haliyle birebir aynı.
  */
-const TURNED_AWAY_WEIGHT = 0.5;
+const TURNED_AWAY_WEIGHT = 0.35;
 
 function autoPriceMultiplier(unmetRatio: number, competitors: number, quality = 0, premium = 0, ownExcess = 0): number {
   const crowding = 1 - Math.min(0.1, competitors * 0.02);
@@ -713,10 +717,12 @@ interface OutletDay {
   budget: Float64Array;
   soldGoods: Record<string, number>;
   /**
-   * Pazarın ilk geçişte bu mağazaya ayırdığı talep (Tur 99): çekiciliğinin
-   * istediği, kapasite kesmeden önce. Satılamayan kısmı `excess`.
+   * Mağazanın ilk tercih talebi (Tur 99): rafındaki her mal için çekiciliğinin
+   * payı, kalan kapasiteden bağımsız. Satılamayan kısmı `excess`.
    */
   wanted: number;
+  /** Kapasite bütçesi açılan bölgeler (çekişi olan); bölge kimliği dizinin indisi. */
+  reaches: Uint8Array;
   /** Kendi bölgesindeki satış: pay bundan. */
   ownUnits: number;
   /** Şirketin kategori başına bugünkü satışı; şirketin bütün mağazaları aynı kaydı paylaşıyor. */
@@ -769,6 +775,7 @@ function outletDay(
     cogsBoost: 1,
     unitCogs: new Map(),
     budget: new Float64Array(state.districts.length),
+    reaches: new Uint8Array(state.districts.length),
     soldGoods: {},
     wanted: 0,
     ownUnits: 0,
@@ -936,6 +943,7 @@ function marketStep(state: GameState): void {
         const pull = (district.demand[def.category] ?? 0) * reach * access;
         if (pull <= 0) continue;
         budget[district.id] = pull;
+        outlet.reaches[district.id] = 1;
         total += pull;
       }
 
@@ -985,6 +993,15 @@ function marketStep(state: GameState): void {
           sold: number;
         }
         const candidates: Candidate[] = [];
+        /**
+         * Bu talebi çeken bütün mağazalar, kapasitesi bitmiş olanlar da
+         * (Tur 99, Codex ve Bugbot #131): mağazanın ilk tercih talebi
+         * (`wanted`) kalan kapasiteden bağımsız. Kapasitesi önceki bir malda
+         * dolan mağaza bu malın müşterisini de geri çeviriyor. Satışın
+         * dağıtımı yalnız kapasitesi kalanlar arasında, eskisi gibi.
+         */
+        const drawing: Array<{ outlet: OutletDay; attractiveness: number }> = [];
+        let drawTotal = 0;
 
         for (const source of sources) {
           const list = source.byCategory.get(categoryId);
@@ -995,18 +1012,23 @@ function marketStep(state: GameState): void {
             if (!outlet.company) continue;
 
             // Kapasite, bu bölgeye ayrılmış bütçeden düşer — komşu
-            // bölgelerin sırası bu bölgeyi aç bırakamaz.
-            const capacityLeft = Math.max(0, outlet.budget[district.id]!);
+            // bölgelerin sırası bu bölgeyi aç bırakamaz. Bütçesi hiç
+            // açılmamış bölge (çekişi yok) mağazanın müşterisi değil.
+            const budget = outlet.budget[district.id]!;
+            // ---- 3. Çekicilik ---- Çarpım sırası `outletDay`'deki notta.
+            const attractiveness = outlet.appeal * source.access * outlet.service * outlet.boost * outlet.project;
+            if (outlet.reaches[district.id] && attractiveness > 0) {
+              drawing.push({ outlet, attractiveness });
+              drawTotal += attractiveness;
+            }
+            const capacityLeft = Math.max(0, budget);
             if (capacityLeft <= 0) continue;
 
-            candidates.push({
-              outlet,
-              // ---- 3. Çekicilik ---- Çarpım sırası `outletDay`'deki notta.
-              attractiveness: outlet.appeal * source.access * outlet.service * outlet.boost * outlet.project,
-              capacityLeft,
-              sold: 0,
-            });
+            candidates.push({ outlet, attractiveness, capacityLeft, sold: 0 });
           }
+        }
+        if (drawTotal > 0) {
+          for (const { outlet, attractiveness } of drawing) outlet.wanted += goodDemand * (attractiveness / drawTotal);
         }
 
         if (candidates.length === 0) {
@@ -1028,8 +1050,6 @@ function marketStep(state: GameState): void {
           let consumed = 0;
           for (const c of open) {
             const wanted = remaining * (c.attractiveness / totalAttractiveness);
-            // İlk geçiş mağazanın kendi çektiği talep; ikinci geçiş başkasının taşanı.
-            if (pass === 0) c.outlet.wanted += wanted;
             const sold = Math.min(wanted, c.capacityLeft);
             if (sold <= 0) continue;
 

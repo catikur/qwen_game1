@@ -11663,7 +11663,7 @@ fiyatı şehirdeki bütün kararların sırasını biraz kaydırıyor.
 ### Tur 99 — Araştırma ve pazarlama
 
 Faz 11'in dördüncü turu. Simülasyon değişti: lig izi `68e0d03b0ba82e41`
-→ `92d353ba721c9218`. Sürüm 1.11.0; kayıt şeması aynı (v10).
+→ `259b949a44c07410`. Sürüm 1.11.0; kayıt şeması aynı (v10).
 
 **Soru.** Tur 96'nın teşhisi: Ar-Ge merkezi ve pazarlama ofisi kârlı ama
 yapı menüsü onları hiç önermiyor, oyuncu da vekiller de kurmuyor. Tur 99'un
@@ -11773,7 +11773,7 @@ günü (`probe-premium`).
   `league.test.ts`: izdeki yoklama (yeni).
 - Denge: tam koşu ve `--jitter=1` (yeni bölümle).
 - Tip denetimi temiz.
-- Lig izi değişti (`92d353ba721c9218`): birleşince lig sunucusu
+- Lig izi değişti (`259b949a44c07410`): birleşince lig sunucusu
   kullanıcının onayıyla dağıtılıyor.
 
 **Kalan.** Tur 100: residence ve değerlendirme. Yapı menüsüne uyan vekil

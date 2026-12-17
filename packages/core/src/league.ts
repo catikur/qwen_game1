@@ -741,10 +741,10 @@ function relationsProbe(world: GameState): string[] {
  * kurmuyor, dolu mağazanın primi (geri çevrilen müşteriyle fiyat) izde
  * görünmüyordu; fiyat formülü değişince iz aynı kaldı. Kopyada izin
  * mağazasının bölgesi doymuş ve kalabalık sayılıyor, mağaza dün müşterisinin
- * %40'ını geri çevirmiş; Ar-Ge'siz ve Ar-Ge'li birer pazar günü: fiyat ve
- * bugün geri çevrilen müşteri.
+ * %40'ını geri çevirmiş; Ar-Ge'siz ve Ar-Ge'li birer pazar günü (defterler
+ * sıfırdan): fiyat ve bugün geri çevrilen müşteri.
  */
-function premiumProbe(state: GameState): string[] {
+export function premiumProbe(state: GameState): string[] {
   const shop = Object.keys(state.buildings)
     .sort()
     .map((id) => state.buildings[id]!)
@@ -760,6 +760,9 @@ function premiumProbe(state: GameState): string[] {
     world.companies[world.playerCompanyId]!.research[category] = research;
     outlet.priceMultiplier = 0.95;
     outlet.excess = 0.4;
+    // Defterler bir pazar gününden önceki gibi sıfır: bugün geri çevrilen
+    // müşteri bugünün satışından (Bugbot #131).
+    resetDailyLedgers(world);
     runMarketTick(world);
     return `probe-premium:${research}:${outlet.priceMultiplier.toFixed(6)}:${(outlet.excess ?? 0).toFixed(6)}`;
   });

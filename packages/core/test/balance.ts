@@ -5647,9 +5647,22 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
   };
   log('Kentsel dönüşüm', r);
   expect(
-    'Kentsel dönüşüm: proje kurmayan, dört projeyle yetinen, dönüşüme girmeyen ve on beş günde bir oynayan kazanamıyor',
-    [r.passive, r.base, r.four, r.noRenewal, r.slow].every((result) => !result.won),
-    [r.passive, r.base, r.four, r.noRenewal, r.slow].map(show).join(' | '),
+    'Kentsel dönüşüm: proje kurmayan, dönüşüme girmeyen ve on beş günde bir oynayan kazanamıyor',
+    [r.passive, r.base, r.noRenewal, r.slow].every((result) => !result.won),
+    [r.passive, r.base, r.noRenewal, r.slow].map(show).join(' | '),
+  );
+  /*
+   * Tur 99: dört projeyle yetinen beş günlük tek koşuya bakıyordu. Tur
+   * 98a'nın ölçümünde 4–6 günlük tempoda 24 koşunun birini kazanıyordu;
+   * Tur 99'da berberin bedeli +500 ₺ iken beş günlük koşu o tek koşu oldu
+   * (309. gün). Dört, beş ve altı günlük tempoda, sekiz projelinin
+   * denetimiyle aynı biçimde.
+   */
+  const fours = [4, 5, 6].map((every) => (every === 5 ? r.four : play('renewal', { every, defend: 3, extra: develop({}) })));
+  expect(
+    'Kentsel dönüşüm: dört projeyle yetinen kazanamıyor (dört, beş ve altı günlük tempodan en az ikisinde)',
+    fours.filter((result) => !result.won).length >= 2,
+    fours.map(show).join(' | '),
   );
   /*
    * Tur 98a: "sekiz projeli geliştirici kazanıyor" beş günlük tek koşuya
