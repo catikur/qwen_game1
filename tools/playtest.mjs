@@ -1476,8 +1476,9 @@ async function finish(browser, consoleErrors) {
       trends: [...box.querySelectorAll('.pulse-trend')].map((el) => el.textContent?.trim() ?? ''),
     };
   });
-  check('Rekabet panelinde pazar nabzı: beş kategori, mevsim ve eğilim yönü',
-    pulse?.rows === 5 && pulse.season.startsWith('Mevsim') && pulse.trends.every((text) => /[↗↘→]/.test(text) && /gün/.test(text)),
+  // Tüketici kategorileri: Tur 101'den beri sağlık da (altı kategori).
+  check('Rekabet panelinde pazar nabzı: altı kategori, mevsim ve eğilim yönü',
+    pulse?.rows === 6 && pulse.season.startsWith('Mevsim') && pulse.trends.every((text) => /[↗↘→]/.test(text) && /gün/.test(text)),
     pulse ? `${pulse.rows} kategori · ${pulse.season} · ${pulse.trends[0]}` : 'nabız yok');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
