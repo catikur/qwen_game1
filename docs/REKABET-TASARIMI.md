@@ -206,8 +206,8 @@ yeniden yapmayı gerektirirdi; bu turun kapsamı değil.
 > #131) ve ağırlık yarımdı; doğru sayımla 0,35 aynı düelloyu veriyor.
 > Müşteri geri çevirmeyen mağazada, kolsuz şirkette ve yeni mağazanın
 > tahmininde formül Tur 21'inki. Gerçek etki (8 şehir × 3 tarih, rakipler
-> dondurulmuş, aynı kararlar): Ar-Ge merkezi günde +1,6 → +2,6 B ₺,
-> pazarlama ofisi +1,7 → +2,7 B ₺; tahminin yönü 48 ölçümün 46'sında tutuyor
+> dondurulmuş, aynı kararlar): Ar-Ge merkezi günde +1,6 → +2,4 B ₺,
+> pazarlama ofisi +1,7 → +2,6 B ₺; tahminin yönü 48 ölçümün 44'ünde tutuyor
 > (tahmin gerçeğin yarısı kadar, temkinli). Yapı menüsü ikisini depo gibi
 > katkısıyla sıralıyor.
 

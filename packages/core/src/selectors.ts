@@ -310,7 +310,7 @@ export interface RankedBuildOption extends BuildOption {
  * Katkı tahmini güvenilir dolaylı binalar: "en iyi seçim" sıralamasında.
  * Depo Tur 97'de; Ar-Ge merkezi ve pazarlama ofisi Tur 99'da, dolu mağaza
  * primi fiyata çevirmeye başlayınca (8 şehir × 3 tarih: tahminin yönü 48
- * koşunun 46'sında tutuyor, tahmin gerçeğin yarısı kadar — temkinli; önce
+ * koşunun 44'ünde tutuyor, tahmin gerçeğin yarısı kadar — temkinli; önce
  * 28'inde).
  */
 export const RANKED_INDIRECT: ReadonlySet<string> = new Set(['warehouse', 'research_center', 'marketing_office']);

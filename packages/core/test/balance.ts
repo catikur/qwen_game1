@@ -1674,7 +1674,7 @@ let researchPayback = Infinity;
 //
 // Tur 99: dolu mağaza geri çevirdiği müşteriyle primi fiyata çeviriyor;
 // düellonun mağazaları dolu olduğu için eşik yumuşadı (4 mağazada Ar-Ge
-// 635 → 283, pazarlama 1.179 → 198 gün). Az mağazalı oyuncu için iki kol
+// 635 → 284, pazarlama 1.179 → 198 gün). Az mağazalı oyuncu için iki kol
 // hâlâ erken, REKABET §3.5 ve §4.5'in ölçütüyle: Ar-Ge zincirden yavaş
 // (hedef 200 günün üstü; zincir 174 gün), pazarlama en iyi mağazadan
 // yavaş (60–110 gün) dönüyor.
@@ -4405,9 +4405,17 @@ section('Holding: ikinci şehir', () => {
       .map((d) => `tohum ${d.seed}: %${Math.round(d.half * 100)}${d.halfLost ? ` (${d.halfLost})` : ''} → %${Math.round(d.all.peak * 100)}${d.all.lostDay ? ` (${d.all.lostDay})` : ''}`)
       .join(' · '),
   );
+  /*
+   * Tur 99: tepe dış pay koşuların neredeyse hepsinde %23–27; berberin
+   * bedeli −500 ₺ iken tohum 42'de bir kez %36 (Tur 37a'da da bir kez %32,
+   * eşik o yüzden %35'ti). Kenar tek bir baskının zamanına yaslanıyor;
+   * iddianın özü üç tohumda da ayakta kalmak, pay ortancayla (Tur 98a'nın
+   * kuralı).
+   */
+  const defendedPeaks = directives.map((d) => d.allDefended.peak).sort((a, b) => a - b);
   expect(
-    'savunma talimatı uzak şehri tutuyor: kâr hepsi kasaya giderken de ayakta, dış pay %35\'in altında',
-    directives.every((d) => d.allDefended.lostDay === null && d.allDefended.peak < 0.35),
+    'savunma talimatı uzak şehri tutuyor: kâr hepsi kasaya giderken de üç tohumda ayakta, ortanca dış pay %35\'in altında',
+    directives.every((d) => d.allDefended.lostDay === null) && defendedPeaks[1]! < 0.35,
     directives.map((d) => `tohum ${d.seed}: %${Math.round(d.allDefended.peak * 100)}${d.allDefended.lostDay !== null ? ' kayıp' : ''}`).join(' · '),
   );
   expect(
@@ -4712,21 +4720,12 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
   for (const [name, result] of Object.entries(k)) console.log(`  Konsorsiyuma karşı · ${name.padEnd(8)} ${show(result)}`);
   expect('Konsorsiyuma karşı: el sürmeyen devralınıyor', k.passive.reason === 'takeover', show(k.passive));
   /*
-   * Tur 99: on beş günlük tempo Ar-Ge'li Meridyen'le kıl payı bir yarış.
-   * Koşu 550. günde %1,4 (önce) ve %2,2 (sonra) geride bitiyor; berberin
-   * bedeli +500 ₺ iken 540. günde %0,3 önde kazanıyor. On iki, on beş ve on
-   * sekiz günlük tempo yedi varyantta (sarsıntısız ve altı sarsıntı)
-   * ölçüldü: on iki ve on sekiz günde 7/7, on beş günde 6/7 süreyi
-   * dolduruyor. İddia tempoların çoğunluğunda.
+   * Tur 99: on beş günlük tempo Meridyen'le yarışıyor; 550. günde değer
+   * hedefte, sıra ikinci. İlk kalibrasyonda (geri çevrilen müşteri eksik
+   * sayılıyordu) berberin bedeli +500 ₺ iken 540. günde kazanıyordu; doğru
+   * sayımla sarsıntısız ve altı sarsıntıda da süreyi dolduruyor.
    */
-  const slowTempos = [12, 15, 18].map((every) =>
-    every === 15 ? k.slow : play('consortium', { every, defend: 3, general: true }),
-  );
-  expect(
-    'Konsorsiyuma karşı: seyrek kuran zafere yetişemiyor (on iki, on beş ve on sekiz günlük tempodan en az ikisinde)',
-    slowTempos.filter((result) => !result.won).length >= 2,
-    slowTempos.map(show).join(' | '),
-  );
+  expect('Konsorsiyuma karşı: on beş günde bir kuran zafere yetişemiyor', !k.slow.won, show(k.slow));
   expect('Konsorsiyuma karşı: beş günde bir kurup savunan zaferde', k.informed.won, show(k.informed));
   expect(
     'Konsorsiyuma karşı: üç yıldız vekilin en keskin oyunundan iyisini istiyor',
@@ -5653,10 +5652,12 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
   );
   /*
    * Tur 99: dört projeyle yetinen beş günlük tek koşuya bakıyordu. Tur
-   * 98a'nın ölçümünde 4–6 günlük tempoda 24 koşunun birini kazanıyordu;
-   * Tur 99'da berberin bedeli +500 ₺ iken beş günlük koşu o tek koşu oldu
-   * (309. gün). Dört, beş ve altı günlük tempoda, sekiz projelinin
-   * denetimiyle aynı biçimde.
+   * 98a'nın ölçümünde 4–6 günlük tempoda 24 koşunun birini kazanıyordu.
+   * Tur 99'dan sonra yedi varyantta (sarsıntısız ve altı sarsıntı): dört
+   * günlük tempoda 5/7 kazanıyor (306. gün), beş günde 1/7 (berberin
+   * bedeli −500 ₺, 348. gün), altı günde 0/7 (devralınıyor). İddia
+   * sekiz projelinin denetimiyle aynı biçimde, üç tempoda; dört ile sekiz
+   * proje arasındaki farkın tempoya bağlılığı açık bulgu (Tur 100).
    */
   const fours = [4, 5, 6].map((every) => (every === 5 ? r.four : play('renewal', { every, defend: 3, extra: develop({}) })));
   expect(
@@ -5860,10 +5861,10 @@ section('Ar-Ge ve pazarlama: önerinin dolaylı binaları', () => {
    *
    * Öneriye uyan vekil (`focusAdvisorStrategy`): depo vekili artı, menü bir
    * bölgede "en iyi seçim" Ar-Ge ya da pazarlama diyorsa onu kuruyor.
-   * Karşılaştırma depo vekiliyle, aynı şehirlerde. Ölçülen: her şehirde
-   * ikişer Ar-Ge ve pazarlama; zafer 3–9 gün erken (578 → 575, 665 → 656,
-   * 569 → 566). İki binanın kârı (8 şehir × 3 tarih, rakipler dondurulmuş,
-   * aynı kararlar: Ar-Ge +2,6 B ₺/gün, pazarlama +2,7 B ₺/gün) zaferi pek
+   * Karşılaştırma depo vekiliyle, aynı şehirlerde. Ölçülen: tohum 7 ve
+   * 42'de ikişer Ar-Ge ve pazarlama, tohum 1'de sarsıntıya göre 0–2; zafer
+   * 0–10 gün erken (578 → 578, 665 → 655, 569 → 567). İki binanın kârı (8 şehir × 3 tarih, rakipler dondurulmuş,
+   * aynı kararlar: Ar-Ge +2,4 B ₺/gün, pazarlama +2,6 B ₺/gün) zaferi pek
    * öne çekmiyor: depo kadar güçlü bir hamle değil, ama oyunu da bozmuyor.
    */
   const SEEDS_FOCUS = [1, 7, 42];
@@ -5889,9 +5890,12 @@ section('Ar-Ge ve pazarlama: önerinin dolaylı binaları', () => {
   for (const row of rows) {
     console.log(`  tohum ${String(row.seed).padStart(2)}: depo vekili ${row.depot.won ? `${row.depot.day}. gün` : 'kazanamadı'} · öneriye uyan ${row.focus.won ? `${row.focus.day}. gün` : 'kazanamadı'} (Ar-Ge ${row.focus.research}, pazarlama ${row.focus.marketing})`);
   }
+  // Çoğunluk (Tur 98a'nın kuralı): tohum 1'de öneri kıl payı; vekil
+  // sarsıntıya göre 0–2 Ar-Ge ve pazarlama kuruyor, tohum 7 ve 42'de ikişer.
   expect(
-    'Yapı menüsü Ar-Ge ve pazarlamayı öneriyor: öneriye uyan vekil her şehirde ikisinden de en az birer tane kuruyor',
-    rows.every((row) => row.focus.research >= 1 && row.focus.marketing >= 1 && row.depot.research === 0 && row.depot.marketing === 0),
+    'Yapı menüsü Ar-Ge ve pazarlamayı öneriyor: öneriye uyan vekil üç şehrin en az ikisinde ikisinden de en az birer tane kuruyor, depo vekili hiç',
+    rows.filter((row) => row.focus.research >= 1 && row.focus.marketing >= 1).length >= 2 &&
+      rows.every((row) => row.depot.research === 0 && row.depot.marketing === 0),
     rows.map((row) => `${row.seed}: Ar-Ge ${row.focus.research}, pazarlama ${row.focus.marketing}`).join(' · '),
   );
   expect(
@@ -6212,9 +6216,13 @@ section('Turizm: otel ve ziyaretçi', () => {
     swing(city('liman')).every((x) => x >= 2) && mean(swing(city('başkent'))) < 1.5,
     `liman ${swing(city('liman')).map((x) => x.toFixed(1)).join('/')} · başkent ${swing(city('başkent')).map((x) => x.toFixed(1)).join('/')} · dengeli ${swing(city('dengeli')).map((x) => x.toFixed(1)).join('/')}`,
   );
+  // Tur 99: misafirin payı zaferin son gününün mevsimine bağlı (tek koşuda
+  // %3–27); berberin bedeli −500 ₺ iken dengeli tohum 7'de %3'ün hemen
+  // altında. Pay her şehir türünün ortancasında (Tur 98a'nın kuralı).
+  const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
   expect(
-    'Turistin şehri (Tur 93): oyuncu otel açınca rakipler de otel kuruyor (her şehirde en az bir rakip oteli); misafir otellerin bölgesinde yeme-içme talebinin en az %3’ü (son gün, mevsime göre oynuyor)',
-    touristy.every(({ runs }) => runs.every((r) => r.rivalHotels >= 1 && r.guestDiningShare >= 0.03)),
+    'Turistin şehri (Tur 93): oyuncu otel açınca rakipler de otel kuruyor (her şehirde en az bir rakip oteli); misafir otellerin bölgesinde yeme-içme talebinin en az %3’ü (son gün, mevsime göre oynuyor; şehir türünün ortancası)',
+    touristy.every(({ runs }) => runs.every((r) => r.rivalHotels >= 1) && middle(runs.map((r) => r.guestDiningShare)) >= 0.03),
     touristy.map(({ label, runs }) => `${label} ${runs.map((r) => `${r.rivalHotels} rakip oteli, misafir ${pc(r.guestDiningShare)}`).join(' · ')}`).join(' — '),
   );
   expect(

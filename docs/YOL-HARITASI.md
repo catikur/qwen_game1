@@ -586,15 +586,19 @@ Turlar (taslak; kullanıcı değiştirebilir):
   - Prim bölgenin boş talebiyle çarpılıyordu; geç oyunda dolu mağazanın
     bölgesinde boş talep az, kalabalık bölgede fiyat tabanda ve prim
     yutuluyordu. Mağaza artık geri çevirdiği müşteriyi kaydediyor; müşteri
-    geri çeviren mağazada prim rekabetin fiyatının üstüne, yarım
+    geri çeviren mağazada prim rekabetin fiyatının üstüne, 0,35
     ağırlıkla. Öbür mağazalarda formül Tur 21'inki.
-  - Gerçek etki Ar-Ge'de +1,6 → +2,6 B ₺/gün, pazarlamada +1,7 → +2,7;
-    tahminin yönü 48 ölçümün 28'inden 46'sına. Düello: Ar-Ge 635 → 283
+  - Gerçek etki Ar-Ge'de +1,6 → +2,4 B ₺/gün, pazarlamada +1,7 → +2,6;
+    tahminin yönü 48 ölçümün 28'inden 44'üne. Düello: Ar-Ge 635 → 284
     gün (4 mağaza), pazarlama 1.179 → 198 gün.
-  - Yapı menüsü ikisini depo gibi sıralıyor; öneriye uyan vekil her
-    şehirde ikişer Ar-Ge ve pazarlama kuruyor.
+  - Yapı menüsü ikisini depo gibi sıralıyor; öneriye uyan vekil üç
+    şehrin en az ikisinde ikişer Ar-Ge ve pazarlama kuruyor.
+  - Codex ve Bugbot: geri çevrilen müşteri kapasitesi önceki bir malda
+    dolan mağazada eksik sayılıyordu; düzeldi, ağırlık 0,35.
   - Denge testi: yeni bölüm; zorluk değiştiricileri on iki tohuma çıktı
-    (Ar-Ge'li Meridyen'in kıl payı yarışları).
+    (Ar-Ge'li Meridyen'in kıl payı yarışları); sarsıntıda dönen dört
+    denetim çoğunluğa ya da ortancaya (Kentsel dönüşümde dört projeli
+    geliştirici, holding'in savunması, turistin şehri, yeni bölüm).
   - Sürüm 1.11.0; lig izi değişti (`259b949a44c07410`, izde dolu
     mağazanın yoklaması): sunucu dağıtımı kullanıcının onayıyla.
 
@@ -606,8 +610,10 @@ Turlar (taslak; kullanıcı değiştirebilir):
   Tur 98'den kalan soru: zincir kartının 240 günlük "erken" eşiği sabit,
   ücret ve yönetim yükü büyüyor; geç oyunda bütün zincir hamleleri
   "erken". Eşik mi değişmeli, yoksa geç oyunda zincirin yeri bu mu?
-  Tur 99'dan kalan: öneriye uyan vekil (Ar-Ge ve pazarlama da kuran)
-  zaferi ancak 3–9 gün öne çekiyor (%0,5–1,4); Ar-Ge'li Meridyen taban
+  Tur 99'dan kalan: Kentsel dönüşümde dört projeli geliştirici dört
+  günlük tempoda da çoğunlukla kazanıyor (Tur 98a'nın açık bulgusu
+  büyüdü). Öneriye uyan vekil (Ar-Ge ve pazarlama da kuran)
+  zaferi ancak 0–10 gün öne çekiyor (%0–1,5); Ar-Ge'li Meridyen taban
   vekile karşı kıl payı yarışları kazanıyor. Taban vekil de Ar-Ge
   kurmalı mı?
 
