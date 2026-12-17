@@ -169,6 +169,13 @@ export interface BuildingInstance {
    */
   soldByGood?: Record<string, number>;
   /**
+   * Outlet (Tur 99): dün mağazaya gelip kapasite yüzünden geri dönen
+   * müşterinin payı, 0..1 — pazarın ilk geçişte ona ayırdığı talebin
+   * satılamayan kısmı. Ar-Ge ve pazarlama primi bölge doymuş olsa da
+   * bununla fiyata dönüyor. Yokluğu (eski kayıt, yeni mağaza): 0.
+   */
+  excess?: number;
+  /**
    * Günlük kârın 30 günlük üstel ortalaması.
    *
    * Tek günün defteri gürültülü (olay, dönem, rakip açılışı); "bu şube

@@ -405,6 +405,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...realEstateProbe(clone()));
   parts.push(...tourismProbe(clone()));
   parts.push(...relationsProbe(clone()));
+  parts.push(...premiumProbe(state));
 
   const seed = state.meta.seed;
   for (const day of [120, 240, 360]) {
@@ -733,6 +734,38 @@ function relationsProbe(world: GameState): string[] {
   const amends = makeAmends(world, foe.id);
   parts.push(`probe-relations-amends:${amends.ok}:${relation(foe.id)}:${me.cash.toFixed(2)}`);
   return parts;
+}
+
+/**
+ * Ar-Ge sondası (Tur 99): izin 60 gününde kimse Ar-Ge ya da pazarlama
+ * kurmuyor, dolu mağazanın primi (geri çevrilen müşteriyle fiyat) izde
+ * görünmüyordu; fiyat formülü değişince iz aynı kaldı. Kopyada izin
+ * mağazasının bölgesi doymuş ve kalabalık sayılıyor, mağaza dün müşterisinin
+ * %40'ını geri çevirmiş; Ar-Ge'siz ve Ar-Ge'li birer pazar günü (defterler
+ * sıfırdan): fiyat ve bugün geri çevrilen müşteri.
+ */
+export function premiumProbe(state: GameState): string[] {
+  const shop = Object.keys(state.buildings)
+    .sort()
+    .map((id) => state.buildings[id]!)
+    .find((building) => building.companyId === state.playerCompanyId && BUILDING_BY_ID[building.defId]?.role === 'outlet');
+  if (!shop) return ['probe-premium:-'];
+  const category = BUILDING_BY_ID[shop.defId]!.category as CategoryId;
+  return [0, 0.2].map((research) => {
+    const world = JSON.parse(JSON.stringify(state)) as GameState;
+    const outlet = world.buildings[shop.id]!;
+    const district = world.districts[outlet.districtId]!;
+    district.unmet[category] = 0;
+    district.outletCount[category] = 6;
+    world.companies[world.playerCompanyId]!.research[category] = research;
+    outlet.priceMultiplier = 0.95;
+    outlet.excess = 0.4;
+    // Defterler bir pazar gününden önceki gibi sıfır: bugün geri çevrilen
+    // müşteri bugünün satışından (Bugbot #131).
+    resetDailyLedgers(world);
+    runMarketTick(world);
+    return `probe-premium:${research}:${outlet.priceMultiplier.toFixed(6)}:${(outlet.excess ?? 0).toFixed(6)}`;
+  });
 }
 
 function fingerprintOf(state: GameState, probe: GameState): string {

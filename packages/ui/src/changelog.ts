@@ -25,6 +25,24 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.11.0',
+    date: '2026-12-17',
+    notes: {
+      tr: [
+        'Ar-Ge merkezi ve pazarlama ofisi artık dolu mağazada da kazandırıyor: müşteri geri çeviren mağaza, bölge doymuş ya da kalabalık olsa da kalitesini ve markasını fiyata çeviriyor. Dört mağazalı bir kategoride Ar-Ge merkezi 635 yerine 284 günde, pazarlama ofisi 1.179 yerine 198 günde dönüyor (sekiz mağazada 109 ve 72). Kapasitesi boş mağazanın ve Ar-Ge\'si, pazarlaması olmayan şirketin fiyatı aynı.',
+        'Yapı menüsü Ar-Ge merkezini ve pazarlama ofisini de depo gibi katkısıyla sıralıyor: tahmini öbür seçenekleri geçtiği yerde "bu parsel için en iyi".',
+      ],
+      en: [
+        'R&D Centers and Marketing Offices now pay off at full stores too: a store that turns customers away turns its quality and brand into price, even in a saturated or crowded district. With four stores in a category, an R&D Center pays back in 284 days instead of 635 and a Marketing Office in 198 instead of 1,179 (109 and 72 with eight). Stores with spare capacity, and companies without R&D or marketing, price as before.',
+        'The build menu now ranks the R&D Center and the Marketing Office by their contribution, like the warehouse: where the estimate beats the other options, it is “best for this plot”.',
+      ],
+      de: [
+        'F&E-Zentren und Marketingbüros lohnen sich jetzt auch bei vollen Läden: Ein Laden, der Kunden abweisen muss, macht seine Qualität und Marke zu Preis, auch in einem gesättigten oder vollen Viertel. Mit vier Läden in einer Kategorie amortisiert sich ein F&E-Zentrum in 284 statt 635 Tagen und ein Marketingbüro in 198 statt 1.179 (mit acht in 109 und 72). Läden mit freier Kapazität und Unternehmen ohne F&E oder Marketing verkaufen zum gleichen Preis wie bisher.',
+        'Das Baumenü ordnet F&E-Zentrum und Marketingbüro jetzt wie das Lager nach ihrem Beitrag ein: Wo die Schätzung die übrigen Optionen übertrifft, sind sie „ideal für dieses Grundstück“.',
+      ],
+    },
+  },
+  {
     version: '1.10.0',
     date: '2026-12-16',
     notes: {

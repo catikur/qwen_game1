@@ -5,9 +5,9 @@ import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { zoningBlocker } from '../src/actions';
 import { isDistrictOpen } from '../src/systems/city';
-import { rankedBuildOptions } from '../src/selectors';
+import { RANKED_INDIRECT, rankedBuildOptions } from '../src/selectors';
 import { getPlayer } from '../src/selectors';
-import { playerStrategy } from './proxy';
+import { advisorStrategy, playerStrategy } from './proxy';
 
 /**
  * Yapı menüsünün önerisi (Tur 95): "bu parsel için en iyi" imarın izin
@@ -66,8 +66,8 @@ describe('yapı menüsünün önerisi ve imar', () => {
 /**
  * Depo öneride (Tur 97): Tur 96'nın teşhisi, depo en iyi mağaza kadar
  * kârlı (gerçek etki tahminin %70–80'i) ama "en iyi seçim" yalnız doğrudan
- * kârı sıralıyordu. Depo güvenilir dolaylı tahminiyle sıralamada; tahmini
- * tutmayan araştırma ve pazarlama hâlâ dışarıda (Tur 99).
+ * kârı sıralıyordu. Depo güvenilir dolaylı tahminiyle sıralamada; Ar-Ge
+ * ve pazarlama da Tur 99'dan beri (dolu mağaza primi fiyata çeviriyor).
  */
 describe('yapı menüsünün önerisi ve depo', () => {
   const engine = new GameEngine(createNewGame({ seed: 1, companyName: 'Depo AŞ' }));
@@ -98,13 +98,37 @@ describe('yapı menüsünün önerisi ve depo', () => {
     }
     assert.ok(checked > 0, 'depo en az bir bölgede en iyi');
   });
+});
 
-  test('araştırma ve pazarlama en iyi seçim olmuyor (tahminleri tutmuyor)', () => {
+/**
+ * Ar-Ge ve pazarlama öneride (Tur 99): dolu mağaza primi fiyata çevirince
+ * iki binanın tahmini de gerçeğin yönünü tutuyor (8 şehir × 3 tarih), ikisi
+ * de depo gibi sıralamada. Şehir öneriyi izleyen vekille 400 gün büyüdü:
+ * sanayi bölgesinde pazarlama ofisi en iyi seçim (katkısı ~3.100 ₺/gün).
+ */
+describe('yapı menüsünün önerisi: Ar-Ge ve pazarlama', () => {
+  const engine = new GameEngine(createNewGame({ seed: 42, companyName: 'Öneri AŞ' }));
+  const state = engine.getState();
+  for (let day = 1; day <= 400; day++) {
+    if (day % 5 === 0) advisorStrategy(engine);
+    engine.runDay();
+  }
+
+  test('Ar-Ge ve pazarlama da tahmini öbür seçenekleri geçtiği yerde en iyi seçim (Tur 99)', () => {
+    let checked = 0;
     for (const district of state.districts) {
       if (!isDistrictOpen(state, district.id)) continue;
-      const best = rankedBuildOptions(state, district.id).find((row) => row.bestPick);
-      assert.ok(best?.def.id !== 'research_center' && best?.def.id !== 'marketing_office', `${district.archetype}: ${best?.def.id}`);
+      const ranked = rankedBuildOptions(state, district.id);
+      const buildable = ranked.filter((row) => row.unlocked && row.affordable && row.zoning === null);
+      // Doğrudan binanın kârı, sıralanan dolaylı binanın katkısı.
+      const value = (row: (typeof ranked)[number]) =>
+        row.estimate?.direct ? row.estimate.dailyProfit : RANKED_INDIRECT.has(row.def.id) && row.indirect ? row.indirect.dailyProfit : Number.NEGATIVE_INFINITY;
+      const top = buildable.reduce<(typeof ranked)[number] | null>((acc, row) => (acc && value(acc) >= value(row) ? acc : row), null);
+      const best = ranked.find((row) => row.bestPick);
+      assert.equal(best?.def.id, top && value(top) > 0 ? top.def.id : undefined, district.archetype);
+      if (best?.def.id === 'research_center' || best?.def.id === 'marketing_office') checked++;
     }
+    assert.ok(checked > 0, 'Ar-Ge ya da pazarlama en az bir bölgede en iyi');
   });
 });
 

@@ -4,7 +4,8 @@
  * Proje bilinçli olarak `@types/node` taşımıyor (çekirdek tarayıcıda
  * koşuyor, Node API'sine dokunmamalı). Testlerin kullandığı yüzey küçük;
  * onu burada tarif etmek, bütün Node tiplerini çekirdeğin tip alanına
- * sokmaktan daha dürüst.
+ * sokmaktan daha dürüst. Denge testinin bölüm paylaşımı (Tur 99) yalnız
+ * `node:fs`'in dosya açıp kapatmasını kullanıyor.
  */
 declare module 'node:test' {
   type TestFn = () => void | Promise<void>;
@@ -31,4 +32,10 @@ declare module 'node:assert/strict' {
   }
   const assert: Assert;
   export default assert;
+}
+
+declare module 'node:fs' {
+  /** `'wx'`: dosya varsa `EEXIST` hatası; bölümü ilk açan süreç alıyor. */
+  export function openSync(path: string, flags: string): number;
+  export function closeSync(fd: number): void;
 }
