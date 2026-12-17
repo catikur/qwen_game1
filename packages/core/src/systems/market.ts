@@ -194,13 +194,48 @@ export function qualityEdge(defId: string): number {
  *
  * `edge = 0` olduğunda formül Tur 1'deki haline BİREBİR indirgeniyor;
  * denge kimliği bozulmuyor.
+ *
+ * ---- Dolu mağazanın primi (Tur 99) ----
+ *
+ * Ölçüm: geç oyunda yayılan oyuncunun mağazaları %95–100 dolu, ama kendi
+ * bölgelerinde boş talep %4–15'e iniyor (oyuncu boşluğu kendisi dolduruyor).
+ * Prim bölgenin boş talebiyle çarpıldığı için Ar-Ge merkezi ve pazarlama
+ * ofisi tam kâr ettirecekleri yerde (dolu, aranan mağaza) neredeyse hiçbir
+ * şey ettirmiyordu. Kalabalık bölgede (5+ mağaza) de fiyat tabanda (0,95)
+ * duruyor ve prim o tabanın altında kalıp yutuluyordu.
+ *
+ * Müşteri geri çeviren (dolu) mağazada artık ikinci bir fiyat var: Ar-Ge
+ * ve pazarlamanın payı (`premium`) rekabetin fiyatının (kendi primi olmadan,
+ * tabanıyla) ÜSTÜNE binen bir çarpan, mağazanın dün geri çevirdiği
+ * müşteriyle (`ownExcess`). Bölge doymuş ve kalabalık olsa da aranan mağaza
+ * kalitesini fiyata çeviriyor; fiyat çıktıkça çekiciliği düşüyor, geri
+ * dönen müşteri azalıyor ve prim kendi dengesini buluyor. İki fiyattan
+ * yüksek olanı geçerli: bölgenin boş talebi büyükse eski formül zaten üstte.
+ *
+ * Geri dönen müşteri yarım ağırlıkta (`TURNED_AWAY_WEIGHT`). Tam ağırlıkta
+ * pazarlama ofisi dört mağazalı düelloda 68 günde dönüyordu — en iyi
+ * mağazadan hızlı, düşünmeden kurulan bina (REKABET §4.5'in reddettiği
+ * kalibrasyon) — ve Ar-Ge'li rakip "Krizin ortasında" senaryosunda beş
+ * günde bir kuran vekili geçiyordu (×1,04 → ×0,92). Yarım ağırlıkta Ar-Ge
+ * 4 mağazada 283, 8 mağazada 107 gün; pazarlama 198 ve 73; senaryo ×1,04.
+ *
+ * Müşteri geri çevirmeyen mağazada, Ar-Ge'si ve pazarlaması olmayan
+ * şirkette ve yeni mağazanın tahmininde (geri çevireceği müşteri henüz
+ * bilinmiyor) formül Tur 21'deki haliyle birebir aynı.
  */
-function autoPriceMultiplier(unmetRatio: number, competitors: number, edge = 0): number {
-  const scarcity = 1 + unmetRatio * 0.5 * (1 + edge * 1.8);
+const TURNED_AWAY_WEIGHT = 0.5;
+
+function autoPriceMultiplier(unmetRatio: number, competitors: number, quality = 0, premium = 0, ownExcess = 0): number {
   const crowding = 1 - Math.min(0.1, competitors * 0.02);
   // Taban 0.95: otomatik fiyat asla marjı eritecek kadar kırmaz. Fiyat
   // savaşı bilinçli bir tercih olmalı, varsayılan davranış değil.
-  return Math.max(0.95, Math.min(1.4 + edge * 0.3, scarcity * crowding));
+  const price = (edge: number): number =>
+    Math.max(0.95, Math.min(1.4 + edge * 0.3, (1 + unmetRatio * 0.5 * (1 + edge * 1.8)) * crowding));
+  const tur21 = price(quality + premium);
+  if (premium <= 0 || ownExcess <= 0) return tur21;
+  // Dolu mağaza: prim rekabetin fiyatının üstüne, geri çevrilen müşteriyle.
+  const full = price(quality) * (1 + ownExcess * TURNED_AWAY_WEIGHT * 0.5 * premium * 1.8);
+  return Math.max(tur21, Math.min(1.4 + (quality + premium) * 0.3, full));
 }
 
 export interface InvestmentEstimate {
@@ -455,10 +490,12 @@ export function estimateInvestment(
   // Outlet: mevcut rakiplere karşı beklenen pazar payı.
   // Fiyat, motorun uygulayacağı otomatik fiyatın aynısıyla hesaplanır;
   // aksi halde tahmin sistematik olarak gerçeğin altında kalır.
+  // Yeni mağazanın geri çevireceği müşteri bilinmiyor: Tur 21'in fiyatı.
   const priceMultiplier = autoPriceMultiplier(
     district.unmet[def.category] ?? 0,
     district.outletCount[def.category] ?? 0,
-    premiumEdge(state, companyId, def.category) + qualityEdge(def.id),
+    qualityEdge(def.id),
+    premiumEdge(state, companyId, def.category),
   );
   const salePrice = category.basePrice * priceMultiplier;
 
@@ -623,7 +660,9 @@ function applyAutoPricing(state: GameState): void {
     const target = autoPriceMultiplier(
       district.unmet[def.category] ?? 0,
       district.outletCount[def.category] ?? 0,
-      premiumEdge(state, building.companyId, def.category) + qualityEdge(def.id),
+      qualityEdge(def.id),
+      premiumEdge(state, building.companyId, def.category),
+      building.excess ?? 0,
     );
     // Fiyat bir günde zıplamasın; oyuncu grafikte anlamlı bir eğri görsün.
     building.priceMultiplier += (target - building.priceMultiplier) * 0.25;
@@ -673,6 +712,11 @@ interface OutletDay {
   /** Bölge başına kalan kapasite; bölge kimliği dizinin indisi. */
   budget: Float64Array;
   soldGoods: Record<string, number>;
+  /**
+   * Pazarın ilk geçişte bu mağazaya ayırdığı talep (Tur 99): çekiciliğinin
+   * istediği, kapasite kesmeden önce. Satılamayan kısmı `excess`.
+   */
+  wanted: number;
   /** Kendi bölgesindeki satış: pay bundan. */
   ownUnits: number;
   /** Şirketin kategori başına bugünkü satışı; şirketin bütün mağazaları aynı kaydı paylaşıyor. */
@@ -726,6 +770,7 @@ function outletDay(
     unitCogs: new Map(),
     budget: new Float64Array(state.districts.length),
     soldGoods: {},
+    wanted: 0,
     ownUnits: 0,
     companySold,
   };
@@ -983,6 +1028,8 @@ function marketStep(state: GameState): void {
           let consumed = 0;
           for (const c of open) {
             const wanted = remaining * (c.attractiveness / totalAttractiveness);
+            // İlk geçiş mağazanın kendi çektiği talep; ikinci geçiş başkasının taşanı.
+            if (pass === 0) c.outlet.wanted += wanted;
             const sold = Math.min(wanted, c.capacityLeft);
             if (sold <= 0) continue;
 
@@ -1056,10 +1103,12 @@ function marketStep(state: GameState): void {
   }
 
   // Payları döngüden sonra tek seferde çöz.
-  for (const { building, def, ownUnits, soldGoods } of outlets) {
+  for (const { building, def, ownUnits, soldGoods, wanted } of outlets) {
     const served = servedByDistrictCategory.get(`${building.districtId}|${def.category}`) ?? 0;
     building.last.share = served > 0 ? ownUnits / served : 0;
     building.soldByGood = soldGoods;
+    // Geri dönen müşteri (Tur 99): yarınki otomatik fiyatın sinyali.
+    building.excess = wanted > 0 ? Math.max(0, 1 - building.last.unitsSold / wanted) : 0;
   }
 
   // ---- Kira üreten binalar ----

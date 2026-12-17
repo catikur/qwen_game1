@@ -39,6 +39,7 @@ import {
   underConstruction,
   powerPlants,
   getPlayer,
+  rankedBuildOptions,
   isDistrictOpen,
   orderEstimate,
   sharePrice,
@@ -257,6 +258,48 @@ export function playerStrategy(engine: GameEngine): void {
 export function advisorStrategy(engine: GameEngine): void {
   playerStrategy(engine);
   placeDepot(engine);
+}
+
+/**
+ * Öneriye uyan vekil, Ar-Ge ve pazarlamayla (Tur 99): depo vekili artı,
+ * her 20 günde bir her açık bölgenin en ucuz boş parselinde yapı menüsünün
+ * önerisine bakıyor; bir bölgede "en iyi seçim" Ar-Ge merkezi ya da
+ * pazarlama ofisiyse onu, en ucuz o parsele kuruyor (nakdin yarısıyla).
+ * Ar-Ge ve pazarlamanın etkisi yerden bağımsız. Menünün tahmini pahalı
+ * (iki kopya × sekiz gün), o yüzden seyrek.
+ */
+const focusChecked = new WeakMap<GameState, number>();
+export function focusAdvisorStrategy(engine: GameEngine): void {
+  advisorStrategy(engine);
+  const state = engine.getState();
+  const last = focusChecked.get(state);
+  if (last !== undefined && state.time.day - last < 20) return;
+  focusChecked.set(state, state.time.day);
+  placeFocusIfAdvised(engine);
+}
+
+export function placeFocusIfAdvised(engine: GameEngine): string | null {
+  const state = engine.getState();
+  const player = getPlayer(state);
+  const cheapest = new Map<number, { tileId: number; price: number }>();
+  for (const tile of state.map.tiles) {
+    if (tile.kind !== 'plot' || tile.ownerId || tile.buildingId || tile.structureId) continue;
+    if (!isDistrictOpen(state, tile.districtId)) continue;
+    const price = tilePrice(state, tile.id, player.id);
+    if (price <= 0) continue;
+    const seen = cheapest.get(tile.districtId);
+    if (!seen || price < seen.price) cheapest.set(tile.districtId, { tileId: tile.id, price });
+  }
+  let choice: { tileId: number; defId: string; total: number } | null = null;
+  for (const [districtId, plot] of cheapest) {
+    const pick = rankedBuildOptions(state, districtId, plot.tileId).find((row) => row.bestPick);
+    if (!pick || (pick.def.id !== 'research_center' && pick.def.id !== 'marketing_office')) continue;
+    const total = plot.price + pick.cost;
+    if (!choice || total < choice.total) choice = { tileId: plot.tileId, defId: pick.def.id, total };
+  }
+  if (!choice || choice.total > player.cash * 0.5) return null;
+  if (!engine.dispatch({ type: 'BUY_TILE', tileId: choice.tileId }).ok) return null;
+  return engine.dispatch({ type: 'BUILD', tileId: choice.tileId, defId: choice.defId }).ok ? choice.defId : null;
 }
 
 /** Deponun kurulduğu en az kapsanmamış mağaza (Tur 97). */

@@ -77,7 +77,7 @@ describe('dolaylı binaların tahmini', () => {
     const rows = rankedBuildOptions(state, district, near);
     const depot = rows.find((r) => r.def.id === 'warehouse')!;
     assert.ok(!depot.unlocked || depot.indirect, 'depo tahmini');
-    assert.ok(!rows.find((r) => r.bestPick && !r.estimate?.direct && !RANKED_INDIRECT.has(r.def.id)), 'en iyi seçim doğrudan bina ya da depo');
+    assert.ok(!rows.find((r) => r.bestPick && !r.estimate?.direct && !RANKED_INDIRECT.has(r.def.id)), 'en iyi seçim doğrudan bina ya da sıralanan dolaylı bina');
   });
 
   test('projeksiyon iki kopyada oynuyor, durumu değiştirmiyor', () => {

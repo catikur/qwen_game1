@@ -306,8 +306,14 @@ export interface RankedBuildOption extends BuildOption {
  * Bir bina bir parsel kapladığı için "parsel başına getiri" tam olarak
  * `dailyProfit`. Formül değil, doğru sütuna bakmak.
  */
-/** Katkı tahmini güvenilir dolaylı binalar: "en iyi seçim" sıralamasında (Tur 97). */
-export const RANKED_INDIRECT: ReadonlySet<string> = new Set(['warehouse']);
+/**
+ * Katkı tahmini güvenilir dolaylı binalar: "en iyi seçim" sıralamasında.
+ * Depo Tur 97'de; Ar-Ge merkezi ve pazarlama ofisi Tur 99'da, dolu mağaza
+ * primi fiyata çevirmeye başlayınca (8 şehir × 3 tarih: tahminin yönü 48
+ * koşunun 46'sında tutuyor, tahmin gerçeğin yarısı kadar — temkinli; önce
+ * 28'inde).
+ */
+export const RANKED_INDIRECT: ReadonlySet<string> = new Set(['warehouse', 'research_center', 'marketing_office']);
 
 export function rankedBuildOptions(state: GameState, districtId: number, tileId?: number): RankedBuildOption[] {
   const player = getPlayer(state);
@@ -320,8 +326,8 @@ export function rankedBuildOptions(state: GameState, districtId: number, tileId?
   });
 
   // Depo (Tur 97) dolaylı ama tahmini güvenilir (Tur 96: gerçek etki
-  // tahminin %108–114'ü): katkısıyla sıralamada. Araştırma ve pazarlamanın
-  // tahmini tutmuyor; onlar sıralamanın dışında (Tur 99). Dolu parselde
+  // tahminin %108–114'ü): katkısıyla sıralamada. Ar-Ge ve pazarlama Tur
+  // 99'dan beri aynı kuralla (tahmin temkinli, yönü tutuyor). Dolu parselde
   // dolaylı tahmin parseldeki binayı da sayıyor (yerine geçeceği binayı):
   // orada sıralanmıyor (Bugbot #127).
   const occupied = tileId !== undefined && Boolean(state.map.tiles[tileId]?.buildingId);

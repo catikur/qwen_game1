@@ -711,3 +711,15 @@ describe('taşıma sözleşmeli lig koşusu (Tur 56)', () => {
     assert.equal(result.score, run.score);
   });
 });
+
+describe('dolu mağazanın primi izde (Tur 99)', () => {
+  test('iz Ar-Ge primini dolu mağazada işletiyor: primli fiyat primsizden yüksek, geri çevrilen müşteri kayıtlı', () => {
+    const parts = simFingerprintParts().filter((part) => part.startsWith('probe-premium:'));
+    assert.equal(parts.length, 2, `yoklama yok: ${parts.join(' | ')}`);
+    const [plain, premium] = parts.map((part) => part.split(':').map(Number));
+    // probe-premium:<Ar-Ge>:<fiyat>:<geri çevrilen>
+    assert.equal(plain![2], 0.95, 'Ar-Ge yokken doymuş ve kalabalık bölgede fiyat tabanda');
+    assert.ok(premium![2]! > plain![2]!, `Ar-Ge'li fiyat ${premium![2]} > ${plain![2]}`);
+    assert.ok(plain![3]! > 0 && premium![3]! > 0, 'geri çevrilen müşteri kayıtlı');
+  });
+});

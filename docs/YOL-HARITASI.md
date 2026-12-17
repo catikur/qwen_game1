@@ -45,7 +45,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **bitti** (Tur 85) |
 | **9 · Yayın ve canlı işletim** | Oyunlar oyuncuya çıksın, sunucu gözlensin | 86–90 | Sunucunun hatası ve haftası görülüyor, oyuncu sorununu uygulamadan iletebiliyor, gönderim adımları otomatik ya da tek düğme | **bitti** (Tur 90) |
 | **10 · Turizm ve konaklama** | Geç oyuna yeni bir iş ve kendi kâr kaynağı | 91–95 | Otel ve ziyaretçi oynanıyor, turizm kârın kendi kaynağı, turizmle senaryolar | **bitti** (Tur 95) |
-| **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **sürüyor** (97 bu PR) |
+| **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **sürüyor** (99 bu PR) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | planlı |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–108 | Şehirden şehre ilerleyen bir kampanya oynanıyor | planlı |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 109– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
@@ -579,9 +579,26 @@ Turlar (taslak; kullanıcı değiştirebilir):
   - Sürüm 1.10.0; lig izi değişti (`68e0d03b0ba82e41`): sunucu
     dağıtımı kullanıcının onayıyla.
 
-  — bu PR
+  — bitti (#130)
 - **99 · Araştırma ve pazarlama.** Etkisi ölçülebilir ve görünür;
-  tahmin gerçeği tutuyor.
+  tahmin gerçeği tutuyor. Kullanıcının kararı (A): dolu mağaza primi
+  kendi geri çevirdiği müşteriden alsın.
+  - Prim bölgenin boş talebiyle çarpılıyordu; geç oyunda dolu mağazanın
+    bölgesinde boş talep az, kalabalık bölgede fiyat tabanda ve prim
+    yutuluyordu. Mağaza artık geri çevirdiği müşteriyi kaydediyor; müşteri
+    geri çeviren mağazada prim rekabetin fiyatının üstüne, yarım
+    ağırlıkla. Öbür mağazalarda formül Tur 21'inki.
+  - Gerçek etki Ar-Ge'de +1,6 → +2,6 B ₺/gün, pazarlamada +1,7 → +2,7;
+    tahminin yönü 48 ölçümün 28'inden 46'sına. Düello: Ar-Ge 635 → 283
+    gün (4 mağaza), pazarlama 1.179 → 198 gün.
+  - Yapı menüsü ikisini depo gibi sıralıyor; öneriye uyan vekil her
+    şehirde ikişer Ar-Ge ve pazarlama kuruyor.
+  - Denge testi: yeni bölüm; zorluk değiştiricileri on iki tohuma çıktı
+    (Ar-Ge'li Meridyen'in kıl payı yarışları).
+  - Sürüm 1.11.0; lig izi değişti (`92d353ba721c9218`, izde dolu
+    mağazanın yoklaması): sunucu dağıtımı kullanıcının onayıyla.
+
+  — bu PR
 - **100 · Residence ve değerlendirme.** Konutun büyük basamağı bir yer
   buluyor; `pnpm census` ve `pnpm deadweight` yeniden, Faz 11 raporu.
   Tur 98a'dan kalan: liman kentinde enerji yolunun kaçan rakibi (sekiz
@@ -589,6 +606,10 @@ Turlar (taslak; kullanıcı değiştirebilir):
   Tur 98'den kalan soru: zincir kartının 240 günlük "erken" eşiği sabit,
   ücret ve yönetim yükü büyüyor; geç oyunda bütün zincir hamleleri
   "erken". Eşik mi değişmeli, yoksa geç oyunda zincirin yeri bu mu?
+  Tur 99'dan kalan: öneriye uyan vekil (Ar-Ge ve pazarlama da kuran)
+  zaferi ancak 3–9 gün öne çekiyor (%0,5–1,4); Ar-Ge'li Meridyen taban
+  vekile karşı kıl payı yarışları kazanıyor. Taban vekil de Ar-Ge
+  kurmalı mı?
 
 ### Faz 12 · Sağlık
 

@@ -181,6 +181,31 @@ yeniden yapmayı gerektirirdi; bu turun kapsamı değil.
 > kadar hızlı döndü ki fırsat maliyeti freni zinciri erteledi), yarım
 > ağırlıkta zincir önde kaldı. Ölçüm ve gerekçe `DURUM.md` Tur 21.
 
+> **Tur 99: dolu mağazanın primi.** Kıtlık bölgenin boş talebiydi; geç
+> oyunda yayılan oyuncunun mağazaları %95–100 dolu ama kendi bölgelerinde
+> boş talep %4–15 (boşluğu kendisi dolduruyor). Kalabalık bölgede de fiyat
+> tabanda (0,95) ve prim o tabanın altında kalıp yutuluyordu. Ar-Ge ve
+> pazarlama tam kâr ettirecekleri yerde (dolu, aranan mağaza) neredeyse
+> hiçbir şey ettirmiyor, yapı menüsünün tahmini 48 ölçümün yalnız 28'inde
+> yönü tutuyordu. Mağaza artık dün geri çevirdiği müşterinin payını
+> kaydediyor; müşteri geri çeviren mağazada ikinci bir fiyat var:
+>
+> ```
+> rekabet  = kıtlık ve kalabalıkla fiyat, prim gücü olmadan (taban 0,95)
+> dolu     = rekabet × (1 + geriÇevrilen × 0,5 × 0,5 × primGücü × 1,8)
+> fiyat    = max(Tur 21'in fiyatı, min(tavan, dolu))
+> ```
+>
+> Geri çevrilen müşteri yarım ağırlıkta: tam ağırlıkta pazarlama ofisi dört
+> mağazalı düelloda 68 günde dönüyordu (§4.5'in reddettiği kalibrasyon) ve
+> Ar-Ge'li rakip "Krizin ortasında" senaryosunu kazanılmaz yapıyordu.
+> Müşteri geri çevirmeyen mağazada, kolsuz şirkette ve yeni mağazanın
+> tahmininde formül Tur 21'inki. Gerçek etki (8 şehir × 3 tarih, rakipler
+> dondurulmuş, aynı kararlar): Ar-Ge merkezi günde +1,6 → +2,6 B ₺,
+> pazarlama ofisi +1,7 → +2,7 B ₺; tahminin yönü 48 ölçümün 46'sında tutuyor
+> (tahmin gerçeğin yarısı kadar, temkinli). Yapı menüsü ikisini depo gibi
+> katkısıyla sıralıyor.
+
 **Ar-Ge, ölçekle birlikte ucuzlar.** Sabit gideri var, faydası outlet
 sayınla çarpılıyor. Tek mağazalı bir oyuncu için hiç dönmüyor; dört
 mağazalı için 225 gün. Zincir Tur 1'de aynı özelliği taşıyordu ("henüz
@@ -191,7 +216,8 @@ erken" uyarısı); tutarlılık kasıtlı.
 | Ölçüt | Hedef | Ölçülen |
 |---|---|---|
 | 1 outlet'li kategoride geri ödeme | kâr etmemeli | **hiç dönmüyor** |
-| 4 outlet'li kategoride | 200–260 gün | **225 gün** |
+| 4 outlet'li kategoride | 200–260 gün | **225 gün** (Tur 3'ten sonra 635, Tur 99'da **283**) |
+| 8 outlet'li kategoride | — | Tur 3'ten sonra 134, Tur 99'da **107 gün** |
 | Zincirden yavaş mı (bant 170–174) | evet | evet |
 
 Bu banda ulaşmak için ilk seçilen değerler (280 B ₺ yerine 240 B ₺,
@@ -250,8 +276,9 @@ ama liderin yerini tek başına almaya yetmiyor.
 
 | Ölçüt | Hedef | Ölçülen |
 |---|---|---|
-| 4 outlet'li kategoride geri ödeme | Ar-Ge'den hızlı, mağazadan yavaş | **124 gün** |
-| Ar-Ge (225 gün) ile karşılaştırma | daha hızlı | evet |
+| 4 outlet'li kategoride geri ödeme | Ar-Ge'den hızlı, mağazadan yavaş | **124 gün** (Tur 3'ten sonra 1.179, Tur 99'da **198**) |
+| 8 outlet'li kategoride | Ar-Ge'den hızlı | Tur 3'ten sonra 92, Tur 99'da **73 gün** |
+| Ar-Ge (225 gün; Tur 99'da 283) ile karşılaştırma | daha hızlı | evet |
 | En iyi outlet (60–110 gün) ile | daha yavaş | evet |
 
 İlk denemede (168 B ₺ / 520 ₺) **68 gün**de dönüyordu — en iyi mağazadan
