@@ -222,13 +222,20 @@ export const SCENARIOS: ScenarioDef[] = [
    * 348. günde, boşa çalışan binaları da yıkan 259. günde, her gün
    * savunan ve üç günde bir kuran 243. günde hedefte. 15 günde bir
    * kuran süreyi dolduruyor (7,3 M ₺).
+   *
+   * Tur 101: sağlık kategorisi ön tarihi değiştirdi; şehrin en güçlüsü
+   * artık Meridyen değil Nova (saldırganlığı 0,45 yerine 0,75). %30 payla
+   * yıkmayan bütün vekiller 58. günde devralınıyordu. Pay %27: el
+   * sürmeyen üçü 75. günde devralınıyor; savunup büyüyen 323., yıkan
+   * 261., en keskin 244. günde hedefte; 15 günde bir kuran süreyi
+   * dolduruyor.
    */
   {
     id: 'rescue',
     title: 'Kurtarma',
     tagline: 'Borçlu, zarar eden, baskın altında bir şirketin başına geç.',
     brief:
-      'Önceki yönetim şirketin hiç mağazası olmayan elektronik için iki Ar-Ge merkezi ve iki pazarlama ofisi kurdu; parasını krediyle buldu. Dört küçük şubenin kârı bu yükü taşımıyor ve şehrin en güçlü rakibi hisselerin %30\'unu toplamış.',
+      'Önceki yönetim şirketin hiç mağazası olmayan elektronik için iki Ar-Ge merkezi ve iki pazarlama ofisi kurdu; parasını krediyle buldu. Dört küçük şubenin kârı bu yükü taşımıyor ve şehrin en güçlü rakibi hisselerin %27\'sini toplamış.',
     goalText: '{days} gün içinde net değerini {target} değerine çıkar; devralınma.',
     facts: [
       'Binanın penceresinde günlük kârı görünüyor: boşa çalışan binayı yık ya da odağını mağazası olan bir kategoriye çevir.',
@@ -247,7 +254,7 @@ export const SCENARIOS: ScenarioDef[] = [
       outlets: ['cafe', 'boutique', 'corner_shop', 'barber_shop'],
       idle: { defIds: ['research_center', 'research_center', 'marketing_office', 'marketing_office'], focus: 'electronics' },
       loan: { amount: 450_000, termDays: 180 },
-      raiderStake: 0.3,
+      raiderStake: 0.27,
     },
   },
   /*
@@ -298,6 +305,10 @@ export const SCENARIOS: ScenarioDef[] = [
    * dolduruyor (değer hedefte, sıra ikinci). Beş günde bir kuran 435.,
    * üç günde bir kuran 415., atıl kasayı aynı gün işe koşan 413. günde
    * zaferde.
+   *
+   * Tur 101: sağlıkla değişen ön tarihte 15 günde bir kuran Meridyen'i
+   * 530. günde geçip kazanıyordu. Süre 550 → 500 gün: o süreyi dolduruyor
+   * (değer ×0,94); beş günde bir kuran 411., üç günde bir 386. günde.
    */
   {
     id: 'consortium',
@@ -315,7 +326,7 @@ export const SCENARIOS: ScenarioDef[] = [
     citySize: 'standard',
     difficulty: 'normal',
     preludeDays: 200,
-    days: 550,
+    days: 500,
     goal: { kind: 'victory' },
     stars: { metric: 'days', two: 420, three: 380 },
     setup: {
@@ -339,6 +350,10 @@ export const SCENARIOS: ScenarioDef[] = [
    * hedefi); büyümeden yalnızca zinciri kuran süreyi dolduruyor. Zinciri
    * öne alıp üç günde bir kuran 97., beş günde bir kuran 101., 15 günde
    * bir kuran 196. günde hedefte.
+   *
+   * Tur 101: sağlıkla değişen ön tarihte zincir hızlandı: üç günde bir
+   * kuran 91., beş günde bir 96., 15 günde bir 136. günde (150 günlük iki
+   * yıldızın içinde). İki yıldız 120 gün: yıldızı yine hız veriyor.
    */
   {
     id: 'chain',
@@ -360,7 +375,7 @@ export const SCENARIOS: ScenarioDef[] = [
     preludeDays: 300,
     days: 250,
     goal: { kind: 'chain', goodId: 'phone', share: 0.4 },
-    stars: { metric: 'days', two: 150, three: 90 },
+    stars: { metric: 'days', two: 120, three: 90 },
     setup: {
       cash: 3_000_000,
     },
@@ -378,6 +393,13 @@ export const SCENARIOS: ScenarioDef[] = [
    * ya da ilk projeden sonra sıradan düşüyor. Beş günde bir kurup son
    * haftada lideri %10 geçen ×1,25, üç günde bir kurup son üç günde %5
    * geçen ×1,57 ile kazanıyor (katkılar ~0,7 ve ~1,8 M ₺).
+   *
+   * Tur 101: sağlık ön tarihi kaydırdı, iki rakip daha güçlü (Meridyen
+   * 4,46 → 4,79 M ₺, Nova 4,41 → 4,55 M ₺); 5 M ₺ kasayla katkı veren her
+   * vekil ilk ihalede üçüncülüğe inip 30–31. günde düşüyordu. Kasa 5,4 M ₺
+   * (aradaki fark eskisi gibi ~1,4 M ₺): el sürmeyen 75., 15 günde bir
+   * kuran 81. günde düşüyor; beş günde bir kuran ×1,33 (1★), üç günde bir
+   * kuran ×1,51 (2★) ile kazanıyor.
    */
   {
     id: 'sponsor',
@@ -399,7 +421,7 @@ export const SCENARIOS: ScenarioDef[] = [
     goal: { kind: 'sponsor', projects: 2, maxRank: 2, graceDays: 20 },
     stars: { metric: 'lead', two: 1.35, three: 1.65 },
     setup: {
-      cash: 5_000_000,
+      cash: 5_400_000,
       outlets: ['supermarket', 'restaurant', 'cafe', 'boutique', 'electronics_store', 'gym'],
       projects: { firstInDays: 10, gapDays: 30 },
     },
@@ -576,9 +598,14 @@ export const SCENARIOS: ScenarioDef[] = [
     modifiers: ['tight_credit'],
     days: 180,
     goal: { kind: 'power', target: 4_000_000 },
-    stars: { metric: 'days', two: 155, three: 140 },
+    // Tur 101: sağlıkla vekillerin hepsi ~15 gün geç (sekiz santralli 158 →
+    // 173, en keskin 147 → 165); kredi çeken kol 1,4 M ₺ nakitle süreyi
+    // %99'da dolduruyordu. 1,5 M ₺ nakitle 169. günde; santral kurmayan, dört
+    // santralle yetinen ve 15 günde bir oynayan yine süreyi dolduruyor
+    // (%0, %75, %93). Yıldızlar da 15 gün: keskin vekil iki yıldızda kalıyor.
+    stars: { metric: 'days', two: 170, three: 155 },
     setup: {
-      cash: 1_400_000,
+      cash: 1_500_000,
       outlets: ['supermarket', 'supermarket', 'restaurant', 'restaurant', 'cafe', 'boutique', 'electronics_store', 'gym'],
       builtDaysAgo: 120,
       crisis: { id: 'energy_shock', warningDays: 30 },
@@ -620,7 +647,12 @@ export const SCENARIOS: ScenarioDef[] = [
     goal: { kind: 'rental', units: 1_500, renewals: 2 },
     stars: { metric: 'days', two: 250, three: 200 },
     setup: {
-      cash: 6_000_000,
+      // Tur 101: sağlıkla rakip baskını ~55 gün erken (235. gün; ana dalda
+      // 289–337): 6 M ₺ nakitle ihaleye kararlı geliştirici üç tempodan
+      // yalnız birinde kazanıyordu (6,5 M ₺ ile ikisinde, 7 M ₺ ile üçünde,
+      // 215–222. gün). Dört projeyle yetinen ve dönüşüme girmeyen yine
+      // devralınıyor.
+      cash: 7_000_000,
       outlets: ['residence', 'office_tower'],
       builtDaysAgo: 120,
     },
@@ -650,8 +682,12 @@ export const SCENARIOS: ScenarioDef[] = [
     difficulty: 'normal',
     preludeDays: 120,
     days: 300,
-    goal: { kind: 'trade', target: 1_000_000 },
-    stars: { metric: 'days', two: 260, three: 200 },
+    // Tur 101: bilgili tüccar 1 M ₺'ye 232. yerine 286. günde (yedi
+    // sarsıntıda 283–286): kâr eğrisi hedefin dibinde düz, 220. gündeki
+    // %7'lik fark 50 gün. 950 B ₺ hedefle 250–253. gün (iki yıldız); en
+    // keskin vekil 201. günde, üç yıldız 195.
+    goal: { kind: 'trade', target: 950_000 },
+    stars: { metric: 'days', two: 260, three: 195 },
     setup: {
       cash: 2_000_000,
       outlets: ['cafe', 'supermarket'],
@@ -727,7 +763,7 @@ export const SCENARIOS: ScenarioDef[] = [
   },
   /*
    * BAŞKENTTE FUAR (Tur 94; başkent, sonbahardan bir ay önce). Büyük
-   * otel tek başına hedefin üçte ikisi. Ölçüm ve eşikler denge testinin
+   * otel tek başına hedefin dörtte üçü (Tur 101'den beri 27.000). Ölçüm ve eşikler denge testinin
    * "Senaryolar VI" bölümünde.
    */
   {
@@ -748,7 +784,12 @@ export const SCENARIOS: ScenarioDef[] = [
     difficulty: 'normal',
     preludeDays: 200,
     days: 120,
-    goal: { kind: 'nights', target: 30_000 },
+    // Tur 101: 30.000 gecelemeye ana dalda ucuz odalı otelci tam 116. günde
+    // varıyordu (iki yıldızın eşiği). Sağlıkla rakip ön tarihte sinema
+    // kurmadı; otelci 120. günde 29.325'te. 27.000 hedefle 113. günde (yedi
+    // sarsıntıda aynı), uzak vadeli otelci 104. günde; otel kurmayan en çok
+    // 23.233.
+    goal: { kind: 'nights', target: 27_000 },
     stars: { metric: 'days', two: 116, three: 100 },
     setup: {
       cash: 8_500_000,

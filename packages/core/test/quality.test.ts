@@ -17,6 +17,8 @@ describe('taban kalite fiyata dönüyor', () => {
     // ile elektronik mağazasına kendiliğinden fiyat primi gelirdi.
     assert.equal(qualityEdge('barber_shop'), 0);
     assert.equal(qualityEdge('phone_shop'), 0);
+    // Tur 101: klinik sağlığın tabanı (hizmette kuaförün üstündeydi, +0,10).
+    assert.equal(qualityEdge('clinic'), 0);
     // Kira ve üretim binalarında yok.
     assert.equal(qualityEdge('apartment'), 0);
     assert.equal(qualityEdge('flour_mill'), 0);
@@ -27,7 +29,8 @@ describe('taban kalite fiyata dönüyor', () => {
     assert.ok(Math.abs(qualityEdge('restaurant') - 0.115) < 1e-9);
     assert.ok(Math.abs(qualityEdge('department_store') - 0.1) < 1e-9);
     // Tur 25'in üst basamakları.
-    assert.ok(Math.abs(qualityEdge('clinic') - 0.1) < 1e-9);
+    // Tur 101: hastane kliniğin üstünde (0,90 − 0,80).
+    assert.ok(Math.abs(qualityEdge('hospital') - 0.05) < 1e-9);
     assert.ok(Math.abs(qualityEdge('cinema') - 0.04) < 1e-9);
     assert.ok(Math.abs(qualityEdge('tech_store') - 0.045) < 1e-9);
   });

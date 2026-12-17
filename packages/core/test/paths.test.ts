@@ -35,7 +35,7 @@ function fake(state: GameState, template: BuildingInstance, id: string, defId: s
 }
 
 describe('şirketin yolu: kârın kaynağı (Tur 61)', () => {
-  test('kaynak rolden: mağaza ve zincir perakende, kiralık kira, otel turizm, santral enerji, filolu terminal nakliye, depo perakende', () => {
+  test('kaynak rolden: mağaza ve zincir perakende, kiralık kira, otel turizm, klinik ve hastane sağlık, santral enerji, filolu terminal nakliye, depo perakende', () => {
     const template = Object.values(base.getState().buildings)[0]!;
     const of = (defId: string) => sourceOf({ ...template, defId });
     assert.equal(of('supermarket'), 'retail');
@@ -43,6 +43,10 @@ describe('şirketin yolu: kârın kaynağı (Tur 61)', () => {
     assert.equal(of('housing_estate'), 'realestate');
     assert.equal(of('boutique_hotel'), 'tourism');
     assert.equal(of('grand_hotel'), 'tourism');
+    // Tur 101: sağlığın mağazaları; hizmetin mağazası perakende.
+    assert.equal(of('clinic'), 'health');
+    assert.equal(of('hospital'), 'health');
+    assert.equal(of('gym'), 'retail');
     assert.equal(of('gas_plant'), 'energy');
     assert.equal(of('freight_terminal'), 'freight');
     const depot = Object.values(BUILDING_BY_ID).find((def) => def.role === 'logistics' && !def.fleet)!;
@@ -102,7 +106,7 @@ describe('şirketin yolu: kârın kaynağı (Tur 61)', () => {
     assert.ok(Math.abs(sum() - start - expected) < 1e-6, `${sum() - start} ≠ ${expected}`);
   });
 
-  test('yol eşiklerden: devralma, gayrimenkul, turizm, enerji, nakliye sırasıyla; hiçbiri değilse perakende', () => {
+  test('yol eşiklerden: devralma, gayrimenkul, turizm, sağlık, enerji, nakliye sırasıyla; hiçbiri değilse perakende', () => {
     const state = fresh();
     const me = state.companies[state.playerCompanyId]!;
     const path = (sources: GameState['sources'], acquisitions = 0) => {
@@ -113,6 +117,7 @@ describe('şirketin yolu: kârın kaynağı (Tur 61)', () => {
     const rule = (id: string) => PATHS.find((def) => def.id === id)!;
     const re = rule('realestate').share!;
     const to = rule('tourism').share!;
+    const he = rule('health').share!;
     const en = rule('energy').share!;
     const fr = rule('freight').share!;
     assert.equal(path({}), 'retail', 'kâr yok');
@@ -123,15 +128,20 @@ describe('şirketin yolu: kârın kaynağı (Tur 61)', () => {
     assert.equal(path({ retail: 100 - to * 100 + 1, tourism: to * 100 - 1 }), 'retail', 'turizm eşiğin altı');
     assert.equal(path({ retail: 100 - re * 100 - to * 100, realestate: re * 100, tourism: to * 100 }), 'realestate', 'gayrimenkul turizmden önce');
     assert.equal(path({ retail: 100 - to * 100 - en * 100, tourism: to * 100, energy: en * 100 }), 'tourism', 'turizm enerjiden önce');
+    // Tur 101: sağlık turizmden sonra, enerjiden önce.
+    assert.equal(path({ retail: 100 - he * 100, health: he * 100 }), 'health');
+    assert.equal(path({ retail: 100 - he * 100 + 1, health: he * 100 - 1 }), 'retail', 'sağlık eşiğin altı');
+    assert.equal(path({ retail: 100 - to * 100 - he * 100, tourism: to * 100, health: he * 100 }), 'tourism', 'turizm sağlıktan önce');
+    assert.equal(path({ retail: 100 - he * 100 - en * 100, health: he * 100, energy: en * 100 }), 'health', 'sağlık enerjiden önce');
     assert.equal(path({ retail: 100 - en * 100 - fr * 100, energy: en * 100, freight: fr * 100 }), 'energy', 'enerji nakliyeden önce');
     assert.equal(path({ retail: 100 - fr * 100, freight: fr * 100 }), 'freight');
     assert.equal(path({ retail: 50, realestate: 50 }, rule('takeover').acquisitions!), 'takeover', 'devralma önce');
     assert.equal(path({ retail: 100 }, rule('takeover').acquisitions! - 1), 'retail');
     const shares = companyPath(state).shares;
-    assert.deepEqual(shares, { retail: 1, realestate: 0, tourism: 0, energy: 0, freight: 0 });
+    assert.deepEqual(shares, { retail: 1, realestate: 0, tourism: 0, health: 0, energy: 0, freight: 0 });
     // Zarar eden kaynak varken paylar 0..1 kalıyor ve toplamı 1 (Codex #91).
     state.sources = { retail: -100, realestate: 200 };
-    assert.deepEqual(companyPath(state).shares, { retail: 0, realestate: 1, tourism: 0, energy: 0, freight: 0 });
+    assert.deepEqual(companyPath(state).shares, { retail: 0, realestate: 1, tourism: 0, health: 0, energy: 0, freight: 0 });
   });
 
   test('defter şehrin gününde yazılıyor: hedef adımından önce, bekleyen şehirde de (Codex #91)', () => {
@@ -173,12 +183,12 @@ describe('şirketin yolu: kârın kaynağı (Tur 61)', () => {
     assert.equal(victory()?.kind, 'monopoly');
     assert.equal(victory()?.path, 'realestate');
     // Zafer günü payları da donuyor (Codex #91): zafer ekranı onları çiziyor.
-    assert.deepEqual(victory()?.shares, { retail: 0.7, realestate: 0.3, tourism: 0, energy: 0, freight: 0 });
+    assert.deepEqual(victory()?.shares, { retail: 0.7, realestate: 0.3, tourism: 0, health: 0, energy: 0, freight: 0 });
     // Sonra değişen defter zaferin yolunu değiştirmiyor.
     state.sources = { retail: 100 };
     runGoalTick(state);
     assert.equal(victory()?.path, 'realestate');
-    assert.deepEqual(victory()?.shares, { retail: 0.7, realestate: 0.3, tourism: 0, energy: 0, freight: 0 });
+    assert.deepEqual(victory()?.shares, { retail: 0.7, realestate: 0.3, tourism: 0, health: 0, energy: 0, freight: 0 });
   });
 });
 

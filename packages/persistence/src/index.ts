@@ -251,6 +251,69 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
     if (shares && shares['tourism'] === undefined) shares['tourism'] = 0;
     return raw;
   },
+
+  /**
+   * v10 → v11: sağlık (Tur 101).
+   *
+   * Sağlık Kliniği hizmetten yeni sağlık kategorisine taşındı, rafındaki
+   * "Hizmet" malı "Muayene" oldu (tedavi yalnızca hastanede: eski kayıtta
+   * hastane yok). Eski kaydın klinikleri taşınıyor: raf ve
+   * satış defteri yeni mala, bölgenin klinik sayısı sağlığa. Şirketin hizmetteki
+   * markası ve Ar-Ge'si kliniği de taşıyordu: sağlık ikisini hizmetten alıyor.
+   * Bölgenin boş talebi ve fiyat endeksi hizmetinki; talebi ve pazar payı ilk
+   * günde yeniden hesaplanıyor. Yeni kâr kaynağı (sağlık) zaferin paylarına 0.
+   * Sürüm yine de artıyor: hastaneyi bilmeyen eski sürüm hastaneli kaydı
+   * açsaydı binanın tanımını bulamazdı.
+   */
+  10: (raw) => {
+    const buildings = raw['buildings'] as Record<string, Record<string, unknown> | null> | undefined;
+    const clinics = new Map<number, number>();
+    for (const building of Object.values(buildings ?? {})) {
+      if (!building || building['defId'] !== 'clinic') continue;
+      const stocked = building['stocked'];
+      if (Array.isArray(stocked)) building['stocked'] = stocked.map((id) => (id === 'service' ? 'care' : id));
+      const sold = building['soldByGood'] as Record<string, number> | undefined;
+      if (sold && sold['service'] !== undefined) {
+        sold['care'] = (sold['care'] ?? 0) + sold['service'];
+        delete sold['service'];
+      }
+      const districtId = building['districtId'];
+      if (typeof districtId === 'number') clinics.set(districtId, (clinics.get(districtId) ?? 0) + 1);
+    }
+    const districts = raw['districts'] as Array<Record<string, unknown> & { id?: number }> | undefined;
+    for (const [index, district] of (districts ?? []).entries()) {
+      const id = typeof district['id'] === 'number' ? district['id'] : index;
+      for (const key of ['demand', 'unmet', 'priceIndex', 'outletCount']) {
+        const record = district[key] as Record<string, number> | undefined;
+        if (!record || record['health'] !== undefined) continue;
+        if (key === 'outletCount') {
+          const count = clinics.get(id) ?? 0;
+          record['health'] = count;
+          record['services'] = Math.max(0, (record['services'] ?? 0) - count);
+        } else {
+          record['health'] = key === 'demand' ? 0 : (record['services'] ?? (key === 'priceIndex' ? 1 : 0));
+        }
+      }
+    }
+    const companies = raw['companies'] as Record<string, Record<string, Record<string, number> | undefined> | null> | undefined;
+    for (const company of Object.values(companies ?? {})) {
+      if (!company) continue;
+      for (const [key, fallback] of [['brand', 'services'], ['research', 'services'], ['marketShare', null]] as const) {
+        const record = company[key];
+        if (record && record['health'] === undefined) record['health'] = fallback ? (record[fallback] ?? 0) : 0;
+      }
+      const supply = company['supplyRatio'];
+      for (const good of ['care', 'treatment']) if (supply && supply[good] === undefined) supply[good] = 0;
+    }
+    const market = raw['market'] as Record<string, Record<string, number> | undefined> | undefined;
+    for (const key of ['spot', 'produced', 'consumed']) {
+      const record = market?.[key];
+      for (const good of ['care', 'treatment']) if (record && record[good] === undefined) record[good] = 0;
+    }
+    const shares = (raw['victory'] as { shares?: Record<string, number> } | undefined)?.shares;
+    if (shares && shares['health'] === undefined) shares['health'] = 0;
+    return raw;
+  },
 };
 
 /**

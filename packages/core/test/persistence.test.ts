@@ -14,6 +14,8 @@ import type { SaveBackend, SaveRecord } from '../../persistence/src/index';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { SCHEMA_VERSION } from '../src/types';
+import { build, buyTile } from '../src/actions';
+import { isDistrictOpen, isPurchasable } from '../src/systems/city';
 import { GOOD_BY_ID } from '@capital/content';
 
 function playedState(days = 40) {
@@ -91,6 +93,71 @@ describe('kayıt', () => {
     const engine = new GameEngine(state);
     for (let i = 0; i < 3; i++) engine.runDay();
     assert.ok(Object.values(engine.getState().companies).every((company) => Number.isFinite(company.cash)));
+  });
+
+  test('v10 kaydı (sağlıktan önce): klinik hizmetten sağlığa taşınıyor, rafı muayene, sayısı sağlıkta; oynanıyor (Tur 101)', () => {
+    const played = playedState(5);
+    // Eski kayıtta klinik hizmetteydi: oyuncunun bir kliniği olsun.
+    const tile = played.map.tiles.find((t) => isPurchasable(t) && !t.ownerId && !t.buildingId && !t.structureId && isDistrictOpen(played, t.districtId));
+    assert.ok(tile);
+    const player = played.companies[played.playerCompanyId]!;
+    player.cash += 10_000_000;
+    player.netWorth += 10_000_000;
+    assert.ok(buyTile(played, player.id, tile.id).ok);
+    assert.ok(build(played, player.id, tile.id, 'clinic').ok);
+    const clinicId = played.map.tiles[tile.id]!.buildingId!;
+    const home = played.map.tiles[tile.id]!.districtId;
+
+    const legacy = JSON.parse(JSON.stringify(played)) as Record<string, any>;
+    legacy.meta.schemaVersion = 10;
+    const clinics = new Map<number, number>();
+    for (const building of Object.values(legacy.buildings) as Array<Record<string, any>>) {
+      if (building.defId !== 'clinic') continue;
+      building.stocked = ['service'];
+      building.soldByGood = { service: 12 };
+      clinics.set(building.districtId, (clinics.get(building.districtId) ?? 0) + 1);
+    }
+    for (const district of legacy.districts) {
+      // v10'da kliniği hizmet sayıyordu.
+      district.outletCount.services += clinics.get(district.id) ?? 0;
+      district.unmet.services = 0.25;
+      for (const key of ['demand', 'unmet', 'priceIndex', 'outletCount']) delete district[key].health;
+    }
+    for (const company of Object.values(legacy.companies) as Array<Record<string, any>>) {
+      company.brand.services = 0.4;
+      for (const key of ['brand', 'research', 'marketShare']) delete company[key].health;
+      for (const good of ['care', 'treatment']) delete company.supplyRatio?.[good];
+    }
+    for (const key of ['spot', 'produced', 'consumed']) for (const good of ['care', 'treatment']) delete legacy.market[key]?.[good];
+    legacy.victory = { day: 4, kind: 'tycoon', path: 'tourism', shares: { retail: 0.9, realestate: 0, tourism: 0.1, energy: 0, freight: 0 }, acquisitions: 0, dismissed: true };
+    const services = legacy.districts.map((d: Record<string, any>) => d.outletCount.services as number);
+
+    const outcome = importFromJson(JSON.stringify(legacy));
+    assert.ok(outcome.ok, outcome.ok ? '' : outcome.reason);
+    if (!outcome.ok) return;
+    assert.equal(outcome.migratedFrom, 10);
+    const state = outcome.state;
+    const clinic = state.buildings[clinicId]!;
+    assert.deepEqual(clinic.stocked, ['care']);
+    assert.equal(clinic.soldByGood?.['care'], 12);
+    assert.equal(clinic.soldByGood?.['service'], undefined);
+    for (const [index, district] of state.districts.entries()) {
+      const count = clinics.get(district.id) ?? 0;
+      assert.equal(district.outletCount.health, count);
+      assert.equal(district.outletCount.services, services[index] - count);
+      assert.equal(district.demand.health, 0);
+      assert.equal(district.unmet.health, 0.25);
+    }
+    assert.ok((clinics.get(home) ?? 0) >= 1);
+    for (const company of Object.values(state.companies)) {
+      assert.equal(company.brand.health, 0.4);
+      assert.equal(company.marketShare.health, 0);
+    }
+    assert.equal(state.victory?.shares?.health, 0);
+    const engine = new GameEngine(state);
+    for (let i = 0; i < 3; i++) engine.runDay();
+    assert.ok(Object.values(engine.getState().companies).every((company) => Number.isFinite(company.cash)));
+    assert.ok((engine.getState().buildings[clinicId]!.soldByGood?.['care'] ?? 0) > 0, 'klinik muayene satıyor');
   });
 
   test('deri zinciri gelmeden kaydedilmiş şehirde yeni ürünlerin pazarı kuruluyor (Tur 29)', () => {

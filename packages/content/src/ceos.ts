@@ -289,13 +289,14 @@ export const CEOS: CeoDef[] = [
     name: 'Nilay Er',
     title: 'Hekim',
     bio: 'Klinik kurmadan önce on yıl acilde çalıştı. İnsanların neye para verdiğini değil, neye güvendiğini bilir.',
-    perk: 'Hizmet işletmeleri daha kaliteli, işletme giderleri %6 düşük',
+    perk: 'Sağlık işletmeleri daha kaliteli, işletme giderleri %6 düşük',
     drawback: 'Marka bilinirliği yavaş oturur',
     modifiers: {
       ...BASE,
       upkeep: 0.94,
       brandGrowth: 0.8,
-      categoryQuality: { category: 'services', bonus: 0.1 },
+      // Tur 101: klinik sağlığa taşındı; hekimin primi de.
+      categoryQuality: { category: 'health', bonus: 0.1 },
     },
     portrait: {
       skin: '#e8b896',

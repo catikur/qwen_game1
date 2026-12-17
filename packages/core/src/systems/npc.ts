@@ -16,7 +16,7 @@ import { formatMoney } from '../selectors';
 import { pushNews, takeNews } from '../news';
 import { rivalProfiles } from '../profiles';
 import { nextFloat } from '../rng';
-import { estimateInvestment } from './market';
+import { SHELF_LIMITED, estimateInvestment, shelfUnmet } from './market';
 import { cityHasHotel, isHotel } from './tourism';
 import { stanceOf } from './relations';
 import { isDistrictOpen, tilePrice } from './city';
@@ -300,6 +300,29 @@ function findOpportunities(state: GameState, profile: NpcProfileDef): Opportunit
     }
   }
 
+  /*
+   * Rafı kısıtlı kategoride boşluk, kurabileceği binaların rafından (Tur 101).
+   * Hastanesiz şehirde tedavinin hepsi boş; kilidi açılmamış rakip için o
+   * talep klinikle alınamayan hayalet bir fırsat. Ölçüm: kategorinin
+   * oranıyla her bölgenin ilk fırsatı sağlık çıkıyordu ve kapıdan dönen
+   * klinik haftalık hamleyi yakıyordu.
+   */
+  const company = state.companies[profile.id];
+  const shelves = new Map<CategoryId, BuildingDef[]>();
+  for (const category of SHELF_LIMITED) {
+    shelves.set(
+      category,
+      BUILDINGS.filter(
+        (def) =>
+          def.role === 'outlet' &&
+          def.category === category &&
+          !def.buildDays &&
+          !def.playerOnly &&
+          (!company || company.netWorth >= def.unlockNetWorth),
+      ),
+    );
+  }
+
   for (const district of state.districts) {
     // Kilitli bölge fırsat değil: köyün %100 boş talebi puanı şişirir,
     // NPC oraya yönelir ve alım kapıda reddedilir — haftalık hamlesi
@@ -310,7 +333,13 @@ function findOpportunities(state: GameState, profile: NpcProfileDef): Opportunit
       const demand = district.demand[category] ?? 0;
       if (demand <= 0) continue;
 
-      const unmetUnits = demand * (district.unmet[category] ?? 0);
+      const defs = shelves.get(category);
+      let gap = district.unmet[category] ?? 0;
+      if (defs) {
+        gap = 0;
+        for (const def of defs) gap = Math.max(gap, shelfUnmet(district, def));
+      }
+      const unmetUnits = demand * gap;
       const def = CATEGORIES[category];
       const marginPerUnit = def.basePrice * (1 - def.costRatio) * profile.priceMultiplier;
 
@@ -361,7 +390,8 @@ function chooseBuilding(
   const candidates = BUILDINGS.filter((def) => {
     if (wantRental ? def.role !== 'rental' : def.role !== 'outlet') return false;
     // Rakipler proje kurmuyor (Tur 58): geliştirici yolu oyuncunun.
-    if (def.buildDays) return false;
+    // Hastane de (Tur 101): sağlık yolu oyuncunun, rakip klinikle yarışıyor.
+    if (def.buildDays || def.playerOnly) return false;
     if (!wantRental && def.category !== category) return false;
     if (def.cost > budget) return false;
     if (company.netWorth < def.unlockNetWorth) return false;

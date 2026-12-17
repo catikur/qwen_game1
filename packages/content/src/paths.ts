@@ -14,7 +14,7 @@ import { localizeList } from './localize';
  *   - `acquisitions`: bu kadar rakibi devralan şirket borsadan büyümüş.
  *
  * Birden çok yolun eşiği geçerse listedeki sırayla ilki: devralma,
- * gayrimenkul, enerji, nakliye (büyük iş kolu önce). Hiçbiri geçmezse
+ * gayrimenkul, turizm, sağlık, enerji, nakliye (büyük iş kolu önce). Hiçbiri geçmezse
  * perakende. Eşikler "Yollar" denge bölümünün ölçümünden (Dengeli, beş
  * şehir; DURUM Tur 61): temel vekilde kira en çok %3, enerji ve nakliye
  * yok; her yolun vekili kendi eşiğini her şehirde geçiyor (kira %21–27,
@@ -25,10 +25,10 @@ import { localizeList } from './localize';
  * maliyetini satıyor, ikisi de perakendenin bir payı. Ölçümde en keskin
  * vekilleri bile kârın sekizde birini geçmiyor; DURUM Tur 61'de "açık kalan".
  */
-export type PathId = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'energy' | 'freight';
+export type PathId = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'health' | 'energy' | 'freight';
 
-/** Kârın kaynakları: perakende (mağaza, zincir, depo, Ar-Ge, pazarlama), kira, turizm (Tur 92), enerji, nakliye. */
-export type PathSource = 'retail' | 'realestate' | 'tourism' | 'energy' | 'freight';
+/** Kârın kaynakları: perakende (mağaza, zincir, depo, Ar-Ge, pazarlama), kira, turizm (Tur 92), sağlık (Tur 101), enerji, nakliye. */
+export type PathSource = 'retail' | 'realestate' | 'tourism' | 'health' | 'energy' | 'freight';
 
 export interface PathDef {
   id: PathId;
@@ -42,7 +42,7 @@ export interface PathDef {
   acquisitions?: number;
 }
 
-export const PATH_SOURCES: PathSource[] = ['retail', 'realestate', 'tourism', 'energy', 'freight'];
+export const PATH_SOURCES: PathSource[] = ['retail', 'realestate', 'tourism', 'health', 'energy', 'freight'];
 
 export const PATHS: PathDef[] = [
   {
@@ -72,6 +72,17 @@ export const PATHS: PathDef[] = [
     blurb: 'Otellerin şehrin ziyaretçilerini ağırladı.',
     source: 'tourism',
     share: 0.06,
+  },
+  {
+    // Tur 101: kliniklerin ve hastanelerin kârı. Eşik "Sağlık" denge
+    // bölümünün ölçümünden (DURUM Tur 101): temel vekilin klinikleri kârın
+    // %2–6'sı (hastane kurmuyor); sağlık vekili iki üç hastaneyle %13–17.
+    // Birkaç klinik yetmez, yol hastaneyle.
+    id: 'health',
+    name: 'Sağlık',
+    blurb: 'Kliniklerin ve hastanelerin şehrin hastalarına baktı.',
+    source: 'health',
+    share: 0.1,
   },
   {
     id: 'energy',

@@ -14,6 +14,7 @@ import { bestPlotFor } from './chain';
 import { MARKETING_CAP, RESEARCH_CAP, marketingLeverage, researchCeiling } from './systems/focus';
 import { tilePrice } from './systems/city';
 import { effectivePriceMultiplier } from './systems/rivalry';
+import { shelfUnmet } from './systems/market';
 import { tc } from './i18n';
 import './i18n/gameTr';
 import type { GameState } from './types';
@@ -161,7 +162,8 @@ interface Profile {
   price: number;
   /** Satılan birim / kapasite — kolun hangi kanaldan ödediğini bu belirler. */
   utilisation: number;
-  districts: Set<number>;
+  /** Mağazalarının bölgeleri ve oradaki binalarının raf tanımları (Tur 101). */
+  districts: Map<number, Set<string>>;
 }
 
 /**
@@ -174,18 +176,18 @@ interface Profile {
  */
 function profileOf(state: GameState, companyId: string, categoryId: CategoryId): Profile {
   const profile = scopedMemo(state, 'competition-profiles', () => allProfiles(state)).get(`${companyId}|${categoryId}`);
-  return profile ?? { outlets: 0, quality: 0, price: 1, utilisation: 0, districts: new Set<number>() };
+  return profile ?? { outlets: 0, quality: 0, price: 1, utilisation: 0, districts: new Map<number, Set<string>>() };
 }
 
 function allProfiles(state: GameState): Map<string, Profile> {
-  const sums = new Map<string, { outlets: number; quality: number; price: number; sold: number; capacity: number; districts: Set<number> }>();
+  const sums = new Map<string, { outlets: number; quality: number; price: number; sold: number; capacity: number; districts: Map<number, Set<string>> }>();
   for (const building of Object.values(state.buildings)) {
     const def = BUILDING_BY_ID[building.defId];
     if (def?.role !== 'outlet') continue;
     const key = `${building.companyId}|${def.category}`;
     let sum = sums.get(key);
     if (!sum) {
-      sum = { outlets: 0, quality: 0, price: 0, sold: 0, capacity: 0, districts: new Set<number>() };
+      sum = { outlets: 0, quality: 0, price: 0, sold: 0, capacity: 0, districts: new Map<number, Set<string>>() };
       sums.set(key, sum);
     }
     sum.outlets += 1;
@@ -194,7 +196,9 @@ function allProfiles(state: GameState): Map<string, Profile> {
     sum.price += effectivePriceMultiplier(state, building);
     sum.sold += building.last.unitsSold;
     sum.capacity += def.capacity;
-    sum.districts.add(building.districtId);
+    let defs = sum.districts.get(building.districtId);
+    if (!defs) sum.districts.set(building.districtId, (defs = new Set<string>()));
+    defs.add(def.id);
   }
   const profiles = new Map<string, Profile>();
   for (const [key, sum] of sums) {
@@ -407,8 +411,14 @@ function competitionCardsFor(state: GameState, companyId: string): CompetitionCa
     // Şehir ortalaması yanıltırdı: sanayi bölgesinde kimsenin satmadığı
     // bir kategori oyuncunun kendi mahallesini doymuş göstermez.
     let scarcity = 0;
-    for (const districtId of profile.districts) {
-      scarcity += state.districts[districtId]?.unmet[categoryId] ?? 0;
+    // Rafın görebildiği boşluk (Tur 101): klinik zinciri hastanesiz şehirde
+    // tedavinin boşluğunu kendi kıtlığı sanmasın.
+    for (const [districtId, defs] of profile.districts) {
+      const district = state.districts[districtId];
+      if (!district) continue;
+      let gap = 0;
+      for (const defId of defs) gap = Math.max(gap, shelfUnmet(district, BUILDING_BY_ID[defId]!));
+      scarcity += gap;
     }
     scarcity = profile.districts.size > 0 ? scarcity / profile.districts.size : 0;
 

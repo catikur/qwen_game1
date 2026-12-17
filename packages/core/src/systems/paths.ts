@@ -2,7 +2,7 @@ import { BUILDING_BY_ID, PATHS, PATH_BY_ID, PATH_SOURCES } from '@capital/conten
 import type { CategoryId, PathDef, PathId, PathSource } from '@capital/content';
 import type { BuildingInstance, GameState } from '../types';
 import { guestDemand } from './tourism';
-import { accessWeight } from './market';
+import { outletAccess } from './market';
 import { shelfReach } from './demand';
 import { activeFad } from './living';
 
@@ -29,6 +29,9 @@ export function sourceOf(building: BuildingInstance): PathSource {
     case 'logistics':
       // Filolu terminal rakiplere taşıyor (Tur 56); filosuz depo zincirin parçası.
       return (def.fleet ?? 0) > 0 ? 'freight' : 'retail';
+    case 'outlet':
+      // Klinik ve hastane (Tur 101): sağlığın kârı.
+      return def.category === 'health' ? 'health' : 'retail';
     default:
       return 'retail';
   }
@@ -78,7 +81,7 @@ function servedGuestShare(
     const weight =
       (district.demand[category] ?? 0) *
       shelfReach(district.archetype, category, building.stocked, fadGoodId) *
-      accessWeight(state, district.id, building.districtId);
+      outletAccess(state, district.id, building.districtId, BUILDING_BY_ID[building.defId]?.wideReach);
     if (weight <= 0) continue;
     weighted += weight * (tourists.get(district.id)?.[category] ?? 0);
     total += weight;

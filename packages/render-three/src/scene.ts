@@ -2617,10 +2617,10 @@ function buildingFacade(def: BuildingDef): FacadeStyle {
   switch (def.role) {
     case 'outlet':
       // Hizmette kuaför mahalle dükkânı, sinema vitrin üstü ofis camı;
-      // spor salonu ve klinik baştan cama.
+      // spor salonu, klinik ve hastane (Tur 101) baştan cama.
       if (def.id === 'barber_shop') return FACADE.shop;
       if (def.id === 'cinema') return FACADE.shopOffice;
-      if (def.category === 'services') return FACADE.office;
+      if (def.category === 'services' || def.category === 'health') return FACADE.office;
       return def.height >= 0.9 && def.category !== 'grocery' && def.category !== 'dining' ? FACADE.shopOffice : FACADE.shop;
     case 'rental':
       return def.category === 'office' ? FACADE.office : FACADE.residential;

@@ -26,6 +26,16 @@ test('fetih: payı toplayıp vuranı tekele ondan önce ulaşan bir avcı geçer
   assert.equal(noneEarlier(won(250), [won(250)]), false);
 });
 
+test('fetih: bir haftalık pay öncüden birkaç gün önce ulaşanı geçiriyor, bir hafta önce ulaşanı geçirmiyor (Tur 101)', () => {
+  // Sarsıntı 2: dört günde bir avlanan 228., payı toplayan 230. günde.
+  assert.equal(noneEarlier(won(230), [won(228), time(3), won(235)]), false);
+  assert.equal(noneEarlier(won(230), [won(228), time(3), won(235)], 7), true);
+  assert.equal(noneEarlier(won(230), [won(224), time(3), won(235)], 7), true);
+  assert.equal(noneEarlier(won(230), [won(223), time(3), won(235)], 7), false);
+  // Pay öncünün kendisi tekele ulaşmadıysa iddiayı kurtarmıyor.
+  assert.equal(noneEarlier(time(1), [time(3), time(3)], 7), false);
+});
+
 test('yolların hızı: iki şehrin ortalaması yalnız ikisinin de kazandığı tohumlardan (Bugbot #128: farklı tohumlar kıyaslanıyordu)', () => {
   // Liman 2. tohumu kaybetti; dengeli onu en yavaş koşusuyla kazandı.
   const port = [600, null, 700];

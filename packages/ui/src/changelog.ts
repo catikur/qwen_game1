@@ -25,6 +25,36 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.13.0',
+    date: '2026-12-17',
+    notes: {
+      tr: [
+        'Sağlık yeni bir kategori: Sağlık Kliniği hizmetten sağlığa taşındı ve muayene yapıyor. Şehrin sağlık harcamasının çoğu tedavi; onu yalnız yeni Hastane yapıyor. Eski kayıtta klinikler kendiliğinden sağlığa geçiyor.',
+        'Hastane 20 M ₺ şirket değerinde açılıyor (3,6 M ₺, günde 600 hasta). Muayene de tedavi de yapıyor; hastası iki bölge öteden de geliyor. Merkez, Çarşı, Lüks Konut, Orta Gelir Konut, Üniversite ve Turizm bölgelerinde kuruluyor.',
+        'Zafere yeni yol: Sağlık. Kârının en az %10\'u klinik ve hastanelerinden gelen şirket sağlık yolundan kazanıyor; birkaç klinik yetmiyor, yol hastaneyle.',
+        'Hizmetin talebi küçüldü (klinik artık sağlıkta). Hekim CEO\'nun kalite primi ve Sağlık Kampanyası olayı artık sağlığa da işliyor.',
+        'Hastaneyi yalnız sen kuruyorsun; rakipler klinikle yarışıyor. Kliniğin otomatik fiyatı yalnız muayenenin karşılanmayan talebine bakıyor: şehirde hastane yokken tedavinin boş talebi kliniği pahalılaştırmıyor.',
+        'Senaryolar yeni ekonomiye göre ayarlandı: Kurtarma\'da baskıncının payı %27 (%30 yerine), Konsorsiyuma karşı 500 gün (550), Zincir ustası\'nda iki yıldız 120 gün (150), Şehrin sponsoru 5,4 M ₺ nakitle (5 M ₺), Karanlık kış 1,5 M ₺ nakitle (1,4 M ₺) ve yıldızlar 170 ve 155 gün (155 ve 140), Kentsel dönüşüm 7 M ₺ nakitle (6 M ₺), Kahve yolu 950 B ₺ hedefle (1 M ₺) ve üç yıldız 195 gün (200), Başkentte fuar 27.000 gecelemeyle (30.000).',
+      ],
+      en: [
+        'Health is a new category: the Health Clinic moved from services to health and does check-ups. Most of what the city spends on health is treatment, and only the new Hospital provides it. In older saves, clinics move to health automatically.',
+        'The Hospital unlocks at a company value of 20 M (3.6 M, 600 patients a day). It does both check-ups and treatment, and patients come from up to two districts away. It can be built in Downtown, the Bazaar, Luxury Homes, Mid-Income Homes, the Campus and the Tourist Quarter.',
+        'A new path to victory: Health. A company that makes at least 10% of its profit from clinics and hospitals wins on the health path; a few clinics are not enough, the path runs through hospitals.',
+        'Demand for services is smaller (the clinic is now in health). The Physician CEO\'s quality bonus and the Health Campaign event now apply to health as well.',
+        'Only you can build Hospitals; rivals compete with clinics. A clinic\'s automatic price now looks only at unmet demand for check-ups, so while the city has no hospital, untreated patients no longer push clinic prices up.',
+        'Scenarios are tuned to the new economy: in Rescue the raider holds 27% (instead of 30%), Against the Consortium lasts 500 days (550), Chain Master\'s two stars need 120 days (150), City Sponsor starts with 5.4 M (5 M), Dark Winter starts with 1.5 M (1.4 M) and its stars need 170 and 155 days (155 and 140), Urban Renewal starts with 7 M (6 M), The Coffee Road\'s target is 950,000 (1 M) with three stars at 195 days (200), and Trade Fair in the Capital needs 27,000 nights (30,000).',
+      ],
+      de: [
+        'Gesundheit ist eine neue Kategorie: Die Gesundheitsklinik ist von den Dienstleistungen zur Gesundheit gewechselt und macht Untersuchungen. Den größten Teil ihrer Gesundheitsausgaben gibt die Stadt für Behandlungen aus, und die bietet nur das neue Krankenhaus. In älteren Spielständen wechseln Kliniken von selbst zur Gesundheit.',
+        'Das Krankenhaus wird ab einem Unternehmenswert von 20 Mio. freigeschaltet (3,6 Mio., 600 Patienten am Tag). Es macht Untersuchungen und Behandlungen, und Patienten kommen aus bis zu zwei Vierteln Entfernung. Es kann in der Innenstadt, im Basar, im Villenviertel, im Wohnviertel, auf dem Campus und im Touristenviertel gebaut werden.',
+        'Ein neuer Weg zum Sieg: Gesundheit. Ein Unternehmen, das mindestens 10 % seines Gewinns mit Kliniken und Krankenhäusern macht, gewinnt auf dem Gesundheitsweg; ein paar Kliniken reichen nicht, der Weg führt über Krankenhäuser.',
+        'Die Nachfrage nach Dienstleistungen ist kleiner (die Klinik gehört jetzt zur Gesundheit). Der Qualitätsbonus der Ärztin als CEO und das Ereignis Gesundheitskampagne gelten jetzt auch für die Gesundheit.',
+        'Krankenhäuser baust nur du; die Rivalen konkurrieren mit Kliniken. Der automatische Preis einer Klinik richtet sich jetzt nur nach der ungedeckten Nachfrage nach Untersuchungen: Solange die Stadt kein Krankenhaus hat, treiben unbehandelte Patienten den Klinikpreis nicht mehr nach oben.',
+        'Die Szenarien sind auf die neue Wirtschaft abgestimmt: In Rettung hält der Angreifer 27 % (statt 30 %), Gegen das Konsortium dauert 500 Tage (550), Meister der Kette verlangt für zwei Sterne 120 Tage (150), Stadtsponsor beginnt mit 5,4 Mio. (5 Mio.), Dunkler Winter beginnt mit 1,5 Mio. (1,4 Mio.) und verlangt für die Sterne 170 und 155 Tage (155 und 140), Stadterneuerung beginnt mit 7 Mio. (6 Mio.), Die Kaffeestraße hat das Ziel 950.000 (1 Mio.) und drei Sterne bei 195 Tagen (200), und Messe in der Hauptstadt verlangt 27.000 Übernachtungen (30.000).',
+      ],
+    },
+  },
+  {
     version: '1.12.0',
     date: '2026-12-17',
     notes: {

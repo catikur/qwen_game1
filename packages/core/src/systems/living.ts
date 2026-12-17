@@ -88,11 +88,16 @@ export interface FadWindow {
   endDay: number;
 }
 
-/** Modaya girebilen ürünler: aynı kategoride en az iki tüketici ürünü olanlar (tek ürünlü kategoride pay zaten tam). */
+/**
+ * Modaya girebilen ürünler: aynı kategoride en az iki tüketici ürünü olanlar
+ * (tek ürünlü kategoride pay zaten tam). Sağlık moda olmaz (Tur 101): hasta
+ * muayeneden tedaviye heves yüzünden kaymaz.
+ */
 const FAD_GOODS: string[] = GOODS.filter(
   (good) =>
     good.tier === 'consumer' &&
     good.category !== undefined &&
+    good.category !== 'health' &&
     GOODS.filter((other) => other.tier === 'consumer' && other.category === good.category).length > 1,
 ).map((good) => good.id);
 

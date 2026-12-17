@@ -692,7 +692,8 @@ async function finish(browser, consoleErrors) {
     const s2 = getState();
     const values = s2.districts.map((d) => {
       let units = 0;
-      for (const c of ['grocery', 'dining', 'retail', 'electronics', 'services']) {
+      // Oyunun lensiyle aynı kategoriler (districtOpportunityUnits; sağlık Tur 101).
+      for (const c of ['grocery', 'dining', 'retail', 'electronics', 'services', 'health']) {
         units += (d.demand[c] || 0) * (d.unmet[c] || 0);
       }
       return units;
@@ -1475,8 +1476,9 @@ async function finish(browser, consoleErrors) {
       trends: [...box.querySelectorAll('.pulse-trend')].map((el) => el.textContent?.trim() ?? ''),
     };
   });
-  check('Rekabet panelinde pazar nabzı: beş kategori, mevsim ve eğilim yönü',
-    pulse?.rows === 5 && pulse.season.startsWith('Mevsim') && pulse.trends.every((text) => /[↗↘→]/.test(text) && /gün/.test(text)),
+  // Tüketici kategorileri: Tur 101'den beri sağlık da (altı kategori).
+  check('Rekabet panelinde pazar nabzı: altı kategori, mevsim ve eğilim yönü',
+    pulse?.rows === 6 && pulse.season.startsWith('Mevsim') && pulse.trends.every((text) => /[↗↘→]/.test(text) && /gün/.test(text)),
     pulse ? `${pulse.rows} kategori · ${pulse.season} · ${pulse.trends[0]}` : 'nabız yok');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(200);
@@ -3920,7 +3922,8 @@ async function finish(browser, consoleErrors) {
       const raider = s.scenario.rivalId;
       return { day: s.time.day, own, stake: s.companies[raider]?.shares[s.playerCompanyId] ?? 0, debt: s.companies[s.playerCompanyId].debt };
     });
-    check('Kurtarma: 150. gün, sekiz bina, baskıncı %30, kredi', rescue.day === 150 && rescue.own === 8 && rescue.stake === 3000 && rescue.debt > 0,
+    // Baskıncının payı Tur 101'den beri %27 (raiderStake 0.27).
+    check('Kurtarma: 150. gün, sekiz bina, baskıncı %27, kredi', rescue.day === 150 && rescue.own === 8 && rescue.stake === 2700 && rescue.debt > 0,
       JSON.stringify(rescue));
     await sp.locator('[data-scenario-begin]').click();
     await sp.evaluate(() => {
@@ -10682,8 +10685,9 @@ async function finish(browser, consoleErrors) {
       text: document.querySelector('[data-detail="scenario"] .scenario-detail')?.textContent ?? '',
       types: document.querySelector('[data-detail="scenario"] [data-scenario-types]')?.textContent ?? '',
     }));
-    check('Ayrıntıda hedef (300 günde hatlarla 1,00 M ₺ kâr) ve şehirlerin türü: liman → sanayi, sanayi → başkent',
-      detail.text.includes('300 gün içinde şehirler arası hatlarınla 1,00 M ₺ kâr et') && detail.types === 'Kurucu şehir: Liman kenti · yeni şehir: Sanayi kenti'
+    // Kahve yolunun hedefi Tur 101'den beri 950 B ₺.
+    check('Ayrıntıda hedef (300 günde hatlarla 950 B ₺ kâr) ve şehirlerin türü: liman → sanayi, sanayi → başkent',
+      detail.text.includes('300 gün içinde şehirler arası hatlarınla 950 B ₺ kâr et') && detail.types === 'Kurucu şehir: Liman kenti · yeni şehir: Sanayi kenti'
         && supplierTypes === 'Kurucu şehir: Sanayi kenti · yeni şehir: Başkent',
       `${detail.types} | ${supplierTypes}`);
     await tp.locator('[data-newgame-start]').click();
@@ -10707,7 +10711,7 @@ async function finish(browser, consoleErrors) {
     const empty = await goals();
     check('Hedef panelinde ticaretin adımları: iki şehirde terminal yok, hat yok; ilerleme hatların kârı',
       empty.terminals.length === 2 && empty.terminals.every((row) => row.done === '0') && empty.terminals[0].at === 'active'
-        && empty.lines.includes('Hat yok') && empty.today === null && /^hatlarla 0 ₺ \/ 1,00 M ₺ kâr$/.test(empty.detail),
+        && empty.lines.includes('Hat yok') && empty.today === null && /^hatlarla 0 ₺ \/ 950 B ₺ kâr$/.test(empty.detail),
       JSON.stringify(empty));
     const setup = await tp.evaluate(() => {
       const c = window.__capital;
@@ -10738,7 +10742,7 @@ async function finish(browser, consoleErrors) {
     const running = await goals();
     check('Hedef panelinde iki terminal tamam, "1 hat açık, 2 kamyon", bugünkü kâr; ilerleme kârı sayıyor',
       running.terminals.filter((row) => row.done === '1').length === 2 && running.lines.includes('1 hat açık, 2 kamyon')
-        && Number(running.today) > 0 && running.todayText.startsWith('Bugün hatlardan') && /^hatlarla [\d.]+ ₺ \/ 1,00 M ₺ kâr$/.test(running.detail),
+        && Number(running.today) > 0 && running.todayText.startsWith('Bugün hatlardan') && /^hatlarla [\d.]+ ₺ \/ 950 B ₺ kâr$/.test(running.detail),
       JSON.stringify(running));
 
     // Pazardan almayı kapatınca hat boş gidiyor: yalnız nakliye, gündemde çip.
@@ -10776,7 +10780,7 @@ async function finish(browser, consoleErrors) {
       const c = window.__capital;
       const s = c.getState();
       c.engine.dispatch({ type: 'SET_LINE_BUY', lineId: s.holding.lines[0].id, buy: true });
-      s.scenario.tradeProfit = 1_000_000 - 1;
+      s.scenario.tradeProfit = 950_000 - 1;
       c.engine.runDay();
       c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
       return { outcome: s.scenario.outcome ?? null, stars: s.scenario.stars ?? 0, score: s.scenario.score ?? 0 };

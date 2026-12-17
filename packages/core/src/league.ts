@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BY_ID, CEO_BY_ID, CONSORTIUM, CRISES, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, CONSORTIUM, CRISES, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
@@ -8,7 +8,8 @@ import { isDistrictOpen, isPurchasable } from './systems/city';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
-import { runMarketTick } from './systems/market';
+import { WIDE_ACCESS, outletAccess, runMarketTick } from './systems/market';
+import { sourceOf } from './systems/paths';
 import { FREIGHT, acceptFreight, runFreightTick } from './systems/freight';
 import { energyPrice, lockFuel } from './systems/energy';
 import { runRealEstateTick, setRent } from './systems/realestate';
@@ -404,6 +405,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...energyProbe(clone()));
   parts.push(...realEstateProbe(clone()));
   parts.push(...tourismProbe(clone()));
+  parts.push(...healthProbe(clone()));
   parts.push(...relationsProbe(clone()));
   parts.push(...premiumProbe(state));
 
@@ -697,6 +699,83 @@ function tourismProbe(world: GameState): string[] {
     const moved = tryHotelMove(world, rival, company.cash);
     const hotel = Object.values(world.buildings).find((b) => b.companyId === rival.id && isHotel(BUILDING_BY_ID[b.defId]));
     parts.push(`probe-tourism-rival:${moved}:${hotel ? `${hotel.defId}@${hotel.tileId}` : '-'}`);
+  }
+  return parts;
+}
+
+/**
+ * Sağlık (Tur 101) yoklaması. Kopyada en kalabalık açık bölgeye hastane;
+ * iki gün defter: hasta (satış), ciro, eriştiği bölgeler ve kâr kaynağı.
+ * Eski sunucu hastaneyi tanımıyor: kurulamıyor, iz farklı.
+ */
+function healthProbe(world: GameState): string[] {
+  const hospital = BUILDING_BY_ID['hospital'];
+  const clinic = BUILDING_BY_ID['clinic'];
+  const parts = [
+    `health-settings:${JSON.stringify({
+      // Adlar dile bağlı: izde yalnız sayılar.
+      health: (({ basePrice, costRatio, elasticity, demandPerCapita, incomeSensitivity }) => ({ basePrice, costRatio, elasticity, demandPerCapita, incomeSensitivity }))(CATEGORIES.health),
+      services: CATEGORIES.services.demandPerCapita,
+      goods: ['care', 'treatment'].map((goodId) => (({ id, category, retailCost, demandShare }) => ({ id, category, retailCost, demandShare }))(GOOD_BY_ID[goodId]!)),
+      WIDE_ACCESS,
+      defs: [clinic, hospital].map(
+        (def) =>
+          def && {
+            id: def.id,
+            category: def.category,
+            cost: def.cost,
+            upkeepPerDay: def.upkeepPerDay,
+            capacity: def.capacity,
+            quality: def.quality,
+            jobs: def.jobs,
+            unlockNetWorth: def.unlockNetWorth,
+            wideReach: def.wideReach ?? false,
+            playerOnly: def.playerOnly ?? false,
+            slots: def.slots ?? 1,
+            goods: def.goods ?? null,
+            zones: def.zones ?? null,
+          },
+      ),
+    })}`,
+  ];
+  if (!hospital) return [...parts, 'probe-health:-'];
+  const me = world.companies[world.playerCompanyId]!;
+  me.cash += 30_000_000;
+  me.netWorth += 30_000_000;
+  let best: { id: number; population: number } | null = null;
+  for (const tile of world.map.tiles) {
+    if (!isPurchasable(tile) || tile.structureId || tile.buildingId) continue;
+    if (!isDistrictOpen(world, tile.districtId)) continue;
+    const district = world.districts[tile.districtId]!;
+    if (hospital.zones && !hospital.zones.includes(district.archetype)) continue;
+    if (!best || district.population > best.population) best = { id: tile.id, population: district.population };
+  }
+  if (best === null || !buyTile(world, me.id, best.id).ok || !build(world, me.id, best.id, hospital.id).ok) return [...parts, 'probe-health:-'];
+  const id = world.map.tiles[best.id]!.buildingId!;
+  const home = world.buildings[id]!.districtId;
+  parts.push(`probe-health-reach:${home}:${world.buildings[id]!.stocked.join('+')}:${world.districts.map((d) => outletAccess(world, d.id, home, true).toFixed(2)).join(',')}`);
+  // Hastaneden en uzak açık bölgeye klinik: fiyatı rafının boşluğundan (`shelfUnmet`).
+  let clinicId: string | null = null;
+  if (clinic) {
+    let spot: { id: number; access: number } | null = null;
+    for (const tile of world.map.tiles) {
+      if (!isPurchasable(tile) || tile.structureId || tile.buildingId || tile.districtId === home) continue;
+      if (!isDistrictOpen(world, tile.districtId)) continue;
+      const access = outletAccess(world, tile.districtId, home, true);
+      if (!spot || access < spot.access) spot = { id: tile.id, access };
+    }
+    if (spot && buyTile(world, me.id, spot.id).ok && build(world, me.id, spot.id, clinic.id).ok) clinicId = world.map.tiles[spot.id]!.buildingId!;
+  }
+  for (let i = 0; i < 2; i++) {
+    world.time.day += 1;
+    resetDailyLedgers(world);
+    runMarketTick(world);
+    const x = world.buildings[id]!;
+    const health = world.districts
+      .map((d) => `${d.demand.health.toFixed(4)}/${(d.unmet.health ?? 0).toFixed(6)}/${(d.unmetGoods?.['care'] ?? -1).toFixed(6)}/${(d.unmetGoods?.['treatment'] ?? -1).toFixed(6)}`)
+      .join(',');
+    const price = clinicId ? world.buildings[clinicId]!.priceMultiplier.toFixed(6) : '-';
+    parts.push(`probe-health-day:${world.time.day}:${sourceOf(x)}:${x.last.unitsSold.toFixed(4)}:${x.last.revenue.toFixed(4)}:${x.last.cogs.toFixed(4)}:${x.last.wages.toFixed(4)}:${price}:${health}`);
   }
   return parts;
 }

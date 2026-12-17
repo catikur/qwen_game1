@@ -638,7 +638,7 @@ Turlar (taslak; kullanıcı değiştirebilir):
   - Sürüm 1.12.0; lig izi değişti (`3c27846eb23a022c`, izde lüks kiranın
     yoklaması): sunucu dağıtımı kullanıcının onayıyla.
 
-  — bu PR
+  — bitti (#132); sunucu dağıtıldı
 
 ### Faz 12 · Sağlık
 
@@ -653,19 +653,55 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
   açılan, pahalı, geniş menzilli). Hasta talebi nüfusa ve gelire bağlı,
   kliniğin ve hastanenin kapasitesiyle paylaşılıyor. Kârın yeni kaynağı
   "sağlık" (şirketin yolu, eşik Tur 92'deki gibi). Denge testine bir
-  bölüm; lig izi değişir.
+  bölüm; lig izi değişir. Kullanıcının kararı: "Dağıt ve varsayılanla"
+  (klinik sağlığa taşınır, sağlık eşikli yol).
+  - Sağlık kategorisi (taban fiyat 70, gelire az, fiyata az duyarlı)
+    iki ürünle: muayene (%30) klinikte de hastanede de, tedavi (%70)
+    yalnız hastanede. Hizmetin talebi 0,1 → 0,075 (kliniğin payı).
+    Hastane 20 M ₺ şirket değerinde, 3,6 M ₺, günde 600 hasta; hastası
+    iki bölge öteden de geliyor. Kayıt şeması v11: eski kayıtta klinik
+    sağlığa taşınıyor.
+  - Sağlık yolu (kârın en az %10'u): sağlık vekili dört şehir türünde,
+    üç tohumda kazanıyor (561–699. gün, sağlığın payı %14–21, 3–5
+    hastane); öbür yolların vekillerinde hastane yok, sağlık %3–5.
+  - Pazar ürün başına boşluğu tutuyor (`unmetGoods`); rafı kısıtlı
+    binanın fiyatı, tahmini ve rakibin fırsat puanı rafın gördüğü
+    boşluğa bakıyor (`shelfUnmet`). Kategorinin boşluğu tedavinin
+    hepsini sayıyordu: klinik ×1,32 fiyatla ve kalabalık kuruluyordu.
+  - Hastaneyi rakipler kurmuyor (`playerOnly`): kurduklarında oyun başına
+    3–5 hastane, rakiplerin 600. gündeki değeri +%8–41.
+  - Denge testi: sekiz senaryo yeni ekonomiye ayarlandı (Kurtarma,
+    Konsorsiyuma karşı, Zincir ustası, Şehrin sponsoru, Karanlık kış,
+    Kentsel dönüşüm, Kahve yolu, Başkentte fuar); on denetim ölçülen
+    iddiaya çevrildi (her ürünün kazandığı bölge, depo ve Ar-Ge önerisi,
+    budamanın tavanı, bankanın kötü günü, Aç gözlü rakiplerin W45'i,
+    tedarikçinin toplamı; yalnız sarsıntı 2'de sınırda kalan fetihteki
+    avcılar, türün içindeki yollar, santral arazisi ve yalnız hattın
+    ortalaması). Ayrıntı DURUM'da.
+  - Sürüm 1.13.0; lig izi değişti (izde sağlığın yoklaması): sunucu
+    dağıtımı kullanıcının onayıyla.
+
+  — bu PR
 - **102 · Salgın ve şehrin sağlığı.** Salgın olayı (kriz): sağlık talebi
   sıçrıyor, yeme-içme ve perakende düşüyor. Meclisin sağlık önergesi
-  (vergi ya da teşvik), rakip hastanesi.
+  (vergi ya da teşvik). Tur 101'den adaylar:
+  - *Hastanenin tahmini iyimser.* Yapı menüsü ilk hastaneye ×1,40 fiyat
+    görüyor (tedavinin hepsi boş; Tur 21'in kuralı), gerçekte ×1,10:
+    tohum 1'de 300. günde tahmin 34,9 B ₺/gün, gerçek 24–27 B ₺. Her
+    ilk giren mağazada aynı kural; dürüst bir "ilk giren" fiyatı.
+  - *Rakip hastanesi* sınırlı olarak (şehir başına bir, ya da geç oyun
+    kapısıyla) geri gelebilir mi: bugün yalnız oyuncunun.
+  - *Aç gözlü rakipler kuralının yavaş vekile etkisi* beş lig şehrinin
+    ortalamasında −%5 → +%1 (bilgili vekilde −%1 → −%2): kural
+    savunmasız oyuncuyu 90 günde artık geriletmiyor (uzun oyunda
+    geriletiyor).
 - **103 · Senaryo paketi IV.** Sağlıkla iki senaryo, yeni hedef türü
   (ör. bakılan hasta), rozetler ve Steam başarımları; üç dilde.
 - **104 · Değerlendirme ve Faz 12 raporu.** `pnpm census` yeniden:
   sağlığın kâr payı, geç oyunda yeni tür.
 
-Fazın başında kullanıcıya: Sağlık Kliniği yeni sağlık kategorisine mi
-taşınsın (varsayılan; hizmet kategorisi küçülür, eski kayıtta klinik
-taşınır), yoksa hizmette mi kalsın? Sağlık bir zafer yolu mu olsun
-(varsayılan: turizm gibi yol, eşikle)?
+Fazın başında kullanıcıya soruldu (Tur 101): klinik sağlığa taşındı,
+sağlık eşikli bir zafer yolu (kullanıcı: "Dağıt ve varsayılanla").
 
 ### Faz 13 · Kampanya
 
@@ -710,6 +746,9 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
+| **Sağlık Kliniği nereye? (Tur 101)** | Faz 12 | **yeni sağlık kategorisine** (kullanıcı: "Dağıt ve varsayılanla"): hizmetin talebi küçüldü, eski kayıtta klinik sağlığa taşınıyor |
+| **Sağlık bir zafer yolu mu? (Tur 101)** | Faz 12 | **evet, eşikle** (kullanıcı: "Dağıt ve varsayılanla"): kârın en az %10'u klinik ve hastaneden |
+| **Rakip hastane kursun mu? (Tur 101)** | Tur 101 | **hayır, hastane oyuncunun** (varsayılan, ölçümle: rakip hastanesi oyun başına 3–5, rakiplerin geç oyunu +%8–41); Tur 102'de sınırlı olarak yeniden ele alınabilir |
 | **Rezidans (Tur 100)** | Tur 100 | **zengin bölgede lüks kira** (kullanıcı: "Dağıt ve A ile devam"): kiracının primi gelir düzeyiyle, zengin kiracı bölge başına sınırlı |
 | **Araştırma ve pazarlama (Tur 99)** | Tur 99 | **dolu mağaza primi kendi geri çevirdiği müşteriden alıyor** (kullanıcı: "A ile devam") |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |

@@ -47,13 +47,15 @@ export const CATEGORIES: Record<CategoryId, CategoryDef> = {
     incomeSensitivity: 1.1,
     color: '#5bb8e8',
   },
+  // Tur 101: Sağlık Kliniği sağlık kategorisine taşındı. Hizmetin talebinden
+  // kliniğin payı (ölçüm: hizmet satışının %20–33'ü) sağlığa geçti.
   services: {
     id: 'services',
     name: 'Hizmet',
     basePrice: 45,
     costRatio: 0.3,
     elasticity: 1.1,
-    demandPerCapita: 0.1,
+    demandPerCapita: 0.075,
     incomeSensitivity: 0.8,
     color: '#e8c85b',
   },
@@ -91,6 +93,18 @@ export const CATEGORIES: Record<CategoryId, CategoryDef> = {
     incomeSensitivity: 0,
     color: '#d68fa3',
   },
+  // Sağlık (Tur 101): hasta muayenesi. Temel ihtiyaç: gelire az bağlı,
+  // fiyata az duyarlı, birimi hizmetten pahalı. Klinik ve hastane satıyor.
+  health: {
+    id: 'health',
+    name: 'Sağlık',
+    basePrice: 70,
+    costRatio: 0.35,
+    elasticity: 0.7,
+    demandPerCapita: 0.06,
+    incomeSensitivity: 0.4,
+    color: '#5fb3a8',
+  },
 };
 
 export const CATEGORY_LIST: CategoryDef[] = Object.values(CATEGORIES);
@@ -102,6 +116,7 @@ export const CONSUMER_CATEGORIES: CategoryId[] = [
   'retail',
   'electronics',
   'services',
+  'health',
 ];
 
 // Metin alanları etkin dile bağlı (Tur 23); Türkçe yedek nesnenin kendi metni.
