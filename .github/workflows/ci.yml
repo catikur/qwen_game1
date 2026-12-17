@@ -32,8 +32,10 @@ jobs:
         run: pnpm typecheck
       - name: Birim testleri
         run: pnpm test
+      # Bölümler iki süreçte (Tur 99): sırayla 20 dakikayı geçmişti, yavaş
+      # bir makinede 30 dakikalık sınıra çarpıyordu. Sonuç tek süreçle aynı.
       - name: Denge simülasyonu
-        run: pnpm balance
+        run: pnpm balance --workers=2
       - name: Paket
         run: pnpm build
       - name: Paket bütçesi

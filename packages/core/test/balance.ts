@@ -108,6 +108,7 @@ import { holdingCities, rivalsLeft } from '../src/systems/scenario';
 import { buybackToLock, ownerFraction, sharesHeld, sharesOutstanding } from '../src/systems/equity';
 import type { GameEngine as Engine } from '../src/engine';
 import type { GameState, RemotePayout } from '../src/types';
+import { closeSync, openSync } from 'node:fs';
 import {
   activeProfiles,
   defendAgainstRaids,
@@ -220,14 +221,41 @@ if (JITTER) {
   def.cost += JITTER % 2 === 1 ? 500 : -500;
   console.log(`SARSINTI ${JITTER}: ${def.id} bedeli ${def.cost} ₺`);
 }
-const timings: Array<[string, number]> = [];
+/*
+ * BÖLÜM PAYLAŞIMI (Tur 99) — `tools/balance.mjs --workers=N`.
+ *
+ * Bölümler birbirinden bağımsız (süzgeç de buna dayanıyor), ama sırayla
+ * koşunca CI'da 20 dakikayı geçtiler ve yavaş bir makinede işin 30
+ * dakikalık sınırına çarptılar. Aynı betiğin N kopyası aynı bölümleri aynı
+ * sırayla geziyor; `--claim=DİZİN` verilince bir bölümü, dizinde onun
+ * sırasıyla adlandırılmış dosyayı ilk açabilen kopya koşuyor (`'wx'`),
+ * öbürleri atlıyor. Boşalan kopya sıradaki bölümü alıyor: ağır bölümler
+ * nerede olursa olsun yük kendiliğinden dengeleniyor. Sonuçlar tek süreçle
+ * birebir aynı; çıktıyı bölüm sırasıyla `tools/balance.mjs` birleştiriyor.
+ */
+const CLAIM = process.argv.find((arg) => arg.startsWith('--claim='))?.slice('--claim='.length);
+let sectionIndex = 0;
+function claimSection(index: number): boolean {
+  if (!CLAIM) return true;
+  try {
+    closeSync(openSync(`${CLAIM}/${index}`, 'wx'));
+    return true;
+  } catch (error) {
+    if ((error as { code?: string }).code === 'EEXIST') return false;
+    throw error;
+  }
+}
+const timings: Array<[string, number, number]> = [];
 function section(name: string, body: () => void): void {
   const key = name.toLocaleLowerCase('tr');
   if (ONLY.length > 0 && !ONLY.some((filter) => key.includes(filter))) return;
+  const index = sectionIndex++;
+  if (!claimSection(index)) return;
+  if (CLAIM) console.log(`@@bölüm ${index}`);
   console.log(`\n=== ${name} ===\n`);
   const started = Date.now();
   body();
-  timings.push([name, Date.now() - started]);
+  timings.push([name, Date.now() - started, index]);
 }
 
 // Birden çok bölümün ortak düzenekleri.
@@ -7013,6 +7041,12 @@ section('Hava: mevsimin takvimi', () => {
   );
 });
 
+if (CLAIM) {
+  // Paylaşımda özet `tools/balance.mjs`'e: bölümlerin sırası, süresi ve
+  // kalan kontrol sayısı. Hiç bölüm almamış kopya da özetini yazıyor.
+  console.log(`@@özet ${JSON.stringify({ timings, failures })}`);
+  process.exit(failures === 0 ? 0 : 1);
+}
 if (timings.length === 0) {
   console.log(`\nSüzgeçle eşleşen bölüm yok: ${ONLY.join(', ')}`);
   process.exit(1);

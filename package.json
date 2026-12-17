@@ -10,7 +10,7 @@
     "preview": "pnpm --filter @capital/web preview",
     "typecheck": "tsc -p packages/content && tsc -p packages/lite-model && tsc -p packages/lite-league && tsc -p packages/core && tsc -p packages/persistence && tsc -p packages/render-three && tsc -p packages/ui && tsc -p apps/web && tsc -p apps/lite-web",
     "test": "node tools/run-tests.mjs",
-    "balance": "node tools/run-node-script.mjs packages/core/test/balance.ts",
+    "balance": "node tools/balance.mjs",
     "lite:balance": "node tools/run-node-script.mjs packages/lite-model/test/balance.ts",
     "lite:fixtures": "node tools/run-node-script.mjs packages/lite-model/test/write-fixtures.ts",
     "lite:league-bundle": "node tools/bundle-lite-league.mjs",

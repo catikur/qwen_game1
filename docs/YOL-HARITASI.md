@@ -599,6 +599,8 @@ Turlar (taslak; kullanıcı değiştirebilir):
     (Ar-Ge'li Meridyen'in kıl payı yarışları); sarsıntıda dönen dört
     denetim çoğunluğa ya da ortancaya (Kentsel dönüşümde dört projeli
     geliştirici, holding'in savunması, turistin şehri, yeni bölüm).
+  - Denge testi CI'da 30 dakikalık sınıra çarptı: bölümler artık iki
+    süreçte (`pnpm balance --workers=2`), sonuç tek süreçle aynı.
   - Sürüm 1.11.0; lig izi değişti (`259b949a44c07410`, izde dolu
     mağazanın yoklaması): sunucu dağıtımı kullanıcının onayıyla.
 
