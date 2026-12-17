@@ -181,6 +181,13 @@ export interface BuildingDef {
    */
   buildDays?: number;
   /**
+   * `rental`: zengin kiracının primi (Tur 100). Bölgenin gelir düzeyi
+   * `REAL_ESTATE.luxury.pivot`'u aştığı her puan için kira bu kadar
+   * yüksek; doluluk aynı (kiracı binanın kalitesine ödüyor, fiyat
+   * ayarına değil). Verilmezse prim yok.
+   */
+  luxury?: number;
+  /**
    * Kurulabileceği district arketipleri. Verilmezse her yere kurulur.
    *
    * Üretim üniteleri yalnızca sanayi ve limana kurulabilir: şehir

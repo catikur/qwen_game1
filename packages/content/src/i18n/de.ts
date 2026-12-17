@@ -40,7 +40,7 @@ export const contentDe: Record<string, string> = {
   'content.building.tech_store.name': 'Technikmarkt',
   'content.building.tech_store.description': 'Das große Elektronikregal: führt Smartphones und Unterhaltungselektronik zusammen. Starke Nachfrage im Technologiepark und in der Innenstadt.',
   'content.building.residence.name': 'Wohnturm',
-  'content.building.residence.description': 'Der große Schritt im Wohnungsbau: hohe Miete, bringt viele Einwohner ins Viertel.',
+  'content.building.residence.description': 'Der große Schritt im Wohnungsbau: In reichen Vierteln zahlen Mieter einen Aufschlag; bringt viele Einwohner ins Viertel.',
   'content.building.business_center.name': 'Geschäftszentrum',
   'content.building.business_center.description': 'Die Bürostufe vor dem Büroturm: mittlere Miete, bringt Tagesbevölkerung in die Umgebung.',
   'content.building.warehouse.name': 'Lagerhaus',

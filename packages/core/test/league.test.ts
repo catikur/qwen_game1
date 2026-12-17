@@ -740,3 +740,28 @@ describe('dolu mağazanın primi izde (Tur 99)', () => {
     assert.deepEqual(premiumProbe(busy), premiumProbe(state));
   });
 });
+
+describe('lüks kira izde (Tur 100)', () => {
+  test('iz rezidansın primini işletiyor: primin katı ve zengin kiracının eşiği değişince iz değişiyor', () => {
+    const base = computeSimFingerprint();
+    const part = simFingerprintParts().find((p) => p.startsWith('probe-realestate-luxury:'));
+    assert.ok(part, 'lüks kira yoklaması yok');
+    assert.ok(/^probe-realestate-luxury:residence:1:\d+:/.test(part), `yoklama rezidans kurmadı: ${part.slice(0, 60)}`);
+    const residence = BUILDING_BY_ID.residence as { luxury?: number };
+    const luxury = REAL_ESTATE.luxury as { pivot: number };
+    const { pivot } = luxury;
+    try {
+      // İzin dünyası rezidansı görmüyor: 1,2 M ₺'de açılıyor. Prim yalnız
+      // yoklamadan izde.
+      residence.luxury = 0.5;
+      assert.notEqual(computeSimFingerprint(), base, 'primin katı izi değiştirmiyor');
+      residence.luxury = 1;
+      luxury.pivot = pivot + 0.1;
+      assert.notEqual(computeSimFingerprint(), base, 'zengin kiracının eşiği izi değiştirmiyor');
+    } finally {
+      residence.luxury = 1;
+      luxury.pivot = pivot;
+    }
+    assert.equal(computeSimFingerprint(), base);
+  });
+});

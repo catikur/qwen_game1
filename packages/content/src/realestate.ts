@@ -21,6 +21,12 @@ import type { CategoryId } from './types';
  * iken hesap eskisiyle bit bit aynı.
  */
 export const REAL_ESTATE = {
+  /**
+   * Lüks kira (Tur 100): rezidans zengin bölgede kiracıdan prim alıyor.
+   * Gelir düzeyi bu eşiğin altında prim yok; lüks konut (0,95), teknopark
+   * (0,9), merkez (0,82) ve turizm (0,72) bölgelerinde var.
+   */
+  luxury: { pivot: 0.6 },
   /** Kira seviyesi: piyasa kirasının katı, oyuncunun ayarı. */
   rent: { min: 0.8, max: 1.3, step: 0.05 },
   /**

@@ -484,7 +484,9 @@ export const SCENARIOS: ScenarioDef[] = [
     preludeDays: 150,
     days: 550,
     goal: { kind: 'holding' },
-    stars: { metric: 'days', two: 400, three: 350 },
+    // Tur 100: rezidansın lüks kirasıyla vekilin en keskin oyunu 357 → 348.
+    // gün; üç yıldız 350'den 340'a, yine ondan iyisini istiyor.
+    stars: { metric: 'days', two: 400, three: 340 },
     setup: {
       cash: 10_000_000,
       outlets: ['supermarket', 'supermarket', 'restaurant', 'restaurant', 'department_store', 'cafe', 'cafe', 'boutique', 'electronics_store', 'gym'],

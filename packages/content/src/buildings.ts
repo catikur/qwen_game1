@@ -280,7 +280,10 @@ export const BUILDINGS: BuildingDef[] = [
     color: '#8a9bbd',
     height: 2.6,
     unlockNetWorth: 1_200_000,
-    description: 'Konutun büyük basamağı: yüksek kira, bölgeye geniş nüfus getirir.',
+    // Tur 100: kalitesi kiraya hiç girmiyordu; birim başına apartmandan
+    // pahalı, hiç kurulmuyordu. Zengin bölgede kiracı primi ödüyor.
+    luxury: 1,
+    description: 'Konutun büyük basamağı: zengin bölgede kiracısı prim öder, bölgeye geniş nüfus getirir.',
   },
   {
     id: 'business_center',

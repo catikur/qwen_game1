@@ -40,7 +40,7 @@ export const contentEn: Record<string, string> = {
   'content.building.tech_store.name': 'Tech Store',
   'content.building.tech_store.description': 'The big electronics shelf: carries phones and home electronics together. Strong demand in tech park and downtown.',
   'content.building.residence.name': 'Residence Tower',
-  'content.building.residence.description': 'The big step in housing: high rent, brings a large population to the district.',
+  'content.building.residence.description': 'The big step in housing: tenants in wealthy districts pay a premium; brings a large population to the district.',
   'content.building.business_center.name': 'Business Center',
   'content.building.business_center.description': 'The office step before the tower: mid-size rent, daytime population nearby.',
   'content.building.warehouse.name': 'Warehouse',

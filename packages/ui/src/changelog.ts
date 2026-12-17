@@ -25,6 +25,21 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.12.0',
+    date: '2026-12-17',
+    notes: {
+      tr: [
+        'Rezidansın zengin kiracısı var: Lüks Konut, Teknopark, Merkez ve Turizm bölgelerinde kiracı rezidansa prim ödüyor. Lüks Konut\'ta bir rezidans günde 2.689 yerine 3.653 ₺ kazandırıyor ve 171 yerine 126 günde dönüyor; parsel başına apartmanın iki katından fazla. Zengin kiracının sayısı bölge başına sınırlı: aynı bölgedeki ikinci rezidans primi birincisiyle paylaşıyor. Apartmanın, konut sitesinin ve ofislerin kirası aynı.',
+      ],
+      en: [
+        'Residence Towers now have wealthy tenants: in Luxury Homes, Tech Park, Downtown and the Tourist Quarter, tenants pay a premium for them. In Luxury Homes a Residence Tower earns 3,653 a day instead of 2,689 and pays back in 126 days instead of 171, more than twice an Apartment Building per plot. Each district has only so many wealthy tenants: a second Residence Tower there shares the premium with the first. Apartment Buildings, Housing Estates and offices rent as before.',
+      ],
+      de: [
+        'Wohntürme haben jetzt wohlhabende Mieter: Im Villenviertel, im Technologiepark, in der Innenstadt und im Touristenviertel zahlen Mieter für sie einen Aufschlag. Im Villenviertel bringt ein Wohnturm 3.653 statt 2.689 am Tag und amortisiert sich in 126 statt 171 Tagen, mehr als doppelt so viel wie ein Mehrfamilienhaus pro Grundstück. Jedes Viertel hat nur begrenzt wohlhabende Mieter: Ein zweiter Wohnturm dort teilt sich den Aufschlag mit dem ersten. Mehrfamilienhäuser, Wohnsiedlungen und Büros kosten so viel Miete wie bisher.',
+      ],
+    },
+  },
+  {
     version: '1.11.0',
     date: '2026-12-17',
     notes: {
