@@ -66,3 +66,32 @@ export function mostlyWon(days: Array<number | null>): boolean {
 export function pathWins(days: Array<number | null>, knownGap: boolean): boolean {
   return knownGap ? mostlyWon(days) : days.every((day) => day !== null);
 }
+
+/**
+ * Ortanca (Tur 100). Boş dizide NaN. Kaotik koşularda tek bir başa baş yarış
+ * (liman kentinde turizm, sarsıntı 2: 575 yerine 1.327. gün) ortalamayı
+ * %12 kaydırıyordu; ortanca kaydırmıyor.
+ */
+export function median(xs: number[]): number {
+  if (xs.length === 0) return Number.NaN;
+  const sorted = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
+/**
+ * İki dizinin ikisinin de kazandığı tohumlarda a/b oranları (Tur 100):
+ * aynı yol ve aynı tohum kıyaslanıyor, kaybı düşen koşu kıyasa girmiyor.
+ */
+export function pairedWonRatios(a: Array<number | null>, b: Array<number | null>): number[] {
+  const ratios: number[] = [];
+  for (let i = 0; i < Math.min(a.length, b.length); i++) {
+    if (a[i] != null && b[i] != null) ratios.push(a[i]! / b[i]!);
+  }
+  return ratios;
+}
+
+/** Kazanılan koşuların ortancası; hiç zafer yoksa NaN. */
+export function wonMedian(days: Array<number | null>): number {
+  return median(days.filter((day): day is number => day !== null));
+}

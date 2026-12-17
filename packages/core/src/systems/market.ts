@@ -35,6 +35,8 @@ import {
   projectUnits,
   rawOccupancy,
   renewalRight,
+  luxuryRent,
+  luxurySupply,
   rentOf,
   rentalSupply,
   rentalTarget,
@@ -467,15 +469,16 @@ export function estimateInvestment(
     const project = isProject(def);
     const { units } = projectUnits(def, project && tileId !== undefined && renewalRight(state, tileId));
     let rivalCapacity = units;
+    let luxuryUnits = def.luxury ? units : 0;
     for (const other of Object.values(state.buildings)) {
       if (other.districtId !== districtId) continue;
       const otherDef = BUILDING_BY_ID[other.defId];
-      if (otherDef?.role === 'rental' && otherDef.category === def.category) {
-        rivalCapacity += rentalUnits(other, otherDef).units;
-      }
+      if (otherDef?.role !== 'rental') continue;
+      if (otherDef.category === def.category) rivalCapacity += rentalUnits(other, otherDef).units;
+      if (otherDef.luxury) luxuryUnits += rentalUnits(other, otherDef).units;
     }
     const occupancy = rentalTarget(rawOccupancy(district, rivalCapacity), def.category, 1);
-    const revenue = units * occupancy * category.basePrice;
+    const revenue = units * occupancy * category.basePrice * luxuryRent(def, district, luxuryUnits);
     const cogs = revenue * category.costRatio;
     const dailyProfit = revenue - cogs - fixedCosts;
     return {
@@ -1137,6 +1140,7 @@ function marketStep(state: GameState): void {
   // sayı; toplam sıradan bağımsız, sonuç birebir aynı. İnşaattaki proje
   // pazarda yok; dönüşüm projesinde hak sahiplerinin daireleri de (Tur 58).
   const rentalCapacity = rentalSupply(buildings);
+  const luxuryCapacity = luxurySupply(buildings);
   for (const building of buildings) {
     const def = BUILDING_BY_ID[building.defId];
     if (!def || def.role !== 'rental') continue;
@@ -1159,7 +1163,8 @@ function marketStep(state: GameState): void {
     const { units, rightHolders } = rentalUnits(building, def);
 
     // basePrice = birim başına günlük kira; kapasite = kiralanabilir birim.
-    const revenue = units * occupancy * category.basePrice * rent;
+    // Lüks kira (Tur 100): zengin bölgede rezidansın kiracısı primli.
+    const revenue = units * occupancy * category.basePrice * rent * luxuryRent(def, district, luxuryCapacity.get(building.districtId) ?? 0);
     // Kart indirimi (`cogs`) raftaki mal için; kiralığın rafı yok (Codex #62).
     const cogs = revenue * category.costRatio * mods.costMultiplier;
 

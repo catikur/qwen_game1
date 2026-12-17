@@ -52,6 +52,50 @@ export function rentalUnits(building: BuildingInstance, def: BuildingDef): { uni
   return projectUnits(def, Boolean(development.renewal));
 }
 
+/** Bölgenin kiracı tabanı: kiralık birim bunu aştıkça doluluk düşüyor. */
+function absorbable(district: DistrictState): number {
+  return district.population * 0.06 + 40;
+}
+
+/**
+ * Bölgenin zengin kiracısı (Tur 100), birim: kiracı tabanının gelir
+ * düzeyinin eşiği aştığı payı. Lüks konutta tabanın %88'i, turizm
+ * bölgesinde %30'u; eşiğin altında hiç.
+ */
+export function luxuryDemand(district: DistrictState): number {
+  const pivot = REAL_ESTATE.luxury.pivot;
+  return (absorbable(district) * Math.max(0, district.incomeLevel - pivot)) / (1 - pivot);
+}
+
+/**
+ * Lüks kiranın çarpanı (Tur 100): zengin bölgede `luxury` taşıyan
+ * kiralığın birim kirası. `luxuryUnits` bölgedeki bütün lüks kiralık
+ * birimler (bu bina dahil): zengin kiracı onlardan azsa prim payları
+ * oranında. Bölgenin ilk rezidansı (zengin kiracı ona yetiyorsa) primin
+ * tamamını alıyor; ikincisinde zengin kiracı yetmiyor, ikisi primi
+ * paylaşıyor: zengin bölge rezidansla dolmuyor. Pazar adımı, yapı
+ * menüsünün tahmini ve kira paneli aynı sayıyı kullanıyor.
+ */
+export function luxuryRent(def: BuildingDef, district: DistrictState, luxuryUnits: number): number {
+  if (!def.luxury) return 1;
+  const premium = def.luxury * Math.max(0, district.incomeLevel - REAL_ESTATE.luxury.pivot);
+  if (premium <= 0) return 1;
+  const share = luxuryUnits > 0 ? Math.min(1, luxuryDemand(district) / luxuryUnits) : 1;
+  return 1 + premium * share;
+}
+
+/** Bölge → lüks kiralık birim (pazar adımı ve tahmin aynı sayıyla). */
+export function luxurySupply(buildings: Iterable<BuildingInstance>): Map<number, number> {
+  const supply = new Map<number, number>();
+  for (const building of buildings) {
+    const def = BUILDING_BY_ID[building.defId];
+    if (!def?.luxury || def.role !== 'rental') continue;
+    const { units } = rentalUnits(building, def);
+    if (units > 0) supply.set(building.districtId, (supply.get(building.districtId) ?? 0) + units);
+  }
+  return supply;
+}
+
 /** Kira seviyesi; yokluğu piyasa kirası. */
 export function rentOf(building: BuildingInstance): number {
   return building.rent ?? 1;
@@ -62,8 +106,7 @@ export function rentOf(building: BuildingInstance): number {
  * çoksa boş. `capacity` bölgenin o kategorideki bütün kiralık birimleri.
  */
 export function rawOccupancy(district: DistrictState, capacity: number): number {
-  const absorbable = district.population * 0.06 + 40;
-  const pressure = Math.min(1, capacity / Math.max(1, absorbable));
+  const pressure = Math.min(1, capacity / Math.max(1, absorbable(district)));
   return 0.55 + 0.5 * district.incomeLevel - 0.4 * pressure;
 }
 
@@ -153,10 +196,13 @@ export function rentalOutlook(state: GameState, buildingId: string, rent?: numbe
   const opening = underConstruction(building);
   const mine = building.development ? projectUnits(def, Boolean(building.development.renewal)) : rentalUnits(building, def);
   let capacity = 0;
+  let luxuryUnits = def.luxury ? mine.units : 0;
   for (const other of Object.values(state.buildings)) {
     if (other === building || other.districtId !== building.districtId) continue;
     const otherDef = BUILDING_BY_ID[other.defId];
-    if (otherDef?.role === 'rental' && otherDef.category === def.category) capacity += rentalUnits(other, otherDef).units;
+    if (otherDef?.role !== 'rental') continue;
+    if (otherDef.category === def.category) capacity += rentalUnits(other, otherDef).units;
+    if (otherDef.luxury) luxuryUnits += rentalUnits(other, otherDef).units;
   }
   capacity += mine.units;
   const level = rent ?? rentOf(building);
@@ -171,7 +217,7 @@ export function rentalOutlook(state: GameState, buildingId: string, rent?: numbe
     occupancy,
     target,
     daysToTarget: building.development ? Math.ceil(Math.abs(target - from) / rate) : 0,
-    rentAtTarget: mine.units * target * CATEGORIES[def.category].basePrice * level,
+    rentAtTarget: mine.units * target * CATEGORIES[def.category].basePrice * level * luxuryRent(def, district, luxuryUnits),
     opensIn: opening ? Math.max(0, building.development!.opensOnDay - state.time.day) : null,
   };
 }

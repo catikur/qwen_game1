@@ -604,26 +604,68 @@ Turlar (taslak; kullanıcı değiştirebilir):
   - Sürüm 1.11.0; lig izi değişti (`259b949a44c07410`, izde dolu
     mağazanın yoklaması): sunucu dağıtımı kullanıcının onayıyla.
 
-  — bu PR
-- **100 · Residence ve değerlendirme.** Konutun büyük basamağı bir yer
+  — bitti (#131); sunucu dağıtıldı
+- **100 · Rezidans ve değerlendirme.** Konutun büyük basamağı bir yer
   buluyor; `pnpm census` ve `pnpm deadweight` yeniden, Faz 11 raporu.
-  Tur 98a'dan kalan: liman kentinde enerji yolunun kaçan rakibi (sekiz
-  tohumun ikisi); Kentsel dönüşümde proje sayısının tempoya bağlı farkı.
-  Tur 98'den kalan soru: zincir kartının 240 günlük "erken" eşiği sabit,
-  ücret ve yönetim yükü büyüyor; geç oyunda bütün zincir hamleleri
-  "erken". Eşik mi değişmeli, yoksa geç oyunda zincirin yeri bu mu?
-  Tur 99'dan kalan: Kentsel dönüşümde dört projeli geliştirici dört
-  günlük tempoda da çoğunlukla kazanıyor (Tur 98a'nın açık bulgusu
-  büyüdü). Öneriye uyan vekil (Ar-Ge ve pazarlama da kuran)
-  zaferi ancak 0–10 gün öne çekiyor (%0–1,5); Ar-Ge'li Meridyen taban
-  vekile karşı kıl payı yarışları kazanıyor. Taban vekil de Ar-Ge
-  kurmalı mı?
+  Kullanıcının kararı (A): zengin bölgede kiracı rezidansa prim ödesin.
+  - Kalite kiraya hiç girmiyordu; birim başına rezidans apartmandan
+    pahalı, kirası aynıydı. Kiralığın yeni alanı `luxury`: gelir düzeyi
+    0,6'yı aştığı her puan için kira o kadar yüksek. Zengin kiracı bölge
+    başına sınırlı, lüks birimler onu paylaşıyor (düz prim rezidansı her
+    zengin parsele kuruyordu: zafer %7,7 erken).
+  - Lüks Konut'ta rezidans 2.689 → 3.653 ₺/gün, geri ödeme 171 → 126
+    gün. `pnpm census`: rezidans 18 koşunun 1'inden 17'sine; zafer
+    ortalaması %2,2 erken, gayrimenkulün payı %6 → %7.
+  - Denge testi: Holding'in üç yıldızı 350 → 340 gün (vekilin en keskin
+    oyunu 348. gün). Şehir türlerinin kıyası ortancayla, enerji iddiası
+    şehrin genel hızına göre: zengin bölgesi çok dengeli şehir hızlandı,
+    tek bir başa baş yarış (liman, turizm, sarsıntı 2) ortalamayı %12
+    kaydırıyordu. Kıt arsa'nın iddiası tohum başına oranın ortancasıyla;
+    temel vekil de rezidans kuruyor (kirası %1–7, eşik %10); Holding'in
+    "şehirde tut" talimatı yarısından kötü değil.
+  - Sanayi kentinin zafer eşiği 1,1 → 1,06 katı: lüks konutu olmayan
+    şehir dengelinin ~%4 gerisine düşmüştü (sarsıntı 2'de ±%6'nın
+    dışında); şimdi ×1,01–1,04.
+  - Kentsel dönüşüm: dört projeyle yetinen yedi varyantta üç tempoda da
+    kazanamıyor (Tur 98a'nın açık bulgusu kapandı).
+  - Faz 11'in raporu (DURUM, Tur 100): hiç kurulmayan bina yol
+    vekillerinde 10 → 8, öneriye uyan oyuncuda 4 (nişasta ve üç çiftlik;
+    nedenleri ölçülü). Zincir kartının "erken" eşiği değişmedi (geç
+    oyunda zincir hamlelerinin geri ödemesi 290–4.000 gün). Liman
+    kentinde Meridyen moda rafını tek başına tutunca kaçıyor (açık
+    bulgu). Taban vekil Ar-Ge kurmuyor: ölçü aleti; bilgili oyuncu
+    öneriye uyan vekil.
+  - Sürüm 1.12.0; lig izi değişti (`3c27846eb23a022c`, izde lüks kiranın
+    yoklaması): sunucu dağıtımı kullanıcının onayıyla.
+
+  — bu PR
 
 ### Faz 12 · Sağlık
 
 Faz 10'un yöntemiyle yeni sektör (kullanıcı, Faz 10'un sonunda: "5'in
 sağlık kısmı"): hastane, salgın olayı, sağlığın kendi kâr kaynağı ya da
-yolu. Turlar Faz 11'in sonunda çıkarılacak.
+yolu. Bugün sağlık yalnız Sağlık Kliniği: hizmet kategorisinde bir
+mağaza, 18 koşunun hepsinde kuruluyor (`pnpm census`, 76 kez).
+
+Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
+
+- **101 · Hastane ve hasta.** Sağlık kendi kategorisi; Hastane (geç
+  açılan, pahalı, geniş menzilli). Hasta talebi nüfusa ve gelire bağlı,
+  kliniğin ve hastanenin kapasitesiyle paylaşılıyor. Kârın yeni kaynağı
+  "sağlık" (şirketin yolu, eşik Tur 92'deki gibi). Denge testine bir
+  bölüm; lig izi değişir.
+- **102 · Salgın ve şehrin sağlığı.** Salgın olayı (kriz): sağlık talebi
+  sıçrıyor, yeme-içme ve perakende düşüyor. Meclisin sağlık önergesi
+  (vergi ya da teşvik), rakip hastanesi.
+- **103 · Senaryo paketi IV.** Sağlıkla iki senaryo, yeni hedef türü
+  (ör. bakılan hasta), rozetler ve Steam başarımları; üç dilde.
+- **104 · Değerlendirme ve Faz 12 raporu.** `pnpm census` yeniden:
+  sağlığın kâr payı, geç oyunda yeni tür.
+
+Fazın başında kullanıcıya: Sağlık Kliniği yeni sağlık kategorisine mi
+taşınsın (varsayılan; hizmet kategorisi küçülür, eski kayıtta klinik
+taşınır), yoksa hizmette mi kalsın? Sağlık bir zafer yolu mu olsun
+(varsayılan: turizm gibi yol, eşikle)?
 
 ### Faz 13 · Kampanya
 
@@ -668,6 +710,8 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
+| **Rezidans (Tur 100)** | Tur 100 | **zengin bölgede lüks kira** (kullanıcı: "Dağıt ve A ile devam"): kiracının primi gelir düzeyiyle, zengin kiracı bölge başına sınırlı |
+| **Araştırma ve pazarlama (Tur 99)** | Tur 99 | **dolu mağaza primi kendi geri çevirdiği müşteriden alıyor** (kullanıcı: "A ile devam") |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |
 | **Faz 9: Faz 8'den sonra ne?** | sıra | **Yayın ve canlı işletim** (kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan). Öbür seçenekler kullanıcı isterse: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |

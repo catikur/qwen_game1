@@ -599,6 +599,27 @@ function realEstateProbe(world: GameState): string[] {
   world.time.day += 1;
   day();
   parts.push(`probe-realestate-rent:${rented}:${ledger()}`);
+  // Lüks kira (Tur 100): açık bölgelerin en zengininde lüks kiralık (rezidans),
+  // bir gün defter. Primi ve zengin kiracının payını izin dünyası görmüyor:
+  // rezidans 1,2 M ₺'de açılıyor.
+  const luxury = BUILDINGS.find((def) => def.luxury && def.role === 'rental');
+  if (luxury) {
+    let best: { id: number; income: number } | null = null;
+    for (const tile of world.map.tiles) {
+      if (!isPurchasable(tile) || tile.structureId || tile.buildingId) continue;
+      if (!isDistrictOpen(world, tile.districtId)) continue;
+      const district = world.districts[tile.districtId]!;
+      if (luxury.zones && !luxury.zones.includes(district.archetype)) continue;
+      if (!best || district.incomeLevel > best.income) best = { id: tile.id, income: district.incomeLevel };
+    }
+    const built = best !== null && buyTile(world, me.id, best.id).ok && build(world, me.id, best.id, luxury.id).ok;
+    if (built) {
+      ids.push(world.map.tiles[best!.id]!.buildingId!);
+      world.time.day += 1;
+      day();
+    }
+    parts.push(`probe-realestate-luxury:${luxury.id}:${luxury.luxury}:${built ? best!.id : '-'}:${ledger()}`);
+  }
   return parts;
 }
 

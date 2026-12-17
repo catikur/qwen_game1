@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { commonWonMeans, mostlyWon, noneEarlier, pairedWonMeans, pathWins, rivalsLeftAt, type Outcome } from './claims';
+import { commonWonMeans, median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, pathWins, rivalsLeftAt, wonMedian, type Outcome } from './claims';
 
 const won = (day: number): Outcome => ({ won: true, score: day, day });
 const time = (left: number): Outcome => ({ won: false, reason: 'time', score: left, day: 400 });
@@ -64,4 +64,25 @@ test('her yol kazanıyor: açık bulgu olan yol da tohumlarının çoğunda kaza
   // Liman kentinin enerji yolu: bir kayıp açık bulgu, iki kayıp değil.
   assert.equal(pathWins([600, null, 700], true), true);
   assert.equal(pathWins([null, null, 700], true), false);
+});
+
+test('ortanca: tek bir başa baş yarış türün kıyasını kaydırmıyor (Tur 100: liman kentinde turizm, sarsıntı 2)', () => {
+  assert.equal(median([3, 1, 2]), 2);
+  assert.equal(median([4, 1, 3, 2]), 2.5);
+  assert.ok(Number.isNaN(median([])));
+  // Liman kenti, altı yolun üç tohumu: turizmin 42. tohumu 575 yerine 1.327.
+  const port = [640, 681, 625, 550, 609, 569, 607, 640, 583, 567, 657, 1327, 602, null, 619, 568, 632, 528];
+  const balanced = [606, 686, 592, 549, 598, 551, 630, 639, 580, 552, 595, 575, 670, 658, 627, 560, 585, 548];
+  const ratios = pairedWonRatios(port, balanced);
+  // Kayıp koşu (enerji, 7. tohum) kıyasa girmiyor.
+  assert.equal(ratios.length, 17);
+  const mean = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;
+  assert.ok(mean > 1.06, `ortalama ×${mean.toFixed(3)}: tek koşu ±%6 bandını aşıyor`);
+  assert.ok(Math.abs(median(ratios) - 1) < 0.03, `ortanca ×${median(ratios).toFixed(3)}`);
+});
+
+test('yolun ortancası: yalnız kazanılan koşulardan', () => {
+  assert.equal(wonMedian([600, null, 700]), 650);
+  assert.equal(wonMedian([567, 657, 1327]), 657);
+  assert.ok(Number.isNaN(wonMedian([null, null])));
 });
