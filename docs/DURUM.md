@@ -11925,6 +11925,27 @@ ofis kampüsü kuruyor).
   oranlarının ortancasına, türün içindeki kıyas her yolun kazandığı
   tohumların ortancasına geçti (Tur 98a'nın yöntemi). Ortancada kaybı
   düşen yol iyi tohumlarından ölçülüyor: iddia için temkinli yön.
+- *Kıt arsa.* Kuralın bilgili koşularının ortalaması 709–750 yerine
+  666–688, kuralsızınki 653–656 yerine 633–651. gün: lüks kira kuralın
+  etkisini küçülttü (bilgili vekil iki hâlde de 1–4 rezidans kuruyor).
+  Sarsıntı 1'de kuralsız tohum 9 789. günde kazanıyor (sarsıntısız 652)
+  ve ortalamanın oranı ×1,02'ye iniyordu (eşik ×1,03). Denetim tohum
+  başına oranın ortancasına geçti: Tur 99'da ×1,06–1,10, Tur 100'de
+  ×1,04–1,10 (sarsıntısız ve 1–3).
+- *Üç yol gerçekten farklı.* Rezidans kârlı olunca temel (perakende)
+  vekil de kuruyor: kirası kârının %1–4'ü, sarsıntı 2'de tohum 7'de %7
+  (Tur 99'da %1–3; eşik %5). "Temel vekilde gayrimenkul yok" artık
+  gayrimenkul yolunun eşiğinin (%20) yarısının altı.
+- *Holding: şehirde tutulan kâr.* Sarsıntı 2'de tohum 7'de kurucu şehir
+  1008. günde üç talimatta da (yarısı, hepsi, şehirde tut) aynı baskınla
+  düşüyor (dış pay %54): savunmasız pasif şirketin avı (Tur 38).
+  Öbür varyantlarda şehirde tutan üç tohumda da %0. İddia: kârı şehirde
+  tutmak baskını hiçbir tohumda yarısından derin ya da erken yapmıyor,
+  tohumların çoğunda hiç baskın yok.
+- *Şehir türleri: sanayi kenti.* Türün kıyası (aynı yol ve tohumun
+  oranlarının ortancası) sanayide ×1,03–1,06; sarsıntı 2'de ×1,061, eşik
+  ±%6. Tur 99'un koduyla da sınırdaydı (×1,02–1,06; sarsıntı 2'de
+  ×1,058). Zafer ölçeği (×1,1) ölçülüyor.
 
 **Lig izi.** 60 günlük iz rezidansı görmüyordu: rezidans 1,2 M ₺'de
 açılıyor, izin dünyasında kimse kurmuyor. Yalnız `REAL_ESTATE`'in eşiği

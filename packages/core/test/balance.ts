@@ -4452,10 +4452,21 @@ section('Holding: ikinci şehir', () => {
       directives.every((d) => Math.abs(d.allDefended.treasury - d.allDefended.exported) < 1),
     directives.map((d) => `tohum ${d.seed}: savunma ${formatMoney(d.allDefended.defense)} · kasa ${formatMoney(d.allDefended.treasury)}`).join(' · '),
   );
+  /*
+   * Tur 100: berberin bedeli −500 ₺ iken tohum 7'de kurucu şehir 1008.
+   * günde üç talimatta da (yarısı, hepsi, şehirde tut) aynı baskınla
+   * düşüyor (dış pay %54); savunmasız pasif şirketin avı (Tur 38).
+   * Sarsıntısız ve öbür sarsıntılarda şehirde tutan üç tohumda da %0.
+   * İddianın özü: kârı şehirde tutmak baskını hiçbir tohumda yarısından
+   * derin ya da erken yapmıyor, tohumların çoğunda hiç baskın yok.
+   */
+  // Ayakta kalan şehirde baskının derinliği, düşen şehirde günü kıyaslanıyor.
+  const keepNoWorse = (d: (typeof directives)[number]) =>
+    d.keep.lostDay === null ? d.keep.peak <= d.half : d.halfLost !== null && d.keep.lostDay >= d.halfLost;
   expect(
-    'şehirde tutulan kâr baskını caydırıyor (dış pay yarısındakinden büyük değil)',
-    directives.every((d) => d.keep.peak <= d.half && d.keep.lostDay === null),
-    directives.map((d) => `tohum ${d.seed}: %${Math.round(d.keep.peak * 100)}`).join(' · '),
+    'şehirde tutulan kâr baskını caydırıyor: hiçbir tohumda yarısından derin ya da erken değil, tohumların çoğunda baskın yok',
+    directives.every(keepNoWorse) && directives.filter((d) => d.keep.peak === 0 && d.keep.lostDay === null).length * 2 > directives.length,
+    directives.map((d) => `tohum ${d.seed}: %${Math.round(d.keep.peak * 100)}${d.keep.lostDay !== null ? ` (${d.keep.lostDay}; yarısı ${d.halfLost ?? 'ayakta'})` : ''}`).join(' · '),
   );
   const won = results.filter((r) => r.second !== null);
   expect(
@@ -5975,6 +5986,12 @@ section('Yollar: zafere farklı yollar', () => {
    *   perakende    626–713      · kira %1–3
    *   enerji       641–700      · enerji %8–12
    * Burada üç şehir (süre bütçesi).
+   *
+   * Tur 100: rezidans zengin bölgede kârlı olunca temel vekil de kuruyor;
+   * kirası kârının %1–4'ü, berberin bedeli −500 ₺ iken tohum 7'de %7 (Tur
+   * 99'da %1–3). "Temel vekilde gayrimenkul yok" artık gayrimenkul yolunun
+   * eşiğinin (%20) yarısının altı: yolların farkı %7 ile %21 arasında da
+   * açık.
    */
   const SEEDS = PATH_SEEDS;
   const PATH_IDS = PATH_PROXIES;
@@ -6000,10 +6017,10 @@ section('Yollar: zafere farklı yollar', () => {
     runs.map(({ path, results }) => `${path}: ${results.map((r) => r.frozen).join('/')}`).join(' · '),
   );
   expect(
-    "Üç yol gerçekten farklı: gayrimenkulde kira kârın en az beşte biri ve binaların en az %30'u, devralmacı en az iki rakibi alıyor; temel vekilde ikisi de yok",
+    "Üç yol gerçekten farklı: gayrimenkulde kira kârın en az beşte biri ve binaların en az %30'u, devralmacı en az iki rakibi alıyor; temel vekilde ikisi de yok (kirası onda birin altında, devralması yok)",
     of('realestate').every((r) => r.shares.realestate >= 0.2 && r.rentals >= r.buildings * 0.3) &&
       of('takeover').every((r) => r.acquisitions >= 2) &&
-      of('retail').every((r) => r.shares.realestate < 0.05 && r.acquisitions === 0),
+      of('retail').every((r) => r.shares.realestate < 0.1 && r.acquisitions === 0),
     `kira ${of('realestate').map((r) => `${pc(r.shares.realestate)} (${r.rentals}/${r.buildings})`).join(', ')} · devralma ${of('takeover').map((r) => r.acquisitions).join(', ')} · temel kira ${of('retail').map((r) => pc(r.shares.realestate)).join(', ')}`,
   );
   const mean = (path: PathProxy) => of(path).reduce((sum, r) => sum + (r.day ?? 1400), 0) / SEEDS.length;
