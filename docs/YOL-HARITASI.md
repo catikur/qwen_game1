@@ -620,7 +620,14 @@ Turlar (taslak; kullanıcı değiştirebilir):
     oyunu 348. gün). Şehir türlerinin kıyası ortancayla, enerji iddiası
     şehrin genel hızına göre: zengin bölgesi çok dengeli şehir hızlandı,
     tek bir başa baş yarış (liman, turizm, sarsıntı 2) ortalamayı %12
-    kaydırıyordu.
+    kaydırıyordu. Kıt arsa'nın iddiası tohum başına oranın ortancasıyla;
+    temel vekil de rezidans kuruyor (kirası %1–7, eşik %10); Holding'in
+    "şehirde tut" talimatı yarısından kötü değil.
+  - Sanayi kentinin zafer eşiği 1,1 → 1,06 katı: lüks konutu olmayan
+    şehir dengelinin ~%4 gerisine düşmüştü (sarsıntı 2'de ±%6'nın
+    dışında); şimdi ×1,01–1,04.
+  - Kentsel dönüşüm: dört projeyle yetinen yedi varyantta üç tempoda da
+    kazanamıyor (Tur 98a'nın açık bulgusu kapandı).
   - Faz 11'in raporu (DURUM, Tur 100): hiç kurulmayan bina yol
     vekillerinde 10 → 8, öneriye uyan oyuncuda 4 (nişasta ve üç çiftlik;
     nedenleri ölçülü). Zincir kartının "erken" eşiği değişmedi (geç

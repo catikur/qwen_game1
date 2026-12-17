@@ -5007,7 +5007,7 @@ section('Zorluk değiştiricileri', () => {
    * günde kazanıyor (sarsıntısız 652), tek bir yavaş kuralsız koşu
    * ortalamayı kaydırıyordu. Kıt arsa artık tohum başına oranın
    * ortancasıyla (Tur 98a'nın yöntemi): Tur 99'da ×1,06–1,10, Tur 100'de
-   * ×1,05–1,07.
+   * yedi varyantta ×1,035–1,096.
    */
   const SEEDS = [1, 7, 42, 202, 3, 4, 5, 6, 8, 9, 10, 11];
   const FOUR: ModifierId[] = ['storms', 'hungry_rivals', 'tight_credit', 'scarce_land'];
@@ -5710,6 +5710,9 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
    * bedeli −500 ₺, 348. gün), altı günde 0/7 (devralınıyor). İddia
    * sekiz projelinin denetimiyle aynı biçimde, üç tempoda; dört ile sekiz
    * proje arasındaki farkın tempoya bağlılığı açık bulgu (Tur 100).
+   * Tur 100: lüks kirayla dört projeli geliştirici yedi varyantta üç
+   * tempoda da kazanamıyor (dört günde süre doluyor, beş ve altı günde
+   * devralınıyor); açık bulgu kapandı.
    */
   const fours = [4, 5, 6].map((every) => (every === 5 ? r.four : play('renewal', { every, defend: 3, extra: develop({}) })));
   expect(
