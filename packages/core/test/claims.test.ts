@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { commonWonMeans, median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, pathWins, rivalsLeftAt, wonMedian, type Outcome } from './claims';
+import { commonWonMeans, median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, pathHolds, rivalsLeftAt, wonMedian, type Outcome } from './claims';
 
 const won = (day: number): Outcome => ({ won: true, score: day, day });
 const time = (left: number): Outcome => ({ won: false, reason: 'time', score: left, day: 400 });
@@ -68,12 +68,17 @@ test('çoğunluk: koşuların yarıdan çoğu kazanılmış', () => {
   assert.equal(mostlyWon([]), false);
 });
 
-test('her yol kazanıyor: açık bulgu olan yol da tohumlarının çoğunda kazanmalı (Bugbot #128: kayıpları hiç sayılmıyordu)', () => {
-  assert.equal(pathWins([600, 650, 700], false), true);
-  assert.equal(pathWins([600, null, 700], false), false);
-  // Liman kentinin enerji yolu: bir kayıp açık bulgu, iki kayıp değil.
-  assert.equal(pathWins([600, null, 700], true), true);
-  assert.equal(pathWins([null, null, 700], true), false);
+test('yol işliyor: tohumların çoğunda zafer, kazanılamayan koşu eşiği geçmiş (Tur 104: önündeki rakip kaçıyor)', () => {
+  const won = (day: number) => ({ day, reachedDay: day - 10, lost: false });
+  assert.equal(pathHolds([won(600), won(650), won(700)]), true);
+  // Eşiği geçmiş, zaferi önündeki rakip almış: yol işliyor.
+  assert.equal(pathHolds([won(600), { day: null, reachedDay: 700, lost: false }, won(700)]), true);
+  // Eşiğe varmamış: yol işlemiyor.
+  assert.equal(pathHolds([won(600), { day: null, reachedDay: null, lost: false }, won(700)]), false);
+  // Şirketini kaybetmiş: eşiği geçmiş olsa da işlemiyor.
+  assert.equal(pathHolds([won(600), { day: null, reachedDay: 500, lost: true }, won(700)]), false);
+  // Kayıplar sayılıyor (Bugbot #128): tohumların çoğunda kazanmalı.
+  assert.equal(pathHolds([won(600), { day: null, reachedDay: 700, lost: false }, { day: null, reachedDay: 720, lost: false }]), false);
 });
 
 test('ortanca: tek bir başa baş yarış türün kıyasını kaydırmıyor (Tur 100: liman kentinde turizm, sarsıntı 2)', () => {

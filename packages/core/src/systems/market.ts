@@ -546,17 +546,40 @@ export function estimateInvestment(
     };
   }
 
-  // Outlet: mevcut rakiplere karşı beklenen pazar payı.
-  // Fiyat, motorun uygulayacağı otomatik fiyatın aynısıyla hesaplanır;
-  // aksi halde tahmin sistematik olarak gerçeğin altında kalır.
-  // Yeni mağazanın geri çevireceği müşteri bilinmiyor: Tur 21'in fiyatı.
-  const priceMultiplier = autoPriceMultiplier(
-    shelfUnmet(district, def),
-    district.outletCount[def.category] ?? 0,
-    qualityEdge(def.id),
-    premiumEdge(state, companyId, def.category),
-  );
-  const salePrice = category.basePrice * priceMultiplier;
+  /*
+   * Outlet: mevcut rakiplere karşı beklenen pazar payı.
+   * Fiyat, motorun uygulayacağı otomatik fiyatın aynısıyla hesaplanır;
+   * aksi halde tahmin sistematik olarak gerçeğin altında kalır.
+   * Yeni mağazanın geri çevireceği müşteri bilinmiyor: Tur 21'in fiyatı.
+   *
+   * GİRİŞTEN SONRAKİ BOŞLUK (Tur 104). Motor fiyatı her gün dünkü boş
+   * talepten kuruyor; mağaza açılınca kendi bölgesinin boşluğunu dolduruyor
+   * ve fiyat iniyor. Tahmin açılıştan önceki boşluğu kullanıyordu:
+   * hastanesiz şehirde tedavinin hepsi boş, ilk hastaneye tavan fiyat
+   * (×1,40) diyordu, hastane ×1,1–1,2'de satıyordu. Ölçüm (`entry.ts`, 3
+   * tohum × 150/300/450. gün, menünün en iyi mağazaları, ikiz dünyada 60
+   * gün): boş talebi %30'u aşan bölgede tahminin birim geliri gerçeğin
+   * ×1,14'ü (en çok ×1,46), hastanede ×1,17; şirketin hastaneden kârı
+   * tahminin üçte ikisi.
+   *
+   * Artık önce bugünkü boşlukla pay; sonra mağazanın kendi bölgesine
+   * ayrılacak kapasite (pazar adımının kuralı: talep × erişim oranında)
+   * boşluktan düşülüyor ve fiyat kalan boşlukla, mağazanın kendisi de
+   * sayılarak (motor onu da sayıyor) yeniden kuruluyor; pay o fiyatla.
+   * Boşluğu olan bölgede rakipler dolu: pazar adımının ikinci geçişi
+   * kalan talebi kapasitesi olana veriyor. Payı ilk geçişte bölgelere eşit
+   * dağıtmak (rakipsiz mağaza her bölgenin talebini alıyor sayılır) kendi
+   * bölgesinin boşluğunu az düşürüyor: 60. günde ilk hastane yine ×1,15.
+   * Yamyamlık da girişten sonraki boşlukla (aşağıda): kayıp önce boşluktan,
+   * kendi eski şubelerinin fiyatı da iniyor. Aynı ölçümde birim gelir
+   * ×0,99 (0,91–1,11), hastanede ×0,94; şirketin marjinal kârı ilk girende
+   * ×0,84, rakipli bölgede ×0,98, hastanede ×0,94 (ortanca); 60. günde ilk
+   * hastane ×0,99–1,00.
+   */
+  const unmetNow = shelfUnmet(district, def);
+  const outletsNow = district.outletCount[def.category] ?? 0;
+  const qualityNow = qualityEdge(def.id);
+  const premiumNow = premiumEdge(state, companyId, def.category);
 
   const brand = 0.45 + 0.55 * (company.brand[def.category] ?? 0);
 
@@ -586,10 +609,9 @@ export function estimateInvestment(
   // Erişim ise bugünün payıyla — moda süresince satışın kullandığı paylar (Codex #64).
   const shelf = defaultShelf(district.archetype, def.category, def.slots ?? 1, def.goods);
   const fadGood = activeFad(state)?.goodId ?? null;
-  const self =
+  const attraction =
     Math.pow(qualityFor(state, companyId, defId), 1.15) *
     brand *
-    Math.pow(1 / priceMultiplier, category.elasticity) *
     boostMultiplier(state, companyId, 'attraction', def.category) *
     projectAttraction(state, companyId, districtId);
   const sources = categoryAttractiveness(state, def.category, companyId);
@@ -600,56 +622,113 @@ export function estimateInvestment(
   let blockedAny = false;
   for (const source of sources.values()) if (source.blocked) blockedAny = true;
 
-  let reachable = 0;
-  let ownLossUnits = 0;
-  for (const target of state.districts) {
-    const access = outletAccess(state, target.id, districtId, def.wideReach);
-    if (access <= 0) continue;
-    const base = target.demand[def.category] || estimateBaselineDemand(target, def.category);
-    // Outlet yalnızca RAFINDAKİ ürünlerin talebine erişir: tek yuvalı bir
-    // bakkal kategorinin tamamını değil, taşıdığı ürünün payını yakalar.
-    const parts: Array<{ reach: number; goodId: string | null }> = blockedAny
-      ? goodShares(target.archetype, def.category, fadGood)
-          .filter((entry) => shelf.includes(entry.good.id))
-          .map((entry) => ({ reach: entry.share, goodId: entry.good.id }))
-      : [{ reach: shelfReach(target.archetype, def.category, shelf, fadGood), goodId: null }];
+  interface Part {
+    districtId: number;
+    /** Ürün ürün geçişte ürün; değilse null (kategorinin raftaki payı). */
+    goodId: string | null;
+    /** Yeni şubenin bu bölümden aldığı (kapasite ölçeğinden önce). */
+    taken: number;
+    /** Bölümün bugünkü boş talebi (birim). */
+    gap: number;
+    /** Eski şubelerin içinde kendi şubelerimizin payı. */
+    own: number;
+  }
+  const capture = (price: number): { reachable: number; parts: Part[]; pull: number; homePull: number; homeDemand: number } => {
+    const self = attraction * Math.pow(1 / price, category.elasticity);
+    let reachable = 0;
+    const parts: Part[] = [];
+    let pull = 0;
+    let homePull = 0;
+    let homeDemand = 0;
+    for (const target of state.districts) {
+      const access = outletAccess(state, target.id, districtId, def.wideReach);
+      if (access <= 0) continue;
+      const base = target.demand[def.category] || estimateBaselineDemand(target, def.category);
+      // Outlet yalnızca RAFINDAKİ ürünlerin talebine erişir: tek yuvalı bir
+      // bakkal kategorinin tamamını değil, taşıdığı ürünün payını yakalar.
+      const shelfParts: Array<{ reach: number; goodId: string | null }> = blockedAny
+        ? goodShares(target.archetype, def.category, fadGood)
+            .filter((entry) => shelf.includes(entry.good.id))
+            .map((entry) => ({ reach: entry.share, goodId: entry.good.id }))
+        : [{ reach: shelfReach(target.archetype, def.category, shelf, fadGood), goodId: null }];
 
-    for (const part of parts) {
-      const demand = base * part.reach;
-      if (demand <= 0) continue;
+      // Kalan boşluğun paydası `shelfUnmet`inkiyle aynı: rafı kısıtlı binada
+      // raftaki ürünlerin talebi, değilse kategorinin bütün talebi.
+      if (target.id === districtId && !def.goods) homeDemand += base;
+      for (const part of shelfParts) {
+        const demand = base * part.reach;
+        if (demand <= 0) continue;
+        if (target.id === districtId && def.goods) homeDemand += demand;
 
-      let total = 0;
-      let own = 0;
-      for (const [sourceId, source] of sources) {
-        const weight = accessWeight(state, target.id, sourceId);
-        // Rakibin hastanesi (Tur 101) iki bölge öteden de çekiyor.
-        const wide = source.wideTotal > 0 ? outletAccess(state, target.id, sourceId, true) : 0;
-        if (weight <= 0 && wide <= 0) continue;
-        const blocked = part.goodId ? source.blocked?.get(part.goodId) : undefined;
-        total +=
-          Math.max(0, source.total - (blocked?.total ?? 0)) * weight +
-          Math.max(0, source.wideTotal - (blocked?.wideTotal ?? 0)) * wide;
-        own +=
-          Math.max(0, source.own - (blocked?.own ?? 0)) * weight +
-          Math.max(0, source.wideOwn - (blocked?.wideOwn ?? 0)) * wide;
-      }
+        let total = 0;
+        let own = 0;
+        for (const [sourceId, source] of sources) {
+          const weight = accessWeight(state, target.id, sourceId);
+          // Rakibin hastanesi (Tur 101) iki bölge öteden de çekiyor.
+          const wide = source.wideTotal > 0 ? outletAccess(state, target.id, sourceId, true) : 0;
+          if (weight <= 0 && wide <= 0) continue;
+          const blocked = part.goodId ? source.blocked?.get(part.goodId) : undefined;
+          total +=
+            Math.max(0, source.total - (blocked?.total ?? 0)) * weight +
+            Math.max(0, source.wideTotal - (blocked?.wideTotal ?? 0)) * wide;
+          own +=
+            Math.max(0, source.own - (blocked?.own ?? 0)) * weight +
+            Math.max(0, source.wideOwn - (blocked?.wideOwn ?? 0)) * wide;
+        }
 
-      const mine = self * access;
-      const share = mine / (mine + total);
-      reachable += demand * share;
-      // Eski şubelerin bu bölgedeki satışı payları oranında küçülür; boş
-      // talep varsa kapasitesi dolu şube kaybını oradan telafi eder.
-      if (own > 0) {
+        const mine = self * access;
+        const share = mine / (mine + total);
+        reachable += demand * share;
+        // Motor kapasiteyi bölgelere talep × erişim oranında ayırıyor (`budget`).
+        pull += demand * access;
+        if (target.id === districtId) homePull += demand * access;
         // Ürün ürün geçişte o ürünün boşluğu (Tur 101): tedavinin boşluğu muayeneyi doymamış göstermesin.
         const gap = (part.goodId ? target.unmetGoods?.[part.goodId] : undefined) ?? target.unmet[def.category] ?? 0;
-        const served = demand * (1 - Math.min(1, Math.max(0, gap)));
-        ownLossUnits += served * (own / total) * share;
+        parts.push({
+          districtId: target.id,
+          goodId: part.goodId,
+          taken: demand * share,
+          gap: demand * Math.min(1, Math.max(0, gap)),
+          own: total > 0 ? own / total : 0,
+        });
       }
     }
-  }
+    return { reachable, parts, pull, homePull, homeDemand };
+  };
+
+  const first = capture(autoPriceMultiplier(unmetNow, outletsNow, qualityNow, premiumNow));
+  // Kendi bölgesine ayrılan kapasite: boşluğu olan bölgede rakipler dolu,
+  // mağaza oradaki payını boşluktan dolduruyor (pazar adımının ikinci geçişi).
+  const homeBudget = first.pull > 0 ? (def.capacity * first.homePull) / first.pull : 0;
+  const unmetAfter = first.homeDemand > 0 ? Math.max(0, unmetNow - homeBudget / first.homeDemand) : unmetNow;
+  const priceMultiplier = autoPriceMultiplier(unmetAfter, outletsNow + 1, qualityNow, premiumNow);
+  const { reachable, parts } = capture(priceMultiplier);
+  const salePrice = category.basePrice * priceMultiplier;
   const expectedUnits = Math.min(def.capacity, reachable);
   // Kapasite yetmiyorsa yeni şube her bölgeden orantılı olarak az alır.
   const capacityScale = reachable > 0 ? expectedUnits / reachable : 0;
+  /*
+   * YAMYAMLIK BOŞLUKTAN SONRA (Tur 104). Eski şubelerin bu bölümdeki
+   * satışı yeni şubenin payı kadar küçülür; ama boş talep varsa eski
+   * şubeler kapasitelerini zaten dolduramayan talebin fazlasıyla doluydu:
+   * yeni şube önce boşluğu alıyor (pazar adımının ikinci geçişi kalanı
+   * kapasitesi olana veriyor), yalnızca boşluktan fazlası eski şubelerin
+   * satışından. Eskisi kaybı boşluk ne olursa olsun payla kesiyordu:
+   * salgında (bakımsız hasta %30) dördüncü hastanenin şirkete marjinal
+   * kârı tahminde günde 0,3–1,0 bin ₺, ikizde 3,7–4,8 bin ₺ idi.
+   */
+  let ownLossUnits = 0;
+  const filled = new Map<number, { total: number; goods: Map<string, number> }>();
+  for (const part of parts) {
+    const take = part.taken * capacityScale;
+    ownLossUnits += Math.max(0, take - part.gap) * part.own;
+    const fill = Math.min(take, part.gap);
+    if (fill <= 0) continue;
+    const entry = filled.get(part.districtId) ?? { total: 0, goods: new Map<string, number>() };
+    entry.total += fill;
+    if (part.goodId) entry.goods.set(part.goodId, (entry.goods.get(part.goodId) ?? 0) + fill);
+    filled.set(part.districtId, entry);
+  }
 
   // Birim maliyet zincirden geliyor. Yeni bina için depo indirimi
   // varsayılmaz — tahmin temkinli olsun.
@@ -661,7 +740,57 @@ export function estimateInvestment(
   const unitRevenue = salePrice * (1 + categoryRevenueRate(state, def.category));
   const revenue = expectedUnits * unitRevenue;
   const cogs = expectedUnits * unitCogs;
-  const cannibalized = ownLossUnits * capacityScale * Math.max(0, unitRevenue - unitCogs);
+  /*
+   * KENDİ ŞUBELERİNİN FİYATI (Tur 104). Yeni şube boşluğu doldurunca o
+   * bölgelerde kendi eski şubelerinin otomatik fiyatı da iniyor. Salgında
+   * dördüncü hastane kendi üç hastanesinin fiyatını ×1,08'den ×1,00'a
+   * indiriyordu: günde ~9 bin ₺, yeni hastanenin şirkete kârının yarısı.
+   *
+   * Yalnız boşluğun inişi sayılıyor; aynı bölgede rakip sayısının bir
+   * artması (kalabalık indirimi, mağaza başına %2) sayılmıyor. Motorda o da
+   * var, ama bölgedeki bütün mağazaları aynı oranda indiriyor. Saymak
+   * ölçümde tahmini karamsar yaptı: şirketin marjinal kârı rakipli bölgede
+   * ×0,92, ilk girende ×0,88 (saymadan ×0,98 ve ×0,84; 84 ölçüm). Enerji
+   * vekili aynı bölgede ikinci şubeyi açmayınca Meridyen'e yetişemedi:
+   * liman kentinde altı tohumun 3–4'ünde kazandı (saymadan 5'inde, ana
+   * dalda 5'inde).
+   */
+  const rate = 1 + categoryRevenueRate(state, def.category);
+  let repriced = 0;
+  const ownOutlets = scopedMemo(state, `ownOutlets|${def.category}|${companyId}`, () =>
+    Object.values(state.buildings).filter((building) => {
+      const ownDef = BUILDING_BY_ID[building.defId];
+      return building.companyId === companyId && ownDef?.role === 'outlet' && ownDef.category === def.category;
+    }),
+  );
+  for (const building of ownOutlets) {
+    if (!building.autoPrice) continue;
+    const ownDef = BUILDING_BY_ID[building.defId]!;
+    const fill = filled.get(building.districtId);
+    if (!fill) continue;
+    const before = state.districts[building.districtId];
+    if (!before) continue;
+    const base = before.demand[def.category] || estimateBaselineDemand(before, def.category);
+    if (base <= 0) continue;
+    const after: DistrictState = {
+      ...before,
+      unmet: { ...before.unmet, [def.category]: Math.max(0, (before.unmet[def.category] ?? 0) - fill.total / base) },
+      unmetGoods: before.unmetGoods && Object.fromEntries(
+        Object.entries(before.unmetGoods).map(([goodId, gap]) => {
+          const reach = goodShares(before.archetype, def.category).find((entry) => entry.good.id === goodId)?.share ?? 0;
+          const used = fill.goods.get(goodId) ?? 0;
+          return [goodId, reach > 0 ? Math.max(0, gap - used / (base * reach)) : gap];
+        }),
+      ),
+    };
+    const competitors = before.outletCount[def.category] ?? 0;
+    const quality = qualityEdge(ownDef.id);
+    const premium = premiumEdge(state, companyId, def.category);
+    const priceBefore = autoPriceMultiplier(shelfUnmet(before, ownDef), competitors, quality, premium, building.excess ?? 0);
+    const priceAfter = autoPriceMultiplier(shelfUnmet(after, ownDef), competitors, quality, premium, building.excess ?? 0);
+    if (priceAfter < priceBefore) repriced += (priceBefore - priceAfter) * category.basePrice * rate * building.last.unitsSold;
+  }
+  const cannibalized = ownLossUnits * Math.max(0, unitRevenue - unitCogs) + repriced;
   const dailyProfit = revenue - cogs - fixedCosts - cannibalized;
 
   return {

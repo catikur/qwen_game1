@@ -45,10 +45,10 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **8 · Lite'ı güncelleme** | Lite ana oyunun çizgisine gelsin | 81–85 | Lite'ın eksikleri ölçülmüş ve kapanmış, aynı sunucunun bugünkü sürümüyle çalışıyor | **bitti** (Tur 85) |
 | **9 · Yayın ve canlı işletim** | Oyunlar oyuncuya çıksın, sunucu gözlensin | 86–90 | Sunucunun hatası ve haftası görülüyor, oyuncu sorununu uygulamadan iletebiliyor, gönderim adımları otomatik ya da tek düğme | **bitti** (Tur 90) |
 | **10 · Turizm ve konaklama** | Geç oyuna yeni bir iş ve kendi kâr kaynağı | 91–95 | Otel ve ziyaretçi oynanıyor, turizm kârın kendi kaynağı, turizmle senaryolar | **bitti** (Tur 95) |
-| **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **sürüyor** (99 bu PR) |
-| **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | planlı |
-| **13 · Kampanya** | Senaryolar bir hikâyede | 105–108 | Şehirden şehre ilerleyen bir kampanya oynanıyor | planlı |
-| **14 · Yayın** | Oyunlar oyuncuya çıksın | 109– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
+| **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
+| **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
+| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | planlı |
+| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
 
 ### Faz 1 · Ürün temeli
 
@@ -748,18 +748,75 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
     alıyor. Yedi sarsıntının hepsinde.
   - Sürüm 1.15.0; lig izi değişmedi: sunucu dağıtımı gerekmiyor.
 
-  — bu PR
+  — bitti (#135)
 - **104 · Değerlendirme ve Faz 12 raporu.** `pnpm census` yeniden:
   sağlığın kâr payı, geç oyunda yeni tür. Hastanenin iyimser tahmini
   (Tur 101'in adayı, Tur 102'den): dürüst bir "ilk giren" fiyatı.
+
+  Yapılan:
+  - Teşhis (`entry.ts`): üç tohumda 150., 300. ve 450. gün, her açık
+    bölgede menünün en iyi iki mağazası, ikiz dünyada 60 gün. Ana dalda
+    tahminin birim geliri boş talebi %30'u aşan bölgede gerçeğin ×1,14'ü,
+    hastanede ×1,17; şirketin marjinal kârı ilk girende ×1,30, rakipli
+    bölgede ×1,34, hastanede ×1,51.
+  - Üç düzeltme (`estimateInvestment`): fiyat açılıştan sonraki boşlukla
+    (mağazanın kendi bölgesine ayrılan kapasite boşluktan düşülüyor);
+    yamyamlık boşluktan sonra (yeni şube önce boşluğu alıyor); kendi
+    şubelerinin fiyatı (boşluk daralınca otomatik fiyatları da iniyor;
+    kalabalık indirimi sayılmıyor). Birim gelir ×0,99, hastanede ×0,94;
+    marjinal kâr ilk girende ×0,84, rakipli bölgede ×0,98, hastanede
+    ×0,94.
+  - Rakipler de aynı tahminle karar veriyor: Meridyen daha isabetli
+    yatırıyor. Acımasız'da sekiz tohumun 5'i kazanılıyor (ana dalda 6);
+    şehir türlerinde birkaç koşuda vekil eşiği geçiyor ama Meridyen kaçıyor
+    (açık bulgu, DURUM Tur 104).
+  - Senaryolar ayarlandı: Zincir ustası üç yıldız 90 → 80 gün,
+    Konsorsiyuma karşı üç yıldız 380 → 370 ve iki yıldız 420 → 430 gün,
+    Kahve yolu iki yıldız 260 → 270 gün, Kentsel dönüşüm 7 → 7,5 M ₺.
+  - Denge testinde ölçülene çevrilenler: Acımasız sekiz tohumda (en az
+    yarısı), bankanın kötü günü aceleci şirkete, ek kuralların yavaş
+    vekili ortancayla, Karanlık kış'ın kredi kolu, ücret çarpanı, zincir
+    kartı net değerle, kentsel dönüşümün kararlı geliştiricisi, şehir
+    türlerinde ve turizmde "eşiği geçen ama rakibin arkasında kalan"
+    koşu, salgının üç iddiası; meclisin lobisi lobi gününden (ölçüm
+    hatası).
+  - Faz 12 raporu DURUM'da (`pnpm census`: sağlığın kâr payı, geç oyunun
+    yeni türleri).
+  - Sürüm 1.16.0; lig izi değişti (`ee5117b4d51e4f02` →
+    `aec289efca1d7651`; izde menünün hastane ve kafe tahmini): sunucu
+    dağıtımı kullanıcının onayıyla.
+
+  — bu PR
 
 Fazın başında kullanıcıya soruldu (Tur 101): klinik sağlığa taşındı,
 sağlık eşikli bir zafer yolu (kullanıcı: "Dağıt ve varsayılanla").
 
 ### Faz 13 · Kampanya
 
-On dört senaryoyu bir hikâyeyle bağlayan, şehirden şehre ilerleyen bir
-mod (kullanıcı, Faz 10'un sonunda). Turlar Faz 12'nin sonunda.
+On altı senaryoyu bir hikâyeyle bağlayan, şehirden şehre ilerleyen bir
+mod (kullanıcı, Faz 10'un sonunda).
+
+Turlar (taslak, Tur 104'ün sonunda; kullanıcı değiştirebilir):
+
+- **105 · Kampanyanın iskeleti.** Bölümler ve sırası: senaryolar beş
+  bölüme dizili (kurtarma ve kriz → zincir ve rekabet → gayrimenkul ve
+  enerji → ticaret ve turizm → sağlık ve holding). Bir bölümün kilidi
+  öncekinin yıldızlarıyla açılıyor. İlerleme kariyerle aynı yerde
+  (tarayıcıda ve masaüstünde dosyada), kayıt şeması değişmiyor. Menüde
+  "Kampanya" ekranı: bölüm haritası, yıldızlar, sıradaki senaryo.
+- **106 · Hikâye.** Bölüm aralarında kısa anlatı: şirketin yolculuğu,
+  rakiplerin süren hikâyesi (Meridyen, Nova, Kilit…), bir önceki
+  senaryonun sonucuna göre değişen cümle. Üç dilde; açılış ve bitiş
+  ekranında.
+- **107 · Taşınan miras.** Bir senaryodan ötekine taşınan küçük şey:
+  kazanılan yıldıza göre başlangıç nakdi ya da bir rakibin husumeti,
+  açılan bina, kampanyanın zorluk eğrisi. Denge testinde kampanyanın
+  bölümü: mirasla da mirassız da her senaryo kazanılabilir, miras
+  bedava değil.
+- **108 · Kampanyanın sonu.** Final senaryosu (holding: üç şehir
+  türünde), kampanya rozetleri ve Steam başarımları, bitiş ekranının
+  şehir kartı.
+- **109 · Değerlendirme ve Faz 13 raporu.**
 
 ### Faz 14 · Yayın
 
@@ -799,6 +856,7 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
+| **Rakipler de dürüst tahminle mi kursun? (Tur 104)** | zorluk | **evet** (varsayılan): yapı menüsünün tahmini tek; rakiplerin eski iyimser tahmini kötü yatırım demekti. Meridyen daha isabetli: Acımasız'da sekiz tohumun 6'sı yerine 5'i kazanılıyor, şehir türlerinde birkaç koşuda vekil eşiği geçip Meridyen'in arkasında kalıyor. Kullanıcı zorluğun yeniden ayarını isteyebilir (Faz 13'ün kampanya eğrisiyle) |
 | **Sağlık Kliniği nereye? (Tur 101)** | Faz 12 | **yeni sağlık kategorisine** (kullanıcı: "Dağıt ve varsayılanla"): hizmetin talebi küçüldü, eski kayıtta klinik sağlığa taşınıyor |
 | **Sağlık bir zafer yolu mu? (Tur 101)** | Faz 12 | **evet, eşikle** (kullanıcı: "Dağıt ve varsayılanla"): kârın en az %10'u klinik ve hastaneden |
 | **Rakip hastane kursun mu? (Tur 101)** | Tur 101 | **hayır, hastane oyuncunun** (varsayılan, ölçümle: rakip hastanesi oyun başına 3–5, rakiplerin geç oyunu +%8–41); Tur 102'de sınırlı olarak yeniden ele alınabilir |

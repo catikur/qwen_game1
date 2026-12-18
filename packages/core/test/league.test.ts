@@ -766,6 +766,18 @@ describe('lüks kira izde (Tur 100)', () => {
   });
 });
 
+describe('yapı menüsünün tahmini izde (Tur 104)', () => {
+  test('iz hastane kurulmadan önce menünün hastane ve kafe tahminini işletiyor (rakipler de bu tahminle kuruyor)', () => {
+    const part = simFingerprintParts().find((p) => p.startsWith('probe-entry:'));
+    const number = '-?\\d+\\.\\d{4}';
+    const estimate = (defId: string): string => `${defId}/${number}/${number}/${number}`;
+    assert.ok(
+      part && new RegExp(`^probe-entry:\\d+:${estimate('hospital')},${estimate('cafe')}$`).test(part),
+      `tahmin yoklaması yok: ${part?.slice(0, 90)}`,
+    );
+  });
+});
+
 describe('sağlık izde (Tur 101)', () => {
   test('iz hastaneyi ve rafın boşluğunu işletiyor: kapasite, menzil, rakibe kapalılık ve kliniğin rafı değişince iz değişiyor', () => {
     const base = computeSimFingerprint();

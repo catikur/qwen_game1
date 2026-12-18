@@ -85,7 +85,11 @@ describe('rakip konsorsiyumu', () => {
     // Pencere 300 gün (Tur 38): rakip bütçesi büyüyünce pasif liderin öndeliği
     // eriyor ve konsorsiyum "öndelik" gerekçesiyle dağılıyor (%19 toplamışken);
     // işi önder tek başına bitiriyor — kuruluştan 202 gün sonra (önce ~70).
-    for (let day = 0; day < 300 && !engine.getState().gameOver; day++) engine.runDay();
+    // Pencere 400 gün (Tur 104): yapı menüsünün dürüst tahminiyle pasif
+    // liderin değeri daha hızlı büyüyor (kuruluştan 334 gün sonra 134 M ₺;
+    // ana dalda 210 gün sonra 117 M ₺), hisse pahalanıyor ve önder işi
+    // kuruluştan 334 gün sonra bitiriyor (ana dalda 210).
+    for (let day = 0; day < 400 && !engine.getState().gameOver; day++) engine.runDay();
     assert.equal(engine.getState().gameOver?.byCompanyId, leaderId);
   });
 

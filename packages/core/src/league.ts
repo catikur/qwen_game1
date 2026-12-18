@@ -8,7 +8,7 @@ import { isDistrictOpen, isPurchasable } from './systems/city';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
-import { WIDE_ACCESS, outletAccess, runMarketTick } from './systems/market';
+import { WIDE_ACCESS, estimateInvestment, outletAccess, runMarketTick } from './systems/market';
 import { sourceOf } from './systems/paths';
 import { FREIGHT, acceptFreight, runFreightTick } from './systems/freight';
 import { energyPrice, lockFuel } from './systems/energy';
@@ -751,6 +751,17 @@ function healthProbe(world: GameState): string[] {
     const district = world.districts[tile.districtId]!;
     if (hospital.zones && !hospital.zones.includes(district.archetype)) continue;
     if (!best || district.population > best.population) best = { id: tile.id, population: district.population };
+  }
+  // Yapı menüsünün tahmini, hastane kurulmadan (Tur 104): fiyat girişten
+  // sonraki boşlukla. Rakipler de bu tahminle kuruyor; eski sunucu eski
+  // fiyatla tahmin ediyor. Hastane rafı kısıtlı yolu, kafe kısıtsızı.
+  if (best !== null) {
+    const site = world.map.tiles[best.id]!.districtId;
+    const estimates = ['hospital', 'cafe'].map((defId) => {
+      const estimate = estimateInvestment(world, site, defId, me.id);
+      return estimate ? `${defId}/${estimate.expectedUnits.toFixed(4)}/${estimate.revenue.toFixed(4)}/${estimate.dailyProfit.toFixed(4)}` : `${defId}/-`;
+    });
+    parts.push(`probe-entry:${site}:${estimates.join(',')}`);
   }
   if (best === null || !buyTile(world, me.id, best.id).ok || !build(world, me.id, best.id, hospital.id).ok) return [...parts, 'probe-health:-'];
   const id = world.map.tiles[best.id]!.buildingId!;

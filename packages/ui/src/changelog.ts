@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.16.0',
+    date: '2026-12-18',
+    notes: {
+      tr: [
+        'Yapı menüsünün tahmini daha dürüst: yeni mağaza açılınca bölgenin boş talebi daralıyor ve fiyat düşüyor; tahmin artık açılıştan sonraki fiyatı gösteriyor. Boş bölgedeki ilk mağaza ve ilk hastane eskisi kadar parlak görünmüyor.',
+        'Yeni şubenin kendi şubelerine etkisi: tahmin, yeni mağazanın önce bölgenin karşılanmayan talebini doldurduğunu, sonra aynı türdeki şubelerinden müşteri aldığını ve onların fiyatını da düşürdüğünü hesaba katıyor.',
+        'Senaryolar yeni tahmine göre ayarlandı: Zincir ustası\'nda üç yıldız 80 gün (90), Konsorsiyuma karşı\'da 370 gün (380), iki yıldız 430 gün (420); Kahve yolu\'nda iki yıldız 270 gün (260); Kentsel dönüşüm 7,5 M ₺ nakitle başlıyor (7 M ₺).',
+      ],
+      en: [
+        'The build menu\'s estimate is more honest: a new store fills part of the district\'s unmet demand, which lowers its price, and the estimate now shows the price after opening. The first store in an empty district and the first hospital no longer look as bright as before.',
+        'A new branch\'s effect on your own branches: the estimate accounts for the new store filling the district\'s unmet demand first, then taking customers from your stores of the same kind and lowering their prices too.',
+        'Scenarios are tuned to the new estimate: three stars in Chain Master need 80 days (90) and in Against the Consortium 370 days (380), with two stars at 430 days (420); two stars in The Coffee Road need 270 days (260); Urban Renewal starts with 7.5 M (7 M).',
+      ],
+      de: [
+        'Die Schätzung im Baumenü ist ehrlicher: Ein neues Geschäft füllt einen Teil der offenen Nachfrage im Bezirk, dadurch sinkt sein Preis, und die Schätzung zeigt jetzt den Preis nach der Eröffnung. Das erste Geschäft in einem leeren Bezirk und das erste Krankenhaus wirken nicht mehr so glänzend wie früher.',
+        'Wirkung einer neuen Filiale auf deine eigenen Filialen: Die Schätzung berücksichtigt, dass das neue Geschäft zuerst die offene Nachfrage des Bezirks deckt, dann Kunden von deinen Geschäften derselben Art abzieht und auch deren Preise senkt.',
+        'Die Szenarien sind auf die neue Schätzung abgestimmt: Drei Sterne verlangen in Meister der Kette 80 Tage (90) und in Gegen das Konsortium 370 Tage (380), zwei Sterne dort 430 Tage (420); zwei Sterne in Die Kaffeestraße 270 Tage (260); Stadterneuerung beginnt mit 7,5 Mio. (7 Mio.).',
+      ],
+    },
+  },
+  {
     version: '1.15.0',
     date: '2026-12-18',
     notes: {
