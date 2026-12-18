@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.18.0',
+    date: '2026-12-18',
+    notes: {
+      tr: [
+        'Kampanyanın hikâyesi: kampanyadan başlatılan senaryonun açılış ekranı kısa bir anlatıyla başlıyor. Bölümün ilk senaryosunda bölümün girişi, her senaryoda kendi hikâyesi; Nova Holding, Meridyen Grup ve Firuze Grup bölümden bölüme seni izliyor.',
+        'Açılış ekranı önceki senaryonun sonucunu hatırlıyor: üç yıldızla mı kapattın, kazanıp yıldız mı bıraktın, yoksa henüz kazanmadın mı. Senaryoları istediğin sırayla oynayabildiğin için anlatı sonuçtan bağımsız; değişen yalnız bu cümle.',
+        'Sonuç ekranında senaryonun kapanışı (kazanınca ve kaybedince ayrı) ve yeni açılan bölümün girişi; son bölüm de bitince kampanyanın son sözü. Senaryo listesinden başlatılan oyunda hikâye yok.',
+      ],
+      en: [
+        'The campaign has a story: a scenario started from the campaign opens with a short narrative. The first scenario of a chapter opens with the chapter\'s prologue, and every scenario has its own story; Nova Holding, Meridyen Grup and Firuze Grup follow you from chapter to chapter.',
+        'The opening screen remembers how the previous scenario went: closed with three stars, won with stars left behind, or not won yet. Because you can play scenarios in any order, the narrative does not depend on results; only this line changes.',
+        'The result screen closes the scenario (differently for a win and a loss) and introduces a newly opened chapter; finishing the last chapter brings the campaign\'s final word. Games started from the scenario list have no story.',
+      ],
+      de: [
+        'Die Kampagne hat eine Geschichte: Ein aus der Kampagne gestartetes Szenario beginnt mit einer kurzen Erzählung. Das erste Szenario eines Kapitels beginnt mit dem Prolog des Kapitels, und jedes Szenario hat seine eigene Geschichte; Nova Holding, Meridyen Grup und Firuze Grup begleiten dich von Kapitel zu Kapitel.',
+        'Der Eröffnungsbildschirm erinnert sich an das vorige Szenario: mit drei Sternen abgeschlossen, gewonnen mit liegen gelassenen Sternen oder noch nicht gewonnen. Weil du die Szenarien in beliebiger Reihenfolge spielen kannst, hängt die Erzählung nicht von Ergebnissen ab; nur dieser Satz ändert sich.',
+        'Der Ergebnisbildschirm schließt das Szenario ab (unterschiedlich bei Sieg und Niederlage) und stellt ein neu geöffnetes Kapitel vor; nach dem letzten Kapitel hat die Kampagne das letzte Wort. Aus der Szenarioliste gestartete Spiele haben keine Geschichte.',
+      ],
+    },
+  },
+  {
     version: '1.17.0',
     date: '2026-12-18',
     notes: {

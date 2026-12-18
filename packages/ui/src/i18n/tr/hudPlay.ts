@@ -278,4 +278,12 @@ export const hudPlay = {
   'hud.card.path': 'Yol: {name} ({sources})',
   'hud.card.pathOnly': 'Yol: {name}',
   'hud.card.filename': 'capitalforge-{company}-gun{day}.png',
+
+  // Kampanyanın hikâyesi (Tur 106): senaryo pencerelerinde, yalnız kampanyadan kurulan koşuda.
+  'hud.story.label': 'Kampanyanın hikâyesi',
+  'hud.story.chapter': 'Bölüm {number} · {name}.',
+  'hud.story.bridgeGold': '{title} üç yıldızla kapandı; adın artık senden önce geliyor.',
+  'hud.story.bridgeWon': '{title} kazanıldı ama yıldızların bir kısmı orada kaldı; dönüp almak her zaman mümkün.',
+  'hud.story.bridgeMissed': '{title} henüz kazanılmadı; yol yine de açık, dönüp kapatabilirsin.',
+  'hud.story.finale': 'Batmak üzere olan bir şirketten iki şehirlik bir holdinge: kampanya bitti, hikâye senin.',
 } as const;

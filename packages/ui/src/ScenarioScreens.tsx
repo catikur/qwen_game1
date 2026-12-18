@@ -36,6 +36,8 @@ import { CareerRunLine } from './CareerPanel';
 import { starRow, starThresholds } from './stars';
 import { VICTORY_DELAY_MS, useMomentDelay } from './MomentLayers';
 import { CityCardButton } from './CityCard';
+import { BriefStory, ChapterPrologue, StoryFinale, storyOutro } from './CampaignStory';
+import { isCampaignRun } from './campaignRuns';
 
 /**
  * Senaryo ekranları (Tur 39): açılış (durum, hedef, süre — oyun duraklamış
@@ -200,6 +202,8 @@ export function ScenarioBriefScreen(): ReactElement | null {
             : t('hud.scenario.eyebrow', { day: state.time.day })}
         </p>
         <h2>{def.title}</h2>
+        {/* Kampanyadan kurulan koşuda hikâye (Tur 106): bölümün girişi, önceki senaryoya köprü, anlatı. */}
+        {isCampaignRun(state) && <BriefStory id={def.id} stars={bestStars()} />}
         <p>{def.brief}</p>
         <p className="scenario-goal">
           <span className="tag good">{t('hud.scenario.goal')}</span> {scenarioGoalText(def)}
@@ -264,6 +268,8 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
   const campaign = campaignChapterOf(def.id) ? campaignProgress(bestStars()) : null;
   const current = campaign?.chapters.find((chapter) => chapter.def.id === campaign.current);
   const next = campaign?.next && campaign.next !== def.id ? SCENARIO_BY_ID[campaign.next] : undefined;
+  // Kampanyadan kurulan koşuda hikâyenin kapanışı ve açılan bölümün girişi (Tur 106).
+  const outro = campaign && isCampaignRun(state) ? storyOutro(def.id, won) : undefined;
 
   return (
     <div className="gameover scenario-result" role="alertdialog" aria-label={t('hud.scenario.resultLabel')} data-scenario-result={scenario.outcome}>
@@ -273,6 +279,11 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
           {starRow(scenario.stars ?? 0)}
         </p>
         <p data-scenario-reason={won ? 'won' : (scenario.lostReason ?? 'time')}>{scenarioResultText(def, scenario)}</p>
+        {outro && (
+          <p className="scenario-story-outro" data-story-outro={won ? 'won' : 'lost'}>
+            {outro}
+          </p>
+        )}
         <p className="muted" data-scenario-best>
           {best
             ? t('hud.scenario.newBest')
@@ -284,15 +295,19 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
         {campaign && current && (
           <div className="scenario-campaign" data-scenario-campaign={campaign.current}>
             {campaignNews?.unlocked.map((chapter) => (
-              <p key={chapter.def.id} data-campaign-unlocked={chapter.def.id}>
-                <strong>{t('hud.campaign.resultUnlocked', { number: campaignChapterNumber(chapter.index), name: chapter.def.name })}</strong>
-              </p>
+              <div key={chapter.def.id}>
+                <p data-campaign-unlocked={chapter.def.id}>
+                  <strong>{t('hud.campaign.resultUnlocked', { number: campaignChapterNumber(chapter.index), name: chapter.def.name })}</strong>
+                </p>
+                {outro && <ChapterPrologue chapter={chapter.def} />}
+              </div>
             ))}
             {campaignNews?.complete && (
               <p data-campaign-completed>
                 <strong>{t('hud.campaign.resultComplete')}</strong>
               </p>
             )}
+            {campaignNews?.complete && outro && <StoryFinale />}
             <p className="muted">{t('hud.campaign.resultProgress', { stars: campaign.stars, max: campaign.maxStars, number: campaignChapterNumber(current.index) })}</p>
           </div>
         )}

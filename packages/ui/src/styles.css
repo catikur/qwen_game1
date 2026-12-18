@@ -6297,6 +6297,33 @@ button.icon {
   margin: 0 0 4px;
 }
 
+/* Tur 106: kampanyanın hikâyesi — bölümün girişi, köprü cümlesi, anlatı ve kapanış. */
+.scenario-story {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  background: var(--accent-soft);
+  text-align: left;
+}
+
+.gameover-card .scenario-story p {
+  margin: 0;
+  font-style: italic;
+}
+
+.scenario-story-chapter {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.gameover-card .scenario-story-outro,
+.scenario-campaign .scenario-story-prologue {
+  font-style: italic;
+}
+
 /* Tur 67: paketten gelen senaryolar — raf, künye, paylaş/kaldır, ekleme kutusu. */
 .scenario-card-source {
   font-size: calc(11.5px * var(--text-scale));

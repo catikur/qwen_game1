@@ -3821,10 +3821,11 @@ async function finish(browser, consoleErrors) {
     await sp.waitForSelector('[data-scenario-brief="crisis"]', { timeout: 60000 });
     const brief = await sp.evaluate(() => {
       const s = window.__capital.getState();
-      return { day: s.time.day, speed: s.time.speed, crisis: s.crisis?.phase, tutorial: document.querySelector('.coach') !== null };
+      return { day: s.time.day, speed: s.time.speed, crisis: s.crisis?.phase, tutorial: document.querySelector('.coach') !== null, story: document.querySelectorAll('[data-scenario-story]').length };
     });
     check('Ön tarihten sonra açılış ekranı: 200. gün, oyun duraklamış, durgunluk uyarıda',
       brief.day === 200 && brief.speed === 0 && brief.crisis === 'warning', JSON.stringify(brief));
+    check('Listeden kurulan koşunun açılışında kampanyanın hikâyesi yok (Tur 106)', brief.story === 0, `${brief.story}`);
     // Codex #66: boşluk tuşu açılış ekranının arkasında takvimi yürütmüyor.
     await sp.keyboard.press('Space');
     await sp.waitForTimeout(400);
@@ -11002,6 +11003,19 @@ async function finish(browser, consoleErrors) {
     await kp.locator('[data-detail="campaign"] [data-scenario="crisis"]').click();
     await kp.locator('[data-newgame-start]').click();
     await kp.waitForSelector('[data-scenario-brief="crisis"]', { timeout: 90000 });
+    // Kampanyanın hikâyesi (Tur 106): kriz bölümün ilk senaryosu değil, giriş yok; kurtarma iki yıldızla kazanılmış.
+    const story = () => kp.evaluate(() => ({
+      story: document.querySelector('[data-scenario-story]')?.getAttribute('data-scenario-story') ?? null,
+      prologue: [...document.querySelectorAll('[data-scenario-brief] [data-story-prologue]')].map((p) => p.getAttribute('data-story-prologue')),
+      bridge: document.querySelector('[data-story-bridge]')?.getAttribute('data-story-bridge') ?? null,
+      bridgeText: document.querySelector('[data-story-bridge]')?.textContent ?? '',
+      opening: document.querySelector('[data-story-opening]')?.textContent ?? '',
+    }));
+    const crisisStory = await story();
+    check('Kampanyanın açılışında hikâye: önceki senaryoya köprü (Kurtarma iki yıldızla kazanılmış), anlatıda rakipler; bölümün ortasında giriş yok',
+      crisisStory.story === 'crisis' && crisisStory.prologue.length === 0 && crisisStory.bridge === 'won'
+        && /^Kurtarma kazanıldı ama yıldızların bir kısmı orada kaldı/.test(crisisStory.bridgeText) && /Nova ile Meridyen/.test(crisisStory.opening),
+      JSON.stringify(crisisStory));
     await kp.locator('[data-scenario-begin]').click();
     // Üç yıldızın üstü ama zafer eşiğinin altı (senaryo bölümündeki gibi).
     await kp.evaluate(() => {
@@ -11020,11 +11034,19 @@ async function finish(browser, consoleErrors) {
       progress: document.querySelector('[data-scenario-campaign]')?.textContent ?? '',
       next: document.querySelector('[data-campaign-next-start]')?.getAttribute('data-campaign-next-start') ?? null,
       nextText: document.querySelector('[data-campaign-next-start]')?.textContent ?? '',
+      outro: document.querySelector('[data-story-outro]')?.getAttribute('data-story-outro') ?? null,
+      outroText: document.querySelector('[data-story-outro]')?.textContent ?? '',
+      prologue: document.querySelector('[data-scenario-campaign] [data-story-prologue]')?.getAttribute('data-story-prologue') ?? null,
+      prologueText: document.querySelector('[data-scenario-campaign] [data-story-prologue]')?.textContent ?? '',
     }));
     check('Sonuç ekranı: Bölüm II açıldı, kampanyanın yıldızı ve sıradaki senaryonun düğmesi',
       result.stars === '3' && result.unlocked.length === 1 && /^rivalry: Kampanya: Bölüm II · Zincir ve rekabet açıldı\.$/.test(result.unlocked[0])
         && /5\/48 yıldız · Bölüm II/.test(result.progress) && result.next === 'consortium' && result.nextText === 'Sıradaki: Konsorsiyuma karşı',
       JSON.stringify(result));
+    check('Sonuç ekranında hikâyenin kapanışı ve açılan bölümün girişi (Tur 106)',
+      result.outro === 'won' && /^Kriz bittiğinde şehrin en değerlisi sendin\.$/.test(result.outroText)
+        && result.prologue === 'rivalry' && /^Bölüm II · Zincir ve rekabet\. Ayakta kalan şirket/.test(result.prologueText) && /Firuze Grup/.test(result.prologueText),
+      JSON.stringify({ outro: result.outro, outroText: result.outroText, prologue: result.prologue, prologueText: result.prologueText.slice(0, 80) }));
     // "Sıradaki" başka senaryoyu kuruyor (Codex #137: yeniden oynatma işleyicisi kimliği yok sayıyordu, kriz yeniden açılıyordu).
     const crisisName = await kp.evaluate(() => {
       const s = window.__capital.getState();
@@ -11042,6 +11064,10 @@ async function finish(browser, consoleErrors) {
     });
     check('"Sıradaki" düğmesi sıradaki senaryoyu aynı şirket adıyla kuruyor (Konsorsiyuma karşı, kriz değil)',
       nextRun.brief === 'consortium' && nextRun.id === 'consortium' && nextRun.name === crisisName, JSON.stringify(nextRun));
+    const consortiumStory = await story();
+    check('Sıradaki senaryonun açılışında köprü az önceki sonuçtan: Krizin ortasında üç yıldızla kapandı',
+      consortiumStory.story === 'consortium' && consortiumStory.bridge === 'gold' && /^Krizin ortasında üç yıldızla kapandı/.test(consortiumStory.bridgeText),
+      JSON.stringify(consortiumStory));
     await kp.locator('[data-scenario-begin]').click().catch(() => {});
     await kp.waitForTimeout(300);
     await kp.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));

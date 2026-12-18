@@ -35,6 +35,7 @@ export * from './projects';
 export * from './consortium';
 export * from './scenarios';
 export * from './campaign';
+export * from './campaignStory';
 export * from './packs';
 export * from './achievements';
 export * from './steam';

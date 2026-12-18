@@ -6,6 +6,8 @@ import {
   BUBBLES,
   BUILDINGS,
   CAMPAIGN_CHAPTERS,
+  CAMPAIGN_CHAPTER_STORIES,
+  CAMPAIGN_STORIES,
   CARDS,
   CATEGORIES,
   CEOS,
@@ -383,6 +385,8 @@ function contentKeys(): Set<string> {
     ['scenario', byId(SCENARIOS), ['title', 'tagline', 'brief', 'goalText', 'facts']],
     ['achievement', byId(ACHIEVEMENTS), ['title', 'hint']],
     ['campaign', byId(CAMPAIGN_CHAPTERS), ['name', 'blurb']],
+    ['story', byId(CAMPAIGN_STORIES), ['opening', 'won', 'lost']],
+    ['chapterStory', byId(CAMPAIGN_CHAPTER_STORIES), ['prologue']],
   ];
   const expected = new Set<string>();
   for (const [kind, record, fields] of lists) {
