@@ -176,6 +176,7 @@ export const commands: Record<keyof typeof trCommands, string> = {
   'core.agenda.scenario': '{title} · {detail}',
   'core.agenda.council': 'Stadtrat · Anträge: {count}',
   'core.agenda.crisisWarning': 'Krise droht: {title}',
+  'core.agenda.crisisCare': '{label} · {percent}\u00a0% der Patienten versorgt',
   'core.agenda.campaign': '{name}: {category}-Angriff',
   'core.agenda.revenge': '{name}: {category}-Revanche',
   'core.agenda.hostile': 'Fehde: {name}',

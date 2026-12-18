@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, CONSORTIUM, CRISES, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
@@ -17,7 +17,9 @@ import { isHotel, tourismDemand, tourismEventWindow } from './systems/tourism';
 import { tryHotelMove } from './systems/npc';
 import { makeAmends, noteRelation, runRelationsTick, temperamentOf } from './systems/relations';
 import { revengeDay } from './systems/rivalry';
-import { runCouncilTick } from './systems/council';
+import { generateMotions, runCouncilTick } from './systems/council';
+import { runCrisisTick, untreatedShare } from './systems/economy';
+import { collectEventModifiers } from './systems/events';
 import { runAuctionTick } from './systems/auction';
 import { rivalProfiles } from './profiles';
 import { DISTRIBUTION_RELIEF } from './systems/buildingIndex';
@@ -489,7 +491,7 @@ function energyProbe(world: GameState): string[] {
     `energy-settings:${JSON.stringify({
       ENERGY,
       CRISIS_TIMING,
-      crises: CRISES.map(({ id, weight, durationDays, effects }) => ({ id, weight, durationDays, effects })),
+      crises: CRISES.map(({ id, weight, motion, durationDays, effects }) => ({ id, weight, motion: motion ?? null, durationDays, effects })),
       events: [...EVENTS, ...SECTOR_EVENTS, ...ERAS].filter((def) => def.effects.energyPrice).map((def) => [def.id, def.effects.energyPrice]),
       plants: BUILDINGS.filter((def) => def.role === 'energy').map(({ id, cost, upkeepPerDay, jobs, radius, power, fuel, solar, unlockNetWorth, zones }) => ({ id, cost, upkeepPerDay, jobs, radius, power, fuel, solar, unlockNetWorth, zones })),
     })}`,
@@ -777,6 +779,43 @@ function healthProbe(world: GameState): string[] {
     const price = clinicId ? world.buildings[clinicId]!.priceMultiplier.toFixed(6) : '-';
     parts.push(`probe-health-day:${world.time.day}:${sourceOf(x)}:${x.last.unitsSold.toFixed(4)}:${x.last.revenue.toFixed(4)}:${x.last.cogs.toFixed(4)}:${x.last.wages.toFixed(4)}:${price}:${health}`);
   }
+  return [...parts, ...epidemicProbe(world, id)];
+}
+
+/**
+ * Salgın (Tur 102) yoklaması, sağlığınkinin üstüne: salgın başlıyor; iki
+ * gün kategorilerin talep çarpanı, şehrin bakım görmeyen hasta payı ve
+ * hastanenin hastası; meclisin o günkü önergeleri; tohumun 1440 günlük
+ * kriz takvimi (salgının ayrı zarı). Eski sunucu salgını tanımıyor.
+ */
+function epidemicProbe(world: GameState, hospitalId: string): string[] {
+  const epidemic = CRISIS_BY_ID['epidemic'];
+  const parts = [`epidemic-settings:${JSON.stringify({ crisisMotionBias: COUNCIL.crisisMotionBias, epidemicChance: CRISIS_TIMING.epidemicChance })}`];
+  if (!epidemic) return [...parts, 'probe-epidemic:-'];
+  world.crisis = { defId: epidemic.id, phase: 'active', activeDay: world.time.day, endDay: world.time.day + 90 };
+  for (let i = 0; i < 2; i++) {
+    world.time.day += 1;
+    resetDailyLedgers(world);
+    const demand = collectEventModifiers(world).demand;
+    const care = untreatedShare(world).toFixed(6);
+    runMarketTick(world);
+    const factors = CONSUMER_CATEGORIES.map((category) => (demand[category] ?? 1).toFixed(6)).join(',');
+    parts.push(`probe-epidemic-day:${world.time.day}:${care}:${factors}:${world.buildings[hospitalId]!.last.unitsSold.toFixed(4)}`);
+  }
+  parts.push(`probe-epidemic-council:${generateMotions(world).map((m) => `${m.kind}/${m.category ?? '-'}/${m.baseSupport.toFixed(6)}`).join(',')}`);
+  // Takvim kopyanın üstünde baştan: krizsiz, sıradaki gün henüz kurulmamış.
+  delete world.crisis;
+  delete world.nextCrisisDay;
+  const crisisOf = (city: GameState): GameState['crisis'] => city.crisis;
+  const calendar: string[] = [];
+  for (let day = 1; day <= 1440; day++) {
+    world.time.day = day;
+    const before = crisisOf(world)?.defId;
+    runCrisisTick(world);
+    const now = crisisOf(world);
+    if (now && now.defId !== before) calendar.push(`${day}:${now.defId}:${now.endDay}`);
+  }
+  parts.push(`probe-crisis-calendar:${calendar.join(',')}`);
   return parts;
 }
 

@@ -216,6 +216,13 @@ export const contentDe: Record<string, string> = {
   'content.crisis.energy_shock.body': 'Der Netzpreis hat sich verdoppelt: Die Energierechnung jedes Gebäudes ist kräftig gestiegen. Wer eigene Kraftwerke besitzt oder seinen Brennstoffpreis gesichert hat, ist geschützt. Die Nachfrage ist leicht gesunken.',
   'content.crisis.energy_shock.endTitle': 'Die Energiepreise sind wieder normal',
   'content.crisis.energy_shock.endBody': 'Die Gasversorgung hat sich erholt und der Netzpreis ist wieder auf seinem üblichen Niveau.',
+  'content.crisis.epidemic.title': 'Epidemie',
+  'content.crisis.epidemic.warningTitle': 'Das Gesundheitsamt warnt vor einer Epidemie',
+  'content.crisis.epidemic.warningBody':
+    'Innerhalb eines Monats könnten die Patientenzahlen sprunghaft steigen. Wer Kliniken und Krankenhäuser besitzt, gewinnt; bleiben Patienten unversorgt, leeren sich Restaurants und Geschäfte noch stärker.',
+  'content.crisis.epidemic.body': 'Die Patientenzahlen sind um 50\u00a0% gestiegen, die Menschen bleiben zu Hause: Gastronomie und Einzelhandel sind eingebrochen. Je mehr Patienten unversorgt bleiben, desto tiefer der Einbruch.',
+  'content.crisis.epidemic.endTitle': 'Die Epidemie ist überstanden',
+  'content.crisis.epidemic.endBody': 'Die Patientenzahlen sind wieder normal; Restaurants und Geschäfte füllen sich wieder.',
   'content.event.supply_shock.title': 'Lieferkrise',
   'content.event.supply_shock.body': 'Die Frachtraten sind in die Höhe geschossen; die Einkaufskosten der Waren sind gestiegen.',
   'content.event.tech_wave.title': 'Technikwelle',
@@ -410,6 +417,12 @@ export const contentDe: Record<string, string> = {
     'Bei Annahme steigt die Bevölkerungsobergrenze im Viertel {district} um 15\u00a0% und der Bodenwert sofort um 10\u00a0%. Dauerhaft.',
   'content.motion.permit_relief.title': 'Leichtere Baugenehmigungen',
   'content.motion.permit_relief.summary': 'Bei Annahme kosten alle neuen Gebäude 90 Tage lang 8\u00a0% weniger.',
+  'content.crisisMotion.epidemic_tax.title': 'Epidemie-Abgabe im Bereich {category}',
+  'content.crisisMotion.epidemic_tax.summary':
+    'Die meisten Patienten werden versorgt und der Umsatz im Bereich {category} ist kräftig gestiegen: Bei Annahme werden 180 Tage lang 8\u00a0% des Umsatzes im Bereich {category} besteuert.',
+  'content.crisisMotion.epidemic_relief.title': 'Epidemie-Förderung für {category}',
+  'content.crisisMotion.epidemic_relief.summary':
+    'Die meisten Patienten finden keine Versorgung: Bei Annahme erhält der Umsatz im Bereich {category} 180 Tage lang 6\u00a0% städtische Förderung.',
 
   // ---- Wage policies (labor.ts) ----
   'content.wage.low.name': 'Niedrig',

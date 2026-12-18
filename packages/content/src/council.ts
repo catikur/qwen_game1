@@ -55,6 +55,8 @@ export const COUNCIL = {
   /** İmar öne çekme: kaç gün erken, ama en erken bu kadar gün sonra. */
   zoningAdvanceDays: 60,
   zoningMinLeadDays: 15,
+  /** Krizin önergesinde (Tur 102) meclisin kendi eğilimine eklenen pay: krizde bir şey yapmak istiyor. */
+  crisisMotionBias: 0.08,
 } as const;
 
 /**
@@ -99,5 +101,23 @@ export const MOTION_TEXT: Record<MotionKind, MotionText> = {
   },
 };
 
+/**
+ * Krizin önergesi (Tur 102), `<kriz>_<vergi|teşvik>` anahtarıyla.
+ * `{category}` önerge üretilirken doluyor.
+ */
+export const CRISIS_MOTION_TEXT: Record<string, MotionText> = {
+  epidemic_tax: {
+    title: '{category} cirosuna salgın vergisi',
+    summary:
+      'Hastaların çoğu bakım görüyor ve {category} cirosu kabardı: kabul edilirse 180 gün boyunca {category} cirosundan %8 vergi kesilir.',
+  },
+  epidemic_relief: {
+    title: '{category} için salgın teşviki',
+    summary:
+      'Hastaların çoğu bakım göremiyor: kabul edilirse 180 gün boyunca {category} cirosuna %6 belediye teşviki eklenir.',
+  },
+};
+
 // Metin alanları etkin dile bağlı (Tur 23); Türkçe yedek nesnenin kendi metni.
 localizeRecord(MOTION_TEXT, 'motion', ['title', 'summary']);
+localizeRecord(CRISIS_MOTION_TEXT, 'crisisMotion', ['title', 'summary']);

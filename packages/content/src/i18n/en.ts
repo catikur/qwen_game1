@@ -216,6 +216,13 @@ export const contentEn: Record<string, string> = {
   'content.crisis.energy_shock.body': 'The grid price doubled: every building’s energy bill swelled. Owners of their own plants, and those who locked their fuel, are covered. Demand dipped slightly.',
   'content.crisis.energy_shock.endTitle': 'Energy prices are back to normal',
   'content.crisis.energy_shock.endBody': 'Gas supply recovered and the grid price is back to its usual level.',
+  'content.crisis.epidemic.title': 'Epidemic',
+  'content.crisis.epidemic.warningTitle': 'The health authority issued an epidemic warning',
+  'content.crisis.epidemic.warningBody':
+    'Patient numbers could jump within a month. Owners of clinics and hospitals gain; if patients go untreated, restaurants and shops empty out further.',
+  'content.crisis.epidemic.body': 'Patient numbers rose 50% and people are staying home: dining and retail fell. The more patients go untreated, the deeper the fall.',
+  'content.crisis.epidemic.endTitle': 'The epidemic is over',
+  'content.crisis.epidemic.endBody': 'Patient numbers are back to normal; restaurants and shops are filling up again.',
   'content.event.supply_shock.title': 'Supply Crisis',
   'content.event.supply_shock.body': 'Freight rates soared; the cost of goods sold went up.',
   'content.event.tech_wave.title': 'Tech Wave',
@@ -410,6 +417,12 @@ export const contentEn: Record<string, string> = {
     'If passed, the population cap in {district} rises 15% and its land value jumps 10% at once. Permanent.',
   'content.motion.permit_relief.title': 'Easier building permits',
   'content.motion.permit_relief.summary': 'If passed, all new buildings cost 8% less for 90 days.',
+  'content.crisisMotion.epidemic_tax.title': 'Epidemic levy on {category} revenue',
+  'content.crisisMotion.epidemic_tax.summary':
+    'Most patients are being treated and {category} revenue has swelled: if passed, 8% of {category} revenue is taxed for 180 days.',
+  'content.crisisMotion.epidemic_relief.title': 'Epidemic support for {category}',
+  'content.crisisMotion.epidemic_relief.summary':
+    'Most patients cannot get care: if passed, a 6% city subsidy is added to {category} revenue for 180 days.',
 
   // ---- Wage policies (labor.ts) ----
   'content.wage.low.name': 'Low',
