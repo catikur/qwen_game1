@@ -278,4 +278,12 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.card.path': 'Path: {name} ({sources})',
   'hud.card.pathOnly': 'Path: {name}',
   'hud.card.filename': 'capitalforge-{company}-day{day}.png',
+
+  // Campaign story (Tur 106)
+  'hud.story.label': 'The campaign story',
+  'hud.story.chapter': 'Chapter {number} · {name}.',
+  'hud.story.bridgeGold': '{title} closed with three stars; your name now walks in ahead of you.',
+  'hud.story.bridgeWon': '{title} was won, but some of its stars are still out there; you can always go back for them.',
+  'hud.story.bridgeMissed': '{title} is not won yet; the road stays open, and you can go back and finish it.',
+  'hud.story.finale': 'From a company about to sink to a holding across two cities: the campaign is over, the story is yours.',
 };

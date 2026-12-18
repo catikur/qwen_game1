@@ -119,6 +119,16 @@ check('Oyunun Türkçe sözlükleri (komutlar, piyasalar, dünya, finans, hatlar
   gameTexts.every(([, text]) => text !== null) && misplaced.length === 0 && gameTexts.every(([, text]) => [...gameGraph].some((file) => read(file).includes(text))),
   misplaced.map(([file]) => path.basename(file)).join(', ') || gameTexts.map(([file]) => path.basename(file, '.ts')).join(', '));
 
+// Kampanyanın hikâyesi (Tur 106): metinler içerik paketinde ama yalnız oyun
+// ekranının senaryo pencereleri okuyor. Bölümün ilk girişi aranıyor; açılış
+// paketine dönerse kırmızı.
+const storySource = fs.readFileSync(path.resolve(new URL('..', import.meta.url).pathname, 'packages/content/src/campaignStory.ts'), 'utf8');
+const storyText = storySource.match(/prologue:\s*'([^'\\]{24,})'/)?.[1] ?? null;
+const storyInCritical = storyText !== null && [...critical].some((file) => file.endsWith('.js') && read(file).includes(storyText));
+check('Kampanyanın hikâyesi kurulumun yolunda değil, oyun ekranıyla iniyor',
+  storyText !== null && !storyInCritical && [...gameGraph].some((file) => read(file).includes(storyText)),
+  storyText === null ? 'metin bulunamadı' : storyInCritical ? 'kurulumun yolunda' : 'campaignStory');
+
 // Kurulabilir oyun (Tur 48): hizmet çalışanı paketin her parçasını önbelleğe
 // alıyor; biri listede yoksa çevrimdışı açılış o parçada kırılır.
 const swPath = path.join(DIST, 'sw.js');

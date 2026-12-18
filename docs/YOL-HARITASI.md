@@ -47,7 +47,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **10 · Turizm ve konaklama** | Geç oyuna yeni bir iş ve kendi kâr kaynağı | 91–95 | Otel ve ziyaretçi oynanıyor, turizm kârın kendi kaynağı, turizmle senaryolar | **bitti** (Tur 95) |
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
-| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | sürüyor (Tur 105) |
+| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | sürüyor (Tur 105–106) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
 
 ### Faz 1 · Ürün temeli
@@ -827,11 +827,23 @@ Turlar (taslak, Tur 104'ün sonunda; kullanıcı değiştirebilir):
     düşüyor.
   - Sürüm 1.17.0; simülasyon aynı (lig izi `aec289efca1d7651`).
 
-  — bu PR
+  — bitti (#137)
 - **106 · Hikâye.** Bölüm aralarında kısa anlatı: şirketin yolculuğu,
   rakiplerin süren hikâyesi (Meridyen, Nova, Kilit…), bir önceki
   senaryonun sonucuna göre değişen cümle. Üç dilde; açılış ve bitiş
   ekranında.
+  - Beş bölümün girişi ve on altı senaryonun açılışı, kazanınca ve
+    kaybedince kapanışı; yalnız kampanyadan kurulan koşuda.
+  - Köprü cümlesi önceki senaryonun en iyi sonucundan: üç yıldız,
+    kazanılmış, henüz kazanılmamış. Anlatının kendisi sonuçtan bağımsız
+    (senaryolar serbest sırayla oynanıyor).
+  - Anılan rakipler senaryoların gerçek kadrosundan (Nova, Meridyen,
+    Firuze, Veri); taslaktaki Kilit kurtarmanın ve krizin kadrosunda var,
+    ama anlatıda yer almadı.
+  - Metinler oyun ekranının parçasında; açılış paketi değişmedi.
+  - Sürüm 1.18.0; simülasyon aynı (lig izi `aec289efca1d7651`).
+
+  — bu PR
 - **107 · Taşınan miras.** Bir senaryodan ötekine taşınan küçük şey:
   kazanılan yıldıza göre başlangıç nakdi ya da bir rakibin husumeti,
   açılan bina, kampanyanın zorluk eğrisi. Denge testinde kampanyanın
