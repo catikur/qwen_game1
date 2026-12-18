@@ -1,4 +1,4 @@
-import { RULE_KEY, SCENARIO_BY_ID, rulesWith } from '@capital/content';
+import { RULE_KEY, SCENARIOS, SCENARIO_BY_ID, rulesWith } from '@capital/content';
 import type { ScenarioDef } from '@capital/content';
 
 /**
@@ -103,6 +103,11 @@ export function scenarioRecord(id: string, def: ScenarioDef | undefined = SCENAR
   if (!record) return { attempts: 0 };
   const play = playKey(def);
   return play !== undefined && record.play !== play ? { attempts: 0 } : record;
+}
+
+/** Hazır senaryoların cihazdaki en iyi yıldızı (kimlik → 0..3): kariyerin rozetleri ve kampanya (Tur 105) okuyor. */
+export function bestStars(): Record<string, number> {
+  return Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, scenarioRecord(scenario.id).best?.stars ?? 0]));
 }
 
 /** `a` sonucu `b`den iyi mi? */

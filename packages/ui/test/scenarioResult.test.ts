@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SCENARIO_BY_ID } from '@capital/content';
 import type { ScenarioState } from '@capital/core';
-import { scenarioResultText } from '../src/ScenarioScreens';
+import { scenarioResultText, scenarioToLaunch } from '../src/ScenarioScreens';
 
 /** Senaryo sonucunun cümlesi (Tur 60): süre dolunca eksik kalan koşul. */
 function lost(id: string, score: number): string {
@@ -35,5 +35,16 @@ describe('senaryo sonucu: hasta (Tur 103)', () => {
   test('süre dolunca bakılan hastanın hedefe payı', () => {
     assert.match(lost('outbreak', 0.62), /klinik ve hastanelerin hedefin %62 kadarına baktı/);
     assert.match(lost('clinics', 0.9), /%90/);
+  });
+});
+
+describe('sonuç ekranından kurulan senaryo (Tur 105, Codex #137)', () => {
+  test('"baştan oyna" kayda gömülü tanımı, kampanyanın "Sıradaki"si başka senaryonun kimliğini kuruyor', () => {
+    // Kayda gömülü tanım (paket ya da taslak) hazırınkiyle aynı nesne olmayabilir.
+    const embedded = { ...SCENARIO_BY_ID['crisis']!, days: 90 };
+    assert.equal(scenarioToLaunch(embedded, 'crisis'), embedded);
+    // Eski işleyici `scenarioDefOf(state) ?? id`: tanım hep vardı, sıradaki yok sayılıyordu.
+    assert.equal(scenarioToLaunch(embedded, 'consortium'), 'consortium');
+    assert.equal(scenarioToLaunch(undefined, 'rescue'), 'rescue');
   });
 });

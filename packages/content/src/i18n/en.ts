@@ -396,6 +396,17 @@ export const contentEn: Record<string, string> = {
   'content.path.energy.blurb': 'Your plants sold the city its power.',
   'content.path.freight.name': 'Freight',
   'content.path.freight.blurb': "Your terminals hauled for your rivals' stores.",
+  // ---- Campaign chapters (campaign.ts, Tur 105) ----
+  'content.campaign.turnaround.name': 'Rescue and crisis',
+  'content.campaign.turnaround.blurb': 'Get a sinking company back on its feet, ride out the recession, hold out against rivals who joined forces.',
+  'content.campaign.rivalry.name': 'Chains and rivals',
+  'content.campaign.rivalry.blurb': "Build the chain, haul your rivals' goods, then take over every one of them in the big city.",
+  'content.campaign.city.name': 'Building the city',
+  'content.campaign.city.blurb': "Put your name on the council's projects, renew the old blocks, sell the city power through a dark winter.",
+  'content.campaign.trade.name': 'Trade and tourism',
+  'content.campaign.trade.blurb': "Link cities with trade lines, then fill the port's summer and the capital's fair.",
+  'content.campaign.health.name': 'Health and holding',
+  'content.campaign.health.blurb': "Be the city's hospital in the epidemic, cover the neighborhoods with clinics, and finally win in two cities.",
 
   // ---- Weather (weather.ts, Tur 62) ----
   'content.weather.clear.name': 'Clear',

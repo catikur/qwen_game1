@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { CEOS, CITY_SIZES, CITY_TYPES, DEFAULT_CEO_ID, DEFAULT_CITY_SIZE, DEFAULT_CITY_TYPE, DEFAULT_DIFFICULTY, DIFFICULTIES, MODIFIERS, MODIFIER_BY_ID, SCENARIOS, SCENARIO_BY_ID, formatDecimal, modifierMultiplier, normalizeModifiers, numberLocale } from '@capital/content';
+import { CEOS, CITY_SIZES, CITY_TYPES, DEFAULT_CEO_ID, DEFAULT_CITY_SIZE, DEFAULT_CITY_TYPE, DEFAULT_DIFFICULTY, DIFFICULTIES, MODIFIERS, MODIFIER_BY_ID, SCENARIOS, SCENARIO_BY_ID, campaignChapterOf, formatDecimal, modifierMultiplier, normalizeModifiers, numberLocale } from '@capital/content';
 import type { CitySizeId, CityTypeId, DifficultyId, ModifierId, ScenarioDef } from '@capital/content';
 import { LEAGUE_DAILY_DAYS, leagueDayId, leagueRule, leagueWeekId } from '@capital/core';
 import type { LeagueBoardKind } from '@capital/core';
@@ -10,6 +10,7 @@ import { t } from './i18n';
 import { tutorialSeen } from './tutorialStore';
 import { ScenarioCard } from './ScenarioCard';
 import { ScenarioDetail } from './ScenarioDetail';
+import { CampaignView, currentCampaign } from './CampaignView';
 import { packLinkCode } from './packLink';
 import { CareerPanel, useCareerRevision } from './CareerPanel';
 import { SettingsPanel } from './SettingsPanel';
@@ -37,6 +38,7 @@ const PackActions = lazy(() => shelf().then((m) => ({ default: m.PackActions }))
 const PackAdd = lazy(() => shelf().then((m) => ({ default: m.PackAdd })));
 const PackEditorHost = lazy(() => shelf().then((m) => ({ default: m.PackEditorHost })));
 
+
 /**
  * Açılış ekranı.
  *
@@ -48,6 +50,7 @@ export function NewGameScreen({
   onStart,
   onCancel,
   initialScenario,
+  initialCampaign = false,
   deliverFile,
   notice,
 }: {
@@ -64,10 +67,14 @@ export function NewGameScreen({
     modifiers: ModifierId[],
     /** Şehrin türü (Tur 76): yalnız serbest şehirde; lig ve senaryo dengeli. */
     cityType: CityTypeId,
+    /** Senaryo kampanyadan kuruluyor (Tur 105): dönüşte kampanyaya düşülsün. */
+    campaign: boolean,
   ) => void;
   onCancel?: () => void;
   /** Senaryodan dönen oyuncu listeye düşsün (Tur 39). */
   initialScenario?: string;
+  /** Açık koşu kampanyadan kuruldu (Tur 105, `isCampaignRun`): dönen oyuncu kampanyaya düşsün. */
+  initialCampaign?: boolean;
   /** Editörün "dosya olarak indir"i (kabuğun; masaüstünde İndirilenler). */
   deliverFile?: (filename: string, text: string) => Promise<string>;
   /** Açılışta otomatik kayıt açılmadıysa nedeni (Tur 75): oyuncu sessizce yeni oyuna düşmesin. */
@@ -84,8 +91,8 @@ export function NewGameScreen({
   // Davet bağlantısıyla gelen (Tur 55) Tohum Ligi'yle başlıyor: arkadaşının ligine lig panelinden katılıyor.
   // Senaryo bağlantısıyla gelen (Tur 67, `?paket=`) senaryo sekmesinde, kod ekleme kutusunda.
   const invite = inviteCode();
-  const [mode, setMode] = useState<'free' | 'league' | 'daily' | 'scenario'>(
-    initialScenario || packLinkCode() ? 'scenario' : invite ? 'league' : 'free',
+  const [mode, setMode] = useState<'free' | 'league' | 'daily' | 'campaign' | 'scenario'>(
+    initialScenario && initialCampaign && campaignChapterOf(initialScenario) ? 'campaign' : initialScenario || packLinkCode() ? 'scenario' : invite ? 'league' : 'free',
   );
   const league = mode === 'league';
   const daily = mode === 'daily';
@@ -101,6 +108,14 @@ export function NewGameScreen({
     setPackRevision((revision) => revision + 1);
   };
   const free = mode === 'free';
+  // Kampanya (Tur 105): bölüm haritası; seçilen senaryo açık bir bölümden, yoksa sıradaki.
+  const campaign = mode === 'campaign' ? currentCampaign() : null;
+  const [campaignId, setCampaignId] = useState<string | null>(null);
+  const campaignOpen = (id: string | null): id is string =>
+    id !== null && campaign !== null && campaign.chapters.some((chapter) => chapter.unlocked && (chapter.def.scenarios as readonly string[]).includes(id));
+  const campaignPick = campaignOpen(campaignId) ? campaignId : (campaign?.next ?? SCENARIOS[0]!.id);
+  const scenarioMode = mode === 'scenario' || mode === 'campaign';
+  const picked = mode === 'campaign' ? (SCENARIO_BY_ID[campaignPick] ?? SCENARIOS[0]!) : scenario;
   const [citySize, setCitySize] = useState<CitySizeId>(DEFAULT_CITY_SIZE);
   // Şehrin türü (Tur 76): liman, sanayi, başkent ya da dengeli.
   const [cityType, setCityType] = useState<CityTypeId>(DEFAULT_CITY_TYPE);
@@ -137,19 +152,20 @@ export function NewGameScreen({
   // şehri ve zorluğu tanımından; rehber ilk oyun içindir, senaryoda kapalı.
   // Editörün "dene"si (Tur 68): taslağın tanımıyla, kaydetmeden.
   const tryScenario = (def: ScenarioDef) =>
-    onStart(name.trim() || t('hud.newGame.defaultName'), ceoId, def.difficulty, null, def.citySize, false, def, [], DEFAULT_CITY_TYPE);
+    onStart(name.trim() || t('hud.newGame.defaultName'), ceoId, def.difficulty, null, def.citySize, false, def, [], DEFAULT_CITY_TYPE, false);
 
   const submit = () =>
     onStart(
       name.trim() || t('hud.newGame.defaultName'),
       ceoId,
-      leagueKind ? 'normal' : mode === 'scenario' ? scenario.difficulty : difficulty,
+      leagueKind ? 'normal' : scenarioMode ? picked.difficulty : difficulty,
       leagueKind,
-      leagueKind ? 'standard' : mode === 'scenario' ? scenario.citySize : citySize,
-      mode === 'scenario' ? false : tutorial,
-      mode === 'scenario' ? scenario.id : null,
+      leagueKind ? 'standard' : scenarioMode ? picked.citySize : citySize,
+      scenarioMode ? false : tutorial,
+      scenarioMode ? picked.id : null,
       free ? modifiers : [],
       free ? cityType : DEFAULT_CITY_TYPE,
+      mode === 'campaign',
     );
 
   return (
@@ -274,6 +290,16 @@ export function NewGameScreen({
             <button
               type="button"
               role="radio"
+              aria-checked={mode === 'campaign'}
+              className={`difficulty-option${mode === 'campaign' ? ' selected' : ''}`}
+              data-mode="campaign"
+              onClick={() => setMode('campaign')}
+            >
+              {t('hud.newGame.modeCampaign')}
+            </button>
+            <button
+              type="button"
+              role="radio"
               aria-checked={mode === 'scenario'}
               className={`difficulty-option${mode === 'scenario' ? ' selected' : ''}`}
               data-mode="scenario"
@@ -311,6 +337,12 @@ export function NewGameScreen({
                 <li>{t('hud.newGame.dailyFactRules')}</li>
                 <li>{t('hud.newGame.dailyFactReset')}</li>
               </ul>
+            </div>
+          )}
+          {campaign && (
+            <div className="scenario-pick" data-detail="campaign">
+              <CampaignView progress={campaign} selectedId={picked.id} onSelect={setCampaignId} />
+              <ScenarioDetail def={picked} />
             </div>
           )}
           {mode === 'scenario' && (
@@ -473,7 +505,7 @@ export function NewGameScreen({
         </div>
         )}
 
-        {mode !== 'scenario' && (
+        {!scenarioMode && (
           <label className="newgame-tutorial" data-newgame-tutorial>
             <input type="checkbox" checked={tutorial} onChange={(e) => setTutorialOption(e.target.checked)} />
             <span>
@@ -490,7 +522,7 @@ export function NewGameScreen({
             </button>
           )}
           <button type="button" className="primary" onClick={submit} data-newgame-start>
-            {mode === 'scenario' ? t('hud.newGame.startScenario') : t('hud.newGame.start')}
+            {scenarioMode ? t('hud.newGame.startScenario') : t('hud.newGame.start')}
           </button>
         </div>
       </div>

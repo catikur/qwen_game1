@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { LENSES, SCHEMA_VERSION, customerFlows, getPlayer, lineQuote, routeSignature, scenarioDefOf, supplyRoutes, weatherOn } from '@capital/core';
 import type { GameCommand, GameEngine, GameSpeed } from '@capital/core';
-import { BUILDING_BY_ID, GOOD_BY_ID } from '@capital/content';
+import { BUILDING_BY_ID, GOOD_BY_ID, campaignChapterOf } from '@capital/content';
 import type { ScenarioDef } from '@capital/content';
 import { CityRenderer } from '@capital/render-three';
 import { AUTOSAVE_SLOT, NewerSaveError, exportToJson, importFromJson, loadGame, saveGame } from '@capital/persistence';
@@ -26,6 +26,8 @@ import {
   MoneyTags,
   ScenarioBriefScreen,
   ScenarioResultScreen,
+  scenarioToLaunch,
+  isCampaignRun,
   Toasts,
   TopBar,
   getSettings,
@@ -72,7 +74,8 @@ export function GameRoot({
   bootMessage: string | null;
   onRequestNewGame: () => void;
   /** Koşunun kendi tanımıyla (Tur 68): editörden denenen taslak da, yüklü başka sürüm değil. */
-  onReplayScenario: (scenario: string | ScenarioDef, companyName: string, ceoId: string | null) => void;
+  /** `campaign`: kampanyadan kurulan koşudan kampanyanın senaryosu (Tur 105): yeni koşu da kampanyanın. */
+  onReplayScenario: (scenario: string | ScenarioDef, companyName: string, ceoId: string | null, campaign: boolean) => void;
 }): ReactElement {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<CityRenderer | null>(null);
@@ -725,7 +728,8 @@ export function GameRoot({
           onReplay={(id) => {
             const state = engine.getState();
             const player = getPlayer(state);
-            onReplayScenario(scenarioDefOf(state) ?? id, player.name, player.ceoId);
+            const campaign = isCampaignRun(state) && campaignChapterOf(id) !== undefined;
+            onReplayScenario(scenarioToLaunch(scenarioDefOf(state), id), player.name, player.ceoId, campaign);
           }}
         />
       </div>

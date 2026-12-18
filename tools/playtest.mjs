@@ -10950,6 +10950,139 @@ async function finish(browser, consoleErrors) {
     await hContext.close();
   }
 
+  // ---------- Kampanya (Tur 105) ----------
+  section('Kampanya: bölümler, kilit, sıradaki');
+  {
+    const kContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await kContext.addInitScript(veteran, TUTORIAL_KEY);
+    // Kurtarma daha önce iki yıldızla kazanılmış: ilk bölümde 2 yıldız, ikinci bölümün eşiği 3.
+    await kContext.addInitScript(() => {
+      if (!localStorage.getItem('capitalforge.scenarios.v1')) {
+        localStorage.setItem('capitalforge.scenarios.v1', JSON.stringify({ rescue: { attempts: 1, last: 'eski', best: { stars: 2, score: 280, run: 'eski' } } }));
+      }
+    });
+    const kp = await kContext.newPage();
+    const kErrors = [];
+    kp.on('pageerror', (e) => kErrors.push(e.message));
+    kp.on('console', (m) => { if (m.type() === 'error') kErrors.push(m.text()); });
+    await kp.goto('http://127.0.0.1:8811/');
+    await kp.waitForSelector('.newgame', { timeout: 20000 });
+    await kp.locator('.mode-picker [data-mode="campaign"]').click();
+    await kp.waitForSelector('[data-detail="campaign"]', { timeout: 5000 });
+    const map = () => kp.evaluate(() => ({
+      stars: document.querySelector('[data-campaign-stars]')?.getAttribute('data-campaign-stars') ?? null,
+      chapters: [...document.querySelectorAll('[data-campaign-chapter]')].map((li) => ({
+        id: li.getAttribute('data-campaign-chapter'),
+        open: li.getAttribute('data-unlocked') === 'true',
+        cards: li.querySelectorAll('[data-scenario]').length,
+        lock: li.querySelector('[data-campaign-lock]')?.textContent ?? '',
+      })),
+      next: document.querySelector('[data-campaign-next] [data-scenario]')?.getAttribute('data-scenario') ?? null,
+      selected: document.querySelector('[data-detail="campaign"] .scenario-card.selected')?.getAttribute('data-scenario') ?? null,
+      start: document.querySelector('[data-newgame-start]')?.textContent ?? '',
+      tutorial: document.querySelector('[data-newgame-tutorial]') !== null,
+    }));
+    const first = await map();
+    check('Kampanya beş bölüm: yalnız ilki açık, kilitli bölümün senaryosu seçilemiyor',
+      first.chapters.map((c) => c.id).join(',') === 'turnaround,rivalry,city,trade,health'
+        && first.chapters.map((c) => c.open).join(',') === 'true,false,false,false,false'
+        && first.chapters[0].cards === 3 && first.chapters.slice(1).every((c) => c.cards === 0),
+      JSON.stringify(first.chapters));
+    check('Kilidin cümlesi: Bölüm I\'de 3 yıldız gerekiyor, şimdi 2; sonrakiler zincirde',
+      /Bölüm I \(Kurtarma ve kriz\) içinde 3 yıldız gerekiyor; şimdi 2/.test(first.chapters[1].lock)
+        && /önce Bölüm II \(Zincir ve rekabet\) açılmalı/.test(first.chapters[2].lock),
+      first.chapters.slice(1, 3).map((c) => c.lock).join(' | '));
+    check('Senaryo listesinin yıldızı kampanyada sayılıyor; sıradaki ve seçili kazanılmamış ilk senaryo; düğme senaryoyu başlatıyor, rehber yok',
+      first.stars === '2/48' && first.next === 'crisis' && first.selected === 'crisis' && first.start === 'Senaryoyu başlat' && !first.tutorial,
+      JSON.stringify({ stars: first.stars, next: first.next, selected: first.selected, start: first.start }));
+    await kp.locator('[data-detail="campaign"] [data-scenario="consortium"]').click();
+    const picked = await map();
+    const pickedDetail = ((await kp.locator('[data-detail="campaign"] .scenario-detail').textContent()) ?? '').trim();
+    check('Açık bölümde başka senaryo seçilebiliyor; ayrıntı onun', picked.selected === 'consortium' && /500 gün içinde zafere ulaş/.test(pickedDetail), pickedDetail.slice(0, 120));
+    await kp.locator('[data-detail="campaign"] [data-scenario="crisis"]').click();
+    await kp.locator('[data-newgame-start]').click();
+    await kp.waitForSelector('[data-scenario-brief="crisis"]', { timeout: 90000 });
+    await kp.locator('[data-scenario-begin]').click();
+    // Üç yıldızın üstü ama zafer eşiğinin altı (senaryo bölümündeki gibi).
+    await kp.evaluate(() => {
+      const c = window.__capital;
+      const s = c.getState();
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      s.companies[s.playerCompanyId].cash += 40_000_000;
+      let guard = 0;
+      while (s.scenario.finishedDay === undefined && guard++ < 200) c.engine.runDay();
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await kp.waitForSelector('[data-scenario-result="won"]', { timeout: 15000 }).catch(() => null);
+    const result = await kp.evaluate(() => ({
+      stars: document.querySelector('[data-scenario-result] [data-stars]')?.getAttribute('data-stars') ?? null,
+      unlocked: [...document.querySelectorAll('[data-campaign-unlocked]')].map((p) => `${p.getAttribute('data-campaign-unlocked')}: ${p.textContent}`),
+      progress: document.querySelector('[data-scenario-campaign]')?.textContent ?? '',
+      next: document.querySelector('[data-campaign-next-start]')?.getAttribute('data-campaign-next-start') ?? null,
+      nextText: document.querySelector('[data-campaign-next-start]')?.textContent ?? '',
+    }));
+    check('Sonuç ekranı: Bölüm II açıldı, kampanyanın yıldızı ve sıradaki senaryonun düğmesi',
+      result.stars === '3' && result.unlocked.length === 1 && /^rivalry: Kampanya: Bölüm II · Zincir ve rekabet açıldı\.$/.test(result.unlocked[0])
+        && /5\/48 yıldız · Bölüm II/.test(result.progress) && result.next === 'consortium' && result.nextText === 'Sıradaki: Konsorsiyuma karşı',
+      JSON.stringify(result));
+    // "Sıradaki" başka senaryoyu kuruyor (Codex #137: yeniden oynatma işleyicisi kimliği yok sayıyordu, kriz yeniden açılıyordu).
+    const crisisName = await kp.evaluate(() => {
+      const s = window.__capital.getState();
+      return s.companies[s.playerCompanyId].name;
+    });
+    await kp.locator('[data-campaign-next-start]').click();
+    await kp.waitForSelector('[data-scenario-brief]', { timeout: 90000 }).catch(() => null);
+    const nextRun = await kp.evaluate(() => {
+      const s = window.__capital.getState();
+      return {
+        brief: document.querySelector('[data-scenario-brief]')?.getAttribute('data-scenario-brief') ?? null,
+        id: s.scenario?.id ?? null,
+        name: s.companies[s.playerCompanyId].name,
+      };
+    });
+    check('"Sıradaki" düğmesi sıradaki senaryoyu aynı şirket adıyla kuruyor (Konsorsiyuma karşı, kriz değil)',
+      nextRun.brief === 'consortium' && nextRun.id === 'consortium' && nextRun.name === crisisName, JSON.stringify(nextRun));
+    await kp.locator('[data-scenario-begin]').click().catch(() => {});
+    await kp.waitForTimeout(300);
+    await kp.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));
+    await kp.locator('.topbar-actions [data-panel="saves"]').click();
+    await kp.waitForTimeout(300);
+    await kp.locator('button:has-text("Yeni oyun")').first().click();
+    await kp.waitForSelector('.newgame', { timeout: 10000 });
+    const back = await map();
+    check('Kampanyadan başlatılan senaryodan dönen oyuncu kampanyaya düşüyor: Bölüm II açık, sıradaki Konsorsiyuma karşı',
+      (await kp.locator('.mode-picker [data-mode="campaign"][aria-checked="true"]').count()) === 1
+        && back.chapters.map((c) => c.open).join(',') === 'true,true,false,false,false' && back.chapters[1].cards === 3
+        && back.stars === '5/48' && back.next === 'consortium' && back.selected === 'consortium',
+      JSON.stringify({ stars: back.stars, open: back.chapters.map((c) => c.open), next: back.next, selected: back.selected }));
+    // Kampanyanın işareti koşuda, son tıklamada değil (Cursor #137): listeden kurulmuş başka bir
+    // koşunun kaydı açılınca (aynı senaryo, başka kuruluş anı) dönen oyuncu listeye düşüyor.
+    await kp.locator('.newgame-actions button:has-text("Vazgeç")').click();
+    await kp.waitForSelector('.topbar', { timeout: 10000 });
+    await kp.evaluate(() => {
+      const c = window.__capital;
+      const other = JSON.parse(JSON.stringify(c.getState()));
+      other.meta.createdAtIso = '2026-01-01T00:00:00.000Z';
+      c.engine.replaceState(other);
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await kp.waitForTimeout(300);
+    await kp.locator('.topbar-actions [data-panel="saves"]').click();
+    await kp.waitForTimeout(300);
+    await kp.locator('button:has-text("Yeni oyun")').first().click();
+    await kp.waitForSelector('.newgame', { timeout: 10000 });
+    check('Listeden kurulmuş başka bir koşudan dönen oyuncu kampanyaya değil listeye düşüyor (işaret koşuda)',
+      (await kp.locator('.mode-picker [data-mode="scenario"][aria-checked="true"]').count()) === 1
+        && (await kp.locator('.mode-picker [data-mode="campaign"][aria-checked="true"]').count()) === 0);
+    // Senaryo listesi kampanyanın ilerlemesini aynı kayıttan gösteriyor.
+    await kp.locator('.mode-picker [data-mode="scenario"]').click();
+    check('Senaryo listesinde aynı yıldızlar (tek kayıt)',
+      /★★★/.test((await kp.locator('[data-detail="scenario"] [data-scenario="crisis"] [data-scenario-status]').textContent()) ?? '')
+        && /★★☆/.test((await kp.locator('[data-detail="scenario"] [data-scenario="rescue"] [data-scenario-status]').textContent()) ?? ''));
+    check('Kampanya akışında konsol temiz', kErrors.length === 0, kErrors.slice(0, 2).join(' | '));
+    await kContext.close();
+  }
+
   section('Değerlendirme: Faz 7 sonu');
   {
     const zErrors = [];

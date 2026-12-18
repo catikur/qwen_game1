@@ -396,6 +396,17 @@ export const contentDe: Record<string, string> = {
   'content.path.energy.blurb': 'Deine Kraftwerke haben der Stadt ihren Strom verkauft.',
   'content.path.freight.name': 'Fracht',
   'content.path.freight.blurb': 'Deine Terminals haben die Läden deiner Rivalen beliefert.',
+  // ---- Kampagnenkapitel (campaign.ts, Tur 105) ----
+  'content.campaign.turnaround.name': 'Rettung und Krise',
+  'content.campaign.turnaround.blurb': 'Bring ein sinkendes Unternehmen wieder auf die Beine, übersteh die Rezession, halte gegen die verbündeten Rivalen stand.',
+  'content.campaign.rivalry.name': 'Ketten und Rivalen',
+  'content.campaign.rivalry.blurb': 'Bau die Kette auf, transportier die Waren deiner Rivalen und übernimm dann in der Großstadt jeden von ihnen.',
+  'content.campaign.city.name': 'Die Stadt bauen',
+  'content.campaign.city.blurb': 'Gib den Projekten des Stadtrats deinen Namen, erneuere die alten Viertel, verkauf der Stadt im dunklen Winter Strom.',
+  'content.campaign.trade.name': 'Handel und Tourismus',
+  'content.campaign.trade.blurb': 'Verbinde Städte mit Handelslinien, dann füll den Sommer der Hafenstadt und die Messe der Hauptstadt.',
+  'content.campaign.health.name': 'Gesundheit und Holding',
+  'content.campaign.health.blurb': 'Sei in der Epidemie das Krankenhaus der Stadt, versorg die Viertel mit Kliniken und gewinn am Ende in zwei Städten.',
 
   // ---- Weather (weather.ts, Tur 62) ----
   'content.weather.clear.name': 'Klar',

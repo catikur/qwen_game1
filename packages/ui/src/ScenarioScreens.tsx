@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { BUILDING_BY_ID, CATEGORIES, CRISIS_BY_ID, GOOD_BY_ID, formatDecimal, formatNumber, formatPercent, ruleName } from '@capital/content';
+import { BUILDING_BY_ID, CATEGORIES, CRISIS_BY_ID, GOOD_BY_ID, SCENARIO_BY_ID, campaignChapterOf, formatDecimal, formatNumber, formatPercent, ruleName } from '@capital/content';
 import type { ScenarioDef } from '@capital/content';
 import {
+  campaignChapterNumber,
+  campaignProgress,
+  campaignUnlockedBetween,
   chainGoalStatus,
   formatMoney,
   freightGoalStatus,
@@ -24,9 +27,9 @@ import {
   tradeLines,
   tradeProfitToday,
 } from '@capital/core';
-import type { GameState, ScenarioState } from '@capital/core';
+import type { CampaignChapterStatus, GameState, ScenarioState } from '@capital/core';
 import { useGame, useGameState } from './useGame';
-import { recordScenarioResult, scenarioRecord, scenarioRunKey } from './scenarioBest';
+import { bestStars, recordScenarioResult, scenarioRecord, scenarioRunKey } from './scenarioBest';
 import { t } from './i18n';
 import './i18n/tradeTr';
 import { CareerRunLine } from './CareerPanel';
@@ -41,6 +44,16 @@ import { CityCardButton } from './CityCard';
 
 // Kurulum ekranı da okuyor; hafif modülde (Tur 46).
 export { starRow, starThresholds } from './stars';
+
+/**
+ * Sonuç ekranından kurulacak senaryo: aynı senaryoyu "baştan oyna"da kayda
+ * gömülü tanım (paketten ya da editörden gelen sürüm kayıtla birlikte
+ * kalıyor), başka senaryoda (kampanyanın "Sıradaki"si, Tur 105) kimliği.
+ * Codex #137: işleyici kimliği yok sayıp hep oynanan senaryoyu kuruyordu.
+ */
+export function scenarioToLaunch(current: ScenarioDef | null | undefined, id: string): string | ScenarioDef {
+  return current && current.id === id ? current : id;
+}
 
 /** Sonuç ekranının cümlesi: kazanılan skor ya da kaybın nedeni. */
 export function scenarioResultText(def: ScenarioDef, scenario: ScenarioState): string {
@@ -221,6 +234,8 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
     ? scenarioRunKey({ createdAtIso: state.meta.createdAtIso, finishedDay: scenario.finishedDay, outcome: scenario.outcome, score: scenario.score })
     : '';
   const [best, setBest] = useState(false);
+  // Kampanyanın haberi (Tur 105): bu sonuçla açılan bölüm ya da biten kampanya.
+  const [campaignNews, setCampaignNews] = useState<{ unlocked: CampaignChapterStatus[]; complete: boolean } | null>(null);
   // Önemli an (Tur 63): kazanılan senaryoda da havai fişek önce, sonuç ekranı
   // zafer ekranı gibi biraz sonra; yoksa kutlama sonucun perdesinin altında
   // başlıyordu (Codex #93). Kayıttan açılan sonuç, azaltılmış hareket ve veri
@@ -233,13 +248,22 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
   // Sonuç cihazda bir kez sayılıyor (sonuç ekranı yeniden açılsa da).
   useEffect(() => {
     if (!pending || !scenario || !def) return;
+    const before = campaignChapterOf(def.id) ? campaignProgress(bestStars()) : null;
     setBest(recordScenarioResult(def.id, runKey, scenario.stars ?? 0, scenario.score ?? 0, def));
+    if (before) {
+      const after = campaignProgress(bestStars());
+      setCampaignNews({ unlocked: campaignUnlockedBetween(before, after), complete: after.complete && !before.complete });
+    }
   }, [pending, runKey]);
 
   if (!pending || !scenario || !def) return null;
   const won = scenario.outcome === 'won';
   if (celebrating && !ready) return null;
   const record = scenarioRecord(def.id, def);
+  // Hazır senaryo kampanyanın bir bölümünde: ilerleme aynı kayıttan (Tur 105).
+  const campaign = campaignChapterOf(def.id) ? campaignProgress(bestStars()) : null;
+  const current = campaign?.chapters.find((chapter) => chapter.def.id === campaign.current);
+  const next = campaign?.next && campaign.next !== def.id ? SCENARIO_BY_ID[campaign.next] : undefined;
 
   return (
     <div className="gameover scenario-result" role="alertdialog" aria-label={t('hud.scenario.resultLabel')} data-scenario-result={scenario.outcome}>
@@ -257,9 +281,29 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
               : t('hud.scenario.noBest')}
         </p>
         <p className="muted scenario-stars">{starThresholds(def)}</p>
+        {campaign && current && (
+          <div className="scenario-campaign" data-scenario-campaign={campaign.current}>
+            {campaignNews?.unlocked.map((chapter) => (
+              <p key={chapter.def.id} data-campaign-unlocked={chapter.def.id}>
+                <strong>{t('hud.campaign.resultUnlocked', { number: campaignChapterNumber(chapter.index), name: chapter.def.name })}</strong>
+              </p>
+            ))}
+            {campaignNews?.complete && (
+              <p data-campaign-completed>
+                <strong>{t('hud.campaign.resultComplete')}</strong>
+              </p>
+            )}
+            <p className="muted">{t('hud.campaign.resultProgress', { stars: campaign.stars, max: campaign.maxStars, number: campaignChapterNumber(current.index) })}</p>
+          </div>
+        )}
         <CareerRunLine state={state} />
         <div className="gameover-actions">
-          <button type="button" className="primary" data-scenario-replay onClick={() => onReplay(def.id)}>
+          {next && (
+            <button type="button" className="primary" data-campaign-next-start={next.id} onClick={() => onReplay(next.id)}>
+              {t('hud.campaign.resultNext', { title: next.title })}
+            </button>
+          )}
+          <button type="button" className={next ? 'ghost-invert' : 'primary'} data-scenario-replay onClick={() => onReplay(def.id)}>
             {t('hud.scenario.replay')}
           </button>
           {!state.gameOver && (

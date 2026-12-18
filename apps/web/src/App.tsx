@@ -4,7 +4,7 @@ import type { GameEngine, GameState, LeagueBoardKind } from '@capital/core';
 import type { CitySizeId, CityTypeId, DifficultyId, ModifierId, ScenarioDef } from '@capital/content';
 import { AUTOSAVE_SLOT, loadGame } from '@capital/persistence';
 import type { LoadProblem } from '@capital/persistence';
-import { NewGameScreen, bootLoadNotice, t, useLocale } from '@capital/ui';
+import { NewGameScreen, bootLoadNotice, isCampaignRun, markCampaignRun, t, useLocale } from '@capital/ui';
 
 type GameModule = typeof import('./GameRoot');
 
@@ -102,14 +102,19 @@ export function App(): ReactElement {
     setPhase('playing');
   };
 
-  const launchScenario = (scenario: string | ScenarioDef, companyName: string, ceoId: string | null) => withGame((loaded) => {
+  // Kampanyadan kurulan koşu işaretleniyor (Tur 105): menüye dönen oyuncu kampanyaya düşsün.
+  const launchScenario = (scenario: string | ScenarioDef, companyName: string, ceoId: string | null, campaign = false) => withGame((loaded) => {
     const builder = loaded.startScenario(scenario, { companyName, ceoId });
     setPreparing({ title: builder.def.title, done: 0, total: builder.totalDays });
     setPhase('preparing');
     const tick = () => {
       const finished = builder.step(10);
       setPreparing({ title: builder.def.title, done: builder.daysDone(), total: builder.totalDays });
-      if (finished) begin(loaded, builder.finish());
+      if (finished) {
+        const next = builder.finish();
+        if (campaign) markCampaignRun(next);
+        begin(loaded, next);
+      }
       else setTimeout(tick, 0);
     };
     setTimeout(tick, 0);
@@ -125,9 +130,10 @@ export function App(): ReactElement {
     scenario: string | ScenarioDef | null,
     modifiers: ModifierId[],
     cityType: CityTypeId,
+    campaign: boolean,
   ) => {
     if (scenario) {
-      launchScenario(scenario, companyName, ceoId);
+      launchScenario(scenario, companyName, ceoId, campaign);
       return;
     }
     withGame((loaded) => {
@@ -177,7 +183,9 @@ export function App(): ReactElement {
         onStart={start}
         {...(notice ? { notice } : {})}
         deliverFile={(filename, text) => import('./host').then((host) => host.deliverTextFile(filename, text))}
-        {...(engine?.getState().scenario ? { initialScenario: engine.getState().scenario!.id } : {})}
+        {...(engine?.getState().scenario
+          ? { initialScenario: engine.getState().scenario!.id, initialCampaign: isCampaignRun(engine.getState()) }
+          : {})}
         {...(engine ? { onCancel: () => setPhase('playing') } : {})}
       />
     );

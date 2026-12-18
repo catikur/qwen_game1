@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.17.0',
+    date: '2026-12-18',
+    notes: {
+      tr: [
+        'Yeni oyun türü: Kampanya. On altı senaryo beş bölümde, şehirden şehre: kurtarma ve kriz, zincir ve rekabet, şehrin yapısı, ticaret ve turizm, sağlık ve holding.',
+        'Bir bölümün senaryoları istediğin sırayla oynanıyor; sonraki bölüm bu bölümde toplanan yıldızla açılıyor (her senaryodan ortalama bir yıldız). Takıldığın senaryoyu atlayıp öbüründe üç yıldızla geçebilirsin.',
+        'İlerleme senaryoların en iyi sonuçlarından: senaryo listesinde kazandığın yıldızlar kampanyada da sayılıyor. Sonuç ekranı açılan bölümü ve sıradaki senaryoyu gösteriyor; kampanyadan başlatılan senaryodan dönünce kampanyaya düşüyorsun.',
+      ],
+      en: [
+        'A new way to play: Campaign. Sixteen scenarios in five chapters, from city to city: rescue and crisis, chains and rivals, building the city, trade and tourism, health and holding.',
+        'Play a chapter\'s scenarios in any order; the next chapter opens with the stars collected in this one (one star per scenario on average). Stuck on a scenario? Skip it and earn three stars in another.',
+        'Progress comes from your best scenario results: stars you earned in the scenario list count in the campaign too. The result screen shows a newly opened chapter and the next scenario; a scenario started from the campaign returns you to the campaign.',
+      ],
+      de: [
+        'Eine neue Spielart: Kampagne. Sechzehn Szenarien in fünf Kapiteln, von Stadt zu Stadt: Rettung und Krise, Ketten und Rivalen, die Stadt bauen, Handel und Tourismus, Gesundheit und Holding.',
+        'Die Szenarien eines Kapitels spielst du in beliebiger Reihenfolge; das nächste Kapitel öffnet sich mit den Sternen aus diesem (im Schnitt ein Stern pro Szenario). Hängst du an einem Szenario fest, überspring es und hol in einem anderen drei Sterne.',
+        'Der Fortschritt kommt aus deinen besten Szenarioergebnissen: Sterne aus der Szenarioliste zählen auch in der Kampagne. Der Ergebnisbildschirm zeigt ein neu geöffnetes Kapitel und das nächste Szenario; ein aus der Kampagne gestartetes Szenario führt dich zur Kampagne zurück.',
+      ],
+    },
+  },
+  {
     version: '1.16.0',
     date: '2026-12-18',
     notes: {
