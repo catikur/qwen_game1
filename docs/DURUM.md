@@ -12302,9 +12302,14 @@ hastası (`probe-epidemic-day`); o günün meclis önergeleri
   önerge, vergi ya da teşvik; yürürlükte karar, oylamaya yetişmeyen
   salgın ve ekonomik kriz önerge getirmiyor). Eski kodda kırmızı
   (salgın, `cityGap` ve önergesi yok).
-- Denge: 448 kontrol (443 → 448). @@JIT@@
-- @@CENSUS@@
-- Tip denetimi temiz; @@BUNDLE@@
+- Denge: 448 kontrol (443 → 448). Sarsıntısız tam koşu 448/448 (dört
+  süreç). Sarsıntı 1'in tam koşusu 447/448: Liman kentinde yaz
+  (yukarıda), düzeltmeden sonra bölüm yedi sarsıntıda 11/11. Salgının
+  bölümü yedi sarsıntının hepsinde 5/5. Sarsıntı 2'nin tam koşusu 448/448.
+- `pnpm census` ana dalla birebir aynı: tohum 1/7/42'nin ilk krizi enerji
+  krizi, zaferden (529–678. gün) önce salgın yok (tohum 42'nin salgını
+  863. günde); salgını görmeyen sıranın takvimi eskisi.
+- Tip denetimi temiz; paket sınırları içinde (132,4 KB / 55,0 KB).
 - Lig izi değişti (`ee5117b4d51e4f02`): birleşince lig sunucusu
   kullanıcının onayıyla dağıtılıyor.
 
