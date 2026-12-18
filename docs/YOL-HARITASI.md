@@ -47,7 +47,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **10 · Turizm ve konaklama** | Geç oyuna yeni bir iş ve kendi kâr kaynağı | 91–95 | Otel ve ziyaretçi oynanıyor, turizm kârın kendi kaynağı, turizmle senaryolar | **bitti** (Tur 95) |
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
-| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | planlı |
+| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | sürüyor (Tur 105) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
 
 ### Faz 1 · Ürün temeli
@@ -789,7 +789,7 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
     `aec289efca1d7651`; izde menünün hastane ve kafe tahmini): sunucu
     dağıtımı kullanıcının onayıyla.
 
-  — bu PR
+  — bitti (#136); sunucu dağıtımı kullanıcının onayıyla
 
 Fazın başında kullanıcıya soruldu (Tur 101): klinik sağlığa taşındı,
 sağlık eşikli bir zafer yolu (kullanıcı: "Dağıt ve varsayılanla").
@@ -807,6 +807,27 @@ Turlar (taslak, Tur 104'ün sonunda; kullanıcı değiştirebilir):
   öncekinin yıldızlarıyla açılıyor. İlerleme kariyerle aynı yerde
   (tarayıcıda ve masaüstünde dosyada), kayıt şeması değişmiyor. Menüde
   "Kampanya" ekranı: bölüm haritası, yıldızlar, sıradaki senaryo.
+  - Beş bölüm: I Kurtarma ve kriz (Kurtarma, Krizin ortasında,
+    Konsorsiyuma karşı), II Zincir ve rekabet (Zincir ustası, Herkesin
+    nakliyecisi, Büyük şehir fethi), III Şehrin yapısı (Şehrin sponsoru,
+    Kentsel dönüşüm, Karanlık kış), IV Ticaret ve turizm (Kahve yolu,
+    Başkentin tedarikçisi, Liman kentinde yaz, Başkentte fuar), V Sağlık
+    ve holding (Salgın kapıda, Mahalle klinikleri, Holding: iki şehir).
+    Taslağın "gayrimenkul ve enerji"si iki senaryoydu: belediyenin
+    projeleriyle "şehrin yapısı" oldu, nakliye zincirin yanına geçti.
+  - Kilit: önceki bölümde, onun senaryo sayısı kadar yıldız (her
+    senaryodan ortalama bir). Takılınan senaryo atlanabiliyor; kilit
+    zincir gibi.
+  - İlerleme senaryoların en iyi yıldızından (`capitalforge.scenarios.v1`):
+    ayrı kayıt yok, senaryo listesinde kazanılan yıldız kampanyada da
+    sayılıyor.
+  - Kurulumda beşinci oyun türü "Kampanya": harita, yıldız, kilidin
+    cümlesi, sıradaki senaryo seçili. Sonuç ekranında açılan bölüm ve
+    "Sıradaki" düğmesi; kampanyadan başlatılandan dönen kampanyaya
+    düşüyor.
+  - Sürüm 1.17.0; simülasyon aynı (lig izi `aec289efca1d7651`).
+
+  — bu PR
 - **106 · Hikâye.** Bölüm aralarında kısa anlatı: şirketin yolculuğu,
   rakiplerin süren hikâyesi (Meridyen, Nova, Kilit…), bir önceki
   senaryonun sonucuna göre değişen cümle. Üç dilde; açılış ve bitiş

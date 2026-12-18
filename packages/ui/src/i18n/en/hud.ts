@@ -45,6 +45,22 @@ export const hud: Record<keyof typeof trHud, string> = {
   'hud.newGame.start': 'Found the company',
   'hud.newGame.startScenario': 'Start the scenario',
   'hud.newGame.modeScenario': 'Scenario',
+  // Campaign (Tur 105)
+  'hud.newGame.modeCampaign': 'Campaign',
+  'hud.campaign.lead':
+    "Sixteen scenarios in five chapters, from city to city. Play a chapter's scenarios in any order; the next chapter unlocks with this chapter's stars. Stars you earned in the scenario list count here too.",
+  'hud.campaign.summary': '{stars}/{max|# star|# stars} · {won}/{total|# scenario|# scenarios} won',
+  'hud.campaign.complete': 'campaign complete',
+  'hud.campaign.label': 'Campaign chapters',
+  'hud.campaign.chapter': 'Chapter {number}',
+  'hud.campaign.starsLabel': '{stars}/{max|# star|# stars}',
+  'hud.campaign.locked': 'Locked: needs {need|# star|# stars} in Chapter {number} ({name}); you have {have}.',
+  'hud.campaign.lockedChain': 'Locked: Chapter {number} ({name}) has to open first.',
+  'hud.campaign.next': 'Next up',
+  'hud.campaign.resultUnlocked': 'Campaign: Chapter {number} · {name} is open.',
+  'hud.campaign.resultComplete': 'Campaign complete: all sixteen scenarios won.',
+  'hud.campaign.resultProgress': 'Campaign: {stars}/{max|# star|# stars} · Chapter {number}',
+  'hud.campaign.resultNext': 'Next: {title}',
   'hud.newGame.preparing': 'Preparing the city',
   'hud.newGame.preparingBody': '{title}: the rivals have been building the city for {days|# day|# days}… ({percent}%)',
   // Scenario mode (Round 39)

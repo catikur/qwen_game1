@@ -6105,7 +6105,7 @@ button.icon {
 }
 
 /* --- senaryo modu (Tur 39) --- */
-/* Oyun türü üç seçenek: serbest, lig, senaryo. Dar ekranda lig (uzun ad) alta. */
+/* Oyun türü üç sütunda: serbest, lig, günün koşusu; kampanya (Tur 105) ve senaryo altta. Dar ekranda lig (uzun ad) tek satırda. */
 .mode-picker.game-mode {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
@@ -6184,6 +6184,117 @@ button.icon {
 
 .scenario-detail .scenario-goal {
   font-weight: 600;
+}
+
+/* Tur 105: kampanya — beş bölümün haritası, yıldız, kilit, sıradaki senaryo. */
+.campaign {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.campaign-lead,
+.campaign-summary {
+  margin: 0;
+  font-size: calc(12.5px * var(--text-scale));
+  line-height: 1.45;
+}
+
+.campaign-lead {
+  color: var(--muted);
+}
+
+.campaign-summary {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--warn);
+}
+
+.campaign-map {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.campaign-chapter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+/* Açık son bölüm: kenarı koyu; kartlar arka planla karışmasın diye zemin aynı. */
+.campaign-chapter.current {
+  border-color: var(--line-strong);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.campaign-chapter.locked {
+  border-style: dashed;
+}
+
+.campaign-chapter-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.campaign-chapter-number {
+  font-size: calc(11px * var(--text-scale));
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.campaign-chapter-name {
+  font-family: var(--font-display);
+  font-size: calc(15px * var(--text-scale));
+}
+
+.campaign-chapter-stars {
+  margin-left: auto;
+  font-size: calc(12.5px * var(--text-scale));
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--warn);
+}
+
+.campaign-chapter.locked .campaign-chapter-stars,
+.campaign-chapter.locked .campaign-chapter-name {
+  color: var(--muted);
+}
+
+.campaign-chapter-blurb,
+.campaign-lock,
+.campaign-locked-titles {
+  margin: 0;
+  font-size: calc(12.5px * var(--text-scale));
+  line-height: 1.4;
+}
+
+.campaign-chapter-blurb {
+  color: var(--muted);
+}
+
+.campaign-lock {
+  font-weight: 600;
+}
+
+.campaign li[data-campaign-next] .scenario-card-source {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.scenario-campaign p {
+  margin: 0 0 4px;
 }
 
 /* Tur 67: paketten gelen senaryolar — raf, künye, paylaş/kaldır, ekleme kutusu. */

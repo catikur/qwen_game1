@@ -1,8 +1,8 @@
-import { ACHIEVEMENTS, SCENARIOS } from '@capital/content';
+import { ACHIEVEMENTS } from '@capital/content';
 import type { AchievementDef } from '@capital/content';
 import { achievementStatuses, careerTotals, isRunScoped, runFacts, runKeyOf, runPaths, runValue, victoryCeos } from '@capital/core';
 import type { AchievementStatus, CareerInput, CareerTotals, GameState, RunFacts } from '@capital/core';
-import { scenarioRecord } from './scenarioBest';
+import { bestStars } from './scenarioBest';
 
 /**
  * Kariyer deposu (Tur 41): koşuların özeti ve açılan rozetler, bu cihazda.
@@ -220,14 +220,10 @@ function unfold(archive: CareerArchive, key: string): { archive: CareerArchive; 
   };
 }
 
-function scenarioStars(): Record<string, number> {
-  return Object.fromEntries(SCENARIOS.map((scenario) => [scenario.id, scenarioRecord(scenario.id).best?.stars ?? 0]));
-}
-
 function inputOf(file: CareerFile): CareerInput {
   return {
     runs: file.runs,
-    scenarioStars: scenarioStars(),
+    scenarioStars: bestStars(),
     ...(file.archived
       ? {
           archived: {

@@ -34,6 +34,7 @@ export {
 export type { LeagueBoardKind } from './systems/league';
 export * from './scenario';
 export * from './career';
+export * from './campaign';
 export {
   chainGoalStatus,
   freightGoalStatus,

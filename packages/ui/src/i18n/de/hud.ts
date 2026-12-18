@@ -45,6 +45,22 @@ export const hud: Record<keyof typeof trHud, string> = {
   'hud.newGame.start': 'Unternehmen gründen',
   'hud.newGame.startScenario': 'Szenario starten',
   'hud.newGame.modeScenario': 'Szenario',
+  // Kampagne (Tur 105)
+  'hud.newGame.modeCampaign': 'Kampagne',
+  'hud.campaign.lead':
+    'Sechzehn Szenarien in fünf Kapiteln, von Stadt zu Stadt. Spiel die Szenarien eines Kapitels in beliebiger Reihenfolge; das nächste Kapitel öffnet sich mit den Sternen dieses Kapitels. Sterne aus der Szenarioliste zählen hier mit.',
+  'hud.campaign.summary': '{stars}/{max|# Stern|# Sterne} · {won}/{total|# Szenario|# Szenarien} gewonnen',
+  'hud.campaign.complete': 'Kampagne abgeschlossen',
+  'hud.campaign.label': 'Kapitel der Kampagne',
+  'hud.campaign.chapter': 'Kapitel {number}',
+  'hud.campaign.starsLabel': '{stars}/{max|# Stern|# Sterne}',
+  'hud.campaign.locked': 'Gesperrt: braucht {need|# Stern|# Sterne} in Kapitel {number} ({name}); du hast {have}.',
+  'hud.campaign.lockedChain': 'Gesperrt: Zuerst muss Kapitel {number} ({name}) offen sein.',
+  'hud.campaign.next': 'Als Nächstes',
+  'hud.campaign.resultUnlocked': 'Kampagne: Kapitel {number} · {name} ist offen.',
+  'hud.campaign.resultComplete': 'Kampagne abgeschlossen: alle sechzehn Szenarien gewonnen.',
+  'hud.campaign.resultProgress': 'Kampagne: {stars}/{max|# Stern|# Sterne} · Kapitel {number}',
+  'hud.campaign.resultNext': 'Als Nächstes: {title}',
   'hud.newGame.preparing': 'Stadt wird vorbereitet',
   'hud.newGame.preparingBody': '{title}: Die Rivalen bauen die Stadt seit {days|# Tag|# Tagen} auf… ({percent}\u00a0%)',
   // Scenario mode (Round 39)

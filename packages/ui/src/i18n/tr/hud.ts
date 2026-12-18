@@ -43,6 +43,22 @@ export const hud = {
   'hud.newGame.start': 'Şirketi kur',
   'hud.newGame.startScenario': 'Senaryoyu başlat',
   'hud.newGame.modeScenario': 'Senaryo',
+  // Kampanya (Tur 105)
+  'hud.newGame.modeCampaign': 'Kampanya',
+  'hud.campaign.lead':
+    'On altı senaryo beş bölümde, şehirden şehre. Bölümün senaryolarını istediğin sırayla oyna; sonraki bölümün kilidi bu bölümün yıldızlarıyla açılır. Senaryo listesinde kazandığın yıldızlar burada da sayılır.',
+  'hud.campaign.summary': '{stars}/{max} yıldız · {won}/{total} senaryo kazanıldı',
+  'hud.campaign.complete': 'kampanya tamam',
+  'hud.campaign.label': 'Kampanyanın bölümleri',
+  'hud.campaign.chapter': 'Bölüm {number}',
+  'hud.campaign.starsLabel': '{stars}/{max} yıldız',
+  'hud.campaign.locked': 'Kilitli: Bölüm {number} ({name}) içinde {need} yıldız gerekiyor; şimdi {have}.',
+  'hud.campaign.lockedChain': 'Kilitli: önce Bölüm {number} ({name}) açılmalı.',
+  'hud.campaign.next': 'Sıradaki',
+  'hud.campaign.resultUnlocked': 'Kampanya: Bölüm {number} · {name} açıldı.',
+  'hud.campaign.resultComplete': 'Kampanya tamam: on altı senaryonun hepsi kazanıldı.',
+  'hud.campaign.resultProgress': 'Kampanya: {stars}/{max} yıldız · Bölüm {number}',
+  'hud.campaign.resultNext': 'Sıradaki: {title}',
   'hud.newGame.preparing': 'Şehir hazırlanıyor',
   'hud.newGame.preparingBody': '{title}: rakipler şehri {days} gündür kuruyor… (%{percent})',
   // Senaryo modu (Tur 39)
