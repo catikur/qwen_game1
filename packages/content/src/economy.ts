@@ -1,4 +1,5 @@
 import { localizeList } from './localize';
+import type { CategoryId } from './types';
 
 /**
  * Geç oyun giderleri ve krizler (Tur 37a).
@@ -55,6 +56,13 @@ export interface CrisisDef {
   endTitle: string;
   endBody: string;
   weight: number;
+  /**
+   * Krizin meclis önergesi (Tur 102): kriz sürerken açılan oturuma bu
+   * kategori için üçüncü bir önerge geliyor. Kategorinin şehirdeki boşluğu
+   * (salgında bakım görmeyen hasta payı) `taxBelowGap`'in altındaysa kriz
+   * kârına vergi, değilse teşvik. Metni `CRISIS_MOTION_TEXT`'te.
+   */
+  motion?: { category: CategoryId; taxBelowGap: number };
   /** Süre aralığı (gün) — zar bu aralıktan seçiyor. */
   durationDays: readonly [number, number];
   effects: {
@@ -68,6 +76,14 @@ export interface CrisisDef {
     buildCost?: number;
     /** Şebeke enerji fiyatına çarpan (Tur 57). */
     energyPrice?: number;
+    /** Kategori başına talep çarpanı (Tur 102, salgın). */
+    categoryDemand?: Partial<Record<CategoryId, number>>;
+    /**
+     * Şehrin sağlığı (Tur 102): bakım görmeyen hastaların payı `u` iken
+     * kategorinin talebi ayrıca ×(1 − u · kayıp). Hastası bakılan şehrin
+     * lokantası ve mağazası salgını daha az hissediyor.
+     */
+    untreatedLoss?: Partial<Record<CategoryId, number>>;
   };
 }
 
@@ -113,6 +129,32 @@ export const CRISES: CrisisDef[] = [
     durationDays: [90, 130],
     effects: { energyPrice: 2, demand: 0.97 },
   },
+  /*
+   * Tur 102: salgın. Hasta sayısı sıçrıyor, insanlar evde kalıyor:
+   * yeme-içme ve perakende düşüyor, düşüşün bir kısmı şehrin sağlığına
+   * bağlı (`untreatedLoss`). Kliniği ve hastanesi olan hem kazanıyor hem
+   * şehrin lokantalarını koruyor. Ağırlığı sıfır: öbür üçünün arasından
+   * değil, kendi zarıyla çıkıyor (`CRISIS_TIMING.epidemicChance`), böylece
+   * salgın görmeyen tohumlarda kriz takvimi ve türü eskisi.
+   */
+  {
+    id: 'epidemic',
+    title: 'Salgın',
+    warningTitle: 'Sağlık müdürlüğü salgın uyarısı yaptı',
+    warningBody:
+      'Bir ay içinde hasta sayısı sıçrayabilir. Kliniği ve hastanesi olan kazanır; hastalar bakım görmezse lokantalar ve mağazalar daha çok boşalır.',
+    body: 'Hasta sayısı %50 arttı, insanlar evde kalıyor: yeme-içme ve perakende düştü. Bakım görmeyen hasta çoğaldıkça düşüş derinleşiyor.',
+    endTitle: 'Salgın geride kaldı',
+    endBody: 'Hasta sayısı normale döndü; lokantalar ve mağazalar yeniden doluyor.',
+    weight: 0,
+    motion: { category: 'health', taxBelowGap: 0.4 },
+    durationDays: [70, 100],
+    effects: {
+      categoryDemand: { health: 1.5, dining: 0.95, retail: 0.97 },
+      untreatedLoss: { dining: 0.25, retail: 0.12 },
+      landValueDrift: -0.0006,
+    },
+  },
 ];
 
 export const CRISIS_BY_ID: Record<string, CrisisDef> = Object.fromEntries(CRISES.map((crisis) => [crisis.id, crisis]));
@@ -127,6 +169,8 @@ export const CRISIS_TIMING = {
   firstSpread: 120,
   gapDays: [300, 480] as const,
   warningDays: 30,
+  /** Her kriz sırasında salgının olasılığı (Tur 102); kalanında üç ekonomik krizden biri. */
+  epidemicChance: 0.25,
 } as const;
 
 localizeList(CRISES, 'crisis', ['title', 'warningTitle', 'warningBody', 'body', 'endTitle', 'endBody']);

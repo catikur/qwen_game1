@@ -24,7 +24,8 @@ ve ziyaretçi, şema v10); 1.7.0 (Tur 93: turistin şehri, şema aynı); 1.8.0
 1.10.0 (Tur 98b: ayakkabı zinciri kâr ediyor, deri 27); 1.11.0 (Tur 99:
 Ar-Ge ve pazarlama dolu mağazada fiyata dönüyor, yapı menüsü öneriyor);
 1.12.0 (Tur 100: zengin bölgede rezidansın lüks kirası); 1.13.0 (Tur 101:
-sağlık kategorisi, hastane ve sağlık yolu, şema v11).
+sağlık kategorisi, hastane ve sağlık yolu, şema v11); 1.14.0 (Tur 102:
+salgın ve şehrin sağlığı, meclisin salgın önergesi, şema aynı).
 
 ## 1. Sürüm numarası
 
@@ -40,14 +41,14 @@ Kayıt şemasının ayrı bir sürümü var (`SCHEMA_VERSION`, eski kayıtları
 parmak izine bakıyor (`packages/core/src/league.ts`). Yani sürüm numarasını
 yükseltmek ne kayıtları ne ligi bozuyor.
 
-Şema yükselince (1.1.0'da v7, 1.2.0'da v8, 1.3.0'da v9; 1.4.0 ve 1.5.0'da aynı; 1.6.0'da v10; 1.7.0, 1.8.0, 1.8.1, 1.9.0, 1.10.0, 1.11.0 ve 1.12.0'da aynı; 1.13.0'da v11) yeni sürüm eski kayıtları taşıyarak açıyor.
+Şema yükselince (1.1.0'da v7, 1.2.0'da v8, 1.3.0'da v9; 1.4.0 ve 1.5.0'da aynı; 1.6.0'da v10; 1.7.0, 1.8.0, 1.8.1, 1.9.0, 1.10.0, 1.11.0 ve 1.12.0'da aynı; 1.13.0'da v11; 1.14.0'da aynı) yeni sürüm eski kayıtları taşıyarak açıyor.
 Eski sürüm yeni kaydı açmıyor ama ezmiyor da (Tur 75): oyuncu Steam'in
 beta dalından geri dönse de kaydı kalıyor. Simülasyonun parmak izi
 değişmediyse (1.1.0'dan 1.5.0'a dek değişmedi) lig sunucusunu dağıtmak gerekmiyor;
 1.6.0'da (otel) ve 1.7.0'da (turistin şehri) değişti, sunucu da dağıtılmalı;
 1.8.0'da (senaryo paketi III), 1.8.1'de ve 1.9.0'da aynı; 1.10.0'da
-(deri fiyatı), 1.11.0'da (dolu mağazanın primi), 1.12.0'da (lüks kira) ve
-1.13.0'da (sağlık) değişti, sunucu da dağıtılmalı.
+(deri fiyatı), 1.11.0'da (dolu mağazanın primi), 1.12.0'da (lüks kira),
+1.13.0'da (sağlık) ve 1.14.0'da (salgın) değişti, sunucu da dağıtılmalı.
 
 Adımlar:
 

@@ -172,6 +172,7 @@ export const commands = {
   'core.agenda.scenario': '{title} · {detail}',
   'core.agenda.council': 'Meclis · {count} önerge',
   'core.agenda.crisisWarning': 'Kriz yaklaşıyor: {title}',
+  'core.agenda.crisisCare': '{label} · bakım gören hasta %{percent}',
   'core.agenda.campaign': '{name}: {category} saldırısı',
   'core.agenda.revenge': '{name}: {category} rövanşı',
   'core.agenda.hostile': 'Husumet: {name}',

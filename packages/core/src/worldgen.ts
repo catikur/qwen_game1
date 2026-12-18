@@ -31,7 +31,7 @@ import { rivalRoster, scaleSpotPrices } from './systems/cityType';
 import { SCHEMA_VERSION } from './types';
 import type { CompanyState, DistrictState, GameState, MarketState, Tile, TileKind } from './types';
 
-export const GAME_VERSION = '1.13.0';
+export const GAME_VERSION = '1.14.0';
 
 /**
  * Bir bölgenin kenar uzunluğu (kare).

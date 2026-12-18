@@ -1,4 +1,4 @@
-import { CATEGORIES, COUNCIL, CONSUMER_CATEGORIES, MOTION_BIAS, MOTION_TEXT, RELATION } from '@capital/content';
+import { CATEGORIES, COUNCIL, CONSUMER_CATEGORIES, CRISIS_BY_ID, CRISIS_MOTION_TEXT, MOTION_BIAS, MOTION_TEXT, RELATION } from '@capital/content';
 import { cityHasHotel, cityRooms } from './tourism';
 import type { CategoryId, MotionKind, NpcProfileDef } from '@capital/content';
 import { createRng, nextInt, nextRange } from '../rng';
@@ -7,6 +7,7 @@ import { rivalProfiles } from '../profiles';
 import { formatMoney } from '../selectors';
 import { tc } from '../i18n';
 import '../i18n/gameTr';
+import { cityGap, crisesEnabled } from './economy';
 import { noteFeat } from './feats';
 import { noteRelation, relationQuote, stanceOf } from './relations';
 import type { CommandResult, CompanyState, GameState, MotionState, PolicyState } from '../types';
@@ -133,7 +134,43 @@ export function generateMotions(state: GameState): MotionState[] {
       lobby: {},
     });
   }
+  const crisisMotion = crisisMotionOf(state, motions);
+  if (crisisMotion) {
+    // Zarı oturumun önergelerinden SONRA: krizsiz oturumun zarı eskisi.
+    motions.push({
+      ...crisisMotion,
+      id: `m${day}-${motions.length}`,
+      baseSupport: nextRange(dice, COUNCIL.baseSupportMin, COUNCIL.baseSupportMax) + COUNCIL.crisisMotionBias,
+      lobby: {},
+    });
+  }
   return motions;
+}
+
+/**
+ * Krizin önergesi (Tur 102): kriz uyarıda ya da sürüyorsa ve oylamaya
+ * yetişiyorsa, kategoride boşluk azsa kriz kârına vergi, çoksa teşvik.
+ * Aynı kategoride yürürlükte bir karar ya da aynı oturumda önerge varsa
+ * yok: ikisi üst üste binmesin.
+ */
+function crisisMotionOf(
+  state: GameState,
+  motions: readonly MotionState[],
+): Pick<MotionState, 'kind' | 'category' | 'title' | 'summary'> | null {
+  const crisis = state.crisis;
+  const def = crisis && crisesEnabled(state) ? CRISIS_BY_ID[crisis.defId] : undefined;
+  const motion = def?.motion;
+  if (!crisis || !def || !motion) return null;
+  // Uyarıda da (Bugbot #134): senaryonun krizi uzun uyarıyla senaryonun son günü bitiyor.
+  if (crisis.endDay - state.time.day <= COUNCIL.lobbyWindowDays) return null;
+  const { category } = motion;
+  if (motions.some((m) => m.category === category)) return null;
+  if ((state.policies ?? []).some((p) => p.category === category && p.untilDay > state.time.day)) return null;
+  const kind = cityGap(state, category) < motion.taxBelowGap ? 'category_tax' : 'category_relief';
+  const text = CRISIS_MOTION_TEXT[`${def.id}_${kind === 'category_tax' ? 'tax' : 'relief'}`];
+  if (!text) return null;
+  const name = CATEGORIES[category].name;
+  return { kind, category, title: fill(text.title, undefined, name), summary: fill(text.summary, undefined, name) };
 }
 
 // -------------------------------------------------------------- çıkar

@@ -733,7 +733,8 @@ export const SCENARIOS: ScenarioDef[] = [
    * LİMAN KENTİNDE YAZ (Tur 94; liman kenti, sezondan bir ay önce). Kasa
    * yeni otellere yetiyor ve şirketin değeri Butik Otel'in kilidinin
    * üstünde: ilk gün kurulabiliyor. Ölçüm ve eşikler denge testinin
-   * "Senaryolar VI" bölümünde.
+   * "Senaryolar VI" bölümünde. Üç yıldız 90 → 88 gün (Tur 102): en iyi
+   * vekil sarsıntıların altısında 93., birinde 90. günde varıyordu.
    */
   {
     id: 'summer',
@@ -754,7 +755,7 @@ export const SCENARIOS: ScenarioDef[] = [
     preludeDays: 120,
     days: 150,
     goal: { kind: 'nights', target: 20_000 },
-    stars: { metric: 'days', two: 120, three: 90 },
+    stars: { metric: 'days', two: 120, three: 88 },
     setup: {
       cash: 9_400_000,
       outlets: ['boutique_hotel', 'restaurant', 'cafe'],

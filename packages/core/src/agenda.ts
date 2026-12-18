@@ -9,7 +9,7 @@ import { sharesHeld, sharesOutstanding } from './systems/equity';
 import { creditEnabled, overdraftLimit, overdraftOf } from './systems/credit';
 import { dailyBuyCap, sharesToControl } from './systems/orders';
 import { laborEnabled } from './systems/labor';
-import { crisesEnabled } from './systems/economy';
+import { crisesEnabled, untreatedShare } from './systems/economy';
 import { cardParams, cardsEnabled } from './systems/cards';
 import { campaignsLive, revengeDay } from './systems/rivalry';
 import { hostileRivals } from './systems/relations';
@@ -23,6 +23,7 @@ import { formatMoney, monthName } from './selectors';
 import { tc } from './i18n';
 import './i18n/gameTr';
 import type { GameState } from './types';
+import type { CrisisDef } from '@capital/content';
 
 /**
  * Gündem — "şu an ne önemli?" sorusunun tek listesi.
@@ -468,7 +469,7 @@ export function agenda(state: GameState): AgendaItem[] {
       key: `crisis:${crisis.id}:${state.crisis.phase}`,
       urgency: 1,
       daysLeft: Math.max(0, (warning ? state.crisis.activeDay : state.crisis.endDay) - day),
-      label: warning ? tc('core.agenda.crisisWarning', { title: crisis.title }) : crisis.title,
+      label: crisisLabel(state, crisis, warning),
       tone: 'bad',
     });
   }
@@ -601,4 +602,15 @@ export function agenda(state: GameState): AgendaItem[] {
     const db = b.daysLeft ?? Number.POSITIVE_INFINITY;
     return da - db;
   });
+}
+
+/**
+ * Krizin gündem etiketi. Şehrin sağlığına bağlı krizde (Tur 102, salgın)
+ * bakım gören hasta payı da: kayıp onunla derinleşiyor, oyuncu hastane
+ * ve klinikle bu sayıyı değiştirebiliyor.
+ */
+function crisisLabel(state: GameState, crisis: CrisisDef, warning: boolean): string {
+  const label = warning ? tc('core.agenda.crisisWarning', { title: crisis.title }) : crisis.title;
+  if (!crisis.effects.untreatedLoss) return label;
+  return tc('core.agenda.crisisCare', { label, percent: Math.round((1 - untreatedShare(state)) * 100) });
 }

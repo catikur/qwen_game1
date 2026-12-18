@@ -1,5 +1,5 @@
 import { CRISES, CRISIS_BY_ID, CRISIS_TIMING, LATE_COSTS } from '@capital/content';
-import type { CrisisDef } from '@capital/content';
+import type { CategoryId, CrisisDef } from '@capital/content';
 import { pushNews } from '../news';
 import { createRng, nextFloat, pickWeighted } from '../rng';
 import type { CompanyState, GameState } from '../types';
@@ -123,6 +123,33 @@ function crisisDice(state: GameState, salt: number): ReturnType<typeof createRng
   return createRng(((state.meta.seed ^ 0x2c1b3c6d) ^ Math.imul(salt, 0x9e3779b1)) >>> 0);
 }
 
+/** Salgının zarı (Tur 102): kriz zarından ayrı, onun akışına dokunmuyor. */
+function epidemicDice(state: GameState, day: number): ReturnType<typeof createRng> {
+  return createRng(((state.meta.seed ^ 0x51a6e1c3) ^ Math.imul(day, 0x85ebca6b)) >>> 0);
+}
+
+/**
+ * Kategorinin şehirdeki boşluğu, 0..1 (Tur 102): bölgelerin dünkü
+ * karşılanamayan talep oranı, talepleriyle ağırlıklı. Pazar gün içinde
+ * yeniden yazıyor; pazardan önce okuyan (talep çarpanı) dünü görüyor.
+ * Talep yoksa 0.
+ */
+export function cityGap(state: GameState, category: CategoryId): number {
+  let demand = 0;
+  let unmet = 0;
+  for (const district of state.districts) {
+    const units = district.demand[category] ?? 0;
+    demand += units;
+    unmet += units * (district.unmet[category] ?? 0);
+  }
+  return demand > 0 ? Math.max(0, Math.min(1, unmet / demand)) : 0;
+}
+
+/** Şehrin bakım görmeyen hasta payı (Tur 102): sağlığın boşluğu. */
+export function untreatedShare(state: GameState): number {
+  return cityGap(state, 'health');
+}
+
 /** Kriz takvimi; Fırtınalı yıllar kuralında yarısı (Tur 45). */
 function crisisTiming(state: GameState): { firstDay: number; firstSpread: number; gapDays: readonly [number, number] } {
   return hasRule(state, 'storms') ? ruleValues(state).storms : CRISIS_TIMING;
@@ -175,7 +202,13 @@ export function runCrisisTick(state: GameState): void {
   if (day < state.nextCrisisDay) return;
 
   const dice = crisisDice(state, day);
-  const def = pickWeighted(dice, CRISES, (c) => c.weight);
+  // Salgın (Tur 102) kendi zarıyla: salgın çıkmayan sırada ekonomik
+  // krizin zarı, türü ve süresi Tur 102'den önceki gibi.
+  const epidemic = CRISIS_BY_ID['epidemic'];
+  const def =
+    epidemic && nextFloat(epidemicDice(state, day)) < CRISIS_TIMING.epidemicChance
+      ? epidemic
+      : pickWeighted(dice, CRISES, (c) => c.weight);
   const activeDay = day + CRISIS_TIMING.warningDays;
   state.crisis = {
     defId: def.id,

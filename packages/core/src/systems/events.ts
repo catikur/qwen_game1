@@ -5,7 +5,7 @@ import '../i18n/gameTr';
 import { createRng, nextFloat, pickWeighted } from '../rng';
 import { pushNews } from '../news';
 import type { GameState } from '../types';
-import { activeCrisis } from './economy';
+import { activeCrisis, untreatedShare } from './economy';
 import { activeFad, livingDemand, livingEnabled } from './living';
 import { projectDistrictDemand } from './projects';
 
@@ -92,6 +92,15 @@ export function collectEventModifiers(state: GameState): EventModifiers {
       for (const category of CONSUMER_CATEGORIES) mods.demand[category] = (mods.demand[category] ?? 1) * crisis.effects.demand;
     }
     if (crisis.effects.landValueDrift) mods.landValueDrift += crisis.effects.landValueDrift;
+    // Salgın (Tur 102): kategori başına çarpan; kaybın bir kısmı şehrin sağlığına bağlı.
+    const { categoryDemand, untreatedLoss } = crisis.effects;
+    if (categoryDemand || untreatedLoss) {
+      const untreated = untreatedLoss ? untreatedShare(state) : 0;
+      for (const category of CONSUMER_CATEGORIES) {
+        const multiplier = (categoryDemand?.[category] ?? 1) * (1 - (untreatedLoss?.[category] ?? 0) * untreated);
+        if (multiplier !== 1) mods.demand[category] = (mods.demand[category] ?? 1) * multiplier;
+      }
+    }
   }
 
   return mods;

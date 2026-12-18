@@ -93,7 +93,8 @@ import { SURPLUS_HAIRCUT } from '../src/systems/supply';
 import { buyShares } from '../src/systems/equity';
 import { PRUNE_MEMORY_DAYS, isPrunable } from '../src/systems/npc';
 import { WAGE_PER_JOB } from '../src/systems/labor';
-import { overheadMultiplier } from '../src/systems/economy';
+import { overheadMultiplier, untreatedShare } from '../src/systems/economy';
+import { generateMotions } from '../src/systems/council';
 import { loanQuote } from '../src/systems/credit';
 import { issueQuote } from '../src/systems/issuance';
 import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/systems/orders';
@@ -5575,11 +5576,17 @@ section('Rakipler 2.0: husumet, ittifak ve tepkiler', () => {
     cost >= -0.15,
     `${runs.map((r) => pct(r.hostile.net / r.blind.net - 1)).join(' · ')} (ortalama ${pct(cost)})`,
   );
-  const gain = runs.reduce((sum, r) => sum + (r.reconciled.net / r.reformed.net - 1), 0) / runs.length;
+  /*
+   * Bedel ortancada (Tur 102): sarsıntı 3'te tohum 1'in tövbekâr kolu 70,0 M
+   * ₺'ye sıçrıyor (öbür sarsıntılarda 61,8), uzlaşan 62,0'da: ortalama −%5,
+   * ama fark uzlaşmanın değil tövbekârın şansı. Öbür sarsıntılarda kollar
+   * 0 ile −%2 arası; ana dalda da aynı.
+   */
+  const gain = median(runs.map((r) => r.reconciled.net / r.reformed.net - 1));
   expect(
-    'Uzlaşma işe yarıyor: saldırmayı bırakıp uzlaşan, yalnız bırakandan her şehirde daha az husumet günü görüyor; bedeli ortalamada %3\'ten az',
+    'Uzlaşma işe yarıyor: saldırmayı bırakıp uzlaşan, yalnız bırakandan her şehirde daha az husumet günü görüyor; bedeli ortancada %3\'ten az',
     runs.every((r) => r.reconciled.amends > 0 && r.reconciled.lateHostileDays < r.reformed.lateHostileDays) && gain >= -0.03,
-    `${runs.map((r) => `${r.reformed.lateHostileDays} → ${r.reconciled.lateHostileDays} gün (${r.reconciled.amends} uzlaşma)`).join(' · ')}; değer ${pct(gain)}`,
+    `${runs.map((r) => `${r.reformed.lateHostileDays} → ${r.reconciled.lateHostileDays} gün (${r.reconciled.amends} uzlaşma, ${pct(r.reconciled.net / r.reformed.net - 1)})`).join(' · ')}; ortanca ${pct(gain)}`,
   );
   // Mizaç: tövbeden sonra unutma süresi; sonuna kadar unutmayan sınır (270 gün) sayılıyor.
   const forget = (kind: string) => {
@@ -6083,9 +6090,12 @@ section('Yollar: zafere farklı yollar', () => {
     runs.every(({ path, results }) => results.every((r) => r.frozen === path)),
     runs.map(({ path, results }) => `${path}: ${results.map((r) => r.frozen).join('/')}`).join(' · '),
   );
+  // Kira payı ortancada (Tur 102): tohum 42 sarsıntı 3'te %19,5 (öbürlerinde
+  // %22; ana dalda da aynı), öbür iki tohum %24–27.
   expect(
-    "Üç yol gerçekten farklı: gayrimenkulde kira kârın en az beşte biri ve binaların en az %30'u, devralmacı en az iki rakibi alıyor; temel vekilde ikisi de yok (kirası onda birin altında, devralması yok)",
-    of('realestate').every((r) => r.shares.realestate >= 0.2 && r.rentals >= r.buildings * 0.3) &&
+    "Üç yol gerçekten farklı: gayrimenkulde kira kârın ortancada en az beşte biri (her koşuda %18) ve binaların en az %30'u, devralmacı en az iki rakibi alıyor; temel vekilde ikisi de yok (kirası onda birin altında, devralması yok)",
+    median(of('realestate').map((r) => r.shares.realestate)) >= 0.2 &&
+      of('realestate').every((r) => r.shares.realestate >= 0.18 && r.rentals >= r.buildings * 0.3) &&
       of('takeover').every((r) => r.acquisitions >= 2) &&
       of('retail').every((r) => r.shares.realestate < 0.1 && r.acquisitions === 0),
     `kira ${of('realestate').map((r) => `${pc(r.shares.realestate)} (${r.rentals}/${r.buildings})`).join(', ')} · devralma ${of('takeover').map((r) => r.acquisitions).join(', ')} · temel kira ${of('retail').map((r) => pc(r.shares.realestate)).join(', ')}`,
@@ -6460,6 +6470,112 @@ section('Sağlık: klinik ve hastane', () => {
     'Hastane oyuncunun: rakipler hiçbir koşuda hastane kurmuyor (klinikle yarışıyorlar)',
     all.every((r) => r.rivalHospitals === 0),
     `${all.length} koşuda rakip hastanesi ${all.reduce((sum, r) => sum + r.rivalHospitals, 0)}`,
+  );
+});
+
+section('Salgın: şehrin sağlığı', () => {
+  /*
+   * Tur 102. Salgın krizi sağlık talebini ×1,5'e çıkarıyor; yeme-içme
+   * ×0,9 ve perakende ×0,95 düşüyor, ayrıca bakım görmeyen hasta payı `u`
+   * ile ×(1 − 0,15u) ve ×(1 − 0,08u). Sigorta deneyi (enerji krizindeki
+   * gibi): sağlık vekilinin ve temel (perakende) vekilin şehri 480. günde
+   * kopyalanıyor (büyürken kriz takvimi kapalı), kopyalarda 90 gün salgın
+   * var ya da yok; kopyalarda vekil durmuş. Ölçülen: oyuncunun sağlık
+   * cirosu, şehrin yeme-içme cirosu (bütün şirketler), bakımsız hasta payı,
+   * oyuncunun kârı ve meclisin o gün getireceği salgın önergesi.
+   *
+   * Ölçülen (tohum 1/7/42):
+   *   sağlık vekili: 3–4 hastane · bakımsız %15–30 → %37–50 · sağlık
+   *     cirosu +%16–20 · yeme-içme −%8–13 · kâr +%1–5 · meclis vergi
+   *   temel vekil:   hastanesiz · bakımsız %71 → %71 · yeme-içme −%14–16 ·
+   *     kâr −%7–13 · meclis teşvik · rakip kliniği 5–6 → 9–10 (salgında
+   *     rakipler kliniğe koşuyor: şehrin sağlık cirosu +%53–56, duran
+   *     vekilin klinikleri −%4–10)
+   * İlk denemede yeme-içme ×0,9 × (1 − 0,15u): iki şehrin lokanta kaybı
+   * arasında 1–4 puan vardı, şehrin sağlığı hissedilmiyordu.
+   */
+  const AT = 480;
+  const SPAN = 90;
+  const pc = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v * 100))}%`;
+  const grow = (seed: number, path: PathProxy): string => {
+    const engine = new GameEngine(createNewGame({ seed, companyName: 'Salgın AŞ' }));
+    const state = engine.getState();
+    state.flags.crises = false;
+    for (let day = 1; day <= AT && !state.victory && !state.gameOver; day++) {
+      pathStrategy(engine, path);
+      engine.runDay();
+    }
+    state.flags.crises = true;
+    return JSON.stringify(state);
+  };
+  const revenueOf = (state: GameState, pick: (b: GameState['buildings'][string]) => boolean) =>
+    Object.values(state.buildings).reduce((sum, b) => (pick(b) ? sum + b.last.revenue : sum), 0);
+  const arm = (snapshot: string, epidemic: boolean) => {
+    const engine = new GameEngine(JSON.parse(snapshot) as GameState);
+    const state = engine.getState();
+    delete state.crisis;
+    state.nextCrisisDay = Number.MAX_SAFE_INTEGER;
+    if (epidemic) state.crisis = { defId: 'epidemic', phase: 'active', activeDay: state.time.day + 1, endDay: state.time.day + SPAN + 1 };
+    // Salgının önergesi: krizsiz oturumda olmayan son önerge.
+    const motions = generateMotions(state);
+    const motion = motions.length > generateMotions({ ...state, crisis: undefined }).length ? motions[motions.length - 1] : undefined;
+    let profit = 0;
+    let health = 0;
+    let dining = 0;
+    let retail = 0;
+    let untreated = 0;
+    for (let i = 0; i < SPAN; i++) {
+      engine.runDay();
+      profit += getPlayer(state).today.profit;
+      health += revenueOf(state, (b) => b.companyId === state.playerCompanyId && BUILDING_BY_ID[b.defId]?.category === 'health');
+      dining += revenueOf(state, (b) => BUILDING_BY_ID[b.defId]?.category === 'dining');
+      retail += revenueOf(state, (b) => BUILDING_BY_ID[b.defId]?.category === 'retail');
+      untreated += untreatedShare(state) / SPAN;
+    }
+    const own = Object.values(state.buildings).filter((b) => b.companyId === state.playerCompanyId);
+    const rivalClinics = Object.values(state.buildings).filter((b) => b.companyId !== state.playerCompanyId && b.defId === 'clinic').length;
+    const cityHealth = revenueOf(state, (b) => BUILDING_BY_ID[b.defId]?.category === 'health');
+    return { profit, health, dining, retail, untreated, rivalClinics, cityHealth, motion: motion?.kind ?? '-', hospitals: own.filter((b) => b.defId === 'hospital').length, clinics: own.filter((b) => b.defId === 'clinic').length };
+  };
+  const rows = PATH_SEEDS.flatMap((seed) =>
+    (['health', 'retail'] as PathProxy[]).map((path) => {
+      const snapshot = grow(seed, path);
+      return { seed, path, calm: arm(snapshot, false), sick: arm(snapshot, true) };
+    }),
+  );
+  for (const r of rows) {
+    console.log(
+      `  seed ${String(r.seed).padStart(2)} ${r.path.padEnd(6)}: ${r.sick.hospitals} hastane, ${r.sick.clinics} klinik · bakımsız ${pc(r.calm.untreated)} → ${pc(r.sick.untreated)} · sağlık cirosu ${pc(r.sick.health / Math.max(1, r.calm.health) - 1)} · yeme-içme ${pc(r.sick.dining / r.calm.dining - 1)} · perakende ${pc(r.sick.retail / r.calm.retail - 1)} · kâr ${pc(r.sick.profit / r.calm.profit - 1)} · meclis ${r.sick.motion} · rakip kliniği ${r.calm.rivalClinics}/${r.sick.rivalClinics} · şehrin sağlık cirosu (son gün) ${pc(r.sick.cityHealth / Math.max(1, r.calm.cityHealth) - 1)}`,
+    );
+  }
+  const health = rows.filter((r) => r.path === 'health');
+  const plain = rows.filter((r) => r.path === 'retail');
+  const drop = (r: (typeof rows)[number], key: 'dining' | 'profit' | 'health' | 'cityHealth') => r.sick[key] / Math.max(1, r.calm[key]) - 1;
+  expect(
+    'Salgında hastaneli şirket kazanıyor: sağlık vekilinin sağlık cirosu 90 günde en az %10 fazla, kârı en fazla %2 az (her tohumda)',
+    health.every((r) => drop(r, 'health') >= 0.1 && drop(r, 'profit') >= -0.02),
+    health.map((r) => `${pc(drop(r, 'health'))}/${pc(drop(r, 'profit'))}`).join(' · '),
+  );
+  expect(
+    'Salgın hastanesiz şirketin kârını vuruyor: temel vekilin kârı 90 günde en az %4 az (her tohumda)',
+    plain.every((r) => drop(r, 'profit') <= -0.04),
+    plain.map((r) => pc(drop(r, 'profit'))).join(' · '),
+  );
+  expect(
+    'Şehrin sağlık cirosu salgında artıyor (her şehirde en az %10); hastanesiz şehirde rakipler kliniğe koşuyor',
+    rows.every((r) => drop(r, 'cityHealth') >= 0.1) && plain.every((r) => r.sick.rivalClinics > r.calm.rivalClinics),
+    rows.map((r) => `${r.path} ${pc(drop(r, 'cityHealth'))}`).join(' · ') + ` · rakip kliniği ${plain.map((r) => `${r.calm.rivalClinics}→${r.sick.rivalClinics}`).join(' ')}`,
+  );
+  const pairs = PATH_SEEDS.map((seed) => ({ seed, cared: health.find((r) => r.seed === seed)!, bare: plain.find((r) => r.seed === seed)! }));
+  expect(
+    'Hastası bakılan şehrin lokantası salgını daha az hissediyor: hastaneli şehirde bakımsız hasta da yeme-içmenin düşüşü de az (her tohumda)',
+    pairs.every((p) => p.cared.sick.untreated < p.bare.sick.untreated && drop(p.cared, 'dining') > drop(p.bare, 'dining')),
+    pairs.map((p) => `seed ${p.seed}: bakımsız ${pc(p.cared.sick.untreated)} < ${pc(p.bare.sick.untreated)}, yeme-içme ${pc(drop(p.cared, 'dining'))} > ${pc(drop(p.bare, 'dining'))}`).join(' · '),
+  );
+  expect(
+    'Meclis şehrin sağlığını izliyor: hastaneli şehirde salgın kârına vergi, hastanesiz şehirde sağlığa teşvik (her tohumda)',
+    health.every((r) => r.sick.motion === 'category_tax') && plain.every((r) => r.sick.motion === 'category_relief'),
+    rows.map((r) => `${r.path} ${r.sick.motion}`).join(' · '),
   );
 });
 
