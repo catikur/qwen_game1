@@ -322,6 +322,12 @@ export const SCENARIOS: ScenarioDef[] = [
    * Tur 101: sağlıkla değişen ön tarihte 15 günde bir kuran Meridyen'i
    * 530. günde geçip kazanıyordu. Süre 550 → 500 gün: o süreyi dolduruyor
    * (değer ×0,94); beş günde bir kuran 411., üç günde bir 386. günde.
+   *
+   * Tur 104: yapı menüsünün dürüst tahminiyle üç günde bir kuran 375.
+   * günde, beş günde bir kuran 422. (yedi sarsıntıda aynı). Üç yıldız
+   * 380 → 370 gün: yine vekilin en keskin oyunundan iyisini istiyor. İki
+   * yıldız 420 → 430 gün: beş günde bir kuran yine iki yıldızda (ana
+   * dalda 411 ile).
    */
   {
     id: 'consortium',
@@ -341,7 +347,7 @@ export const SCENARIOS: ScenarioDef[] = [
     preludeDays: 200,
     days: 500,
     goal: { kind: 'victory' },
-    stars: { metric: 'days', two: 420, three: 380 },
+    stars: { metric: 'days', two: 430, three: 370 },
     setup: {
       cash: 35_000_000,
       outlets: ['supermarket', 'supermarket', 'restaurant', 'restaurant', 'department_store', 'cafe', 'cafe', 'boutique', 'boutique', 'electronics_store', 'gym', 'clinic'],
@@ -367,6 +373,11 @@ export const SCENARIOS: ScenarioDef[] = [
    * Tur 101: sağlıkla değişen ön tarihte zincir hızlandı: üç günde bir
    * kuran 91., beş günde bir 96., 15 günde bir 136. günde (150 günlük iki
    * yıldızın içinde). İki yıldız 120 gün: yıldızı yine hız veriyor.
+   *
+   * Tur 104: yapı menüsünün tahmini ilk girenin fiyatını dürüst
+   * gösterince zincir hızlandı: üç günde bir kuran 85., beş günde bir 86.
+   * günde (yedi sarsıntıda aynı); 15 günde bir oynayan 196. günde. Üç
+   * yıldız 90 → 80 gün: yine vekilin en keskin oyunundan iyisini istiyor.
    */
   {
     id: 'chain',
@@ -388,7 +399,7 @@ export const SCENARIOS: ScenarioDef[] = [
     preludeDays: 300,
     days: 250,
     goal: { kind: 'chain', goodId: 'phone', share: 0.4 },
-    stars: { metric: 'days', two: 120, three: 90 },
+    stars: { metric: 'days', two: 120, three: 80 },
     setup: {
       cash: 3_000_000,
     },
@@ -665,7 +676,15 @@ export const SCENARIOS: ScenarioDef[] = [
       // yalnız birinde kazanıyordu (6,5 M ₺ ile ikisinde, 7 M ₺ ile üçünde,
       // 215–222. gün). Dört projeyle yetinen ve dönüşüme girmeyen yine
       // devralınıyor.
-      cash: 7_000_000,
+      // Tur 104: yapı menüsünün dürüst tahminiyle temel vekilin nakdi
+      // başka mağazalara gidiyor; ihale vekili 110. günün dönüşüm
+      // başvurusunu birkaç yüz bin ₺ ile kaçırıyor, ikinci dönüşüm parseli
+      // 30 gün geç geliyor ve proje 235. günün baskınına yetişmiyordu (7 M ₺
+      // ile yedi sarsıntının beşinde üç tempo da devralınıyor). 7,5 M ₺ ile
+      // yedi sarsıntının yedisinde beş ve altı günlük tempo 222. ve 215.
+      // günde kazanıyor; dört projeyle yetinen, dönüşüme girmeyen ve 15
+      // günde bir oynayan yine kazanamıyor.
+      cash: 7_500_000,
       outlets: ['residence', 'office_tower'],
       builtDaysAgo: 120,
     },
@@ -699,8 +718,12 @@ export const SCENARIOS: ScenarioDef[] = [
     // sarsıntıda 283–286): kâr eğrisi hedefin dibinde düz, 220. gündeki
     // %7'lik fark 50 gün. 950 B ₺ hedefle 250–253. gün (iki yıldız); en
     // keskin vekil 201. günde, üç yıldız 195.
+    // Tur 104: yapı menüsünün dürüst tahminiyle ön tarihin şehri değişiyor;
+    // bilgili tüccar yedi sarsıntıda 261. günde (iki yıldız 260 günle bir
+    // yıldızda kalıyordu), mağazasız tüccar 240., en keskin vekil 203.
+    // günde. İki yıldız 260 → 270 gün (eski pay); üç yıldız aynı.
     goal: { kind: 'trade', target: 950_000 },
-    stars: { metric: 'days', two: 260, three: 195 },
+    stars: { metric: 'days', two: 270, three: 195 },
     setup: {
       cash: 2_000_000,
       outlets: ['cafe', 'supermarket'],
@@ -820,6 +843,13 @@ export const SCENARIOS: ScenarioDef[] = [
    * aynı): el sürmeyen 95.588, temel vekil 100.837 hastayla süre doldu;
    * sağlık vekili 100. günde 2★ (üç hastane), uzak vadelisi 88. günde.
    * Salgında şehrin bakımı el sürmeyende %41, sağlıkçıda %67.
+   *
+   * Tur 104: yapı menüsü yeni hastanenin kendi hastanelerinin fiyatını
+   * indirdiğini de görüyor; salgında yeni hastanenin şirkete kârı küçük.
+   * 300 günlük sağlıkçı yeni hastanesini geç kuruyor, üç hastaneyle 116.
+   * günde 1★ (bakım %58); iki yıldızı hastaneyi kârdan önce kuran uzak
+   * vadeli sağlıkçı alıyor (dört hastane, 86. gün, bakım %77; yedi
+   * sarsıntıda aynı). Eşikler aynı: üç yıldız 85 gün en iyi vekilden iyi.
    */
   {
     id: 'outbreak',

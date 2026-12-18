@@ -9,7 +9,7 @@
  *   - kâr hangi kaynaktan (perakende, kira, enerji, nakliye);
  *   - tüketici kategorilerinin payı (mağaza sayısıyla);
  *   - geç oyunun tekrarı: koşunun son üçte birinde kurulan binaların kaçı
- *     daha önce kurulmuş türlerden, kaç yeni tür geldi.
+ *     daha önce kurulmuş türlerden, kaç yeni tür geldi ve hangileri (Tur 104).
  *
  * Çalıştırma: `pnpm census` (yaklaşık bir dakika); giriş `census.ts`.
  */
@@ -30,7 +30,7 @@ export interface Run {
   /** Oyuncunun kurduğu binalar (türüne göre); devralınanlar ve günün içinde gelenler hariç. */
   built: Map<string, number>;
   /** Koşunun son üçte birinde kurulanlar: tekrar eden tür ve yeni tür sayısı. */
-  late: { total: number; repeat: number; newTypes: number };
+  late: { total: number; repeat: number; newTypes: number; /** İlk kez geç oyunda kurulan türler (Tur 104). */ types: string[] };
   sources: Record<string, number>;
 }
 
@@ -61,6 +61,7 @@ export function play(path: PathProxy, seed: number, maxDays = MAX_DAYS): Run {
   const late = builtAt.filter((entry) => entry.day >= lateFrom);
   const built = new Map<string, number>();
   for (const entry of builtAt) built.set(entry.defId, (built.get(entry.defId) ?? 0) + 1);
+  const lateTypes = [...new Set(late.filter((entry) => (firstSeen.get(entry.defId) ?? 0) >= lateFrom).map((entry) => entry.defId))].sort();
   return {
     path,
     seed,
@@ -70,7 +71,8 @@ export function play(path: PathProxy, seed: number, maxDays = MAX_DAYS): Run {
     late: {
       total: late.length,
       repeat: late.filter((entry) => (firstSeen.get(entry.defId) ?? Infinity) < lateFrom).length,
-      newTypes: new Set(late.filter((entry) => (firstSeen.get(entry.defId) ?? 0) >= lateFrom).map((entry) => entry.defId)).size,
+      newTypes: lateTypes.length,
+      types: lateTypes,
     },
     sources: { ...(state.sources ?? {}) },
   };
@@ -134,4 +136,9 @@ export function report(runs: Run[]): void {
     const fresh = mine.map((run) => run.late.newTypes).join(' · ');
     console.log(`  ${path.padEnd(11)} kurulan ${total}, daha önce kurulmuş türden ${pct(repeat, total)}; yeni tür ${fresh}`);
   }
+  // Hangi türler geç oyunda ilk kez kuruluyor (Tur 104): koşu sayısıyla.
+  const lateTypes = new Map<string, number>();
+  for (const run of runs) for (const defId of run.late.types) lateTypes.set(defId, (lateTypes.get(defId) ?? 0) + 1);
+  const listed = [...lateTypes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([defId, count]) => `${defId} ${count}`);
+  console.log(`  geç oyunda ilk kez kurulan (koşu): ${listed.length ? listed.join(' · ') : 'yok'}`);
 }

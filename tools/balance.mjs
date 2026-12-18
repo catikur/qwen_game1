@@ -105,19 +105,25 @@ for (const [n, { out, code, signal }] of results.entries()) {
   if (code !== 0 && summary.failures === 0) broken = true;
 }
 
+// Çıkış kodu `process.exitCode` ile: çıktı bir boruya gidiyorsa (CI) Node
+// yazımı sıraya koyuyor ve `process.exit` sıradakini atıyor. CI günlüğü
+// ~100 KB'lık raporun ilk 64 KB'ında kesiliyor, son bölümler ve özet
+// görünmüyordu (Tur 104; çıkış kodu yine doğruydu).
 process.stdout.write(preamble ?? '');
 for (const index of [...sections.keys()].sort((a, b) => a - b)) process.stdout.write(sections.get(index));
 if (timings.length === 0 && !broken) {
   console.log('\nSüzgeçle eşleşen bölüm yok.');
-  process.exit(1);
+  process.exitCode = 1;
+} else {
+  timings.sort((a, b) => a[2] - b[2]);
+  console.log('\nBölüm süreleri:');
+  for (const [name, ms] of timings) console.log(`  ${(ms / 1000).toFixed(1).padStart(6)} sn  ${name}`);
+  console.log(`  ${workers} süreç, toplam ${((Date.now() - started) / 1000).toFixed(1)} sn`);
+  if (broken) {
+    console.log('\n=== BİR SÜREÇ YARIDA KALDI ===');
+    process.exitCode = 1;
+  } else {
+    console.log(`\n=== ${failures === 0 ? 'TÜMÜ GEÇTİ' : `${failures} KONTROL KALDI`} ===`);
+    process.exitCode = failures === 0 ? 0 : 1;
+  }
 }
-timings.sort((a, b) => a[2] - b[2]);
-console.log('\nBölüm süreleri:');
-for (const [name, ms] of timings) console.log(`  ${(ms / 1000).toFixed(1).padStart(6)} sn  ${name}`);
-console.log(`  ${workers} süreç, toplam ${((Date.now() - started) / 1000).toFixed(1)} sn`);
-if (broken) {
-  console.log('\n=== BİR SÜREÇ YARIDA KALDI ===');
-  process.exit(1);
-}
-console.log(`\n=== ${failures === 0 ? 'TÜMÜ GEÇTİ' : `${failures} KONTROL KALDI`} ===`);
-process.exit(failures === 0 ? 0 : 1);
