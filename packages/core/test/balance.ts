@@ -103,7 +103,8 @@ import { issueQuote } from '../src/systems/issuance';
 import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/systems/orders';
 import { cityTrend, foundCity, holdingNetWorth, raidStatus } from '../src/holding';
 import { createScenarioGame } from '../src/scenario';
-import { ACHIEVEMENT_BY_ID, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
+import { CAMPAIGN_MAX_STARS, campaignLegacyFor, campaignOrder } from '../src/campaign';
+import { ACHIEVEMENT_BY_ID, CAMPAIGN_LEGACY, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
 
 /** Senaryolar VI (Tur 94): odanın en ucuz fiyatı ve rozetlerin eşiği. */
 const REAL_ESTATE_RENT_MIN = REAL_ESTATE.rent.min;
@@ -266,6 +267,34 @@ function section(name: string, body: () => void): void {
 }
 
 // Birden çok bölümün ortak düzenekleri.
+
+/**
+ * Taşınan miras (Tur 107): kampanyanın sırasında önceki senaryodan üç
+ * yıldızın mirası. Senaryo bölümlerinin miraslı kolu mirası açılış
+ * ekranında alıyor (kasaya %15, şehrin en değerli rakibi husumetli).
+ * İddia her senaryoda iki: el sürmeyen mirasla da kaybediyor (miras
+ * bedava değil), tavsiyeye uyan mirasla da kazanıyor (bedeli kazanmayı
+ * kapatmıyor). Kampanyanın ilk senaryosunda (Kurtarma) miras yok.
+ */
+function scenarioWithLegacy(id: string, companyName: string, legacy: boolean): GameState {
+  const order = campaignOrder();
+  const from = order[order.indexOf(id) - 1];
+  if (legacy && !from) throw new Error(`mirassız senaryo: ${id}`);
+  return createScenarioGame(id, { companyName, ...(legacy && from ? { legacy: { from, stars: CAMPAIGN_MAX_STARS } } : {}) });
+}
+
+/** Açılış ekranında mirası al; sunulmadıysa ölçüm yanlış kurulmuş. */
+function takeLegacy(engine: GameEngine): void {
+  const result = engine.dispatch({ type: 'CLAIM_LEGACY' });
+  if (!result.ok) throw new Error(`miras alınamadı: ${result.reason}`);
+}
+
+/** Miraslı kolun iki iddiası (Tur 107). */
+function legacyClaims(title: string, passive: { won: boolean }, informed: { won: boolean }, show: (result: never) => string): void {
+  const text = show as (result: unknown) => string;
+  expect(`${title}: mirasla da (üç yıldız, alındı) el sürmeyen kaybediyor — miras bedava değil`, !passive.won, text(passive));
+  expect(`${title}: mirasla da tavsiyeye uyan kazanıyor — bedeli kazanmayı kapatmıyor`, informed.won, text(informed));
+}
 
 /**
  * İzole senaryo: rakipsiz, olaysız, sınırsız sermaye, imar takvimi yok.
@@ -4654,12 +4683,14 @@ section('Senaryolar: kazanılabilir ama bedava değil', () => {
     prune?: boolean;
   }
   const bases = new Map<string, string>();
-  function play(id: string, plan: Plan, crises = true) {
-    if (!bases.has(id)) bases.set(id, JSON.stringify(createScenarioGame(id, { companyName: 'Senaryo AŞ' })));
-    const state = JSON.parse(bases.get(id)!) as GameState;
+  function play(id: string, plan: Plan, crises = true, legacy = false) {
+    const key = legacy ? `${id}+miras` : id;
+    if (!bases.has(key)) bases.set(key, JSON.stringify(scenarioWithLegacy(id, 'Senaryo AŞ', legacy)));
+    const state = JSON.parse(bases.get(key)!) as GameState;
     // Kriz kapalı kol (Krizin ortasında): fırsatın krizden geldiğini ölçmek için.
     if (!crises) state.flags.crises = false;
     const engine = new GameEngine(state);
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     const start = state.time.day;
     if (plan.prune) {
@@ -4718,6 +4749,8 @@ section('Senaryolar: kazanılabilir ama bedava değil', () => {
     informed: play('crisis', { every: 5, defend: 3 }),
     calm: play('crisis', { every: 5, defend: 3 }, false),
     sharp: play('crisis', { every: 3, defend: 1 }),
+    legacyPassive: play('crisis', { every: 0, defend: 0 }, true, true),
+    legacyInformed: play('crisis', { every: 5, defend: 3 }, true, true),
   };
   for (const [name, result] of Object.entries(c)) console.log(`  Krizin ortasında · ${name.padEnd(8)} ${show(result)}`);
   expect('Krizin ortasında: kasada bekleyen geride kalıyor', !c.passive.won && c.passive.score < 0.5, show(c.passive));
@@ -4733,6 +4766,7 @@ section('Senaryolar: kazanılabilir ama bedava değil', () => {
     c.sharp.won && c.sharp.score < crisis.stars.three,
     `${show(c.sharp)} < ${crisis.stars.three}`,
   );
+  legacyClaims('Krizin ortasında', c.legacyPassive, c.legacyInformed, show);
 });
 
 section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
@@ -4825,10 +4859,12 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
   }
 
   const bases = new Map<string, string>();
-  function play(id: string, plan: Plan) {
-    if (!bases.has(id)) bases.set(id, JSON.stringify(createScenarioGame(id, { companyName: 'Senaryo AŞ' })));
-    const state = JSON.parse(bases.get(id)!) as GameState;
+  function play(id: string, plan: Plan, legacy = false) {
+    const key = legacy ? `${id}+miras` : id;
+    if (!bases.has(key)) bases.set(key, JSON.stringify(scenarioWithLegacy(id, 'Senaryo AŞ', legacy)));
+    const state = JSON.parse(bases.get(key)!) as GameState;
     const engine = new GameEngine(state);
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     const start = state.time.day;
     while (state.scenario!.finishedDay === undefined) {
@@ -4860,6 +4896,8 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
     slow: play('consortium', { every: 15, defend: 3, general: true }),
     informed: play('consortium', { every: 5, defend: 3, general: true }),
     sharp: play('consortium', { every: 3, defend: 1, general: true }),
+    legacyPassive: play('consortium', { every: 0, defend: 0 }, true),
+    legacyInformed: play('consortium', { every: 5, defend: 3, general: true }, true),
   };
   for (const [name, result] of Object.entries(k)) console.log(`  Konsorsiyuma karşı · ${name.padEnd(8)} ${show(result)}`);
   expect('Konsorsiyuma karşı: el sürmeyen devralınıyor', k.passive.reason === 'takeover', show(k.passive));
@@ -4878,6 +4916,7 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
     k.sharp.won && k.sharp.day > consortium.stars.three,
     `${show(k.sharp)} > ${consortium.stars.three}`,
   );
+  legacyClaims('Konsorsiyuma karşı', k.legacyPassive, k.legacyInformed, show);
 
   const chain = SCENARIO_BY_ID.chain!;
   const z = {
@@ -4886,6 +4925,8 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
     chain: play('chain', { every: 5, defend: 3, general: true, chain: true }),
     first: play('chain', { every: 3, defend: 1, general: true, chain: true, chainFirst: true }),
     slow: play('chain', { every: 15, defend: 5, general: true, chain: true }),
+    legacyPassive: play('chain', { every: 0, defend: 0 }, true),
+    legacyInformed: play('chain', { every: 5, defend: 3, general: true, chain: true }, true),
   };
   for (const [name, result] of Object.entries(z)) console.log(`  Zincir ustası · ${name.padEnd(8)} ${show(result)}`);
   expect('Zincir ustası: el sürmeyen kaybediyor', !z.passive.won, show(z.passive));
@@ -4901,6 +4942,7 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
     z.slow.won && z.slow.stars === 1,
     show(z.slow),
   );
+  legacyClaims('Zincir ustası', z.legacyPassive, z.legacyInformed, show);
 
   const sponsor = SCENARIO_BY_ID.sponsor!;
   const p = {
@@ -4908,6 +4950,8 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
     slow: play('sponsor', { every: 15, defend: 3, general: true, sponsor: { margin: 0.1, last: 7 } }),
     informed: play('sponsor', { every: 5, defend: 3, general: true, sponsor: { margin: 0.1, last: 7 } }),
     sharp: play('sponsor', { every: 3, defend: 1, general: true, sponsor: { margin: 0.05, last: 3 } }),
+    legacyPassive: play('sponsor', { every: 0, defend: 0 }, true),
+    legacyInformed: play('sponsor', { every: 5, defend: 3, general: true, sponsor: { margin: 0.1, last: 7 } }, true),
   };
   for (const [name, result] of Object.entries(p)) console.log(`  Şehrin sponsoru · ${name.padEnd(8)} ${show(result)} · sponsor ${result.sponsored}`);
   expect('Şehrin sponsoru: el sürmeyen ilk ikiden düşüyor', p.passive.reason === 'rank', show(p.passive));
@@ -4918,6 +4962,7 @@ section('Senaryolar II: konsorsiyum, zincir ve sponsor', () => {
     p.sharp.won && p.sharp.score < sponsor.stars.three,
     `${show(p.sharp)} < ${sponsor.stars.three}`,
   );
+  legacyClaims('Şehrin sponsoru', p.legacyPassive, p.legacyInformed, show);
 });
 
 section('Senaryolar III: fetih ve holding', () => {
@@ -4929,9 +4974,10 @@ section('Senaryolar III: fetih ve holding', () => {
    * şehrin talimatı "şehirde tut + savun".
    */
   const bases = new Map<string, string>();
-  const base = (id: string) => {
-    if (!bases.has(id)) bases.set(id, JSON.stringify(createScenarioGame(id, { companyName: 'Senaryo AŞ' })));
-    return JSON.parse(bases.get(id)!) as GameState;
+  const base = (id: string, legacy = false) => {
+    const key = legacy ? `${id}+miras` : id;
+    if (!bases.has(key)) bases.set(key, JSON.stringify(scenarioWithLegacy(id, 'Senaryo AŞ', legacy)));
+    return JSON.parse(bases.get(key)!) as GameState;
   };
   const result = (state: GameState) => {
     const run = state.scenario!;
@@ -4966,9 +5012,10 @@ section('Senaryolar III: fetih ve holding', () => {
       if (count > 0) engine.dispatch({ type: 'BUY_SHARES', companyId: company.id, count });
     }
   }
-  function conquest(plan: { every: number; defend: number; hunt?: boolean; creep?: boolean }): Result {
-    const state = base('conquest');
+  function conquest(plan: { every: number; defend: number; hunt?: boolean; creep?: boolean }, legacy = false): Result {
+    const state = base('conquest', legacy);
     const engine = new GameEngine(state);
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     const start = state.time.day;
     while (state.scenario!.finishedDay === undefined) {
@@ -5032,9 +5079,16 @@ section('Senaryolar III: fetih ve holding', () => {
     f.sharp.won && f.sharp.day > conquestDef.stars.three,
     `${show(f.sharp)} > ${conquestDef.stars.three}`,
   );
+  const fl = {
+    passive: conquest({ every: 0, defend: 0 }, true),
+    creep: conquest({ every: 5, defend: 3, hunt: true, creep: true }, true),
+  };
+  for (const [name, r] of Object.entries(fl)) console.log(`  Büyük şehir fethi · miras/${name.padEnd(7)} ${show(r)}`);
+  legacyClaims('Büyük şehir fethi', fl.passive, fl.creep, show);
 
-  function holding(plan: { every: number; defend: number; mode: 'none' | 'second' | 'alternate' | 'focus'; period?: number; keep?: boolean }): Result {
-    const engine = new GameEngine(base('holding'));
+  function holding(plan: { every: number; defend: number; mode: 'none' | 'second' | 'alternate' | 'focus'; period?: number; keep?: boolean }, legacy = false): Result {
+    const engine = new GameEngine(base('holding', legacy));
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     const directive = () => {
       if (plan.keep) engine.dispatch({ type: 'SET_CITY_DIRECTIVE', index: 0, payout: 'keep', defend: true });
@@ -5077,6 +5131,12 @@ section('Senaryolar III: fetih ve holding', () => {
     h.sharp.won && h.sharp.day > holdingDef.stars.three,
     `${show(h.sharp)} > ${holdingDef.stars.three}`,
   );
+  const hl = {
+    passive: holding({ every: 0, defend: 0, mode: 'none' }, true),
+    alternate: holding({ every: 5, defend: 3, mode: 'alternate', period: 60, keep: true }, true),
+  };
+  for (const [name, r] of Object.entries(hl)) console.log(`  Holding: iki şehir · miras/${name.padEnd(9)} ${show(r)}`);
+  legacyClaims('Holding: iki şehir', hl.passive, hl.alternate, show);
 });
 
 section('Zorluk değiştiricileri', () => {
@@ -5721,24 +5781,25 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
     borrow?: boolean;
   }
   const bases = new Map<string, string>();
-  function base(id: string, rules: boolean): GameState {
-    const key = `${id}:${rules}`;
+  function base(id: string, rules: boolean, legacy = false): GameState {
+    const key = `${id}:${rules}${legacy ? '+miras' : ''}`;
     if (!bases.has(key)) {
       const def = SCENARIO_BY_ID[id]!;
       const saved = def.modifiers;
       // Kural kapalı kol: aynı senaryo, ön tarih kuralsız.
       if (!rules) delete (def as { modifiers?: unknown }).modifiers;
       try {
-        bases.set(key, JSON.stringify(createScenarioGame(id, { companyName: 'Senaryo AŞ' })));
+        bases.set(key, JSON.stringify(scenarioWithLegacy(id, 'Senaryo AŞ', legacy)));
       } finally {
         if (saved) (def as { modifiers?: unknown }).modifiers = saved;
       }
     }
     return JSON.parse(bases.get(key)!) as GameState;
   }
-  function play(id: string, plan: Plan, rules = true) {
-    const state = base(id, rules);
+  function play(id: string, plan: Plan, rules = true, legacy = false) {
+    const state = base(id, rules, legacy);
     const engine = new GameEngine(state);
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     const start = state.time.day;
     let loan = '';
@@ -5802,6 +5863,13 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
     h.calm.won && h.calm.day > h.informed.day,
     `kural ${h.informed.day}. gün < kuralsız ${h.calm.day}. gün`,
   );
+  // Miras (Tur 107): bedeli üçüncü bir kinli rakip; uzlaşan nakliyeci yine kazanıyor.
+  const hl = {
+    passive: play('haulage', { every: 0, defend: 0 }, true, true),
+    informed: play('haulage', { every: 5, defend: 3, extra: hauler(true) }, true, true),
+  };
+  log('Nakliyeci · miras', hl);
+  legacyClaims('Nakliyeci', hl.passive, hl.informed, show);
 
   // Karanlık kış: santral rakibe satıyor; sıkı banka krediyi pahalılaştırıyor.
   const blackout = SCENARIO_BY_ID.blackout!;
@@ -5829,6 +5897,12 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
     b.sharp.won && b.focused.won && Math.min(b.sharp.day, b.focused.day, b.informed.day) > blackout.stars.three,
     `${show(b.sharp)} · ${show(b.focused)} > ${blackout.stars.three}`,
   );
+  const bl = {
+    passive: play('blackout', { every: 0, defend: 0 }, true, true),
+    informed: play('blackout', { every: 5, defend: 3, extra: power(8, 400) }, true, true),
+  };
+  log('Karanlık kış · miras', bl);
+  legacyClaims('Karanlık kış', bl.passive, bl.informed, show);
   // Sıkı banka yalnız kredi çekene dokunuyor: devir günü teklif kuralla küçük ve pahalı.
   const quote = (rules: boolean) => {
     const state = base('blackout', rules);
@@ -5915,6 +5989,25 @@ section('Senaryolar IV: nakliye, enerji ve dönüşüm', () => {
     'Kentsel dönüşüm: üç yıldız vekilin en keskin oyunundan iyisini istiyor',
     Number.isFinite(sharpest) && sharpest > renewal.stars.three,
     `${sharpest}. gün > ${renewal.stars.three}`,
+  );
+  // Miras (Tur 107): kazanma iddiası mirassızdaki gibi üç tempodan en az ikisinde.
+  // Taşınan miras (Tur 107) burada sunulmuyor (`CAMPAIGN_LEGACY.skip`):
+  // bedelin husumetli rakibi dönüşüm ihalelerini inadına artırıp kazanıyor.
+  // Neden sürdükçe sunulmuyor; mirasla da kazanılır olursa bu kontrol
+  // kırmızı, liste yeniden düşünülmeli.
+  const legacyBidders = [4, 5, 6].map((every) =>
+    play('renewal', { every, defend: 3, extra: develop({ maxProjects: 8, maxPayback: 450, bidCeiling: 6 }) }, true, true),
+  );
+  log('Kentsel dönüşüm · miras', Object.fromEntries(legacyBidders.map((d, i) => [`bidder/${[4, 5, 6][i]}`, d])));
+  expect(
+    'Kentsel dönüşüm: kampanya burada miras sunmuyor (üç yıldızlı Şehrin sponsorundan da)',
+    CAMPAIGN_LEGACY.skip.includes('renewal') && campaignLegacyFor({ sponsor: CAMPAIGN_MAX_STARS }, 'renewal') === null,
+    `skip: ${CAMPAIGN_LEGACY.skip.join(', ')}`,
+  );
+  expect(
+    'Kentsel dönüşüm: sunulmamasının nedeni sürüyor — üç yıldızlı miras alınınca ihaleye kararlı geliştirici dört, beş ve altı günlük tempodan en çok birinde kazanıyor (husumetli rakip dönüşüm ihalesini kapıyor)',
+    legacyBidders.filter((d) => d.won).length <= 1,
+    legacyBidders.map(show).join(' | '),
   );
   console.log(`  Kentsel dönüşüm · kıt arsa: kural ${show(r.informed)} · kuralsız ${show(r.plenty)}`);
 
@@ -7097,17 +7190,18 @@ section('Senaryolar V: ticaretle zafer', () => {
     /** İlk günün en kârlı yolu, dört kamyonla; bir daha bakılmıyor. */
     single?: boolean;
   }
-  function play(id: string, plan: Plan, seed?: number) {
+  function play(id: string, plan: Plan, seed?: number, legacy = false) {
     const def = SCENARIO_BY_ID[id]!;
     const saved = def.seed;
     if (seed !== undefined) (def as { seed: number }).seed = seed;
     let state: GameState;
     try {
-      state = createScenarioGame(id, { companyName: 'Tüccar AŞ' });
+      state = scenarioWithLegacy(id, 'Tüccar AŞ', legacy);
     } finally {
       (def as { seed: number }).seed = saved;
     }
     const engine = new GameEngine(state);
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     if (plan.trade || plan.single) tradeTerminals(engine, plan.terminals ?? 1);
     const start = engine.getState().time.day;
@@ -7189,6 +7283,11 @@ section('Senaryolar V: ticaretle zafer', () => {
       best > def.stars.three,
       `en iyi vekil ${best}. gün > ${def.stars.three} (hedef ${formatMoney(goal.target)}, ${def.days} gün)`,
     );
+    const legacyPassive = play(id, plans.passive!, undefined, true);
+    const legacyInformed = play(id, plans.informed!, undefined, true);
+    console.log(`  ${def.title} · miras/passive  ${show(legacyPassive)}`);
+    console.log(`  ${def.title} · miras/informed ${show(legacyInformed)}`);
+    legacyClaims(def.title, legacyPassive, legacyInformed, show);
   }
 
   // Tur 61'in yöntemi: aynı vekil başka şehirlerde (tohum), hedefsiz koşu.
@@ -7250,19 +7349,20 @@ section('Senaryolar VI: turizm', () => {
     maxPayback?: number;
   }
   /** `full`: hedefsiz, sürenin sonuna kadar (rozetlerin ölçümü). */
-  function play(id: string, plan: Plan, full = false) {
+  function play(id: string, plan: Plan, full = false, legacy = false) {
     const def = SCENARIO_BY_ID[id]!;
     const goal = def.goal as { target: number };
     const target = goal.target;
     if (full) goal.target = Number.MAX_SAFE_INTEGER;
     let state: GameState;
     try {
-      state = createScenarioGame(id, { companyName: 'Otel AŞ' });
+      state = scenarioWithLegacy(id, 'Otel AŞ', legacy);
     } finally {
       goal.target = target;
     }
     if (full) goal.target = Number.MAX_SAFE_INTEGER;
     const engine = new GameEngine(state);
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     const start = engine.getState().time.day;
     while (true) {
@@ -7332,6 +7432,11 @@ section('Senaryolar VI: turizm', () => {
       best > def.stars.three,
       `en iyi vekil ${best}. gün > ${def.stars.three} (hedef ${goal.target.toLocaleString('tr-TR')} geceleme, ${def.days} gün)`,
     );
+    const legacyPassive = play(id, plans.passive!, false, true);
+    const legacyHost = play(id, plans.host!, false, true);
+    console.log(`  ${def.title} · miras/passive ${show(legacyPassive)}`);
+    console.log(`  ${def.title} · miras/host    ${show(legacyHost)}`);
+    legacyClaims(def.title, legacyPassive, legacyHost, show);
     if (id === 'summer') {
       // Rozetler (Tur 94): turizmin sahnesi, sürenin sonuna kadar (hedefsiz). Otelci 25.000
       // geceleme; kapalı gişe en az üç otel.
@@ -7367,19 +7472,20 @@ section('Senaryolar VII: sağlık', () => {
     health?: number;
   }
   /** `full`: hedefsiz, sürenin sonuna kadar (rozetlerin ölçümü). */
-  function play(id: string, plan: Plan, full = false) {
+  function play(id: string, plan: Plan, full = false, legacy = false) {
     const def = SCENARIO_BY_ID[id]!;
     const goal = def.goal as { target: number };
     const target = goal.target;
     if (full) goal.target = Number.MAX_SAFE_INTEGER;
     let state: GameState;
     try {
-      state = createScenarioGame(id, { companyName: 'Şifa AŞ' });
+      state = scenarioWithLegacy(id, 'Şifa AŞ', legacy);
     } finally {
       goal.target = target;
     }
     if (full) goal.target = Number.MAX_SAFE_INTEGER;
     const engine = new GameEngine(state);
+    if (legacy) takeLegacy(engine);
     engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
     const start = engine.getState().time.day;
     let care = 0;
@@ -7463,6 +7569,11 @@ section('Senaryolar VII: sağlık', () => {
       best > def.stars.three,
       `en iyi vekil ${best}. gün > ${def.stars.three} (hedef ${goal.target.toLocaleString('tr-TR')} hasta, ${def.days} gün)`,
     );
+    const legacyPassive = play(id, plans.passive!, false, true);
+    const legacyHealth = play(id, plans.health!, false, true);
+    console.log(`  ${def.title} · miras/passive ${show(legacyPassive)}`);
+    console.log(`  ${def.title} · miras/health  ${show(legacyHealth)}`);
+    legacyClaims(def.title, legacyPassive, legacyHealth, show);
     if (id === 'outbreak') {
       expect(
         `${def.title}: sağlıkçı eşiği geçip yeni hastane kuruyor ve salgında şehrin bakımını yükseltiyor; el sürmeyende şehir bakımsız`,

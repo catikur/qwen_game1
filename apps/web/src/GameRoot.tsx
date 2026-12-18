@@ -59,8 +59,8 @@ import { focusFirst, setMapHandler } from './padBridge';
  * arka planda iniyor (`App.tsx`). Kurulumun oyunu başlatmak için
  * istediği motor ve yeni oyun işlevleri de buradan geliyor.
  */
-export { GameEngine, createLeagueGame, createNewGame, leagueDayId, leagueWeekId, startScenario } from '@capital/core';
-export { startTutorial } from '@capital/ui';
+export { GameEngine, campaignLegacyFor, createLeagueGame, createNewGame, leagueDayId, leagueWeekId, startScenario } from '@capital/core';
+export { bestStars, startTutorial } from '@capital/ui';
 
 const AUTOSAVE_INTERVAL_MS = 30_000;
 

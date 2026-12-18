@@ -10,6 +10,8 @@ export const world: Record<keyof typeof trWorld, string> = {
 
   // scenario.ts, systems/scenario.ts — scenario mode (Round 39)
   'core.scenario.startTitle': 'Scenario: {title}',
+  'core.scenario.legacyTitle': 'Legacy: {cash} into the till ({from})',
+  'core.scenario.legacyBody': '{name} knows you and has not forgotten: it starts out hostile and may open a price war, outbid you out of spite or lobby against you.',
   'core.scenario.rescueRaidTitle': '{name} is buying up your shares: {percent}%',
   'core.scenario.rescueRaidBody':
     'If the stake passes 50% the company is gone. Buy back your own shares or bring in investors with a share issue (stock exchange panel); a raider only goes after companies clearly smaller than itself.',

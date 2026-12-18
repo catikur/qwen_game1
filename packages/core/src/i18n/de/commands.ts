@@ -16,6 +16,8 @@ export const commands: Record<keyof typeof trCommands, string> = {
   'core.engine.scenarioRulesLocked': 'Während eines Szenarios lassen sich die Spielregeln nicht ändern.',
   'core.engine.noScenario': 'Es läuft kein Szenario.',
   'core.engine.scenarioBriefSeen': 'Das Szenario hat bereits begonnen.',
+  'core.engine.noLegacy': 'In diesem Szenario gibt es kein Erbe.',
+  'core.engine.legacyClaimed': 'Das Erbe wurde bereits angenommen.',
   'core.engine.scenarioRunning': 'Das Szenario läuft noch.',
   'core.engine.scenarioScreenPending': 'Schließe zuerst den Szenario-Bildschirm („Beginnen“ oder „Im freien Spiel weiter“).',
   'core.engine.noVictory': 'Noch kein Sieg.',

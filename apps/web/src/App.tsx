@@ -103,8 +103,10 @@ export function App(): ReactElement {
   };
 
   // Kampanyadan kurulan koşu işaretleniyor (Tur 105): menüye dönen oyuncu kampanyaya düşsün.
+  // Taşınan miras (Tur 107): kampanyanın önceki senaryosunun en iyi yıldızı; açılış ekranı sunuyor.
   const launchScenario = (scenario: string | ScenarioDef, companyName: string, ceoId: string | null, campaign = false) => withGame((loaded) => {
-    const builder = loaded.startScenario(scenario, { companyName, ceoId });
+    const legacy = campaign ? loaded.campaignLegacyFor(loaded.bestStars(), typeof scenario === 'string' ? scenario : scenario.id) : null;
+    const builder = loaded.startScenario(scenario, { companyName, ceoId, legacy });
     setPreparing({ title: builder.def.title, done: 0, total: builder.totalDays });
     setPhase('preparing');
     const tick = () => {

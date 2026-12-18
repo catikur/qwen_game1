@@ -6324,6 +6324,25 @@ button.icon {
   font-style: italic;
 }
 
+/* Tur 107: taşınan miras — önceki senaryonun payı ve bedeli, açılış ekranında. */
+.scenario-legacy {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed var(--accent);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.gameover-card .scenario-legacy p {
+  margin: 0;
+}
+
+.scenario-legacy-title {
+  font-weight: 700;
+  color: var(--accent);
+}
+
 /* Tur 67: paketten gelen senaryolar — raf, künye, paylaş/kaldır, ekleme kutusu. */
 .scenario-card-source {
   font-size: calc(11.5px * var(--text-scale));

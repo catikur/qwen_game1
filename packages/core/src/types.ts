@@ -1415,8 +1415,27 @@ export interface ScenarioState {
   nights?: number;
   /** Sağlık (Tur 103): senaryo boyunca klinik ve hastanelerin hastası (muayene ve tedavi). */
   patients?: number;
+  /**
+   * Taşınan miras (Tur 107): kampanyadan kurulan koşuda önceki senaryonun
+   * yıldızıyla açılış ekranında sunulan kasa payı ve bedeli olan rakibin
+   * husumeti. `claimed`: oyuncu aldı (açılış ekranı kapanınca teklif
+   * kalkıyor). Eski kayıtta ve listeden kurulan koşuda yok.
+   */
+  legacy?: ScenarioLegacy;
   /** Sonuç ekranı görüldü mü. */
   resultSeen?: boolean;
+}
+
+export interface ScenarioLegacy {
+  /** Mirasın geldiği senaryo (kampanyanın sırasında önceki). */
+  from: string;
+  /** O senaryonun en iyi yıldızı (1..3). */
+  stars: number;
+  /** Kasaya eklenen (₺). */
+  cash: number;
+  /** Bedeli: husumetli başlayan rakip. */
+  rivalId: string;
+  claimed?: boolean;
 }
 
 /**
@@ -1478,6 +1497,8 @@ export type GameCommand =
   | { type: 'DISMISS_LEAGUE' }
   /** Senaryonun açılış ekranını kapatıp takvimi başlatır ya da sonuç ekranını kapatır (Tur 39). */
   | { type: 'DISMISS_SCENARIO'; screen: 'brief' | 'result' }
+  /** Kampanyanın mirasını alır: kasaya pay, bedeli rakibin husumeti (Tur 107; yalnız açılış ekranında). */
+  | { type: 'CLAIM_LEGACY' }
   /** Açık bir meclis önergesine lobi bağışı. */
   | { type: 'LOBBY'; motionId: string; side: 'for' | 'against'; amount: number }
   /** Şirket geneli ücret politikası. */

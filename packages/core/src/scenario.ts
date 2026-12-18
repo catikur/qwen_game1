@@ -1,4 +1,4 @@
-import { BUILDING_BY_ID, CRISIS_BY_ID, TOURISM, bindScenarioDef, getCeoModifiers, hasModifier, scenarioDefById } from '@capital/content';
+import { BUILDING_BY_ID, CAMPAIGN_LEGACY, CRISIS_BY_ID, TOURISM, bindScenarioDef, getCeoModifiers, hasModifier, scenarioDefById } from '@capital/content';
 import type { DistrictArchetypeId, ScenarioDef, ScenarioSetup } from '@capital/content';
 import { build, buyTile, purchaseBlocker, zoningBlocker } from './actions';
 import { GameEngine } from './engine';
@@ -9,7 +9,9 @@ import { recomputeNetWorth } from './systems/city';
 import { annuityPayment, loanRate } from './systems/credit';
 import { formConsortium } from './systems/consortium';
 import { TOTAL_SHARES } from './systems/equity';
-import { noteRelation } from './systems/relations';
+import { noteRelation, relationsEnabled, stanceOf } from './systems/relations';
+import { CAMPAIGN_MAX_STARS } from './campaign';
+import type { CampaignLegacySource } from './campaign';
 import { ruleValues } from './systems/rules';
 import { createNewGame, makeCompany } from './worldgen';
 import type { BuildingInstance, GameState } from './types';
@@ -36,6 +38,12 @@ import type { BuildingInstance, GameState } from './types';
 export interface ScenarioOptions {
   companyName?: string;
   ceoId?: string | null;
+  /**
+   * Taşınan miras (Tur 107): kampanyadan kurulan koşuda önceki senaryo ve
+   * en iyi yıldızı (`campaignLegacyFor`). Açılış ekranı mirası sunuyor;
+   * oyuncu alırsa (`CLAIM_LEGACY`) kasaya pay, bedeli rakibin husumeti.
+   */
+  legacy?: CampaignLegacySource | null;
 }
 
 export interface ScenarioBuilder {
@@ -92,7 +100,7 @@ export function startScenario(scenario: string | ScenarioDef, options: ScenarioO
     finish: () => {
       if (!played) {
         step(Number.POSITIVE_INFINITY);
-        played = handOver(state, def, options);
+        played = offerLegacy(handOver(state, def, options), options.legacy);
       }
       return played;
     },
@@ -282,6 +290,28 @@ function openSecondCity(founding: GameState, def: ScenarioDef, city: NonNullable
   next.time.accumulatorMs = 0;
   pushNews(next, 'neutral', tc('core.scenario.startTitle', { title: def.title }), def.brief);
   return next;
+}
+
+/**
+ * Taşınan miras (Tur 107): oynanacak şehirde (holding'de ikinci şehir)
+ * oyuncunun açılış kasasının yıldız başına payı ve bedeli: şehrin henüz
+ * kinli olmayan en değerli rakibi. Teklif açılış ekranında; oyuncu almazsa
+ * hiçbir şey değişmiyor. Rakip ilişkileri kapalı şehirde (bedel
+ * işlemiyor) ya da rakip yoksa miras sunulmuyor: miras bedava olmamalı.
+ */
+function offerLegacy(state: GameState, source: CampaignLegacySource | null | undefined): GameState {
+  const run = state.scenario;
+  if (!run || !source || !relationsEnabled(state)) return state;
+  const stars = Math.max(0, Math.min(CAMPAIGN_MAX_STARS, Math.floor(source.stars)));
+  if (stars < 1) return state;
+  const player = state.companies[state.playerCompanyId]!;
+  const cash = Math.round((Math.max(0, player.cash) * CAMPAIGN_LEGACY.cashPerStar * stars) / 10_000) * 10_000;
+  const rival = Object.values(state.companies)
+    .filter((company) => !company.isPlayer && stanceOf(state, company.id) !== 'hostile')
+    .sort((a, b) => b.netWorth - a.netWorth || a.id.localeCompare(b.id))[0];
+  if (cash <= 0 || !rival) return state;
+  run.legacy = { from: source.from, stars, cash, rivalId: rival.id };
+  return state;
 }
 
 /**

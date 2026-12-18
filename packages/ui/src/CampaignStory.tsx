@@ -1,9 +1,11 @@
 import type { ReactElement } from 'react';
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_STORY_BY_ID, CAMPAIGN_STORY_BY_ID, SCENARIO_BY_ID, campaignChapterOf } from '@capital/content';
 import type { CampaignChapterDef } from '@capital/content';
-import { CAMPAIGN_MAX_STARS, campaignChapterNumber } from '@capital/core';
+import { CAMPAIGN_MAX_STARS, campaignChapterNumber, campaignOrder, formatMoney } from '@capital/core';
+import type { ScenarioLegacy } from '@capital/core';
 import { t } from './i18n';
 import type { MessageKey } from './i18n';
+import { starRow } from './stars';
 import './i18n/playTr';
 
 /**
@@ -34,7 +36,7 @@ const BRIDGE_KEYS: Record<CampaignBridgeKind, MessageKey> = {
  * senaryoda yok.
  */
 export function campaignBridge(stars: Readonly<Record<string, number>>, id: string): CampaignBridge | null {
-  const order = CAMPAIGN_CHAPTERS.flatMap((chapter) => [...chapter.scenarios] as string[]);
+  const order = campaignOrder();
   const at = order.indexOf(id);
   if (at <= 0) return null;
   const previous = order[at - 1]!;
@@ -84,6 +86,45 @@ export function BriefStory({ id, stars }: { id: string; stars: Readonly<Record<s
       {chapter.scenarios[0] === id && <ChapterPrologue chapter={chapter} />}
       {bridge && previous && <p data-story-bridge={bridge.kind}>{t(BRIDGE_KEYS[bridge.kind], { title: previous.title })}</p>}
       <p data-story-opening>{story.opening}</p>
+    </div>
+  );
+}
+
+/**
+ * Taşınan miras (Tur 107): önceki senaryonun yıldızıyla açılış ekranında
+ * sunulan kasa payı ve bedeli (rakibin husumeti). Oyuncu almazsa koşu
+ * mirassız başlıyor; alınınca blok ne olduğunu söylüyor.
+ */
+export function BriefLegacy({
+  legacy,
+  rivalName,
+  onClaim,
+}: {
+  legacy: ScenarioLegacy;
+  rivalName: string;
+  onClaim: () => void;
+}): ReactElement {
+  const values = {
+    from: SCENARIO_BY_ID[legacy.from]?.title ?? legacy.from,
+    stars: starRow(legacy.stars),
+    count: legacy.stars,
+    cash: formatMoney(legacy.cash),
+    name: rivalName,
+  };
+  return (
+    <div className="scenario-legacy" role="group" aria-label={t('hud.legacy.label')} data-scenario-legacy={legacy.claimed ? 'claimed' : 'offered'}>
+      <p>
+        <span className="scenario-legacy-title">{t('hud.legacy.label')}</span>{' '}
+        {t(legacy.claimed ? 'hud.legacy.claimed' : 'hud.legacy.offer', values)}
+      </p>
+      {!legacy.claimed && <p className="muted">{t('hud.legacy.cost', values)}</p>}
+      {!legacy.claimed && (
+        <div>
+          <button type="button" data-legacy-claim onClick={onClaim}>
+            {t('hud.legacy.claim', values)}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

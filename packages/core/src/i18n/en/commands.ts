@@ -16,6 +16,8 @@ export const commands: Record<keyof typeof trCommands, string> = {
   'core.engine.scenarioRulesLocked': "Game rules can't be changed during a scenario.",
   'core.engine.noScenario': 'There is no scenario in progress.',
   'core.engine.scenarioBriefSeen': 'The scenario has already started.',
+  'core.engine.noLegacy': 'There is no legacy to claim in this scenario.',
+  'core.engine.legacyClaimed': 'The legacy has already been claimed.',
   'core.engine.scenarioRunning': 'The scenario is still in progress.',
   'core.engine.scenarioScreenPending': 'Close the scenario screen first ("Begin" or "Continue in free play").',
   'core.engine.noVictory': 'No victory yet.',

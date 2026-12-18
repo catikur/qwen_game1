@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.19.0',
+    date: '2026-12-19',
+    notes: {
+      tr: [
+        'Taşınan miras: kampanyadan başlatılan senaryonun açılış ekranı, kampanyada önceki senaryoyu kazandıysan bir miras sunuyor. Yıldız başına açılış kasanın %5\'i (üç yıldızda %15); bedeli şehrin en değerli rakibinin husumeti: seni tanıyor, fiyat savaşı açabilir, ihalede inadına artırabilir, lobide karşına çıkabilir.',
+        'Miras isteğe bağlı: "Mirası al" düğmesiyle alınıyor, almazsan senaryo eskisi gibi başlıyor. Teklif yalnız açılış ekranında; senaryo başlayınca kalkıyor.',
+        'Kentsel dönüşümde miras yok: orada husumetli rakip dönüşüm ihalelerini inadına kapıyor ve bedel kazanmayı kapatıyordu. Öteki on dört senaryoda mirasla da, mirassız da tavsiyeye uyan kazanıyor, el sürmeyen kaybediyor.',
+      ],
+      en: [
+        'Carried legacy: when you have won the previous scenario of the campaign, a scenario started from the campaign offers a legacy on its opening screen. Each star is worth 5% of your starting cash (15% for three stars); the price is the hostility of the city\'s most valuable rival: it knows you and may open a price war, outbid you out of spite and lobby against you.',
+        'The legacy is optional: take it with "Take the legacy", or leave it and the scenario starts as before. The offer is only on the opening screen and is gone once the scenario starts.',
+        'Urban Renewal offers no legacy: there the hostile rival snatches the renewal auctions out of spite, so the price would close off the win. In the other fourteen scenarios, following the advice wins with or without the legacy, and standing still loses.',
+      ],
+      de: [
+        'Mitgebrachtes Erbe: Hast du das vorherige Szenario der Kampagne gewonnen, bietet ein aus der Kampagne gestartetes Szenario auf dem Startbildschirm ein Erbe an. Jeder Stern bringt 5 % deiner Startkasse (15 % bei drei Sternen); der Preis ist die Feindschaft des wertvollsten Rivalen der Stadt: Er kennt dich und kann einen Preiskrieg beginnen, bei Auktionen aus Trotz überbieten und gegen dich lobbyieren.',
+        'Das Erbe ist freiwillig: Mit „Erbe annehmen“ nimmst du es an, sonst beginnt das Szenario wie bisher. Das Angebot gibt es nur auf dem Startbildschirm; mit dem Start des Szenarios verfällt es.',
+        'Stadterneuerung bietet kein Erbe: Dort schnappt dir der feindselige Rivale die Erneuerungsauktionen aus Trotz weg, und der Preis würde den Sieg verbauen. In den übrigen vierzehn Szenarien gewinnt, wer dem Rat folgt, mit oder ohne Erbe, und wer nichts tut, verliert.',
+      ],
+    },
+  },
+  {
     version: '1.18.0',
     date: '2026-12-18',
     notes: {

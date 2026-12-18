@@ -6,7 +6,8 @@ import { formatMoney } from '../format';
 import { floorTo, scenarioScoreText, starsFor } from './scenarioText';
 import { victoryNetWorth } from './goals';
 import { rentalOutlook } from './realestate';
-import { stanceOf } from './relations';
+import { noteRelation, stanceOf } from './relations';
+import { netWorthNow } from './city';
 import { tradeProfitToday } from './trade';
 import { hotelNightsToday } from './tourism';
 import { healthToday } from './health';
@@ -61,6 +62,41 @@ export function patientsStatus(state: GameState): HealthToday {
     status.patients += today.patients;
   }
   return status;
+}
+
+/**
+ * Taşınan miras (Tur 107): açılış ekranında sunulan pay kasaya, bedeli
+ * rakibin husumeti (Rakipler 2.0'ın `feud` olayı, mizaçla). Teklif
+ * açılış ekranıyla kalkıyor; bir kez alınıyor. Komut (`CLAIM_LEGACY`)
+ * koşulları denetliyor.
+ */
+export function claimLegacy(state: GameState): boolean {
+  const run = state.scenario;
+  const legacy = run?.legacy;
+  if (!run || !legacy || legacy.claimed || run.briefSeen) return false;
+  const player = state.companies[state.playerCompanyId]!;
+  player.cash += legacy.cash;
+  legacy.claimed = true;
+  // Değer mirasla; geçmişe yeni gün eklenmiyor (`recomputeNetWorth` her
+  // şirkete bir kayıt ekliyordu), açılış gününün kaydı mirasla (Codex #74'ün
+  // borçlu açılışı gibi).
+  player.netWorth = netWorthNow(state, player.id);
+  const last = player.netWorthHistory.length - 1;
+  if (last >= 0) player.netWorthHistory[last] = Math.round(player.netWorth);
+  const rival = state.companies[legacy.rivalId];
+  const from = scenarioDefFor({ id: legacy.from })?.title ?? legacy.from;
+  pushNews(
+    state,
+    'neutral',
+    tc('core.scenario.legacyTitle', { cash: formatMoney(legacy.cash), from }),
+    tc('core.scenario.legacyBody', { name: rival?.name ?? '' }),
+    rival?.id,
+  );
+  // Yumuşak mizaçlı ya da ön tarihte dostluğu birikmiş rakip tek olayla
+  // kinlenmeyebilir; açılış ekranı "husumetli başlıyor" diyor, bedel kesin
+  // olsun (puan sınırda kırpılıyor: en çok dört olay yetiyor).
+  for (let i = 0; rival && i < 4 && stanceOf(state, rival.id) !== 'hostile'; i++) noteRelation(state, rival.id, 'feud');
+  return true;
 }
 
 /** Senaryo sürüyor mu (bitmemiş)? */

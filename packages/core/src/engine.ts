@@ -6,7 +6,7 @@ import type { LeadershipMemory } from './leadership';
 import { companyRanking, formatMoney } from './selectors';
 import { runGoalTick } from './systems/goals';
 import { isLoggable, leagueActive, runLeagueTick } from './systems/league';
-import { runScenarioTick, scenarioActive, scenarioScreenPending } from './systems/scenario';
+import { claimLegacy, runScenarioTick, scenarioActive, scenarioScreenPending } from './systems/scenario';
 import { lobby } from './systems/council';
 import { respondUnion, setWagePolicy } from './systems/labor';
 import { chooseCard } from './systems/cards';
@@ -366,6 +366,15 @@ export class GameEngine {
         }
         if (run.finishedDay === undefined) return { ok: false, reason: tc('core.engine.scenarioRunning') };
         run.resultSeen = true;
+        return { ok: true };
+      }
+
+      case 'CLAIM_LEGACY': {
+        const run = state.scenario;
+        if (!run?.legacy) return { ok: false, reason: tc('core.engine.noLegacy') };
+        if (run.legacy.claimed) return { ok: false, reason: tc('core.engine.legacyClaimed') };
+        if (run.briefSeen || run.finishedDay !== undefined) return { ok: false, reason: tc('core.engine.scenarioBriefSeen') };
+        claimLegacy(state);
         return { ok: true };
       }
 
