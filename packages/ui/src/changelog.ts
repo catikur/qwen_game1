@@ -25,6 +25,33 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.14.0',
+    date: '2026-12-18',
+    notes: {
+      tr: [
+        'Yeni kriz: Salgın. Bir ay önceden haber veriyor; sürerken hasta sayısı %50 artıyor, yeme-içme ve perakende düşüyor. Krizlerin dörtte biri kadarı salgın; öbür krizlerin takvimi değişmedi.',
+        'Şehrin sağlığı: salgında lokantaların ve mağazaların kaybı bakım görmeyen hasta payıyla derinleşiyor. Hastanesi ve kliniği olan şehir salgını daha az hissediyor; gündem salgında bakım gören hastaların payını gösteriyor.',
+        'Meclisin salgın önergesi: salgın sürerken açılan oturuma sağlık için üçüncü bir önerge geliyor. Hastaların çoğu bakım görüyorsa salgın kârına %8 vergi, görmüyorsa sağlığa %6 teşvik; meclis kendiliğinden biraz lehte.',
+        'Senaryo paketlerinde kriz olarak salgın da seçilebiliyor.',
+        'Liman kentinde yaz\'da üç yıldız 88 gün (90 yerine).',
+      ],
+      en: [
+        'A new crisis: Epidemic. It is announced a month ahead; while it lasts, patient numbers rise 50% and dining and retail fall. About a quarter of crises are epidemics; the timing of the other crises is unchanged.',
+        'City health: during an epidemic, the losses of restaurants and shops grow with the share of patients who go untreated. A city with hospitals and clinics feels the epidemic less, and the agenda shows the share of patients being cared for.',
+        'The council\'s epidemic motion: a council session that opens during an epidemic gets a third motion on health. If most patients are being treated, it proposes an 8% levy on epidemic profits; if not, a 6% subsidy for health. The council leans slightly in favour on its own.',
+        'Scenario packs can now choose the epidemic as their crisis.',
+        'Summer in the Port City needs 88 days for three stars (instead of 90).',
+      ],
+      de: [
+        'Eine neue Krise: Epidemie. Sie wird einen Monat vorher angekündigt; solange sie dauert, steigen die Patientenzahlen um 50\u00a0% und Gastronomie und Einzelhandel brechen ein. Etwa jede vierte Krise ist eine Epidemie; der Zeitplan der übrigen Krisen bleibt unverändert.',
+        'Die Gesundheit der Stadt: Während einer Epidemie wachsen die Verluste von Restaurants und Geschäften mit dem Anteil unversorgter Patienten. Eine Stadt mit Krankenhäusern und Kliniken spürt die Epidemie weniger, und die Agenda zeigt den Anteil versorgter Patienten.',
+        'Der Epidemie-Antrag des Stadtrats: Eine Ratssitzung, die während einer Epidemie beginnt, erhält einen dritten Antrag zur Gesundheit. Werden die meisten Patienten versorgt, schlägt der Rat eine Abgabe von 8\u00a0% auf Epidemiegewinne vor, sonst eine Förderung von 6\u00a0% für die Gesundheit. Der Rat ist von sich aus leicht dafür.',
+        'Szenariopakete können jetzt auch die Epidemie als Krise wählen.',
+        'Sommer in der Hafenstadt verlangt für drei Sterne 88 Tage (statt 90).',
+      ],
+    },
+  },
+  {
     version: '1.13.0',
     date: '2026-12-17',
     notes: {

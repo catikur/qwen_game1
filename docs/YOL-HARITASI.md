@@ -681,7 +681,7 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
   - Sürüm 1.13.0; lig izi değişti (izde sağlığın yoklaması): sunucu
     dağıtımı kullanıcının onayıyla.
 
-  — bu PR
+  — bitti (#133); sunucu dağıtıldı
 - **102 · Salgın ve şehrin sağlığı.** Salgın olayı (kriz): sağlık talebi
   sıçrıyor, yeme-içme ve perakende düşüyor. Meclisin sağlık önergesi
   (vergi ya da teşvik). Tur 101'den adaylar:
@@ -695,10 +695,35 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
     ortalamasında −%5 → +%1 (bilgili vekilde −%1 → −%2): kural
     savunmasız oyuncuyu 90 günde artık geriletmiyor (uzun oyunda
     geriletiyor).
+
+  Yapılan:
+  - Salgın krizi: bir ay önceden uyarı, 70–100 gün; sağlık ×1,5,
+    yeme-içme ×0,95 ve perakende ×0,97, ayrıca bakım görmeyen hasta payı
+    `u` ile ×(1 − 0,25u) ve ×(1 − 0,12u) (şehrin sağlığı). Kendi zarıyla
+    her kriz sırasında %25: salgın görmeyen tohumun kriz takvimi eskisi.
+    Gündem salgında bakım gören hasta payını gösteriyor.
+  - Meclisin salgın önergesi: salgında açılan oturuma sağlık için üçüncü
+    önerge; şehrin sağlık boşluğu %40'ın altındaysa kriz kârına vergi,
+    üstündeyse teşvik.
+  - Denge testinde "Salgın: şehrin sağlığı" (sigorta deneyi, 480. gün,
+    90 gün): hastaneli şehirde oyuncunun kârı +%1–5, yeme-içme −%8–13;
+    hastanesizde kâr −%7–13, yeme-içme −%14–16; meclis hastaneli şehirde
+    vergi, hastanesizde teşvik. Yedi sarsıntının hepsinde.
+  - Adaylar: hastanenin tahmini Tur 104'e (her ilk giren mağazanın
+    menüdeki sırası değişiyor, dengenin her yerine dokunuyor); rakip
+    hastanesi yine yok (salgında rakipler kliniğe koşuyor); Aç gözlü
+    rakipler gözlem.
+  - Liman kentinde yaz'da üç yıldız 90 → 88 gün: en iyi vekil sarsıntı
+    1'de 90. günde varıyordu (ana dalda da).
+  - Sürüm 1.14.0; lig izi değişti (izde salgının yoklaması ve kriz
+    takvimi): sunucu dağıtımı kullanıcının onayıyla.
+
+  — bu PR
 - **103 · Senaryo paketi IV.** Sağlıkla iki senaryo, yeni hedef türü
   (ör. bakılan hasta), rozetler ve Steam başarımları; üç dilde.
 - **104 · Değerlendirme ve Faz 12 raporu.** `pnpm census` yeniden:
-  sağlığın kâr payı, geç oyunda yeni tür.
+  sağlığın kâr payı, geç oyunda yeni tür. Hastanenin iyimser tahmini
+  (Tur 101'in adayı, Tur 102'den): dürüst bir "ilk giren" fiyatı.
 
 Fazın başında kullanıcıya soruldu (Tur 101): klinik sağlığa taşındı,
 sağlık eşikli bir zafer yolu (kullanıcı: "Dağıt ve varsayılanla").
