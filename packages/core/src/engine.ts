@@ -24,7 +24,8 @@ import { lockFuel } from './systems/energy';
 import { requestRenewal, setRent } from './systems/realestate';
 import { makeAmends } from './systems/relations';
 import { placeBid } from './systems/auction';
-import { noteCompanyPeak, noteHotelNights, notePeakWorth, noteRaidStage } from './systems/feats';
+import { noteCompanyPeak, noteHealthDay, noteHotelNights, notePeakWorth, noteRaidStage } from './systems/feats';
+import { epidemicCareToday, healthToday } from './systems/health';
 import { hotelNightsToday } from './systems/tourism';
 import { sellShares } from './systems/equity';
 import {
@@ -526,7 +527,10 @@ export class GameEngine {
       // Otellerin gecesi (Tur 94): her şehrin kendi sayacında. Kaybedilen şehir
       // artık yaşamıyor (`liveAway`): defteri donmuş, her gün yeniden sayılmasın (Codex #124).
       for (const city of [state, ...(state.holding?.dormant ?? []).map((entry) => entry.state)]) {
-        if (!city.gameOver) noteHotelNights(city, hotelNightsToday(city));
+        if (city.gameOver) continue;
+        noteHotelNights(city, hotelNightsToday(city));
+        // Sağlığın günü (Tur 103): hasta ve salgında şehrin bakımı.
+        noteHealthDay(city, healthToday(city).patients, epidemicCareToday(city));
       }
     }
     // Senaryo günün son net değeri ve devralmasıyla (Tur 39).

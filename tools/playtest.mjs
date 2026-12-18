@@ -6680,11 +6680,14 @@ async function finish(browser, consoleErrors) {
         .sort((a, b) => state.districts[b.districtId].population - state.districts[a.districtId].population || a.id - b.id);
       const built = [];
       const defs = ['boutique_hotel', 'grand_hotel'];
-      for (let i = 0; i < defs.length; i++) {
-        const defId = defs[i];
-        const plot = plots[i];
-        if (!plot || !api.engine.dispatch({ type: 'BUY_TILE', tileId: plot.id }).ok) continue;
-        if (api.engine.dispatch({ type: 'BUILD', tileId: plot.id, defId }).ok) built.push(plot.id);
+      // Satın alınabilen ilk parsel (Tur 103): şehir rastgele tohumla kuruluyor
+      // ve 60 tohumun 4'ünde en kalabalık bölgenin ilk parseli ihaledeydi;
+      // otel kurulmuyor, bölüm kırmızı yanıyordu.
+      let next = 0;
+      for (const defId of defs) {
+        while (next < plots.length && !api.engine.dispatch({ type: 'BUY_TILE', tileId: plots[next].id }).ok) next++;
+        const plot = plots[next++];
+        if (plot && api.engine.dispatch({ type: 'BUILD', tileId: plot.id, defId }).ok) built.push(plot.id);
       }
       api.engine.runDay();
       api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
@@ -6926,8 +6929,8 @@ async function finish(browser, consoleErrors) {
     await xp.locator('.mode-picker [data-mode="scenario"]').click();
     const cards = await xp.locator('[data-scenario]').count();
     const rules = await xp.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-scenario-rules]')].map((el) => [el.closest('[data-scenario]')?.getAttribute('data-scenario'), el.textContent])));
-    check('Listede on dört senaryo; Tur 60\'ın üçünün ve Başkentin tedarikçisinin kartında ek kuralı',
-      cards === 14 && /Aç gözlü/.test(rules.haulage ?? '') && /Sıkı banka/.test(rules.blackout ?? '') && /Kıt arsa/.test(rules.renewal ?? '')
+    check('Listede on altı senaryo; Tur 60\'ın üçünün ve Başkentin tedarikçisinin kartında ek kuralı',
+      cards === 16 && /Aç gözlü/.test(rules.haulage ?? '') && /Sıkı banka/.test(rules.blackout ?? '') && /Kıt arsa/.test(rules.renewal ?? '')
         && /Sıkı banka/.test(rules.supplier ?? '') && Object.keys(rules).length === 4,
       `${cards} kart · ${JSON.stringify(rules)}`);
     await xp.locator('[data-scenario="haulage"]').click();
@@ -8281,8 +8284,8 @@ async function finish(browser, consoleErrors) {
       text: document.querySelector('.pack-empty')?.textContent ?? '',
       builtin: document.querySelectorAll('.scenario-list [data-scenario]').length,
     }));
-    check('Senaryo sekmesinde "Kendi senaryoların" rafı: boş, nasıl ekleneceği yazıyor; hazır on dört senaryo yerinde',
-      empty.shelf === '0' && /paylaştığı kodu/.test(empty.text) && empty.builtin === 14, JSON.stringify(empty));
+    check('Senaryo sekmesinde "Kendi senaryoların" rafı: boş, nasıl ekleneceği yazıyor; hazır on altı senaryo yerinde',
+      empty.shelf === '0' && /paylaştığı kodu/.test(empty.text) && empty.builtin === 16, JSON.stringify(empty));
 
     // Seçili hazır senaryo (Kurtarma) örnek paket olarak kutuya; oyuncu onu değiştiriyor.
     await pp.locator('[data-pack-add] summary').click();
@@ -10676,8 +10679,8 @@ async function finish(browser, consoleErrors) {
       coffee: document.querySelector('[data-scenario="coffee"]')?.textContent ?? '',
       supplier: document.querySelector('[data-scenario="supplier"]')?.textContent ?? '',
     }));
-    check('Listede on dört senaryo; Kahve yolu ve Başkentin tedarikçisi yerinde',
-      list.cards === 14 && list.coffee.includes('Kahve yolu') && list.supplier.includes('Başkentin tedarikçisi'), `${list.cards} kart`);
+    check('Listede on altı senaryo; Kahve yolu ve Başkentin tedarikçisi yerinde',
+      list.cards === 16 && list.coffee.includes('Kahve yolu') && list.supplier.includes('Başkentin tedarikçisi'), `${list.cards} kart`);
     await tp.locator('[data-scenario="supplier"]').click();
     const supplierTypes = ((await tp.locator('[data-detail="scenario"] [data-scenario-types]').textContent().catch(() => '')) ?? '').trim();
     await tp.locator('[data-scenario="coffee"]').click();
@@ -10883,6 +10886,68 @@ async function finish(browser, consoleErrors) {
       JSON.stringify(panel));
     check('Senaryo paketi III akışında konsol temiz', gErrors.length === 0, gErrors.slice(0, 2).join(' | '));
     await gContext.close();
+  }
+
+  // ---------- Senaryo paketi IV: sağlık (Tur 103) ----------
+  section('Senaryo paketi IV: sağlık');
+  {
+    const hContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await hContext.addInitScript(veteran, TUTORIAL_KEY);
+    const hp = await hContext.newPage();
+    const hErrors = [];
+    hp.on('pageerror', (e) => hErrors.push(e.message));
+    hp.on('console', (m) => { if (m.type() === 'error') hErrors.push(m.text()); });
+    await hp.goto('http://127.0.0.1:8811/');
+    await hp.waitForSelector('.newgame', { timeout: 20000 });
+    await hp.locator('.mode-picker [data-mode="scenario"]').click();
+    const list = await hp.evaluate(() => ({
+      outbreak: document.querySelector('[data-scenario="outbreak"]')?.textContent ?? '',
+      clinics: document.querySelector('[data-scenario="clinics"]')?.textContent ?? '',
+    }));
+    check('Listede Salgın kapıda ve Mahalle klinikleri',
+      list.outbreak.includes('Salgın kapıda') && list.clinics.includes('Mahalle klinikleri'), JSON.stringify(list));
+    await hp.locator('[data-scenario="outbreak"]').click();
+    const detail = ((await hp.locator('[data-detail="scenario"] .scenario-detail').textContent()) ?? '').trim();
+    const target = /120 gün içinde klinik ve hastanelerinde ([\d.]+) hastaya bak/.exec(detail)?.[1] ?? null;
+    check('Ayrıntıda hasta hedefi sayıyla (para değil): 120 günde klinik ve hastanelerinde hasta',
+      target !== null && !detail.includes(`${target} ₺`), detail.slice(0, 160));
+    await hp.locator('[data-newgame-start]').click();
+    await hp.waitForSelector('[data-scenario-brief="outbreak"]', { timeout: 90000 });
+    const brief = ((await hp.locator('[data-scenario-brief="outbreak"]').textContent()) ?? '').trim();
+    check('Açılış ekranı salgını önden söylüyor: 20 gün sonra, sağlık talebi ×1,5', /Salgın 20 gün sonra: sağlık talebi ×1,5/.test(brief), brief.slice(0, 200));
+    await hp.locator('[data-scenario-begin]').click();
+    await hp.waitForTimeout(300);
+    await hp.evaluate(() => {
+      const c = window.__capital;
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      c.engine.runDay();
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await hp.locator('.agenda [data-agenda="scenario"] button').click();
+    await hp.waitForTimeout(300);
+    const panel = await hp.evaluate(() => {
+      const s = window.__capital.getState();
+      const at = (name) => document.querySelector(`.modal [${name}]`);
+      return {
+        places: at('data-patients-places')?.getAttribute('data-patients-places') ?? null,
+        placesText: at('data-patients-places')?.textContent ?? '',
+        today: Number(at('data-patients-today')?.getAttribute('data-patients-today') ?? -1),
+        care: Number(at('data-patients-care')?.getAttribute('data-patients-care') ?? -1),
+        locked: at('data-patients-locked')?.textContent ?? '',
+        epidemic: at('data-patients-epidemic')?.getAttribute('data-patients-epidemic') ?? null,
+        epidemicText: at('data-patients-epidemic')?.textContent ?? '',
+        detail: document.querySelector('.modal [data-scenario-goals="outbreak"] .goal-detail')?.textContent ?? '',
+        patients: s.scenario?.patients ?? 0,
+      };
+    });
+    await hp.keyboard.press('Escape');
+    check('Hedef panelinde sağlığın adımları: iki klinik ve bir hastane, dünkü hasta, şehrin bakımı, eşiğin altındaki hastane, gelen salgın; ilerleme hasta',
+      panel.places === '2/1' && panel.placesText.includes('2 klinik, 1 hastane') && panel.today > 0 && panel.care >= 0 && panel.care <= 100
+        && /Hastane .* şirket değeriyle açılıyor/.test(panel.locked) && panel.epidemic === 'warning' && /Salgın 1\d gün sonra/.test(panel.epidemicText)
+        && panel.patients > 0 && new RegExp(`^klinik ve hastanelerinde [\\d.]+ / ${target?.replace(/\./g, '\\.')} hasta$`).test(panel.detail),
+      JSON.stringify(panel));
+    check('Senaryo paketi IV akışında konsol temiz', hErrors.length === 0, hErrors.slice(0, 2).join(' | '));
+    await hContext.close();
   }
 
   section('Değerlendirme: Faz 7 sonu');

@@ -12,7 +12,9 @@ import { runContractTick } from '../src/systems/contracts';
 import { runAuctionTick } from '../src/systems/auction';
 import { contributeToProject, runProjectTick } from '../src/systems/projects';
 import { recomputeNetWorth } from '../src/systems/city';
-import { noteHotelNights } from '../src/systems/feats';
+import { EPIDEMIC_CARE_SHARE, noteEpidemicEnd, noteHealthDay, noteHotelNights } from '../src/systems/feats';
+import { epidemicCareToday, healthToday } from '../src/systems/health';
+import { runCrisisTick, untreatedShare } from '../src/systems/economy';
 import { playerStrategy } from './proxy';
 import type { GameState } from '../src/types';
 
@@ -51,7 +53,7 @@ function facts(over: Partial<RunFacts> = {}): RunFacts {
     sponsored: 0,
     bubbles: 0,
     quests: 0,
-    counters: { crisesWeathered: 0, crisesGrown: 0, consortiumsBroken: 0, raidsRepelled: 0, motionsWon: 0, contractsDone: 0, auctionsWon: 0, nights: 0, fullHouses: 0 },
+    counters: { crisesWeathered: 0, crisesGrown: 0, consortiumsBroken: 0, raidsRepelled: 0, motionsWon: 0, contractsDone: 0, auctionsWon: 0, nights: 0, fullHouses: 0, patients: 0, epidemicsCared: 0 },
     lost: false,
     ...over,
   };
@@ -242,6 +244,90 @@ describe('kariyer: otellerin gecesi (Tur 94)', () => {
     const legacy = facts({ counters: old as RunFacts['counters'] });
     assert.equal(runValue(hotelier, legacy), 0);
     assert.equal(achievementStatus(hotelier, { runs: [legacy], scenarioStars: {} }).value, 0);
+  });
+});
+
+describe('kariyer: sağlık (Tur 103)', () => {
+  const health = (state: GameState) =>
+    Object.values(state.buildings)
+      .filter((b) => b.companyId === state.playerCompanyId && BUILDING_BY_ID[b.defId]?.category === 'health' && BUILDING_BY_ID[b.defId]?.role === 'outlet')
+      .reduce((sum, b) => sum + b.last.unitsSold, 0);
+
+  test('hasta her gün sayılıyor (tam sayı); salgının bakımı yalnız salgın sürerken, uyarıda değil', () => {
+    const engine = new GameEngine(createScenarioGame('outbreak', { companyName: 'Şifa AŞ' }));
+    engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
+    const state = engine.getState();
+    let patients = 0;
+    let care = 0;
+    let days = 0;
+    for (let day = 0; day < 24; day++) {
+      engine.runDay();
+      patients += Math.round(health(state));
+      assert.equal(state.feats?.patients, patients, `gün ${day}`);
+      if (state.crisis?.phase === 'active') {
+        care += 1 - untreatedShare(state);
+        days++;
+        assert.equal(epidemicCareToday(state), 1 - untreatedShare(state));
+      } else assert.equal(epidemicCareToday(state), null, 'uyarıda bakım sayılmıyor');
+      assert.equal(state.feats?.epidemicDays ?? 0, days);
+    }
+    assert.ok(days >= 3, 'salgın 20. günde başladı');
+    assert.ok(Math.abs((state.feats?.epidemicCare ?? 0) - care) < 1e-9);
+    assert.equal(healthToday(state).patients, health(state));
+    const facts = runFacts(state);
+    assert.equal(facts.counters.patients, patients);
+    assert.equal(facts.counters.epidemicsCared, 0);
+    assert.equal((facts.counters as Record<string, number>).epidemicCare, undefined, 'ara toplam sayaç değil');
+  });
+
+  test('salgın biterken ortalama bakım %75 ve üstüyse Salgında ayakta; ara toplamlar siliniyor', () => {
+    assert.equal(EPIDEMIC_CARE_SHARE, 0.75);
+    const ended = (average: number) => {
+      const state = createScenarioGame('outbreak', { companyName: 'Şifa AŞ' });
+      state.crisis!.phase = 'active';
+      state.feats = { epidemicCare: average * 40, epidemicDays: 40 };
+      state.time.day = state.crisis!.endDay;
+      runCrisisTick(state);
+      assert.equal(state.crisis, undefined);
+      assert.equal(state.feats.epidemicCare, undefined);
+      assert.equal(state.feats.epidemicDays, undefined);
+      return state.feats.epidemicsCared ?? 0;
+    };
+    assert.equal(ended(0.75), 1);
+    assert.equal(ended(0.9), 1);
+    assert.equal(ended(0.74), 0);
+    // Salgın olmayan kriz sayılmıyor; günü olmayan salgın da.
+    const state = createScenarioGame('outbreak', { companyName: 'Şifa AŞ' });
+    state.crisis = { ...state.crisis!, defId: 'rate_shock', phase: 'active' };
+    state.feats = { epidemicCare: 30, epidemicDays: 30 };
+    state.time.day = state.crisis.endDay;
+    runCrisisTick(state);
+    assert.equal(state.feats.epidemicsCared ?? 0, 0);
+    noteEpidemicEnd(state);
+    assert.equal(state.feats.epidemicsCared ?? 0, 1, 'ara toplam kalsaydı salgının sonu sayardı');
+    const empty = createScenarioGame('outbreak', { companyName: 'Şifa AŞ' });
+    noteEpidemicEnd(empty);
+    noteHealthDay(empty, 0, null);
+    assert.equal(empty.feats?.epidemicsCared ?? 0, 0);
+    assert.equal(empty.feats?.patients ?? 0, 0);
+  });
+
+  test('rozetler: Şifa yurdu 200.000 hasta, Salgında ayakta bir salgın; eski koşunun özetinde sayaç yok', () => {
+    const healer = ACHIEVEMENT_BY_ID.healer!;
+    const cared = ACHIEVEMENT_BY_ID.epidemic_care!;
+    assert.equal(healer.target, 200_000);
+    assert.ok(cared.hint.includes(`${Math.round(EPIDEMIC_CARE_SHARE * 100)}`), cared.hint);
+    const counters = facts().counters;
+    assert.equal(runValue(healer, facts({ counters: { ...counters, patients: 199_999 } })) >= healer.target, false);
+    assert.equal(runValue(healer, facts({ counters: { ...counters, patients: 200_000 } })) >= healer.target, true);
+    assert.equal(runValue(cared, facts({ counters: { ...counters, epidemicsCared: 1 } })) >= cared.target, true);
+    // Senaryoda da sayılıyor (şehir rozeti).
+    assert.equal(runValue(healer, facts({ mode: 'scenario', counters: { ...counters, patients: 250_000 } })), 250_000);
+    // Tur 103'ten önceki koşunun özeti: sayaç alanı yok, değer 0.
+    const { patients: _p, epidemicsCared: _e, ...old } = counters;
+    const legacy = facts({ counters: old as RunFacts['counters'] });
+    assert.equal(runValue(healer, legacy), 0);
+    assert.equal(achievementStatus(cared, { runs: [legacy], scenarioStars: {} }).value, 0);
   });
 });
 

@@ -157,7 +157,7 @@ export interface NumberRange {
 
 export type ScenarioGoalKind = ScenarioGoal['kind'];
 
-export const GOAL_KINDS: readonly ScenarioGoalKind[] = ['netWorth', 'leadAtEnd', 'victory', 'chain', 'sponsor', 'monopoly', 'holding', 'freight', 'power', 'rental', 'trade', 'nights'];
+export const GOAL_KINDS: readonly ScenarioGoalKind[] = ['netWorth', 'leadAtEnd', 'victory', 'chain', 'sponsor', 'monopoly', 'holding', 'freight', 'power', 'rental', 'trade', 'nights', 'patients'];
 
 /** Senaryonun şehri ve süresi. */
 export const SCENARIO_RANGES = {
@@ -184,6 +184,7 @@ export const GOAL_RANGES: Readonly<Record<ScenarioGoalKind, Readonly<Record<stri
   rental: { units: { min: 1, max: 20_000, integer: true }, renewals: { min: 0, max: 5, integer: true } },
   trade: { target: { min: 10_000, max: 10_000_000_000 } },
   nights: { target: { min: 100, max: 10_000_000, integer: true } },
+  patients: { target: { min: 100, max: 100_000_000, integer: true } },
 };
 
 /**
@@ -204,6 +205,7 @@ export const GOAL_PLACEHOLDERS: Readonly<Record<ScenarioGoalKind, readonly strin
   rental: ['days', 'units', 'renewals'],
   trade: ['days', 'target'],
   nights: ['days', 'target'],
+  patients: ['days', 'target'],
 };
 
 /**

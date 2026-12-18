@@ -40,6 +40,7 @@ export {
   holdingCities,
   nightsStatus,
   nightsToday,
+  patientsStatus,
   rentalGoalStatus,
   rivalsLeft,
   leadRatio,
@@ -142,6 +143,7 @@ export {
   macroRateDelta,
   overheadMultiplier,
   overheadRate,
+  untreatedShare,
 } from './systems/economy';
 export { boostMultiplier, cardAmount, cardParams, cardsEnabled, cashEffect } from './systems/cards';
 export {
@@ -248,6 +250,8 @@ export {
   yearlyDemand,
 } from './systems/tourism';
 export type { HotelOutlook, TourismDemand } from './systems/tourism';
+export { epidemicCareToday, healthToday } from './systems/health';
+export type { HealthToday } from './systems/health';
 export type { EventModifiers } from './systems/events';
 export {
   FREIGHT_SHARE,

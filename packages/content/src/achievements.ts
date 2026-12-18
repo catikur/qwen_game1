@@ -64,7 +64,15 @@ export type AchievementKind =
   | 'pathVictories';
 
 /** Koşu sayaçları — çekirdeğin `RunFeats` alanları. */
-export type AchievementFeat = 'crisesWeathered' | 'crisesGrown' | 'consortiumsBroken' | 'raidsRepelled' | 'nights' | 'fullHouses';
+export type AchievementFeat =
+  | 'crisesWeathered'
+  | 'crisesGrown'
+  | 'consortiumsBroken'
+  | 'raidsRepelled'
+  | 'nights'
+  | 'fullHouses'
+  | 'patients'
+  | 'epidemicsCared';
 
 /** Koşuların toplamı. */
 export type AchievementTotal = 'motionsWon' | 'contractsDone' | 'auctionsWon' | 'bubbles' | 'quests' | 'leagueRuns';
@@ -353,6 +361,27 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     feat: 'fullHouses',
     target: 1,
   },
+  // Sağlık (Tur 103): klinik ve hastanelerin hastası, koşunun sayacından.
+  // Senaryoda da sayılıyor (şehir rozeti): Salgın kapıda ve Mahalle
+  // klinikleri sahnesi. Eşikler denge testinin "Senaryolar VII" bölümünde.
+  {
+    id: 'healer',
+    group: 'city',
+    title: 'Şifa yurdu',
+    hint: 'Bir koşuda klinik ve hastanelerinde 200.000 hastaya bak.',
+    kind: 'feat',
+    feat: 'patients',
+    target: 200_000,
+  },
+  {
+    id: 'epidemic_care',
+    group: 'city',
+    title: 'Salgında ayakta',
+    hint: 'Bir salgını, şehrin hastalarının ortalama en az %75\'ine bakılarak atlat.',
+    kind: 'feat',
+    feat: 'epidemicsCared',
+    target: 1,
+  },
   // ---- Kariyer
   {
     id: 'scenario_tour',
@@ -368,7 +397,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     title: 'Kusursuz',
     hint: 'Senaryoların bütün yıldızlarını topla.',
     kind: 'scenarioStars',
-    // Her senaryonun üç yıldızı (Tur 60: on senaryo, Tur 79: on iki, Tur 94: on dört). Kazanılmış rozet kayıtta kalıyor.
+    // Her senaryonun üç yıldızı (Tur 60: on senaryo, Tur 79: on iki, Tur 94: on dört, Tur 103: on altı). Kazanılmış rozet kayıtta kalıyor.
     target: SCENARIOS.length * 3,
   },
   {

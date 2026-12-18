@@ -39,6 +39,7 @@ export const world = {
   'core.scenario.progressPower': 'rakiplere {value} / {target} elektrik',
   'core.scenario.progressTrade': 'hatlarla {value} / {target} kâr',
   'core.scenario.progressNights': 'otellerinde {value} / {target} geceleme',
+  'core.scenario.progressPatients': 'klinik ve hastanelerinde {value} / {target} hasta',
   'core.scenario.progressRental': '{occupied} / {target} dolu birim · dönüşüm {renewals}/{renewalTarget}',
   'core.scenario.progressRentalBuilding': '{occupied} / {target} dolu birim · dönüşüm {renewals}/{renewalTarget} · {building} birim inşaatta',
 } as const;

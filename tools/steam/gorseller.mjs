@@ -110,6 +110,9 @@ const GLYPHS = {
   CF_FULL_HOUSE:
     '<path d="M5 21.5V3.5h14v18"/><path d="M2.5 21.5h19"/><path d="M10.5 21.5v-3.5h3v3.5"/>' +
     [6.5, 10.5, 14.5].map((y) => `<rect class="f" x="7.5" y="${y}" width="3" height="2.5" rx="0.4"/><rect class="f" x="13.5" y="${y}" width="3" height="2.5" rx="0.4"/>`).join(''),
+  // Sağlık (Tur 103): artılı şifa evi; nabız çizgili kalp.
+  CF_HEALER: '<path d="M2.5 11.5 12 3.5l9.5 8"/><path d="M5 9.5v12h14v-12"/><path class="f" d="M10.6 11h2.8v2.6H16v2.8h-2.6V19h-2.8v-2.6H8v-2.8h2.6z"/>',
+  CF_EPIDEMIC_CARE: '<path d="M12 20.5s-8.5-4.8-8.5-11a4.6 4.6 0 0 1 8.5-2.5 4.6 4.6 0 0 1 8.5 2.5c0 6.2-8.5 11-8.5 11z"/><path d="M5 12h3.5l1.5-3 2.5 6 1.5-3H19"/>',
   // Kariyer
   CF_QUEST_MASTER: '<rect x="5" y="4" width="14" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/>',
   CF_SCENARIO_TOUR: '<path d="M3 6.5 9 4.5l6 2 6-2v13l-6 2-6-2-6 2z"/><path d="M9 4.5v13M15 6.5v13"/>',

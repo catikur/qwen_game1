@@ -72,7 +72,7 @@ function pack(scenarios: PackScenario[], extra: Partial<Pack> = {}): Pack {
 const rescue = () => asPackScenario(SCENARIO_BY_ID['rescue']!, 'kurtarma');
 
 describe('paketin biçimi', () => {
-  test('hazır senaryoların hepsi (on dört; paketin sınırı on altı) paket olarak yazılabiliyor ve doğrulanıyor', () => {
+  test('hazır senaryoların hepsi (on altı; paketin sınırı on altı) paket olarak yazılabiliyor ve doğrulanıyor', () => {
     const all = pack(SCENARIOS.map((def) => asPackScenario(def)));
     const result = validatePack(JSON.parse(JSON.stringify(all)));
     assert.ok(result.ok, JSON.stringify(!result.ok && result.issues));

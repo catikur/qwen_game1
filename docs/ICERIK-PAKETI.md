@@ -18,7 +18,7 @@ okumuyor; paket var olan parçaları bir araya getiriyor.
 
 ## Oyunda
 
-**Yeni oyun → Senaryo → Kendi senaryoların.** Hazır on dört senaryonun altında.
+**Yeni oyun → Senaryo → Kendi senaryoların.** Hazır on altı senaryonun altında.
 
 - **Ekleme.** "Senaryo ekle" kutusuna paylaşım kodu (`CF1.…`) ya da paketin
   JSON metni yapıştırılıyor, ya da **Dosyadan seç**. Geçmeyen paket
@@ -166,7 +166,7 @@ sayılmıyor.
 | `setup` | devir (aşağıda) |
 
 `goalText`'in yer tutucuları oyunda doluyor: `{days}` (süre), `{target}`
-(para hedefi, biçimli; net değer, enerji ve ticaret), `{share}` (zincirde pay,
+(para hedefi, biçimli; net değer, enerji ve ticaret; geceleme ve hastada sayı), `{share}` (zincirde pay,
 yüzde), `{rivals}` ve `{outlets}` (nakliye), `{units}` ve `{renewals}`
 (kiralık). Hedefin doldurmadığı yer tutucu sorun (`placeholder`, Tur 68):
 metinde süslü parantezle kalırdı. Tablo `GOAL_PLACEHOLDERS`.
@@ -186,6 +186,8 @@ metinde süslü parantezle kalırdı. Tablo `GOAL_PLACEHOLDERS`.
 | `power` | `target` 100 bin – 10 milyar ₺ (rakiplere satılan elektrik) | `days` |
 | `rental` | `units` 1–20 000, `renewals` 0–5 | `days` |
 | `trade` | `target` 10 bin – 10 milyar ₺: senaryo boyunca şehirler arası hatların kârı (Tur 79); `setup.secondCity` gerekli | `days` |
+| `nights` | `target` 100 – 10 milyon tam sayı: senaryo boyunca otellerin gecelemesi, dolu oda × gece (Tur 94) | `days` |
+| `patients` | `target` 100 – 100 milyon tam sayı: senaryo boyunca klinik ve hastanelerin hastası, muayene ve tedavi (Tur 103) | `days` |
 
 Ticaretin kârı her gün: hattın o gün yüklediği mal varış şehrinin pazar
 fiyatından planlı satışla (%95) değerleniyor, malın bedeli ve nakliye
@@ -298,7 +300,7 @@ Doğrulayıcı ilk 40 sorunu döndürüyor (`{ path, code, params }`); raf ilk
 
 ## Testler
 
-- `packages/core/test/packs.test.ts`: hazır on dört senaryonun hepsi paket olarak
+- `packages/core/test/packs.test.ts`: hazır on altı senaryonun hepsi paket olarak
   yazılıyor ve doğrulanıyor; örnek paket (bu belgedeki) geçerli ve
   oynanıyor; her sorun kodu yeriyle; kural ayarının simülasyona girmesi;
   kayıt, paket yüklü olmayan cihazda; yeni sürüm süren koşuyu değiştirmiyor;

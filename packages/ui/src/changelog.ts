@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.15.0',
+    date: '2026-12-18',
+    notes: {
+      tr: [
+        'İki yeni senaryo, sağlıkla. Salgın kapıda: şehrin tek hastanesi senin, salgın üç hafta sonra geliyor. Mahalle klinikleri: büyük şehirde üç klinikle ağı kur. Senaryo sayısı on altı.',
+        'Yeni hedef türü: bakılan hasta. Klinik ve hastanelerinin her gün muayene ve tedavi ettiği hastalar sayılıyor; hedef panelinde klinikler, hastaneler, dünkü hasta, şehrin bakımı ve salgın.',
+        'İki yeni rozet ve Steam başarımı: Şifa yurdu (bir koşuda 200.000 hasta) ve Salgında ayakta (şehrin hastalarının ortalama en az %75\'ine bakılarak atlatılan salgın).',
+        'Senaryo paketlerinde hasta hedefi de seçilebiliyor.',
+      ],
+      en: [
+        'Two new health scenarios. Epidemic at the Gates: the city\'s only hospital is yours and an epidemic arrives in three weeks. Neighbourhood Clinics: build a network from three clinics in a large city. There are now sixteen scenarios.',
+        'A new goal type: patients cared for. Every patient your clinics and hospitals examine and treat each day counts; the goal panel shows your clinics, hospitals, yesterday\'s patients, the city\'s care and the epidemic.',
+        'Two new badges and Steam achievements: House of healing (200,000 patients in one run) and Standing through the epidemic (get through an epidemic with the city caring for at least 75% of its patients on average).',
+        'Scenario packs can now use the patient goal.',
+      ],
+      de: [
+        'Zwei neue Gesundheitsszenarien. Epidemie vor den Toren: Das einzige Krankenhaus der Stadt gehört dir, und in drei Wochen kommt eine Epidemie. Kliniken im Viertel: Bau in einer großen Stadt aus drei Kliniken ein Netz auf. Jetzt gibt es sechzehn Szenarien.',
+        'Eine neue Zielart: versorgte Patienten. Es zählt jeder Patient, den deine Kliniken und Krankenhäuser täglich untersuchen und behandeln; das Zielpanel zeigt Kliniken, Krankenhäuser, die Patienten von gestern, die Versorgung der Stadt und die Epidemie.',
+        'Zwei neue Abzeichen und Steam-Errungenschaften: Haus der Heilung (200.000 Patienten in einer Partie) und Durch die Epidemie (eine Epidemie überstehen, in der die Stadt im Schnitt mindestens 75\u00a0% ihrer Patienten versorgt).',
+        'Szenariopakete können jetzt auch das Patientenziel verwenden.',
+      ],
+    },
+  },
+  {
     version: '1.14.0',
     date: '2026-12-18',
     notes: {
