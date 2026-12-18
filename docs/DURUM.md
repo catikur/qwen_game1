@@ -12844,7 +12844,14 @@ girişi kurulumun yolunda değil, oyun ekranının parçasında.
   devralınmış, zincirde zincir kurulmuş olabilir; kazanma kapanışları
   hedefin ötesini iddia etmiyor ("kış bitti", "her bölgede", "bir sonraki
   yoldaydın" çıktı). 26 metin üç dilde değişti; iki yeni birim testi
-  eski metinde kırmızıydı.
+  eski metinde kırmızıydı. İkinci turda üç bulgu daha (zincirin kaybı
+  "çipin fiyatını piyasa belirliyor" diyordu, sponsorun kaybı iki
+  projenin adını, kahve yolunun kazancı farkın erimediğini varsayıyordu):
+  kapanışlar tek kurala bağlandı. Kazanmanın kapanışı yalnız hedefin
+  güvencesini söylüyor ("Kriz bittiğinde şehrin en değerlisi sendin."),
+  kaybınki yalnız hedefin bu kez tutmadığını (fetihte "büyük şehir
+  direndi", dönüşümde kalıcı kıt arsa dışında); 21 kapanış üç dilde
+  değişti, birim testi eski metinde kırmızıydı.
 
 ---
 

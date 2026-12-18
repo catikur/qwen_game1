@@ -133,5 +133,15 @@ describe('kampanyanın hikâyesi', () => {
     // Fetihte Firuze devralınmış, zincirde zincir kurulmuş olabilir.
     assert.ok(!/Firuze/.test(story('conquest').lost), story('conquest').lost);
     assert.ok(!/yarım/.test(story('chain').lost), story('chain').lost);
+    // İkinci tur (Cursor #138): zincir kurulup çipin maliyeti piyasanın altına inmiş, sponsorun ikinci
+    // projesi sıranın düştüğü gün alınmış olabilir; kahve yolu fark daraldıktan sonra da kazanılıyor.
+    assert.ok(!/piyasa/.test(story('chain').lost), story('chain').lost);
+    assert.ok(!/adını/.test(story('sponsor').lost), story('sponsor').lost);
+    assert.ok(!/fark/.test(story('coffee').won), story('coffee').won);
+    // Kaybın kapanışı yalnız hedefin tutmadığını söylüyor (fetihte şehrin direnişi, dönüşümde kıt arsa kalıcı).
+    for (const entry of CAMPAIGN_STORIES) {
+      if (entry.id === 'conquest') continue;
+      assert.match(entry.lost, /bu kez|bu yaz/, entry.id);
+    }
   });
 });

@@ -80,35 +80,35 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     id: 'crisis',
     opening:
       'Yatırımcılar sana yeni bir şirket kurdurdu: kasa dolu, bina yok. Ama ekonomistler durgunluk diyor ve Nova ile Meridyen\'in zincirleri çoktan kurulu.',
-    won: 'Durgunluğu ayakta atlattın; krizde temkinli olan kazandı.',
-    lost: 'Durgunluk şirketi yordu; kriz geçince yeniden denemek senin elinde.',
+    won: 'Kriz bittiğinde şehrin en değerlisi sendin.',
+    lost: 'Zirve bu kez başkasında kaldı; yeniden denemek senin elinde.',
   },
   {
     id: 'consortium',
     opening:
       'Şirketin şehrin açık ara en değerlisi, ama kasada bekleyen para rakipleri cesaretlendiriyor. Nova Holding ile Meridyen Grup ilk kez güç birliği yaptı: savunma penceresi kapanınca hisselerini birlikte toplayacaklar.',
     won: 'Konsorsiyuma karşı zafer senin; şirket kimsenin ganimeti olmadı.',
-    lost: 'Zafer bu kez gelmedi; konsorsiyumun gölgesi şirketin üstünde.',
+    lost: 'Zafer bu kez gelmedi; konsorsiyuma karşı yeniden denemek senin elinde.',
   },
   {
     id: 'chain',
     opening:
       'Yeni bir şehirde yeniden başlıyorsun. Elektroniğin rafları Meridyen\'de ve çip piyasadan geliyor: silikondan rafa kendi zincirini kuran, rafın da sahibi olur.',
     won: 'Zincir senin: silikondan rafa telefon artık senin işin.',
-    lost: 'Zincir hedefe ulaşmadı; çipin fiyatını hâlâ piyasa belirliyor.',
+    lost: 'Zincir bu kez hedefe ulaşmadı; yeniden kurmak senin elinde.',
   },
   {
     id: 'haulage',
     opening:
       'Önceki yönetimin fiyat savaşı Meridyen ve Nova\'da kin bıraktı. Kavga yerine kamyon: rakiplerin malını sen taşırsan hem kazanırsın hem barışırsın.',
     won: 'Kamyonların rakiplerin rafını dolduruyor; eski düşmanlar artık müşterin.',
-    lost: 'Kamyonlar hedefe yetişemedi; barış başka bahara kaldı.',
+    lost: 'Kamyonlar bu kez hedefe yetişemedi; yol yine açık.',
   },
   {
     id: 'conquest',
     opening:
       'Büyük şehir sekiz şirketin elinde ve en büyüğü Firuze Grup: az ama çok kârlı mağaza, hiç bozulmayan marj. Belediye ruhsatları dondurdu; şehirde tek şirket kalana kadar devralacaksın.',
-    won: 'Büyük şehirde tek şirket kaldı: sen. Firuze\'nin tabelaları iniyor.',
+    won: 'Büyük şehirde tek şirket kaldı: sen.',
     lost: 'Büyük şehir direndi; devralınacak şirketler hâlâ ayakta.',
   },
   {
@@ -116,7 +116,7 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     opening:
       'Belediye arka arkaya iki proje ihalesine çıkıyor ve Meridyen ile Nova en az senin kadar istekli. Projeye adını veren, o bölgede kalıcı söz sahibi oluyor.',
     won: 'İki proje de senin adını taşıyor.',
-    lost: 'Projelerin ikisi birden senin adını taşımıyor.',
+    lost: 'Sponsorluk bu kez hedefe ulaşmadı; yeniden denemek senin elinde.',
   },
   {
     id: 'renewal',
@@ -129,57 +129,57 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     id: 'blackout',
     opening:
       'Doğalgazda tıkanma geliyor: bir ay sonra şebeke fiyatı ikiye katlanacak. Nova ve Meridyen\'in binaları şebekeye bağlı; santralini zamanında kuran, kışı rakiplerin faturasıyla geçirir.',
-    won: 'Kriz senin santralinin işine yaradı; rakiplerin faturası sana aktı.',
-    lost: 'Kış şirketi üşüttü; bahar başka bir başlangıç.',
+    won: 'Santrallerin rakiplere hedefteki elektriği sattı; faturaları sana aktı.',
+    lost: 'Santraller bu kez hedefe yetişemedi; yeniden denemek senin elinde.',
   },
   {
     id: 'coffee',
     opening:
       'Holding ilk kez iki şehir arasında yol açıyor. Liman kentinde kahve ucuz, sanayi kentinde pahalı; fark büyük ama kârlı bir yolu rakipler bir ay içinde kopyalıyor.',
-    won: 'Hatlar kârını verdi; fark erimeden kazancını aldın.',
+    won: 'Hatların kârı hedefe ulaştı; iki şehir arasındaki ilk yolun hesabı tuttu.',
     lost: 'Hatların kârı bu kez hedefe yetmedi.',
   },
   {
     id: 'supplier',
     opening:
       'Sanayi kentinde silikon ve deri bol, başkent her hammaddeyi pahalıya alıyor; Meridyen burada da karşında. Malı başkente sen taşıyacaksın; banka temkinli, kamyonları kendi kârınla büyüteceksin.',
-    won: 'Başkentin rafları senin hattından doluyor.',
-    lost: 'Başkent tedarikçisini başka yerde buldu.',
+    won: 'Başkente açılan hatların kârı hedefe ulaştı.',
+    lost: 'Hatların kârı bu kez hedefe yetmedi; yeniden denemek senin elinde.',
   },
   {
     id: 'summer',
     opening:
       'Liman kentinde yaz geliyor. Elinde bir butik otel, bir restoran ve bir kafe var; Meridyen de kârlı gördüğü yere otel açabilir. Turist mevsimle, havayla ve şehrin çekiciliğiyle geliyor.',
-    won: 'Oteller doldu; liman kenti seni konuşuyor.',
-    lost: 'Turist bu yaz başka otelleri seçti.',
+    won: 'Otellerin geceleme hedefini buldu; liman kenti seni konuşuyor.',
+    lost: 'Geceleme bu yaz hedefe yetmedi.',
   },
   {
     id: 'fair',
     opening:
       'Başkentte fuar mevsimi. Şehrin büyük oteli senin ama tek başına yetmiyor; Meridyen ve Veri Sanayi de kârlı gördükleri yere otel açabilir.',
-    won: 'Fuarın konukları senin otellerinde kaldı.',
-    lost: 'Fuar geldi geçti; konuklar başka otellerde kaldı.',
+    won: 'Otellerin fuar mevsiminde geceleme hedefini buldu.',
+    lost: 'Geceleme bu kez hedefe yetmedi.',
   },
   {
     id: 'outbreak',
     opening:
       'Salgın duyuruldu; üç hafta sonra şehirde. Şehrin tek hastanesi senin, Meridyen ise değerde bir adım önde: bakılmayan hasta yalnız sağlığı değil, yeme-içmeyi ve perakendeyi de düşürüyor.',
-    won: 'Şehir salgında senin kapına geldi; hastalar bakımını buldu.',
-    lost: 'Salgın şehri yordu; hastaneler yetmedi.',
+    won: 'Klinik ve hastanelerin hedefteki hastaya baktı.',
+    lost: 'Bakılan hasta bu kez hedefe yetmedi.',
   },
   {
     id: 'clinics',
     opening:
       'Büyük şehrin sağlığı rakiplerin kliniklerine dağılmış ve en güçlüsü yine Firuze Grup. Kasan küçük, üç kliniğin var: kliniği olmayan mahallede hasta bekliyor.',
-    won: 'Mahallelerin hastası senin kliniklerinde bakımını buldu.',
-    lost: 'Bakılan hasta hedefe yetmedi; mahalleler hâlâ bekliyor.',
+    won: 'Mahallelerin hastası senin klinik ve hastanelerinde bakımını buldu.',
+    lost: 'Bakılan hasta bu kez hedefe yetmedi; yeniden denemek senin elinde.',
   },
   {
     id: 'holding',
     opening:
       'Son durak: holding ikinci şehre açılıyor. Kurucu şehir uzakta kendi kendine yaşıyor, sen yeni şehirde sıfırdan başlıyorsun; rakipler orada da büyüyor ve baskın yapıyor.',
     won: 'İki şehirde zafer: batmak üzere olan şirket artık bir holding.',
-    lost: 'Holding iki şehre birden yetişemedi; son durağı yeniden denemek senin elinde.',
+    lost: 'Holding bu kez iki şehre birden yetişemedi; son durağı yeniden denemek senin elinde.',
   },
 ];
 

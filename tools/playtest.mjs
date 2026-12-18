@@ -11044,7 +11044,7 @@ async function finish(browser, consoleErrors) {
         && /5\/48 yıldız · Bölüm II/.test(result.progress) && result.next === 'consortium' && result.nextText === 'Sıradaki: Konsorsiyuma karşı',
       JSON.stringify(result));
     check('Sonuç ekranında hikâyenin kapanışı ve açılan bölümün girişi (Tur 106)',
-      result.outro === 'won' && /^Durgunluğu ayakta atlattın/.test(result.outroText)
+      result.outro === 'won' && /^Kriz bittiğinde şehrin en değerlisi sendin\.$/.test(result.outroText)
         && result.prologue === 'rivalry' && /^Bölüm II · Zincir ve rekabet\. Ayakta kalan şirket/.test(result.prologueText) && /Firuze Grup/.test(result.prologueText),
       JSON.stringify({ outro: result.outro, outroText: result.outroText, prologue: result.prologue, prologueText: result.prologueText.slice(0, 80) }));
     // "Sıradaki" başka senaryoyu kuruyor (Codex #137: yeniden oynatma işleyicisi kimliği yok sayıyordu, kriz yeniden açılıyordu).
