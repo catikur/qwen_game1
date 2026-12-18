@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { CATEGORIES, GOOD_BY_ID, formatDecimal, formatNumber, formatPercent, ruleName } from '@capital/content';
+import { BUILDING_BY_ID, CATEGORIES, CRISIS_BY_ID, GOOD_BY_ID, formatDecimal, formatNumber, formatPercent, ruleName } from '@capital/content';
 import type { ScenarioDef } from '@capital/content';
 import {
   chainGoalStatus,
@@ -10,6 +10,8 @@ import {
   holdingCities,
   hostileRivals,
   nightsStatus,
+  patientsStatus,
+  untreatedShare,
   upcomingTourismEvents,
   rentalGoalStatus,
   getPlayer,
@@ -101,6 +103,9 @@ export function scenarioResultText(def: ScenarioDef, scenario: ScenarioState): s
     case 'nights':
       // Skor gecelemenin hedefe oranı (Tur 94).
       return t('hud.scenario.lostTimeNights', { percent: formatPercent(Math.floor(score * 100)) });
+    case 'patients':
+      // Skor bakılan hastanın hedefe oranı (Tur 103).
+      return t('hud.scenario.lostTimePatients', { percent: formatPercent(Math.floor(score * 100)) });
     case 'rental':
       // Skor dolu birimin hedefe oranı; yettiyse eksik olan dönüşüm projesi (Codex #90).
       return score >= 1
@@ -147,6 +152,18 @@ function briefExtras(state: GameState, def: ScenarioDef, scenario: ScenarioState
   if (def.goal.kind === 'nights') {
     for (const { def: event, start } of upcomingTourismEvents(state, scenario.endDay)) {
       if (start > state.time.day) lines.push(t('hud.scenario.nightsEventSoon', { name: event.name, factor: formatDecimal(event.factor, 2), days: start - state.time.day }));
+    }
+  }
+  // Tur 103: hasta hedefinde senaryonun salgını (uyarıda başlıyor).
+  if (def.goal.kind === 'patients' && state.crisis?.phase === 'warning') {
+    const effects = CRISIS_BY_ID[state.crisis.defId]?.effects;
+    if (effects?.untreatedLoss) {
+      lines.push(
+        t('hud.scenario.patientsEpidemicSoon', {
+          factor: formatDecimal(effects.categoryDemand?.health ?? 1, 1),
+          days: Math.max(0, state.crisis.activeDay - state.time.day),
+        }),
+      );
     }
   }
   return lines;
@@ -309,6 +326,7 @@ export function ScenarioGoalSection(): ReactElement | null {
       {!finished && def.goal.kind === 'holding' && <HoldingChecklist state={state} />}
       {!finished && def.goal.kind === 'trade' && <TradeChecklist state={state} />}
       {!finished && def.goal.kind === 'nights' && <NightsChecklist state={state} endDay={scenario.endDay} />}
+      {!finished && def.goal.kind === 'patients' && <PatientsChecklist state={state} />}
       {!finished && def.goal.kind === 'freight' && <FreightChecklist state={state} rivals={def.goal.rivals} outlets={def.goal.outlets} />}
       {!finished && def.goal.kind === 'rental' && <RentalChecklist state={state} units={def.goal.units} renewals={def.goal.renewals} />}
       <p className="muted scenario-stars">{starThresholds(def)}</p>
@@ -446,6 +464,52 @@ export function NightsChecklist({ state, endDay }: { state: GameState; endDay: n
             : t('hud.scenario.nightsEventSoon', { name: def.name, factor: formatDecimal(def.factor, 2), days: start - state.time.day })}
         </li>
       ))}
+    </ul>
+  );
+}
+
+/**
+ * Bakılan hasta (Tur 103): klinik ve hastaneler ve günlük yerleri, dünkü
+ * hasta, şehrin bakımı, kilitli hastane ve salgın. Klinik, hastane, yer ve
+ * hasta aynı binalardan: holding'in bütün yaşayan şehirleri, hedefin
+ * saydığı gibi. Bakım, hastanenin kilidi ve salgın oynanan şehrin.
+ */
+export function PatientsChecklist({ state }: { state: GameState }): ReactElement {
+  const { clinics, hospitals, beds, patients } = patientsStatus(state);
+  const any = clinics + hospitals > 0;
+  const care = Math.round((1 - untreatedShare(state)) * 100);
+  const hospital = BUILDING_BY_ID.hospital;
+  const worth = getPlayer(state).netWorth;
+  const crisis = state.crisis;
+  const epidemic = crisis ? CRISIS_BY_ID[crisis.defId] : undefined;
+  const surge = epidemic?.effects.untreatedLoss ? (epidemic.effects.categoryDemand?.health ?? 1) : null;
+  return (
+    <ul className="scenario-checklist" aria-label={t('hud.scenario.patientsLabel')}>
+      <li className={any ? 'done' : undefined} data-patients-places={`${clinics}/${hospitals}`} data-done={any ? '1' : '0'}>
+        <span aria-hidden="true">{any ? '✓' : '○'}</span>{' '}
+        {any ? t('hud.scenario.patientsPlaces', { clinics, hospitals, beds: formatNumber(beds) }) : t('hud.scenario.patientsNone')}
+      </li>
+      {any && (
+        <li data-patients-today={Math.round(patients)}>
+          {t('hud.scenario.patientsToday', {
+            patients: formatNumber(Math.round(patients)),
+            fill: formatPercent(beds > 0 ? Math.round((patients / beds) * 100) : 0),
+          })}
+        </li>
+      )}
+      <li data-patients-care={care}>{t('hud.scenario.patientsCare', { percent: formatPercent(care) })}</li>
+      {hospital && worth < hospital.unlockNetWorth && (
+        <li className="line-loss" data-patients-locked="1">
+          {t('hud.scenario.patientsHospitalLocked', { amount: formatMoney(hospital.unlockNetWorth), worth: formatMoney(worth) })}
+        </li>
+      )}
+      {crisis && surge !== null && (
+        <li className={crisis.phase === 'active' ? undefined : 'line-loss'} data-patients-epidemic={crisis.phase}>
+          {crisis.phase === 'active'
+            ? t('hud.scenario.patientsEpidemicNow', { factor: formatDecimal(surge, 1), days: Math.max(0, crisis.endDay - state.time.day) })
+            : t('hud.scenario.patientsEpidemicSoon', { factor: formatDecimal(surge, 1), days: Math.max(0, crisis.activeDay - state.time.day) })}
+        </li>
+      )}
     </ul>
   );
 }

@@ -9,6 +9,8 @@ import { rentalOutlook } from './realestate';
 import { stanceOf } from './relations';
 import { tradeProfitToday } from './trade';
 import { hotelNightsToday } from './tourism';
+import { healthToday } from './health';
+import type { HealthToday } from './health';
 import type { GameState, ScenarioLostReason, ScenarioState } from '../types';
 
 /**
@@ -41,6 +43,24 @@ export function nightsStatus(state: GameState): { hotels: number; rooms: number;
 
 export function nightsToday(state: GameState): number {
   return nightsStatus(state).nights;
+}
+
+/**
+ * Bakılan hasta (Tur 103): holding'in bütün yaşayan şehirlerinde oyuncunun
+ * klinik ve hastaneleri ve bugünkü hastası (`healthToday`). Geceleme gibi:
+ * kaybedilen şehir sayılmıyor, hedef paneli de buradan okuyor.
+ */
+export function patientsStatus(state: GameState): HealthToday {
+  const status: HealthToday = { clinics: 0, hospitals: 0, beds: 0, patients: 0 };
+  for (const city of [state, ...(state.holding?.dormant ?? []).map((entry) => entry.state)]) {
+    if (city.gameOver) continue;
+    const today = healthToday(city);
+    status.clinics += today.clinics;
+    status.hospitals += today.hospitals;
+    status.beds += today.beds;
+    status.patients += today.patients;
+  }
+  return status;
 }
 
 /** Senaryo sürüyor mu (bitmemiş)? */
@@ -418,6 +438,14 @@ export function scenarioProgress(state: GameState): ScenarioProgress | null {
       daysLeft,
     };
   }
+  if (goal.kind === 'patients') {
+    const patients = run.patients ?? 0;
+    return {
+      progress: clamp(patients / goal.target),
+      detail: tc('core.scenario.progressPatients', { value: formatNumber(patients), target: formatNumber(goal.target) }),
+      daysLeft,
+    };
+  }
   if (goal.kind === 'rental') {
     const status = rentalGoalStatus(state);
     // Paketin hedefi dönüşüm istemeyebilir (`renewals: 0`, Tur 67): o pay baştan tam (0/0 NaN'dı).
@@ -633,6 +661,12 @@ export function runScenarioTick(state: GameState): void {
       run.nights = Math.round((run.nights ?? 0) + nightsToday(state));
       if (run.nights >= goal.target) finish(state, run, def, true, day - run.startDay);
       else if (day >= run.endDay) finish(state, run, def, false, run.nights / goal.target);
+      return;
+    }
+    case 'patients': {
+      run.patients = Math.round((run.patients ?? 0) + patientsStatus(state).patients);
+      if (run.patients >= goal.target) finish(state, run, def, true, day - run.startDay);
+      else if (day >= run.endDay) finish(state, run, def, false, run.patients / goal.target);
       return;
     }
     case 'trade': {

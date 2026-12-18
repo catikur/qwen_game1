@@ -718,9 +718,37 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
   - Sürüm 1.14.0; lig izi değişti (izde salgının yoklaması ve kriz
     takvimi): sunucu dağıtımı kullanıcının onayıyla.
 
-  — bu PR
+  — bitti (#134); sunucu dağıtımı kullanıcının onayıyla
 - **103 · Senaryo paketi IV.** Sağlıkla iki senaryo, yeni hedef türü
   (ör. bakılan hasta), rozetler ve Steam başarımları; üç dilde.
+
+  Yapılan:
+  - Hasta hedefi (`goal.kind: 'patients'`): oyuncunun klinik ve
+    hastanelerinin her gün muayene ve tedavi ettiği hasta, holding'in
+    bütün yaşayan şehirlerinden (`patientsStatus`); rakiplerinki
+    sayılmıyor. Ciro değil hasta: meclisin salgın vergisi hedefi
+    oynatmıyor. Paket ve editörde de (alanı "Hasta").
+  - *Salgın kapıda* (tohum 13, standart şehir): şehrin tek hastanesi ve
+    iki klinik, kasa net değeri hastane eşiğinin hemen altında; salgın 20
+    gün sonra, sonuna kadar. 120 gün, 150.000 hasta; iki yıldız 105, üç
+    yıldız 85 gün.
+  - *Mahalle klinikleri* (tohum 8, büyük şehir): üç klinik, 3 M ₺,
+    hastane uzakta. 180 gün, 90.000 hasta; iki yıldız 160, üç yıldız
+    120 gün.
+  - Hedef panelinde sağlığın adımları: klinik ve hastane, günlük yer, dün
+    bakılan hasta ve doluluk, hastanenin kilidi, salgın (süren ya da kaç
+    gün sonra); açılış ekranı salgını önden söylüyor.
+  - Rozetler (şehir grubu, Steam başarımı ve simgesi): *Şifa yurdu* (bir
+    koşuda 200.000 hasta), *Salgında ayakta* (salgın boyunca şehrin
+    hastalarının ortalamada %75'i bakım görsün). 33 rozet.
+  - Denge testinde "Senaryolar VII: sağlık" (9 kontrol): sağlığa
+    yatırmayan kaybediyor, sağlıkçı en az iki yıldızla kazanıyor, üç
+    yıldız en iyi vekilden iyisini istiyor; salgında sağlıkçının şehri
+    %67 bakımda (el sürmeyen %41), sonuna kadar oynayan iki rozeti de
+    alıyor. Yedi sarsıntının hepsinde.
+  - Sürüm 1.15.0; lig izi değişmedi: sunucu dağıtımı gerekmiyor.
+
+  — bu PR
 - **104 · Değerlendirme ve Faz 12 raporu.** `pnpm census` yeniden:
   sağlığın kâr payı, geç oyunda yeni tür. Hastanenin iyimser tahmini
   (Tur 101'in adayı, Tur 102'den): dürüst bir "ilk giren" fiyatı.

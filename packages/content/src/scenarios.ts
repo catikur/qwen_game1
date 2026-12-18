@@ -35,6 +35,10 @@ import type { CategoryId } from './types';
  * Senaryo paketi III (Tur 94): turizmle iki senaryo, liman kentinde yaz ve
  * başkentte fuar. Hedef geceleme: otellerin dolu odası × gece. Oteller
  * devirde turizmin en çekici açık bölgesinde (`inheritedSites`).
+ *
+ * Senaryo paketi IV (Tur 103): sağlıkla iki senaryo, salgın kapıda ve
+ * mahalle klinikleri. Hedef bakılan hasta: klinik ve hastanelerin muayene
+ * ve tedavisi, gün gün.
  */
 export type ScenarioId =
   | 'rescue'
@@ -50,7 +54,9 @@ export type ScenarioId =
   | 'coffee'
   | 'supplier'
   | 'summer'
-  | 'fair';
+  | 'fair'
+  | 'outbreak'
+  | 'clinics';
 
 /**
  * Devirde oyuncunun şirketi. Parçalar birleşebiliyor: her senaryo
@@ -162,7 +168,14 @@ export type ScenarioGoal =
    * (her gece dolu oda; Butik Otel 70, Büyük Otel 220 oda). Rakiplerin
    * otelleri sayılmıyor. Ciro değil geceleme: ucuz oda daha çok misafir.
    */
-  | { kind: 'nights'; target: number };
+  | { kind: 'nights'; target: number }
+  /**
+   * Sağlık (Tur 103): senaryo boyunca klinik ve hastanelerinde toplam
+   * `target` hasta (her gün muayene ve tedavi). Rakiplerin klinikleri
+   * sayılmıyor. Ciro değil hasta: salgının vergisi ya da teşviki hedefi
+   * oynatmıyor.
+   */
+  | { kind: 'patients'; target: number };
 
 export interface ScenarioStars {
   /** `days`: hedefe kaç günde ulaşıldı (az iyi) · `lead`: bitişte en güçlü rakibe oran (çok iyi). */
@@ -796,6 +809,77 @@ export const SCENARIOS: ScenarioDef[] = [
       cash: 8_500_000,
       outlets: ['grand_hotel', 'restaurant', 'cafe'],
       builtDaysAgo: 90,
+    },
+  },
+  /*
+   * SALGIN KAPIDA (Tur 103; tohum 13, standart şehir, 300 gün ön tarih).
+   * Şehrin tek hastanesi oyuncunun (hastaneyi rakipler kurmuyor); salgın
+   * 20 gün sonra başlıyor ve senaryonun son günü bitiyor. Kasa net değeri
+   * hastane eşiğinin (20 M ₺) hemen altında tutuyor: ikinci hastane birkaç
+   * günlük büyümeden sonra. Ölçüm ("Senaryolar VII", yedi sarsıntıda
+   * aynı): el sürmeyen 95.588, temel vekil 100.837 hastayla süre doldu;
+   * sağlık vekili 100. günde 2★ (üç hastane), uzak vadelisi 88. günde.
+   * Salgında şehrin bakımı el sürmeyende %41, sağlıkçıda %67.
+   */
+  {
+    id: 'outbreak',
+    title: 'Salgın kapıda',
+    tagline: 'Salgın üç hafta sonra başlıyor: şehrin tek hastanesi senin.',
+    brief:
+      'Salgın duyuruldu; üç hafta sonra şehirde. Şehrin tek hastanesi ve iki kliniği senin; rakiplerin yalnız kliniği var, tedaviyi yalnız hastane yapıyor. Hastanenin şirket değeri eşiğine az kaldı: yeni hastane için önce biraz büyü. Bakılmayan hasta yeme-içmeyi ve perakendeyi de düşürüyor.',
+    goalText: '{days} gün içinde klinik ve hastanelerinde {target} hastaya bak.',
+    facts: [
+      'Hasta: klinik ve hastanelerinin her gün muayene ve tedavi ettiği. Ciro değil: salgının vergisi hedefi düşürmez.',
+      'Salgın 20 gün sonra başlıyor, senaryonun sonuna kadar sürüyor: sağlık talebi ×1,5. Muayeneyi klinik de yapar, tedaviyi yalnız hastane.',
+      'Hastane 20 M ₺ şirket değeriyle açılıyor ve günde 600 hastaya bakıyor. Şehrin bakılmayan hastası yeme-içmeyi ve perakendeyi düşürür.',
+      'Meclis salgında sağlık için önerge açar: şehrin bakımı iyiyse sağlık cirosuna vergi, kötüyse teşvik. Lobi yaparak tarafını seç.',
+    ],
+    seed: 13,
+    citySize: 'standard',
+    difficulty: 'normal',
+    preludeDays: 300,
+    days: 120,
+    goal: { kind: 'patients', target: 150_000 },
+    stars: { metric: 'days', two: 105, three: 85 },
+    setup: {
+      cash: 17_000_000,
+      outlets: ['hospital', 'clinic', 'clinic'],
+      builtDaysAgo: 60,
+      crisis: { id: 'epidemic', warningDays: 20 },
+    },
+  },
+  /*
+   * MAHALLE KLİNİKLERİ (Tur 103; tohum 8, büyük şehir, 300 gün ön tarih).
+   * Hastane yok, şehrin sağlığı rakiplerin kliniklerine dağılmış; oyuncunun
+   * üç kliniği ve küçük bir kasası var. Hastane eşiği uzakta: senaryo
+   * kliniğin menzili (kendi bölgesi ve komşusu) üstüne. Ölçüm ("Senaryolar
+   * VII", yedi sarsıntı): el sürmeyen 25–26 bin, temel vekil 45–47 bin
+   * hastayla süre doldu; sağlık vekili 136–143. günde 2★ (8–9 klinik),
+   * uzak vadelisi 127–130. günde. Üç yıldız 120.
+   */
+  {
+    id: 'clinics',
+    title: 'Mahalle klinikleri',
+    tagline: 'Büyük şehirde üç klinik: ağı kur, her mahallenin hastasına yetiş.',
+    brief:
+      'Büyük şehrin sağlığı rakiplerin kliniklerine dağılmış, hastanesi yok. Şirketin üç kliniği ve küçük bir kasası var. Her klinik kendi mahallesinin ve komşusunun hastasına bakıyor: kliniği olmayan mahallede hasta bekliyor.',
+    goalText: '{days} gün içinde klinik ve hastanelerinde {target} hastaya bak.',
+    facts: [
+      'Hasta: klinik ve hastanelerinin her gün muayene ve tedavi ettiği; rakiplerin klinikleri sayılmaz.',
+      'Klinik kendi bölgesinin ve komşusunun hastasına bakar; rakip kliniğin olduğu bölgede hasta paylaşılır.',
+      'Tedaviyi (sağlık talebinin %70\'i) yalnız hastane yapar; hastane 20 M ₺ şirket değeriyle açılıyor.',
+    ],
+    seed: 8,
+    citySize: 'large',
+    difficulty: 'normal',
+    preludeDays: 300,
+    days: 180,
+    goal: { kind: 'patients', target: 90_000 },
+    stars: { metric: 'days', two: 160, three: 120 },
+    setup: {
+      cash: 3_000_000,
+      outlets: ['clinic', 'clinic', 'clinic'],
+      builtDaysAgo: 60,
     },
   },
 ];

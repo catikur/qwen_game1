@@ -8,7 +8,7 @@ import type { CityTally, GameState, RunFeats } from '../types';
  * baskıncı satıp gidiyor. Sayaç olduğu yerde, anın kendisinde artıyor.
  * Simülasyon sayacı okumuyor; zar atmıyor, hiçbir şeyi değiştirmiyor.
  */
-export type FeatCounter = Exclude<keyof RunFeats, 'crisisWorth' | 'raidPeak' | 'peakWorth' | 'peakCompanyWorth'>;
+export type FeatCounter = Exclude<keyof RunFeats, 'crisisWorth' | 'raidPeak' | 'peakWorth' | 'peakCompanyWorth' | 'epidemicCare' | 'epidemicDays'>;
 
 /** Koşu özetinin sayaçları (`RunFacts.counters`); sponsorluk özette ayrı alan. */
 export const FEAT_COUNTERS = [
@@ -21,6 +21,8 @@ export const FEAT_COUNTERS = [
   'auctionsWon',
   'nights',
   'fullHouses',
+  'patients',
+  'epidemicsCared',
 ] as const satisfies readonly FeatCounter[];
 
 export function noteFeat(state: GameState, key: FeatCounter, by = 1): void {
@@ -57,6 +59,36 @@ export function noteHotelNights(state: GameState, tonight: { nights: number; hot
   const whole = Math.round(tonight.nights);
   if (whole > 0) noteFeat(state, 'nights', whole);
   if (tonight.hotels >= FULL_HOUSE_HOTELS && tonight.full === tonight.hotels) noteFeat(state, 'fullHouses');
+}
+
+/** Salgında ayakta (Tur 103): salgın boyunca şehrin ortalama bakım payının eşiği. */
+export const EPIDEMIC_CARE_SHARE = 0.75;
+
+/**
+ * Sağlığın günü (Tur 103): klinik ve hastanelerin bugünkü hastası (tam
+ * sayıya yuvarlı) ve, salgın sürerken, şehrin bakım payı (`care`; salgın
+ * yoksa `null`). Motorun gününde, her şehir için.
+ */
+export function noteHealthDay(state: GameState, patients: number, care: number | null): void {
+  const whole = Math.round(patients);
+  if (whole > 0) noteFeat(state, 'patients', whole);
+  if (care === null) return;
+  const feats = (state.feats ??= {});
+  feats.epidemicCare = (feats.epidemicCare ?? 0) + care;
+  feats.epidemicDays = (feats.epidemicDays ?? 0) + 1;
+}
+
+/**
+ * Salgın bitti (Tur 103): günlerinin ortalama bakım payı eşikteyse Salgında
+ * ayakta sayılıyor. Kriz adımında, oyuncu ayaktayken; ara toplamlar siliniyor.
+ */
+export function noteEpidemicEnd(state: GameState): void {
+  const feats = state.feats;
+  if (!feats) return;
+  const days = feats.epidemicDays ?? 0;
+  if (days > 0 && (feats.epidemicCare ?? 0) / days >= EPIDEMIC_CARE_SHARE - 1e-9) noteFeat(state, 'epidemicsCared');
+  delete feats.epidemicCare;
+  delete feats.epidemicDays;
 }
 
 /**

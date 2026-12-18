@@ -13,6 +13,7 @@ import {
   freightGoalStatus,
   holdingCities,
   nightsToday,
+  patientsStatus,
   rentalGoalStatus,
   leadRatio,
   rivalsLeft,
@@ -982,6 +983,110 @@ describe('senaryo paketi III: turizm (Tur 94)', () => {
     for (const id of ['summer', 'fair']) {
       const def = SCENARIO_BY_ID[id]!;
       const goal = def.goal as { kind: 'nights'; target: number };
+      const text = scenarioGoalText(def);
+      assert.ok(text.includes(`${def.days} gün`) && text.includes(formatNumber(goal.target)), text);
+      assert.ok(!text.includes('₺'), text);
+    }
+  });
+});
+
+describe('senaryo paketi IV: sağlık (Tur 103)', () => {
+  /** Oyuncunun klinik ve hastanelerinin bugünkü hastası (pazar adımının defteri). */
+  const patientsOf = (state: GameState): number =>
+    Object.values(state.buildings)
+      .filter((b) => b.companyId === state.playerCompanyId && BUILDING_BY_ID[b.defId]?.category === 'health' && BUILDING_BY_ID[b.defId]?.role === 'outlet')
+      .reduce((sum, b) => sum + b.last.unitsSold, 0);
+  const mine = (state: GameState, defId: string) => Object.values(state.buildings).filter((b) => b.companyId === state.playerCompanyId && b.defId === defId);
+
+  test('Salgın kapıda: şehrin tek hastanesi oyuncunun, salgın 20 gün sonra ve senaryonun son günü bitiyor; net değer hastane eşiğinin hemen altında', () => {
+    const state = scenario('outbreak');
+    const run = state.scenario!;
+    assert.equal(mine(state, 'hospital').length, 1);
+    assert.equal(mine(state, 'clinic').length, 2);
+    assert.equal(Object.values(state.buildings).filter((b) => b.defId === 'hospital').length, 1, 'rakipler hastane kurmuyor');
+    assert.deepEqual(
+      { id: state.crisis?.defId, phase: state.crisis?.phase, active: state.crisis!.activeDay - run.startDay, end: state.crisis?.endDay },
+      { id: 'epidemic', phase: 'warning', active: 20, end: run.endDay },
+    );
+    const worth = getPlayer(state).netWorth;
+    const unlock = BUILDING_BY_ID.hospital!.unlockNetWorth;
+    assert.ok(worth < unlock && worth > unlock * 0.9, `${worth} < ${unlock}`);
+  });
+
+  test('Mahalle klinikleri: büyük şehirde üç klinik, hastane yok, salgın kurulmuyor; hastane eşiği uzakta', () => {
+    const state = scenario('clinics');
+    assert.equal(state.citySize, 'large');
+    assert.equal(mine(state, 'clinic').length, 3);
+    assert.equal(Object.values(state.buildings).filter((b) => b.defId === 'hospital').length, 0);
+    assert.ok(Object.values(state.buildings).filter((b) => b.companyId !== state.playerCompanyId && b.defId === 'clinic').length >= 3, 'rakiplerin klinikleri');
+    assert.ok(state.crisis?.defId !== 'epidemic' || state.crisis.phase !== 'warning' || state.crisis.endDay !== state.scenario!.endDay);
+    assert.ok(getPlayer(state).netWorth < BUILDING_BY_ID.hospital!.unlockNetWorth / 3);
+  });
+
+  test('hasta hedefi: klinik ve hastanelerin hastası gün gün birikiyor, rakibinki sayılmıyor; hedefte kazanıyor', () => {
+    const engine = started('outbreak');
+    const state = engine.getState();
+    const run = state.scenario!;
+    const goal = SCENARIO_BY_ID.outbreak!.goal as { kind: 'patients'; target: number };
+    let total = 0;
+    for (let day = 0; day < 10; day++) {
+      engine.runDay();
+      total = Math.round(total + patientsOf(state));
+      assert.equal(run.patients, total, `gün ${day}`);
+    }
+    assert.ok(total > 0, 'devralınan hastane ve klinikler hastaya bakıyor');
+    const status = patientsStatus(state);
+    assert.deepEqual({ clinics: status.clinics, hospitals: status.hospitals }, { clinics: 2, hospitals: 1 });
+    assert.equal(status.beds, BUILDING_BY_ID.hospital!.capacity + 2 * BUILDING_BY_ID.clinic!.capacity);
+    assert.equal(status.patients, patientsOf(state));
+    // Rakibin kliniği sayılmıyor: oyuncunun hastanesi rakibe geçse bugünkü hasta düşüyor.
+    const rivalId = Object.values(state.companies).find((c) => !c.isPlayer)!.id;
+    const [hospital] = mine(state, 'hospital');
+    hospital!.companyId = rivalId;
+    assert.equal(patientsStatus(state).patients, patientsOf(state));
+    assert.equal(patientsStatus(state).hospitals, 0);
+    hospital!.companyId = state.playerCompanyId;
+    assert.ok(scenarioProgress(state)!.detail.includes(`/ ${formatNumber(goal.target)}`), scenarioProgress(state)!.detail);
+    // Eşiği geçen gün kazanıyor; skor gün sayısı.
+    run.patients = goal.target - 1;
+    engine.runDay();
+    assert.equal(run.outcome, 'won');
+    assert.equal(run.score, state.time.day - run.startDay);
+  });
+
+  test('süre dolunca kaybediyor: skor hastanın hedefe payı', () => {
+    const goal = SCENARIO_BY_ID.clinics!.goal as { kind: 'patients'; target: number };
+    const half = scenario('clinics');
+    half.scenario!.briefSeen = true;
+    half.scenario!.patients = goal.target / 4;
+    for (const b of Object.values(half.buildings)) b.last.unitsSold = 0;
+    half.time.day = half.scenario!.endDay;
+    runScenarioTick(half);
+    assert.equal(half.scenario!.outcome, 'lost');
+    assert.equal(half.scenario!.score, 0.25);
+  });
+
+  test('holding: uzaktaki şehirlerin klinik ve hastaneleri de sayılıyor; kaybedilen şehrin donmuş defteri sayılmıyor', () => {
+    const engine = started('outbreak');
+    const state = engine.getState();
+    engine.runDay();
+    const here = patientsStatus(state);
+    const away = scenario('clinics');
+    for (const b of mine(away, 'clinic')) b.last.unitsSold = 100;
+    state.holding = { ...(state.holding ?? {}), dormant: [{ state: away } as never] } as never;
+    const both = patientsStatus(state);
+    assert.deepEqual(
+      { clinics: both.clinics, hospitals: both.hospitals, patients: both.patients },
+      { clinics: here.clinics + 3, hospitals: here.hospitals, patients: here.patients + 300 },
+    );
+    away.gameOver = { day: away.time.day, byCompanyId: Object.values(away.companies).find((c) => !c.isPlayer)!.id };
+    assert.deepEqual(patientsStatus(state), here);
+  });
+
+  test('hedef cümlesi sayılarla dolu: hasta sayı, para değil', () => {
+    for (const id of ['outbreak', 'clinics']) {
+      const def = SCENARIO_BY_ID[id]!;
+      const goal = def.goal as { kind: 'patients'; target: number };
       const text = scenarioGoalText(def);
       assert.ok(text.includes(`${def.days} gün`) && text.includes(formatNumber(goal.target)), text);
       assert.ok(!text.includes('₺'), text);

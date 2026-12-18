@@ -94,6 +94,8 @@ import { buyShares } from '../src/systems/equity';
 import { PRUNE_MEMORY_DAYS, isPrunable } from '../src/systems/npc';
 import { WAGE_PER_JOB } from '../src/systems/labor';
 import { overheadMultiplier, untreatedShare } from '../src/systems/economy';
+import { EPIDEMIC_CARE_SHARE } from '../src/systems/feats';
+import { epidemicCareToday } from '../src/systems/health';
 import { generateMotions } from '../src/systems/council';
 import { loanQuote } from '../src/systems/credit';
 import { issueQuote } from '../src/systems/issuance';
@@ -104,7 +106,7 @@ import { ACHIEVEMENT_BY_ID, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, 
 
 /** Senaryolar VI (Tur 94): odanın en ucuz fiyatı ve rozetlerin eşiği. */
 const REAL_ESTATE_RENT_MIN = REAL_ESTATE.rent.min;
-const ACHIEVEMENT_TARGETS = { hotelier: ACHIEVEMENT_BY_ID.hotelier!.target };
+const ACHIEVEMENT_TARGETS = { hotelier: ACHIEVEMENT_BY_ID.hotelier!.target, healer: ACHIEVEMENT_BY_ID.healer!.target };
 import { projectStandings } from '../src/systems/projects';
 import { holdingCities, rivalsLeft } from '../src/systems/scenario';
 import { buybackToLock, ownerFraction, sharesHeld, sharesOutstanding } from '../src/systems/equity';
@@ -121,6 +123,7 @@ import {
   freightStrategy,
   advisorStrategy,
   focusAdvisorStrategy,
+  healthStrategy,
   hotelStrategy,
   playerStrategy,
   pathStrategy,
@@ -7190,6 +7193,132 @@ section('Senaryolar VI: turizm', () => {
         `${def.title}: sürenin sonuna kadar oynayan otelci iki rozeti de alıyor (Otelci, Kapalı gişe); tek otelle kapalı gişe yok`,
         long.feats.nights >= hotelier && long.feats.fullHouses >= 1 && r.passive!.feats.fullHouses === 0,
         `geceleme ${long.feats.nights} ≥ ${hotelier} · kapalı gişe ${long.feats.fullHouses} · tek otel ${r.passive!.feats.fullHouses}`,
+      );
+    }
+  }
+});
+
+section('Senaryolar VII: sağlık', () => {
+  /*
+   * Tur 103: hasta hedefi ("klinik ve hastanelerinde şu kadar hasta") ve
+   * iki senaryo, Salgın kapıda (şehrin tek hastanesi, salgın 20 gün sonra,
+   * şirket değeri hastane eşiğinin hemen altında) ve Mahalle klinikleri
+   * (büyük şehir, üç klinik, hastane uzakta). Yöntem Senaryolar I–VI'nın:
+   * sağlığa yatırmayan (el sürmeyen, yalnız temel vekil) kaybediyor;
+   * sağlıkçı vekil (klinik ve hastane, Tur 101) kazanıyor; üç yıldız
+   * vekillerin en iyisinden iyisini istiyor.
+   *
+   * Vekiller: temel vekil beş günde bir; sağlıkçı (`healthStrategy`)
+   * haftada bir, geri ödemesi 300 güne kadar olan en kârlı klinik ya da
+   * hastane, temel vekil altı günde bir (Yollar'ın sağlık vekili); `far`
+   * geri ödemesi 1.000 güne kadar olanı da kuruyor (hasta kârdan önce).
+   */
+  interface Plan {
+    every: number;
+    health?: number;
+  }
+  /** `full`: hedefsiz, sürenin sonuna kadar (rozetlerin ölçümü). */
+  function play(id: string, plan: Plan, full = false) {
+    const def = SCENARIO_BY_ID[id]!;
+    const goal = def.goal as { target: number };
+    const target = goal.target;
+    if (full) goal.target = Number.MAX_SAFE_INTEGER;
+    let state: GameState;
+    try {
+      state = createScenarioGame(id, { companyName: 'Şifa AŞ' });
+    } finally {
+      goal.target = target;
+    }
+    if (full) goal.target = Number.MAX_SAFE_INTEGER;
+    const engine = new GameEngine(state);
+    engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
+    const start = engine.getState().time.day;
+    let care = 0;
+    let careDays = 0;
+    try {
+      while (true) {
+        const root = engine.getState();
+        const day = root.time.day - start;
+        if (root.scenario!.finishedDay !== undefined || day >= def.days) break;
+        if (plan.every > 0 && day % plan.every === 0) {
+          playerStrategy(engine);
+          defendAgainstRaids(engine);
+        }
+        if (plan.health) healthStrategy(engine, { maxPayback: plan.health });
+        engine.runDay();
+        // Salgının günlerinde şehrin bakımı (Salgında ayakta'nın ölçüsü).
+        const today = epidemicCareToday(engine.getState());
+        if (today !== null) {
+          care += today;
+          careDays++;
+        }
+      }
+    } finally {
+      goal.target = target;
+    }
+    const root = engine.getState();
+    const run = root.scenario!;
+    const count = (defId: string, mine = true) => Object.values(root.buildings).filter((b) => b.defId === defId && (b.companyId === root.playerCompanyId) === mine).length;
+    return {
+      won: run.outcome === 'won',
+      stars: run.stars ?? 0,
+      day: (run.finishedDay ?? root.time.day) - start,
+      patients: run.patients ?? 0,
+      clinics: count('clinic'),
+      hospitals: count('hospital'),
+      rivalClinics: count('clinic', false),
+      care: careDays > 0 ? care / careDays : null,
+      feats: { patients: root.feats?.patients ?? 0, epidemicsCared: root.feats?.epidemicsCared ?? 0 },
+      crisis: root.crisis?.defId ?? null,
+    };
+  }
+  type Result = ReturnType<typeof play>;
+  const show = (r: Result) =>
+    `${r.won ? `kazandı ${r.stars}★ · ${r.day}. gün` : 'süre doldu'} · ${r.patients.toLocaleString('tr-TR')} hasta · ${r.clinics} klinik, ${r.hospitals} hastane (rakip ${r.rivalClinics} klinik)` +
+    (r.care === null ? '' : ` · salgında bakım %${Math.round(r.care * 100)}`);
+  const plans: Record<string, Plan> = {
+    passive: { every: 0 },
+    base: { every: 5 },
+    health: { every: 6, health: 300 },
+    far: { every: 6, health: 1_000 },
+  };
+  for (const id of ['outbreak', 'clinics']) {
+    const def = SCENARIO_BY_ID[id]!;
+    const goal = def.goal as { kind: 'patients'; target: number };
+    const r = Object.fromEntries(Object.entries(plans).map(([name, plan]) => [name, play(id, plan)])) as Record<string, Result>;
+    for (const [name, result] of Object.entries(r)) console.log(`  ${def.title} · ${name.padEnd(7)} ${show(result)}`);
+    expect(
+      `${def.title}: sağlığa yatırmayan kaybediyor (el sürmeyen, yalnız temel vekil)`,
+      !r.passive!.won && !r.base!.won,
+      `${show(r.passive!)} | ${show(r.base!)}`,
+    );
+    expect(`${def.title}: klinik ve hastane kuran sağlıkçı kazanıyor (en az iki yıldız)`, r.health!.won && r.health!.stars >= 2, show(r.health!));
+    const winners = Object.values(r).filter((result) => result.won);
+    const best = Math.min(...winners.map((result) => result.day));
+    expect(
+      `${def.title}: üç yıldız vekillerin en iyisinden iyisini istiyor`,
+      best > def.stars.three,
+      `en iyi vekil ${best}. gün > ${def.stars.three} (hedef ${goal.target.toLocaleString('tr-TR')} hasta, ${def.days} gün)`,
+    );
+    if (id === 'outbreak') {
+      expect(
+        `${def.title}: sağlıkçı eşiği geçip yeni hastane kuruyor ve salgında şehrin bakımını yükseltiyor; el sürmeyende şehir bakımsız`,
+        r.health!.hospitals >= 2 && r.passive!.hospitals === 1 && r.health!.care! > r.passive!.care! + 0.15 && r.passive!.care! < EPIDEMIC_CARE_SHARE,
+        `${show(r.health!)} | ${show(r.passive!)}`,
+      );
+      // Rozetler (Tur 103): salgının sahnesi, sürenin sonuna kadar (hedefsiz).
+      const long = play(id, plans.far!, true);
+      console.log(`  ${def.title} · ${def.days} gün  ${show(long)} · rozet sayaçları ${JSON.stringify(long.feats)}`);
+      expect(
+        `${def.title}: sürenin sonuna kadar oynayan uzak vadeli sağlıkçı iki rozeti de alıyor (Şifa yurdu, Salgında ayakta); el sürmeyen salgında ayakta değil`,
+        long.feats.patients >= ACHIEVEMENT_TARGETS.healer && long.feats.epidemicsCared >= 1 && long.crisis === null && r.passive!.feats.epidemicsCared === 0,
+        `hasta ${long.feats.patients} ≥ ${ACHIEVEMENT_TARGETS.healer} · salgında ayakta ${long.feats.epidemicsCared} (bakım %${Math.round((long.care ?? 0) * 100)}) · el sürmeyen ${r.passive!.feats.epidemicsCared}`,
+      );
+    } else {
+      expect(
+        `${def.title}: sağlıkçı klinik ağını büyütüyor, el sürmeyen üç klinikte kalıyor`,
+        r.health!.clinics >= 6 && r.passive!.clinics === 3,
+        `${show(r.health!)} | ${show(r.passive!)}`,
       );
     }
   }

@@ -30,3 +30,10 @@ describe('senaryo sonucu: geceleme (Tur 94)', () => {
     assert.match(lost('fair', 0.9), /%90/);
   });
 });
+
+describe('senaryo sonucu: hasta (Tur 103)', () => {
+  test('süre dolunca bakılan hastanın hedefe payı', () => {
+    assert.match(lost('outbreak', 0.62), /klinik ve hastanelerin hedefin %62 kadarına baktı/);
+    assert.match(lost('clinics', 0.9), /%90/);
+  });
+});

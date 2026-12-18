@@ -4,7 +4,7 @@ import { pushNews } from '../news';
 import { createRng, nextFloat, pickWeighted } from '../rng';
 import type { CompanyState, GameState } from '../types';
 import { ownerFraction } from './equity';
-import { noteFeat } from './feats';
+import { noteEpidemicEnd, noteFeat } from './feats';
 import { rivalCrisisReaction } from './rivalry';
 import { hasRule, ruleValues } from './rules';
 
@@ -190,6 +190,8 @@ export function runCrisisTick(state: GameState): void {
         noteFeat(state, 'crisesWeathered');
         if (state.feats?.crisisWorth !== undefined && player.netWorth > state.feats.crisisWorth) noteFeat(state, 'crisesGrown');
         delete state.feats!.crisisWorth;
+        // Salgında ayakta (Tur 103): salgının günlerinde şehrin ortalama bakımı.
+        if (def?.effects.untreatedLoss) noteEpidemicEnd(state);
       }
       state.nextCrisisDay = day + rangeFrom(crisisDice(state, day), crisisTiming(state).gapDays);
       if (def) pushNews(state, 'good', def.endTitle, def.endBody);

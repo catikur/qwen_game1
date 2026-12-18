@@ -1121,6 +1121,13 @@ export interface RunFeats {
   nights?: number;
   /** Kapalı gişe (Tur 94): şehirdeki en az üç otelin hepsinin tam dolu olduğu gece. */
   fullHouses?: number;
+  /** Klinik ve hastanelerin hastası (Tur 103): her gün muayene ve tedavi, tam sayıya yuvarlı. */
+  patients?: number;
+  /** Şehrin hastalarının ortalama en az %75'ine bakılarak atlatılan salgın (Tur 103). */
+  epidemicsCared?: number;
+  /** Süren salgının günlerinde şehrin bakım payının toplamı ve gün sayısı (Tur 103); salgın bitince siliniyor. */
+  epidemicCare?: number;
+  epidemicDays?: number;
 }
 
 /** Uzaktaki şehrin kârından holding kasasına akan pay (Tur 32). */
@@ -1406,6 +1413,8 @@ export interface ScenarioState {
   tradeProfit?: number;
   /** Turizm (Tur 94): senaryo boyunca otellerin gecelemesi (dolu oda × gece). */
   nights?: number;
+  /** Sağlık (Tur 103): senaryo boyunca klinik ve hastanelerin hastası (muayene ve tedavi). */
+  patients?: number;
   /** Sonuç ekranı görüldü mü. */
   resultSeen?: boolean;
 }

@@ -24,7 +24,7 @@ export function scenarioGoalText(def: ScenarioDef): string {
     target:
       goal.kind === 'netWorth' || goal.kind === 'power' || goal.kind === 'trade'
         ? formatMoney(goal.target)
-        : goal.kind === 'nights'
+        : goal.kind === 'nights' || goal.kind === 'patients'
           ? formatNumber(goal.target)
           : '',
     share: goal.kind === 'chain' ? Math.round(goal.share * 100) : '',
