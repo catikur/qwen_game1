@@ -38,12 +38,6 @@ const PackActions = lazy(() => shelf().then((m) => ({ default: m.PackActions }))
 const PackAdd = lazy(() => shelf().then((m) => ({ default: m.PackAdd })));
 const PackEditorHost = lazy(() => shelf().then((m) => ({ default: m.PackEditorHost })));
 
-/**
- * Kampanyadan başlatılan senaryodan dönen oyuncu kampanyaya düşsün (Tur 105);
- * senaryo listesinden başlatandan dönen listeye (Tur 39). Sayfa açık
- * kaldıkça hatırlanıyor; yeniden yüklenen sayfa listeye düşüyor.
- */
-let fromCampaign = false;
 
 /**
  * Açılış ekranı.
@@ -56,6 +50,7 @@ export function NewGameScreen({
   onStart,
   onCancel,
   initialScenario,
+  initialCampaign = false,
   deliverFile,
   notice,
 }: {
@@ -72,10 +67,14 @@ export function NewGameScreen({
     modifiers: ModifierId[],
     /** Şehrin türü (Tur 76): yalnız serbest şehirde; lig ve senaryo dengeli. */
     cityType: CityTypeId,
+    /** Senaryo kampanyadan kuruluyor (Tur 105): dönüşte kampanyaya düşülsün. */
+    campaign: boolean,
   ) => void;
   onCancel?: () => void;
   /** Senaryodan dönen oyuncu listeye düşsün (Tur 39). */
   initialScenario?: string;
+  /** Açık koşu kampanyadan kuruldu (Tur 105, `isCampaignRun`): dönen oyuncu kampanyaya düşsün. */
+  initialCampaign?: boolean;
   /** Editörün "dosya olarak indir"i (kabuğun; masaüstünde İndirilenler). */
   deliverFile?: (filename: string, text: string) => Promise<string>;
   /** Açılışta otomatik kayıt açılmadıysa nedeni (Tur 75): oyuncu sessizce yeni oyuna düşmesin. */
@@ -93,7 +92,7 @@ export function NewGameScreen({
   // Senaryo bağlantısıyla gelen (Tur 67, `?paket=`) senaryo sekmesinde, kod ekleme kutusunda.
   const invite = inviteCode();
   const [mode, setMode] = useState<'free' | 'league' | 'daily' | 'campaign' | 'scenario'>(
-    initialScenario && fromCampaign && campaignChapterOf(initialScenario) ? 'campaign' : initialScenario || packLinkCode() ? 'scenario' : invite ? 'league' : 'free',
+    initialScenario && initialCampaign && campaignChapterOf(initialScenario) ? 'campaign' : initialScenario || packLinkCode() ? 'scenario' : invite ? 'league' : 'free',
   );
   const league = mode === 'league';
   const daily = mode === 'daily';
@@ -153,10 +152,9 @@ export function NewGameScreen({
   // şehri ve zorluğu tanımından; rehber ilk oyun içindir, senaryoda kapalı.
   // Editörün "dene"si (Tur 68): taslağın tanımıyla, kaydetmeden.
   const tryScenario = (def: ScenarioDef) =>
-    onStart(name.trim() || t('hud.newGame.defaultName'), ceoId, def.difficulty, null, def.citySize, false, def, [], DEFAULT_CITY_TYPE);
+    onStart(name.trim() || t('hud.newGame.defaultName'), ceoId, def.difficulty, null, def.citySize, false, def, [], DEFAULT_CITY_TYPE, false);
 
-  const submit = () => {
-    fromCampaign = mode === 'campaign';
+  const submit = () =>
     onStart(
       name.trim() || t('hud.newGame.defaultName'),
       ceoId,
@@ -167,8 +165,8 @@ export function NewGameScreen({
       scenarioMode ? picked.id : null,
       free ? modifiers : [],
       free ? cityType : DEFAULT_CITY_TYPE,
+      mode === 'campaign',
     );
-  };
 
   return (
     <div className="newgame">

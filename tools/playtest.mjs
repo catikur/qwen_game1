@@ -11055,6 +11055,25 @@ async function finish(browser, consoleErrors) {
         && back.chapters.map((c) => c.open).join(',') === 'true,true,false,false,false' && back.chapters[1].cards === 3
         && back.stars === '5/48' && back.next === 'consortium' && back.selected === 'consortium',
       JSON.stringify({ stars: back.stars, open: back.chapters.map((c) => c.open), next: back.next, selected: back.selected }));
+    // Kampanyanın işareti koşuda, son tıklamada değil (Cursor #137): listeden kurulmuş başka bir
+    // koşunun kaydı açılınca (aynı senaryo, başka kuruluş anı) dönen oyuncu listeye düşüyor.
+    await kp.locator('.newgame-actions button:has-text("Vazgeç")').click();
+    await kp.waitForSelector('.topbar', { timeout: 10000 });
+    await kp.evaluate(() => {
+      const c = window.__capital;
+      const other = JSON.parse(JSON.stringify(c.getState()));
+      other.meta.createdAtIso = '2026-01-01T00:00:00.000Z';
+      c.engine.replaceState(other);
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await kp.waitForTimeout(300);
+    await kp.locator('.topbar-actions [data-panel="saves"]').click();
+    await kp.waitForTimeout(300);
+    await kp.locator('button:has-text("Yeni oyun")').first().click();
+    await kp.waitForSelector('.newgame', { timeout: 10000 });
+    check('Listeden kurulmuş başka bir koşudan dönen oyuncu kampanyaya değil listeye düşüyor (işaret koşuda)',
+      (await kp.locator('.mode-picker [data-mode="scenario"][aria-checked="true"]').count()) === 1
+        && (await kp.locator('.mode-picker [data-mode="campaign"][aria-checked="true"]').count()) === 0);
     // Senaryo listesi kampanyanın ilerlemesini aynı kayıttan gösteriyor.
     await kp.locator('.mode-picker [data-mode="scenario"]').click();
     check('Senaryo listesinde aynı yıldızlar (tek kayıt)',

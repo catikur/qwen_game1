@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server.edge';
 import { campaignProgress } from '@capital/core';
 import { CampaignView, currentCampaign } from '../src/CampaignView';
 import { recordScenarioResult, scenarioRunKey } from '../src/scenarioBest';
+import { isCampaignRun, markCampaignRun } from '../src/campaignRuns';
 
 const chapters = (html: string) =>
   [...html.matchAll(/data-campaign-chapter="([a-z]+)" data-unlocked="(true|false)" data-stars="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}:${m[3]}`);
@@ -36,5 +37,13 @@ describe('kampanya ekranı', () => {
     assert.equal(progress.chapters[0]!.stars, 3);
     assert.equal(progress.chapters[1]!.unlocked, true);
     assert.equal(progress.next, 'rescue');
+  });
+
+  test('kampanyanın işareti koşuda: yalnız işaretlenen kuruluş anı (Cursor #137)', () => {
+    markCampaignRun('2026-12-18T10:00:00.000Z');
+    assert.equal(isCampaignRun('2026-12-18T10:00:00.000Z'), true);
+    // Listeden kurulmuş başka bir koşu (kayıttan açılan) kampanyanın değil.
+    assert.equal(isCampaignRun('2026-12-18T11:00:00.000Z'), false);
+    assert.equal(isCampaignRun(undefined), false);
   });
 });

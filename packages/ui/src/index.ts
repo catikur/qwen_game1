@@ -25,6 +25,7 @@ export { AuctionChip, AuctionPanel } from './AuctionPanel';
 export { MarketPanel } from './MarketPanel';
 export { CeoPortrait } from './CeoPortrait';
 export { NewGameScreen } from './NewGame';
+export { isCampaignRun, markCampaignRun } from './campaignRuns';
 export { ScenarioBriefScreen, ScenarioResultScreen, scenarioToLaunch } from './ScenarioScreens';
 export { recordScenarioResult, scenarioRecord } from './scenarioBest';
 export { CareerPanel, CareerRunLine } from './CareerPanel';
