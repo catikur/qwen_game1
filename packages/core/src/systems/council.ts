@@ -161,7 +161,8 @@ function crisisMotionOf(
   const def = crisis && crisesEnabled(state) ? CRISIS_BY_ID[crisis.defId] : undefined;
   const motion = def?.motion;
   if (!crisis || !def || !motion) return null;
-  if (crisis.phase === 'active' && crisis.endDay - state.time.day <= COUNCIL.lobbyWindowDays) return null;
+  // Uyarıda da (Bugbot #134): senaryonun krizi uzun uyarıyla senaryonun son günü bitiyor.
+  if (crisis.endDay - state.time.day <= COUNCIL.lobbyWindowDays) return null;
   const { category } = motion;
   if (motions.some((m) => m.category === category)) return null;
   if ((state.policies ?? []).some((p) => p.category === category && p.untilDay > state.time.day)) return null;

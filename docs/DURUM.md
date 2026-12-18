@@ -12278,6 +12278,16 @@ en iyisinden iyisini istiyor" düştü: en iyi vekil (`far`) 90. günde 3★
 (öbür altı sarsıntıda 93. gün). Ana dalda da aynı (salgından değil, Tur
 94'ten beri sınırda). Üç yıldız 90 → 88 gün; yedi sarsıntıda bölüm 11/11.
 
+**Sarsıntı 3'ün iki sınırı.** Tam koşu 446/448; ikisi de ana dalda aynı
+(salgından değil), ölçülen iddiaya çevrildi:
+- *Uzlaşma işe yarıyor:* bedel ortalamada −%5 (sınır −%3). Tohum 1'in
+  tövbekâr kolu 70,0 M ₺'ye sıçrıyor (öbür sarsıntılarda 61,8), uzlaşan
+  62,0'da: fark uzlaşmanın değil tövbekârın şansı. Bedel artık ortancada
+  (yedi sarsıntıda +%1 … −%2).
+- *Üç yol gerçekten farklı:* gayrimenkul vekilinin kira payı tohum 42'de
+  %19,5 (sınır %20; öbür sarsıntılarda %22). Kira payı artık ortancada en
+  az beşte bir, her koşuda en az %18 (yedi sarsıntıda %20–27).
+
 **Tur 101'in adayları.**
 - *Hastanenin iyimser tahmini* (×1,40, gerçekte ×1,10): bu turda yok.
   Düzeltmesi her ilk giren mağazanın yapı menüsündeki sırasını
@@ -12299,13 +12309,18 @@ hastası (`probe-epidemic-day`); o günün meclis önergeleri
   zarından bağımsızlığı); talep (uyarıda etki yok, sağlık ×1,5, kayıp
   bakımsız payla doğrusal, bayrak kapalıyken yok); şehrin boşluğu
   (talep ağırlıklı); gündemin bakım payı; meclis (salgında üçüncü
-  önerge, vergi ya da teşvik; yürürlükte karar, oylamaya yetişmeyen
-  salgın ve ekonomik kriz önerge getirmiyor). Eski kodda kırmızı
-  (salgın, `cityGap` ve önergesi yok).
+  önerge, vergi ya da teşvik; oturumda sağlık önergesi, yürürlükte
+  karar, oylamaya yetişmeyen salgın — uyarıda da — ve ekonomik kriz
+  önerge getirmiyor). Eski kodda kırmızı (salgın, `cityGap` ve önergesi
+  yok). Bugbot (#134): uyarıdaki salgının oylamaya yetişmesi
+  denetlenmiyordu (senaryo paketi salgını uzun uyarıyla seçebiliyor,
+  senaryonun krizi son günü bitiyor); test eski kodda kırmızı.
 - Denge: 448 kontrol (443 → 448). Sarsıntısız tam koşu 448/448 (dört
   süreç). Sarsıntı 1'in tam koşusu 447/448: Liman kentinde yaz
   (yukarıda), düzeltmeden sonra bölüm yedi sarsıntıda 11/11. Salgının
-  bölümü yedi sarsıntının hepsinde 5/5. Sarsıntı 2'nin tam koşusu 448/448.
+  bölümü yedi sarsıntının hepsinde 5/5. Sarsıntı 2'nin tam koşusu
+  448/448; sarsıntı 3'ünkü 446/448 (iki sınır, yukarıda), bölümleri
+  (Rakipler 2.0, Yollar) düzeltmeden sonra yedi sarsıntıda 9/9.
 - `pnpm census` ana dalla birebir aynı: tohum 1/7/42'nin ilk krizi enerji
   krizi, zaferden (529–678. gün) önce salgın yok (tohum 42'nin salgını
   863. günde); salgını görmeyen sıranın takvimi eskisi.

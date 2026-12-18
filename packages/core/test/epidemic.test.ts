@@ -150,12 +150,17 @@ describe('salgında meclis', () => {
     return state;
   }
 
-  test('salgında üçüncü önerge sağlığa: bakım görülüyorsa vergi, görülmüyorsa teşvik', () => {
-    // Krizsiz önergelerinde sağlık olmayan ilk oturum.
+  /** Krizsiz önergelerinde sağlık olmayan ilk oturum (tohum 9'un 390. günündeki oturumda sağlık vergisi var). */
+  function calmSession(): GameState {
     const state = sessionDay();
     for (let k = 0; k < 20 && generateMotions(state).some((motion) => motion.category === 'health'); k++) state.time.day += COUNCIL.sessionEveryDays;
+    assert.ok(generateMotions(state).every((motion) => motion.category !== 'health'), 'sağlıksız oturum bulundu');
+    return state;
+  }
+
+  test('salgında üçüncü önerge sağlığa: bakım görülüyorsa vergi, görülmüyorsa teşvik', () => {
+    const state = calmSession();
     const calm = generateMotions(state);
-    assert.ok(calm.every((motion) => motion.category !== 'health'), 'sağlıksız oturum bulundu');
 
     state.crisis = { defId: 'epidemic', phase: 'warning', activeDay: state.time.day + 30, endDay: state.time.day + 120 };
     setHealthGap(state, 0.8);
@@ -177,12 +182,19 @@ describe('salgında meclis', () => {
   });
 
   test('salgın önergesi yinelenmiyor: yürürlükte sağlık kararı varsa ya da salgın oylamadan önce bitiyorsa yok', () => {
-    const state = sessionDay();
+    // Oturumda zaten sağlık önergesi varsa (tohum 9, 390. gün: sağlık vergisi) ikincisi gelmiyor.
+    const busy = sessionDay();
+    const before = generateMotions(busy);
+    assert.equal(before.filter((motion) => motion.category === 'health').length, 1, 'oturumda sağlık önergesi var');
+    busy.crisis = { defId: 'epidemic', phase: 'active', activeDay: busy.time.day - 10, endDay: busy.time.day + 90 };
+    setHealthGap(busy, 0.8);
+    assert.deepEqual(generateMotions(busy), before, 'ikinci sağlık önergesi yok');
+
+    const state = calmSession();
     const base = generateMotions(state).length;
     state.crisis = { defId: 'epidemic', phase: 'active', activeDay: state.time.day - 10, endDay: state.time.day + 90 };
     setHealthGap(state, 0.8);
-    const extra = generateMotions(state).filter((motion) => motion.category === 'health');
-    assert.equal(extra.length, 1, 'tek sağlık önergesi');
+    assert.equal(generateMotions(state).length, base + 1, 'salgında üçüncü önerge');
 
     state.policies = [{ kind: 'category_relief', category: 'health', rate: COUNCIL.reliefRate, untilDay: state.time.day + 30, title: 'teşvik' }];
     assert.equal(generateMotions(state).length, base, 'yürürlükte karar varken yok');
@@ -190,6 +202,12 @@ describe('salgında meclis', () => {
     state.policies = [];
     state.crisis.endDay = state.time.day + COUNCIL.lobbyWindowDays;
     assert.equal(generateMotions(state).length, base, 'oylamaya yetişmiyorsa yok');
+
+    // Uyarıda da (Bugbot #134): senaryonun salgını uzun uyarıyla, senaryonun son günü biter.
+    state.crisis = { defId: 'epidemic', phase: 'warning', activeDay: state.time.day + 10, endDay: state.time.day + COUNCIL.lobbyWindowDays };
+    assert.equal(generateMotions(state).length, base, 'uyarıdaki salgın oylamadan önce bitiyorsa yok');
+    state.crisis.endDay += 1;
+    assert.equal(generateMotions(state).length, base + 1, 'oylamaya yetişen uyarıda var');
 
     state.crisis = { defId: 'rate_shock', phase: 'active', activeDay: state.time.day - 10, endDay: state.time.day + 90 };
     assert.equal(generateMotions(state).length, base, 'ekonomik krizde yok');
