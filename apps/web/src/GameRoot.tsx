@@ -728,7 +728,7 @@ export function GameRoot({
           onReplay={(id) => {
             const state = engine.getState();
             const player = getPlayer(state);
-            const campaign = isCampaignRun(state.meta.createdAtIso) && campaignChapterOf(id) !== undefined;
+            const campaign = isCampaignRun(state) && campaignChapterOf(id) !== undefined;
             onReplayScenario(scenarioToLaunch(scenarioDefOf(state), id), player.name, player.ceoId, campaign);
           }}
         />

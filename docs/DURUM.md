@@ -12753,8 +12753,13 @@ Meridyen'in isabeti) Tur 107'de mirasla ele alınacak.
 - *İnceleme (Cursor #137).* Dönüşte kampanyaya düşmenin işareti son
   kurulum tıklamasındaydı: kampanyadan bir senaryo kurup listeden
   kurulmuş başka bir senaryonun kaydını açan oyuncu da kampanyaya
-  düşüyordu. İşaret artık koşunun kuruluş anında; tarayıcı kontrolü
-  eski kodda kırmızıydı. Tam koşu yerelde sürüyor; sonucu birleşmeden önce bu satırda.
+  düşüyordu. İşaret artık koşunun kendisinde; tarayıcı kontrolü
+  eski kodda kırmızıydı. İkinci bulgu: işaret etkin şehrin kuruluş
+  anındaydı; "Holding: iki şehir" ikinci şehirde başlıyor, kurucu şehre
+  geçen oyuncunun etkin şehri başka bir an taşıyordu. İşaret artık
+  kariyerin koşu kimliğinde (`runKeyOf`, şehirden şehre aynı); birim
+  testi eski kodda kırmızıydı. Tam koşu yerelde sürüyor; sonucu
+  birleşmeden önce bu satırda.
 - i18n (Almanca) 0 hata; tip denetimi temiz; paket sınırları içinde
   (135,4 KB / 57,8 KB; kurulumun yolu +2,0, ana parça +1,7 KB:
   kampanyanın ekranı ve metinleri). Lig izi `aec289efca1d7651` (aynı).

@@ -2,7 +2,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
-import { campaignProgress } from '@capital/core';
+import { GameEngine, campaignProgress, createScenarioGame } from '@capital/core';
 import { CampaignView, currentCampaign } from '../src/CampaignView';
 import { recordScenarioResult, scenarioRunKey } from '../src/scenarioBest';
 import { isCampaignRun, markCampaignRun } from '../src/campaignRuns';
@@ -39,11 +39,27 @@ describe('kampanya ekranı', () => {
     assert.equal(progress.next, 'rescue');
   });
 
-  test('kampanyanın işareti koşuda: yalnız işaretlenen kuruluş anı (Cursor #137)', () => {
-    markCampaignRun('2026-12-18T10:00:00.000Z');
-    assert.equal(isCampaignRun('2026-12-18T10:00:00.000Z'), true);
+  test('kampanyanın işareti koşuda: yalnız işaretlenen koşu (Cursor #137)', () => {
+    const run = createScenarioGame('rescue', { companyName: 'Kampanya AŞ' });
+    markCampaignRun(run);
+    assert.equal(isCampaignRun(run), true);
     // Listeden kurulmuş başka bir koşu (kayıttan açılan) kampanyanın değil.
-    assert.equal(isCampaignRun('2026-12-18T11:00:00.000Z'), false);
-    assert.equal(isCampaignRun(undefined), false);
+    const other = structuredClone(run);
+    other.meta.createdAtIso = '2000-01-01T00:00:00.000Z';
+    assert.equal(isCampaignRun(other), false);
+    assert.equal(isCampaignRun(null), false);
+  });
+
+  test('holding: kurucu şehre geçince de koşu kampanyanın (Cursor #137)', () => {
+    const engine = new GameEngine(createScenarioGame('holding', { companyName: 'Kampanya AŞ' }));
+    assert.ok(engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' }).ok);
+    const second = engine.getState();
+    markCampaignRun(second);
+    assert.ok(engine.dispatch({ type: 'SWITCH_CITY', index: 0 }).ok);
+    const founding = engine.getState();
+    // Senaryo ikinci şehirde başlıyor; kurucu şehrin kuruluş anı başka.
+    assert.notEqual(founding.meta.createdAtIso, second.meta.createdAtIso);
+    assert.equal(founding.scenario?.id, 'holding');
+    assert.equal(isCampaignRun(founding), true);
   });
 });

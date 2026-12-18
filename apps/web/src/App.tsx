@@ -112,7 +112,7 @@ export function App(): ReactElement {
       setPreparing({ title: builder.def.title, done: builder.daysDone(), total: builder.totalDays });
       if (finished) {
         const next = builder.finish();
-        if (campaign) markCampaignRun(next.meta.createdAtIso);
+        if (campaign) markCampaignRun(next);
         begin(loaded, next);
       }
       else setTimeout(tick, 0);
@@ -184,7 +184,7 @@ export function App(): ReactElement {
         {...(notice ? { notice } : {})}
         deliverFile={(filename, text) => import('./host').then((host) => host.deliverTextFile(filename, text))}
         {...(engine?.getState().scenario
-          ? { initialScenario: engine.getState().scenario!.id, initialCampaign: isCampaignRun(engine.getState().meta.createdAtIso) }
+          ? { initialScenario: engine.getState().scenario!.id, initialCampaign: isCampaignRun(engine.getState()) }
           : {})}
         {...(engine ? { onCancel: () => setPhase('playing') } : {})}
       />
