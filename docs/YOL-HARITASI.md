@@ -768,8 +768,8 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
     ×0,94.
   - Rakipler de aynı tahminle karar veriyor: Meridyen daha isabetli
     yatırıyor. Acımasız'da sekiz tohumun 5'i kazanılıyor (ana dalda 6);
-    şehir türlerinde birkaç koşuda vekil eşiği geçiyor ama Meridyen kaçıyor
-    (açık bulgu, DURUM Tur 104).
+    şehir türlerinde sarsıntıya göre 63 koşunun 0–3'ünde vekil eşiği geçiyor
+    ama Meridyen kaçıyor (açık bulgu, DURUM Tur 104).
   - Senaryolar ayarlandı: Zincir ustası üç yıldız 90 → 80 gün,
     Konsorsiyuma karşı üç yıldız 380 → 370 ve iki yıldız 420 → 430 gün,
     Kahve yolu iki yıldız 260 → 270 gün, Kentsel dönüşüm 7 → 7,5 M ₺.
@@ -782,6 +782,9 @@ Turlar (taslak, Tur 100'ün sonunda; kullanıcı değiştirebilir):
     hatası).
   - Faz 12 raporu DURUM'da (`pnpm census`: sağlığın kâr payı, geç oyunun
     yeni türleri).
+  - CI'ın denge günlüğü raporun ilk 64 KB'ında kesiliyordu (Tur 99'dan
+    beri, 457 kontrolün 372'si görünüyordu; çıkış kodu doğruydu): araç
+    artık `process.exitCode` ile çıkıyor.
   - Sürüm 1.16.0; lig izi değişti (`ee5117b4d51e4f02` →
     `aec289efca1d7651`; izde menünün hastane ve kafe tahmini): sunucu
     dağıtımı kullanıcının onayıyla.
@@ -856,7 +859,7 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
-| **Rakipler de dürüst tahminle mi kursun? (Tur 104)** | zorluk | **evet** (varsayılan): yapı menüsünün tahmini tek; rakiplerin eski iyimser tahmini kötü yatırım demekti. Meridyen daha isabetli: Acımasız'da sekiz tohumun 6'sı yerine 5'i kazanılıyor, şehir türlerinde birkaç koşuda vekil eşiği geçip Meridyen'in arkasında kalıyor. Kullanıcı zorluğun yeniden ayarını isteyebilir (Faz 13'ün kampanya eğrisiyle) |
+| **Rakipler de dürüst tahminle mi kursun? (Tur 104)** | zorluk | **evet** (varsayılan): yapı menüsünün tahmini tek; rakiplerin eski iyimser tahmini kötü yatırım demekti. Meridyen daha isabetli: Acımasız'da sekiz tohumun 6'sı yerine 5'i kazanılıyor, şehir türlerinde sarsıntıya göre 63 koşunun 0–3'ünde vekil eşiği geçip Meridyen'in arkasında kalıyor. Kullanıcı zorluğun yeniden ayarını isteyebilir (Faz 13'ün kampanya eğrisiyle) |
 | **Sağlık Kliniği nereye? (Tur 101)** | Faz 12 | **yeni sağlık kategorisine** (kullanıcı: "Dağıt ve varsayılanla"): hizmetin talebi küçüldü, eski kayıtta klinik sağlığa taşınıyor |
 | **Sağlık bir zafer yolu mu? (Tur 101)** | Faz 12 | **evet, eşikle** (kullanıcı: "Dağıt ve varsayılanla"): kârın en az %10'u klinik ve hastaneden |
 | **Rakip hastane kursun mu? (Tur 101)** | Tur 101 | **hayır, hastane oyuncunun** (varsayılan, ölçümle: rakip hastanesi oyun başına 3–5, rakiplerin geç oyunu +%8–41); Tur 102'de sınırlı olarak yeniden ele alınabilir |

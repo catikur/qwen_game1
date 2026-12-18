@@ -12441,6 +12441,237 @@ tahmini (`docs/YOL-HARITASI.md`).
 
 ---
 
+### Tur 104 — Değerlendirme ve Faz 12 raporu
+
+Faz 12'nin son turu: yapı menüsünün mağaza tahmini dürüst, Faz 12'nin
+raporu. Sürüm 1.16.0; şema aynı (v11). Lig izi değişti
+(`ee5117b4d51e4f02` → `aec289efca1d7651`): tahmin vekilin ve rakibin
+kararına giriyor; sunucunun dağıtılması kullanıcının onayıyla.
+
+**Teşhis: ilk giren mağazanın tahmini iyimser.** Tur 101'in adayı
+(hastanenin tahmini ×1,40 fiyat görüyordu, gerçekte ×1,10). Ölçüm
+(`entry.ts`): üç tohumda 150., 300. ve 450. gün, her açık bölgede
+menünün en iyi iki mağazası (ana dalda 86 ölçüm, 18'i hastane; Tur
+104'te 84 ve 16: vekilin yolu tahminle değişiyor), ikiz dünyada 60 gün;
+tahmin ile 30–60. günlerin ortalaması.
+
+| tahmin / gerçek (ortanca) | ana dal | Tur 104 |
+|---|---|---|
+| birim gelir, boş talep ≥ %30 | ×1,14 (1,01–1,46) | ×0,99 (0,91–1,11) |
+| birim gelir, boş talep < %30 | ×1,03 | ×1,00 |
+| birim gelir, ilk giren | ×1,17 | ×0,98 |
+| birim gelir, hastane | ×1,17 | ×0,94 |
+| şirketin marjinal kârı, ilk giren | ×1,30 | ×0,84 |
+| şirketin marjinal kârı, rakipli bölge | ×1,34 | ×0,98 |
+| şirketin marjinal kârı, hastane | ×1,51 | ×0,94 |
+
+Üç neden, üç düzeltme (`estimateInvestment`):
+1. *Fiyat açılıştan önceki boşlukla.* Motor fiyatı her gün dünkü boş
+   talepten kuruyor; mağaza açılınca kendi bölgesinin boşluğunu
+   dolduruyor ve fiyat iniyor. Tahmin artık önce bugünkü boşlukla payı
+   buluyor, mağazanın kendi bölgesine ayrılacak kapasitesini (pazar
+   adımının kuralı: talep × erişim oranında) boşluktan düşüyor ve fiyatı
+   kalan boşlukla, mağazanın kendisi de sayılarak yeniden kuruyor.
+2. *Yamyamlık boşluktan sonra.* Eski şubelerin kaybı boşluk ne olursa
+   olsun payla kesiliyordu. Boş talep varsa yeni şube önce boşluğu
+   alıyor (pazar adımının ikinci geçişi), eski şubelerin satışından
+   yalnızca fazlası.
+3. *Kendi şubelerinin fiyatı.* Yeni şube boşluğu doldurunca o bölgelerde
+   kendi eski şubelerinin otomatik fiyatı da iniyor. Salgında dördüncü
+   hastane kendi üç hastanesinin fiyatını ×1,08'den ×1,00'a indiriyor:
+   günde ~9 bin ₺, yeni hastanenin şirkete kârının yarısı. Aynı bölgede
+   rakip sayısının bir artması (kalabalık indirimi, mağaza başına %2)
+   sayılmıyor: motorda var ama bölgenin bütün mağazalarını aynı oranda
+   indiriyor. Saymak tahmini karamsar yaptı (şirketin marjinal kârı
+   rakipli bölgede ×0,92, ilk girende ×0,88; saymadan ×0,98 ve ×0,84) ve
+   enerji vekili aynı bölgede ikinci şubeyi açmayınca liman
+   kentinde Meridyen'e yetişemedi (altı tohumun 3–4'ünde kazandı;
+   saymadan ve ana dalda 5'inde).
+
+İkinci ve üçüncüsü birlikte: yalnız birincisiyle salgında dördüncü
+hastanenin şirkete marjinal kârı tahminde 0,3–1,0 bin ₺/gün, ikizde
+3,7–4,8 bin ₺ (yamyamlık şişkin); yalnız ikincisini ekleyince 9–11 bin ₺,
+ikizde 1,5–3,3 bin ₺ (kendi fiyatı yok). Üçüyle (*Salgın kapıda*, 47.
+gün, üç aday bölge) tahmin 2,0–3,4 bin ₺, ikiz 1,6–3,4 bin ₺; yeni
+hastanenin kendi kârı tahminde 18,2–18,7 bin ₺, ikizde 16,0–17,8 bin ₺.
+
+**Rakipler de aynı tahminle.** Rakiplerin yapı seçimi (`chooseBuilding`,
+geri ödeme kapısı) ve zincir kartı da `estimateInvestment`'ı kullanıyor.
+Eski tahmin ilk gireni ve hastaneyi iyimser gösterdiği için rakipler de
+kötü yatırım yapıyordu; dürüst tahminle Meridyen daha isabetli büyüyor:
+- *Acımasız:* tohum 3'te 500. günde 68,7 M ₺ (ana dalda 55,0 M ₺); iki
+  kalibrasyon tohumunun ikisinde de bilgili vekili 1.300 günde geçiyor.
+  Sekiz tohumda zafer yedi sarsıntının altısında 5/8 (815–1.208. gün),
+  birinde 4/8; ana dalda 6/8 (819–890).
+- *Şehir türleri:* sarsıntıya göre 63 koşunun 0–3'ünde vekil zafer
+  eşiğini geçiyor ama Meridyen önde ve kaçıyor: liman kentinde gayrimenkul
+  tohum 1 (yedi sarsıntının altısında; eşik 626. gün) ve enerji tohum 42
+  (dördünde; 674–682), başkentte enerji tohum 7 (beşinde; 708) ve turizm
+  tohum 7 (birinde; 616). 1.400. günde Meridyen 350–620 M ₺, vekil
+  170–300 M ₺. Ana dalda gayrimenkul ve başkentin enerjisi 623. ve 635.
+  günde kazanılıyor; liman kentinin enerji yolu ana dalda da açık bulgu
+  (§4.12). Sağlık yolu her türde her tohumda kazanıyor.
+- *Sağlık vekili* ikinci ve üçüncü hastanesini ~100 gün geç kuruyor (tohum
+  1'de 292 → 397 ve 439 → 537. gün): eski tahmin hastanenin şirkete
+  kârını ×1,51 gösteriyordu.
+- *Zincir kartı* mağazanın geri ödemesi uzayınca zinciri daha erken
+  öneriyor; ortalama günlük kâra katkısı yedi sarsıntıda +%0–13 (ortanca
+  +%2; Tur 103'te +%4–8).
+
+**Senaryolar ayarlandı.** Dört senaryonun sonucu değişti (yedi
+sarsıntıda):
+
+| Senaryo | ana dal | Tur 104 | ayar |
+|---|---|---|---|
+| Zincir ustası | 3 günde bir 91., 5 günde bir 96. gün | 85. ve 86. gün | üç yıldız 90 → 80 gün |
+| Konsorsiyuma karşı | 386. ve 411. gün | 375. ve 422. gün | üç yıldız 380 → 370, iki yıldız 420 → 430 gün |
+| Kahve yolu | bilgili tüccar 250–253. gün | 261. gün | iki yıldız 260 → 270 gün |
+| Kentsel dönüşüm | ihale vekili 7 M ₺ ile 215–222. gün | 7 M ₺ ile yedi sarsıntının beşinde devralınıyor | nakit 7 → 7,5 M ₺ (222. ve 215. gün) |
+
+Kentsel dönüşümde temel vekilin nakdi başka mağazalara gidiyor; ihale
+vekili 110. günün dönüşüm başvurusunu birkaç yüz bin ₺ ile kaçırıyordu.
+*Salgın kapıda*'nın eşikleri aynı: 300 günlük sağlıkçı yeni hastanesini
+geç kurup 116. günde bir yıldızla varıyor (ana dalda 100. gün, iki
+yıldız); iki yıldızı hastaneyi kârdan önce kuran uzak vadeli sağlıkçı
+alıyor (86. gün, dört hastane, salgında bakım %77). Üç yıldız 85 gün en
+iyi vekilden iyi.
+
+**Denge testi.** Tahmin dengenin her yerine dokunuyor. Yedi sarsıntının
+ilk tam koşusunda her birinde 8–10 kırmızı; her biri ölçüldü, ya ölçüm
+hatası düzeltildi ya da iddia ölçülene çevrildi:
+- *Meclisin lobisi:* lider ve nakdi oylama gününden okunuyordu; rakip
+  kararını oturumun üçüncü gününde veriyor. Tohum 1'de Meridyen 123.
+  günde 0,65 M ₺ ile bağışa yetmemişti, 139. günde 1,04 M ₺ ile "imkânı
+  olan" sayılıyordu. Artık lobi gününden.
+- *Bankanın kötü günü:* savaştan önceki vekil normal tempodaydı; dürüst
+  fiyatla hizmet ağırlıklı bir portföyle ×0,6'da başa baş gidip hacizden
+  kurtuluyordu. Kötü gün artık aceleci şirkete (ana dalın kodu yeni
+  tahminle iki kontrolde düşüyor). Derinlik "daha çok haciz ya da daha
+  düşük net değer": tohum 7'de borçsuz kol 3 haciz yiyip 6 arsa ve +299 B
+  ₺ ile kalıyor, borçlu 2 haciz, arsasız, −168…−273 B ₺.
+- *Kademeler:* Acımasız iki tohum yerine sekiz tohumda, en az yarısı
+  (oran eskisi).
+- *Ek kurallar:* savunmasız yavaş vekilin düşüş günü ortancayla
+  (kuralsız 790, Fırtınalı yıllar 771–788, Aç gözlü rakipler 717, Sıkı
+  banka 631, dördü 541): ortalamada tek tohum 1 gün farkla kaçırıyordu.
+- *Karanlık kış:* sıkı bankanın kredisini (510 B ₺, %13,5) çeken kol
+  hedefin %96'sında süreyi dolduruyor; kredisiz 172., kuralsız krediyle
+  173. günde kazanılıyor. İddia: kredi senaryoyu bozmuyor.
+- *Ücret çarpanı:* 1,02–1,06 (Tur 103'te 1,06–1,12); her tohumda ×1 ile
+  ×1,35 arasında, ortalamada en az ×1,03.
+- *Zincir kartı:* çoğunluk 560. günün net değeriyle (her sarsıntıda 3–4/5
+  önde); son 180 günün günlük kârında yedi sarsıntının üçünde 2/5.
+- *Kentsel dönüşüm işliyor:* tavanı tabanın 4 katı olan vekil yedi
+  sarsıntının ikisinde hiçbir ihaleyi kazanmıyor; kararlı geliştirici
+  (6 kat, senaryonun ihale vekili gibi) her tohumda 3–6 proje kuruyor.
+- *Şehir türleri ve turizm:* "her yol her şehirde kazanıyor" yerine her
+  yol tohumlarının çoğunda kazanıyor, kazanamadığı koşuda zafer eşiğini
+  geçiyor (`pathHolds`, yol koşusunda `reachedDay`). Eşiğe varmayan ya
+  da şirketini kaybeden koşu iddiayı düşürüyor.
+- *Salgın:* 480. günde sağlık vekilinin 2–3 hastanesi var (ana dalda
+  3–4). Bakımsız hasta %41–61 (hastanesiz %71–75); yeme-içmenin farkı
+  ×(1 − 0,15u) ile birkaç puan (−%11…−18 ile −%16…−19), tek tohumda öbür
+  şirketlerin lokantalarının oynamasında kaybolabiliyor. İddialar:
+  hastane şirketi koruyor (sağlık cirosu +%10–19, kârın düşüşü
+  hastanesizinkinin yarısından az: −%5…+%1 ile −%12…−19), lokanta
+  tohumların ortalamasında az kaybediyor, meclis hastaneli şehirde
+  tohumların çoğunda vergi getiriyor (sarsıntı 1'de tohum 1'in boşluğu
+  eşiğin hemen üstünde: teşvik).
+- *Konsorsiyumun birim testi:* savunmasız pasif lider 334. günde
+  devralınıyor (ana dalda 210); pencere 300 → 400 gün.
+
+Tahminin ara sürümleri iki iddiayı daha düşürüyordu: Büyük şehir fethi
+(kalabalık indirimini de sayan sürümde payı toplayan 240., avcı 228.
+gün) ve santralin krizdeki kaybı (tohum 42'de eşit). Son tahminle ikisi
+de ana daldaki hâliyle tutuyor (fetih 236 / 234–307. gün; santralli kol
+−0,53…−1,38 M ₺, santralsiz −1,38…−1,84 M ₺); iddialar değişmedi, iki
+kol ayrı büyüdüğü için tahminin ayrıntısına duyarlı oldukları yorumda.
+
+**Faz 12'nin raporu.** Faz, sağlığı ekonomiye yeni bir yol olarak
+getirdi (Tur 101–103) ve yapı menüsünün ilk girene iyimser tahminini
+düzeltti (bu tur). `pnpm census` (7 yol × 3 şehir, 1.400 güne kadar):
+
+| | Tur 100 | Tur 103 | Tur 104 |
+|---|---|---|---|
+| Zafer ortalaması (eski altı yol, 18 koşu) | 600,1 gün | 592,6 gün | 585,0 gün (%1,3 erken) |
+| Sağlık yolu | — | 587 · 634 · 561 | 596 · 601 · 591 |
+| Kârın kaynağı: perakende / gayrimenkul / sağlık | %89 / %7 / — | %85 / %7 / %6 | %86 / %6 / %5 |
+| Sağlık Kliniği | 18/18 · 76 | 21/21 · 57 | 21/21 · 49 |
+| Hastane | — | 3/21 · 10 | 3/21 · 10 (yalnız sağlık vekili) |
+| Mağazaların payı: hizmet / sağlık | %21 / — | %17 / %3 | %19 / %3 |
+| Hiç kurulmayan bina | 8 | 6 | 7 |
+
+Yedi yolun ortalaması 592,8 → 586,6 gün. Turizm %3,3 (573,0 → 554,3),
+devralma %2,2, gayrimenkul %1,8, perakende %1,2 erken; nakliye ve sağlık
+aynı, enerji %1,0 geç (623,3 → 629,7). Mağaza karışımı yeme-içmeye kaydı:
+payı %42 → %50 (kafe 440 → 489, lokanta 437 → 569); elektronik %19 → %14
+(teknoloji mağazası 202 → 121), süpermarket 66 → 40, büyük mağaza
+55 → 32. Hiç kurulmayanlara ofis kulesi (Tur 103'te 2/21) ve silikon
+madeni (1/21) girdi, dokuma fabrikası çıktı (1/21). Geç oyunda daha önce
+kurulmuş türün payı %87–98 → %90–98. Sayımın yeni satırı geç oyunda ilk
+kez kurulan türü koşu sayısıyla veriyor: berber dükkânı 7, çip fabrikası
+4; apartman, kahve çiftliği, büyük otel ve döşeme fabrikası 3.
+
+Ne geldi:
+- *Sağlık kategorisi ve hastane* (Tur 101): klinik muayene, Hastane
+  tedavi ve iki bölge öteden hasta; sağlık eşikli bir zafer yolu (kârın
+  en az %10'u). Hastane yalnız oyuncunun.
+- *Salgın* (Tur 102): sağlık talebi ×1,5, yeme-içme ve perakendenin kaybı
+  bakım görmeyen hasta payıyla derinleşiyor; meclis salgında sağlığa
+  vergi ya da teşvik getiriyor. Krizlerin dörtte biri salgın.
+- *Senaryo paketi IV* (Tur 103): Salgın kapıda ve Mahalle klinikleri,
+  hasta hedefi, iki rozet (33 rozet, on altı senaryo).
+- *Dürüst ilk giren* (bu tur): menünün tahmini açılıştan sonraki fiyatı
+  ve yeni şubenin kendi şubelerine etkisini gösteriyor.
+
+Açık sorular:
+- *Rakiplerin isabeti* (bu tur). Meridyen dürüst tahminle daha isabetli
+  büyüyor: Acımasız'da sekiz tohumun 5'i (ana dalda 6), şehir türlerinde
+  sarsıntıya göre 63 koşunun 0–3'ünde vekil eşiği geçip Meridyen'in
+  arkasında kalıyor. Varsayılan:
+  tahmin tek, rakipler de dürüst. Zorluğun yeniden ayarı Faz 13'ün
+  kampanya eğrisiyle ele alınabilir (YOL-HARITASI, kararlar).
+- *Sağlık vekilinin hastaneleri* (bu tur). İkinci ve üçüncü hastane ~100
+  gün geç; sağlık yolu yine her şehir türünde her tohumda kazanıyor
+  (dengeli şehirde 591–601. gün), salgın deneyinde 480. günde 2–3
+  hastane (ana dalda 3–4).
+- *Zincir kartının üstünlüğü* (bu tur). Ortalama günlük kâra katkısı
+  +%0–13 (ortanca +%2); net değerde tohumların çoğunda önde. Kartın
+  "erken" eşiği (Tur 98b) yeniden ele alınabilir.
+- *Liman kentinde enerji yolu* (§4.12) aynı: Meridyen moda rafını tek
+  başına tutunca kaçıyor; artık başka yollarda da görülen desen.
+- *Rakip hastanesi* yine yok: salgında rakipler kliniğe koşuyor (Tur 102).
+
+**Doğrulama.**
+- Birim testleri 1177, hepsi geçiyor (1173 → 1177). Yeni: ilk giren
+  mağazanın tahmini (`entryPrice.test.ts`: ilk hastane ve ilk spor
+  salonunun tahmini fiyatı açılıştan sonraki boşlukla, salgında dördüncü
+  hastane kendi üç hastanesinin fiyatını indiriyor; üçü eski kodda
+  kırmızı), lig yoklamasının tahmin girişi; yol iddiasının yardımcısı
+  `pathHolds` (beş durum, `pathWins`'in yerine).
+- Denge: 457 kontrol, 45 bölüm (sayı aynı; iddialar ölçülene çevrildi).
+  Yedi sarsıntının hepsinde 457/457 (yerelde), CI'da 457/457 (iki süreç).
+- *CI'ın denge günlüğü kesikti.* Tur 99'dan beri CI denge testini iki
+  süreçte koşuyor; araç birleştirdiği ~100 KB'lık raporu boruya yazıp
+  hemen `process.exit` çağırıyordu. Node boru yazımını sıraya koyuyor,
+  `process.exit` sıradakini atıyor: günlük ilk 64 KB'ta (457 kontrolün
+  372'si) kesiliyor, son bölümler ve "TÜMÜ GEÇTİ" görünmüyordu. Çıkış
+  kodu doğruydu (özetler süreçlerden okunuyor). Artık
+  `process.exitCode`; `node -e` ile 200 KB yazıp çıkınca boruya 65.536
+  bayt, `exitCode` ile 200.000 bayt.
+- Tarayıcıda oynanış: tam koşu sürüyor.
+- i18n (Almanca) 0 hata; tip denetimi temiz; paket sınırları içinde
+  (133,4 KB / 56,1 KB). Lig izi `aec289efca1d7651`.
+
+**Sunucu.** Lig izi değişti (`ee5117b4d51e4f02` → `aec289efca1d7651`):
+canlı sunucu (`ff3be80db61eb433`, Tur 101'in izi) Tur 102'den beri
+dağıtılmadı; dağıtım kullanıcının onayıyla.
+
+**Kalan.** Faz 13 (kampanya): Tur 105 kampanyanın iskeleti
+(`docs/YOL-HARITASI.md`).
+
+---
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):
@@ -12808,6 +13039,15 @@ kaçtığı Tur 100'de ölçüldü: kaybedilen tohumlarda Meridyen moda rafını
 tek başına tutuyor (39–46 mağaza, günde ~196 bin ₺), enerji vekili
 yeme-içmeye yaslanıyor. Oyunun hatası değil, vekilin portföyü; açık
 bulgu olarak kalıyor.
+
+Tur 104'te desen başka yollara da yayıldı. Rakipler de dürüst tahminle
+kurunca Meridyen daha isabetli büyüyor: şehir türlerinin 63 koşusunun
+sarsıntıya göre 0–3'ünde vekil zafer eşiğini geçiyor ama Meridyen önde
+ve kaçıyor (liman kentinde gayrimenkul tohum 1 ve enerji tohum 42,
+başkentte enerji ve turizm tohum 7). 1.400. günde Meridyen 350–620 M ₺,
+vekil 170–300 M ₺. Denge testinin iddiası artık "her yol tohumlarının
+çoğunda kazanıyor, kazanamadığı koşuda zafer eşiğini geçiyor"
+(`pathHolds`); liman kentinin enerji yolu da bu iddiada, ayrık değil.
 
 **Kentsel dönüşümde dört ile sekiz proje arasındaki fark tempoya bağlı.**
 Senaryo "dört projeyle yetinen kazanamıyor, sekiz projeli geliştirici

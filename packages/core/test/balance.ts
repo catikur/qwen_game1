@@ -6319,13 +6319,15 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
   /*
    * Tur 104: rakipler de yapı menüsünün dürüst tahminiyle yatırıyor.
    * Meridyen yedi sarsıntıda liman kentinin gayrimenkul vekilini tohum 1'de
-   * altısında, başkentin enerji vekilini tohum 7'de beşinde, başkentin
-   * turizm vekilini tohum 7'de birinde geçiyor (ana dalda ilk ikisi 623. ve
-   * 635. günde kazanıyor). Vekil eşiği geçiyor ama Meridyen önde ve
-   * kaçıyor (1.400. günde 350–620 M ₺, vekil 170–300 M ₺):
-   * liman kentinin enerji yolunun açık bulgusuyla aynı desen. İddia: her
-   * yol her türde tohumlarının çoğunda kazanıyor, kazanamadığı koşuda
-   * eşiği geçiyor (`pathHolds`).
+   * altısında (eşik 626. gün), liman kentinin enerji vekilini tohum 42'de
+   * dördünde (674–682), başkentin enerji vekilini tohum 7'de beşinde (708),
+   * başkentin turizm vekilini tohum 7'de birinde (616) geçiyor; sarsıntı
+   * başına 63 koşunun 0–3'ü (ana dalda gayrimenkul ve başkentin enerjisi
+   * 623. ve 635. günde kazanıyor). Vekil eşiği geçiyor ama Meridyen önde
+   * ve kaçıyor (1.400. günde 350–620 M ₺, vekil 170–300 M ₺): liman
+   * kentinin enerji yolunun açık bulgusuyla aynı desen. İddia: her yol her
+   * türde tohumlarının çoğunda kazanıyor, kazanamadığı koşuda eşiği
+   * geçiyor (`pathHolds`).
    */
   const shown = (r: PathRun) => (r.day !== null ? `${r.day}` : r.reachedDay !== null ? `—(eşik ${r.reachedDay})` : '—');
   expect(
