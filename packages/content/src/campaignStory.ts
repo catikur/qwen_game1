@@ -81,7 +81,7 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     opening:
       'Yatırımcılar sana yeni bir şirket kurdurdu: kasa dolu, bina yok. Ama ekonomistler durgunluk diyor ve Nova ile Meridyen\'in zincirleri çoktan kurulu.',
     won: 'Kriz bittiğinde şehrin en değerlisi sendin.',
-    lost: 'Krizin sonu bu kez senin olmadı; yeniden denemek senin elinde.',
+    lost: 'Kriz hedefi bu kez tutmadı; yeniden denemek senin elinde.',
   },
   {
     id: 'consortium',

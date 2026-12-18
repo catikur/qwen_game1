@@ -425,7 +425,7 @@ export const contentEn: Record<string, string> = {
   'content.story.crisis.opening':
     "Investors set you up with a new company: plenty of cash, no buildings. But economists are talking recession, and Nova's and Meridyen's chains are already in place.",
   'content.story.crisis.won': "When the crisis ended, you were the city's most valuable company.",
-  'content.story.crisis.lost': 'This time the end of the crisis was not yours; trying again is up to you.',
+  'content.story.crisis.lost': 'The crisis goal was not reached this time; trying again is up to you.',
   'content.story.consortium.opening':
     "Your company is by far the city's most valuable, but the money sitting in the cash box emboldens your rivals. Nova Holding and Meridyen Grup have joined forces for the first time: once the defence window closes, they will buy up your shares together.",
   'content.story.consortium.won': "Victory over the consortium is yours; the company is nobody's spoils.",

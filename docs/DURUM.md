@@ -12858,7 +12858,10 @@ girişi kurulumun yolunda değil, oyun ekranının parçasında.
   tesis ve sıra da varsaymıyor (salgında ve kliniklerde "hedefteki
   hastaya baktın", karanlık kışın kaybında santral yerine elektrik
   satışı, Herkesin nakliyecisi'nde "eski düşmanlar" yerine "rakipler");
-  birim testi eski metinde kırmızıydı.
+  birim testi eski metinde kırmızıydı. Dördüncü turda: krizin kaybı
+  "krizin sonu bu kez senin olmadı" diyordu, oysa erken devralınmada
+  kriz daha bitmemiş; kapanış artık "Kriz hedefi bu kez tutmadı"; birim
+  testi eski metinde kırmızıydı.
 
 ---
 

@@ -142,6 +142,8 @@ describe('kampanyanın hikâyesi', () => {
     // kriz son günden önce devralınarak da kaybediliyor (sıra hiç ölçülmeden).
     assert.ok(!/hastane/.test(story('clinics').won), story('clinics').won);
     assert.ok(!/[Zz]irve|başkası/.test(story('crisis').lost), story('crisis').lost);
+    // Kriz son günden önce devralınarak da kaybediliyor: kapanış krizin bittiğini varsaymıyor.
+    assert.ok(!/sonu|bitt|bitince/.test(story('crisis').lost), story('crisis').lost);
     // Kaybın kapanışı yalnız hedefin tutmadığını söylüyor (fetihte şehrin direnişi, dönüşümde kıt arsa kalıcı).
     for (const entry of CAMPAIGN_STORIES) {
       if (entry.id === 'conquest') continue;

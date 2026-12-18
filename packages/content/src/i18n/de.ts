@@ -425,7 +425,7 @@ export const contentDe: Record<string, string> = {
   'content.story.crisis.opening':
     'Investoren haben dir eine neue Firma gegründet: volle Kasse, kein Gebäude. Aber die Ökonomen sprechen von Rezession, und die Ketten von Nova und Meridyen stehen längst.',
   'content.story.crisis.won': 'Als die Krise endete, warst du die wertvollste Firma der Stadt.',
-  'content.story.crisis.lost': 'Diesmal gehörte das Ende der Krise nicht dir; ein neuer Versuch liegt bei dir.',
+  'content.story.crisis.lost': 'Das Krisenziel wurde diesmal nicht erreicht; ein neuer Versuch liegt bei dir.',
   'content.story.consortium.opening':
     'Deine Firma ist mit Abstand die wertvollste der Stadt, aber das Geld in der Kasse macht die Konkurrenz mutig. Nova Holding und Meridyen Grup haben sich zum ersten Mal verbündet: Sobald das Abwehrfenster schließt, kaufen sie deine Aktien gemeinsam auf.',
   'content.story.consortium.won': 'Der Sieg über das Konsortium gehört dir; die Firma ist niemandes Beute.',
