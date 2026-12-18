@@ -11025,7 +11025,24 @@ async function finish(browser, consoleErrors) {
       result.stars === '3' && result.unlocked.length === 1 && /^rivalry: Kampanya: Bölüm II · Zincir ve rekabet açıldı\.$/.test(result.unlocked[0])
         && /5\/48 yıldız · Bölüm II/.test(result.progress) && result.next === 'consortium' && result.nextText === 'Sıradaki: Konsorsiyuma karşı',
       JSON.stringify(result));
-    await kp.locator('[data-scenario-continue]').click();
+    // "Sıradaki" başka senaryoyu kuruyor (Codex #137: yeniden oynatma işleyicisi kimliği yok sayıyordu, kriz yeniden açılıyordu).
+    const crisisName = await kp.evaluate(() => {
+      const s = window.__capital.getState();
+      return s.companies[s.playerCompanyId].name;
+    });
+    await kp.locator('[data-campaign-next-start]').click();
+    await kp.waitForSelector('[data-scenario-brief]', { timeout: 90000 }).catch(() => null);
+    const nextRun = await kp.evaluate(() => {
+      const s = window.__capital.getState();
+      return {
+        brief: document.querySelector('[data-scenario-brief]')?.getAttribute('data-scenario-brief') ?? null,
+        id: s.scenario?.id ?? null,
+        name: s.companies[s.playerCompanyId].name,
+      };
+    });
+    check('"Sıradaki" düğmesi sıradaki senaryoyu aynı şirket adıyla kuruyor (Konsorsiyuma karşı, kriz değil)',
+      nextRun.brief === 'consortium' && nextRun.id === 'consortium' && nextRun.name === crisisName, JSON.stringify(nextRun));
+    await kp.locator('[data-scenario-begin]').click().catch(() => {});
     await kp.waitForTimeout(300);
     await kp.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));
     await kp.locator('.topbar-actions [data-panel="saves"]').click();

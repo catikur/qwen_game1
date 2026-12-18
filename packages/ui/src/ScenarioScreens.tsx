@@ -45,6 +45,16 @@ import { CityCardButton } from './CityCard';
 // Kurulum ekranı da okuyor; hafif modülde (Tur 46).
 export { starRow, starThresholds } from './stars';
 
+/**
+ * Sonuç ekranından kurulacak senaryo: aynı senaryoyu "baştan oyna"da kayda
+ * gömülü tanım (paketten ya da editörden gelen sürüm kayıtla birlikte
+ * kalıyor), başka senaryoda (kampanyanın "Sıradaki"si, Tur 105) kimliği.
+ * Codex #137: işleyici kimliği yok sayıp hep oynanan senaryoyu kuruyordu.
+ */
+export function scenarioToLaunch(current: ScenarioDef | null | undefined, id: string): string | ScenarioDef {
+  return current && current.id === id ? current : id;
+}
+
 /** Sonuç ekranının cümlesi: kazanılan skor ya da kaybın nedeni. */
 export function scenarioResultText(def: ScenarioDef, scenario: ScenarioState): string {
   const used = (scenario.finishedDay ?? scenario.startDay) - scenario.startDay;

@@ -26,6 +26,7 @@ import {
   MoneyTags,
   ScenarioBriefScreen,
   ScenarioResultScreen,
+  scenarioToLaunch,
   Toasts,
   TopBar,
   getSettings,
@@ -725,7 +726,7 @@ export function GameRoot({
           onReplay={(id) => {
             const state = engine.getState();
             const player = getPlayer(state);
-            onReplayScenario(scenarioDefOf(state) ?? id, player.name, player.ceoId);
+            onReplayScenario(scenarioToLaunch(scenarioDefOf(state), id), player.name, player.ceoId);
           }}
         />
       </div>
