@@ -6680,11 +6680,14 @@ async function finish(browser, consoleErrors) {
         .sort((a, b) => state.districts[b.districtId].population - state.districts[a.districtId].population || a.id - b.id);
       const built = [];
       const defs = ['boutique_hotel', 'grand_hotel'];
-      for (let i = 0; i < defs.length; i++) {
-        const defId = defs[i];
-        const plot = plots[i];
-        if (!plot || !api.engine.dispatch({ type: 'BUY_TILE', tileId: plot.id }).ok) continue;
-        if (api.engine.dispatch({ type: 'BUILD', tileId: plot.id, defId }).ok) built.push(plot.id);
+      // Satın alınabilen ilk parsel (Tur 103): şehir rastgele tohumla kuruluyor
+      // ve 60 tohumun 4'ünde en kalabalık bölgenin ilk parseli ihaledeydi;
+      // otel kurulmuyor, bölüm kırmızı yanıyordu.
+      let next = 0;
+      for (const defId of defs) {
+        while (next < plots.length && !api.engine.dispatch({ type: 'BUY_TILE', tileId: plots[next].id }).ok) next++;
+        const plot = plots[next++];
+        if (plot && api.engine.dispatch({ type: 'BUILD', tileId: plot.id, defId }).ok) built.push(plot.id);
       }
       api.engine.runDay();
       api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });

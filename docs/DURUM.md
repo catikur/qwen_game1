@@ -12425,6 +12425,11 @@ sürmeyen salgında ayakta değil.
 - Tarayıcıda oynanış: yeni "Senaryo paketi IV: sağlık" bölümü (liste,
   ayrıntıda sayı, açılışta salgın, hedef panelinin adımları, konsol
   temiz); senaryo sayısını sayan üç kontrol on altıya. Bölüm tek başına 5/5.
+  Tam koşuda "Turizm: otel ve ziyaretçi" kırmızı yandı (Tur 92'den beri
+  şansa yaslı): serbest oyunun şehri rastgele tohumla kuruluyor, bölüm en
+  kalabalık bölgenin ilk iki parselini alıyordu ve 60 tohumun 4'ünde biri
+  ihaledeydi (satın alınamıyor, otel kurulmuyor). Bölüm artık satın
+  alınabilen ilk parseli seçiyor; 60 tohumda 0 kırmızı (eskisi 4).
 - i18n (Almanca) 0 hata; tip denetimi temiz; paket sınırları içinde
   (133,4 KB / 56,1 KB). Lig izi aynı.
 
