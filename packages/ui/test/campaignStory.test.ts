@@ -2,11 +2,16 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
-import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_STORIES, CAMPAIGN_STORIES, CAMPAIGN_STORY_BY_ID, NPC_PROFILES } from '@capital/content';
+import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_STORIES, CAMPAIGN_STORIES, CAMPAIGN_STORY_BY_ID, NPC_PROFILES, SCENARIO_BY_ID } from '@capital/content';
 import { createScenarioGame } from '@capital/core';
 import { BriefStory, campaignBridge, storyOutro } from '../src/CampaignStory';
 
 const brief = (id: string, stars: Record<string, number>) => renderToStaticMarkup(createElement(BriefStory, { id, stars }));
+const stemOf = (name: string) => name.split(' ')[0]!;
+const STEMS = NPC_PROFILES.map((profile) => stemOf(profile.name));
+/** Metnin adını andığı rakipler (adın ilk sözcüğü). */
+const named = (text: string) => STEMS.filter((stem) => new RegExp(`(^|[^\\p{L}])${stem}(?!\\p{L})`, 'u').test(text));
+const story = (id: string) => CAMPAIGN_STORY_BY_ID[id]!;
 
 /** Kampanyanın hikâyesi (Tur 106): köprü cümlesi, açılış, kapanış. */
 describe('kampanyanın hikâyesi', () => {
@@ -48,7 +53,7 @@ describe('kampanyanın hikâyesi', () => {
   });
 
   test('kapanış: kazanınca ve kaybedince ayrı; kampanya dışında yok', () => {
-    assert.equal(storyOutro('rescue', true), 'Şirket kurtuldu; Nova Holding baskını şimdilik erteledi.');
+    assert.equal(storyOutro('rescue', true), 'Şirket kurtuldu; yönetim kurulu anahtarları sende bırakıyor.');
     assert.match(storyOutro('rescue', false) ?? '', /bir şans daha/);
     assert.equal(storyOutro('nope', true), undefined);
   });
@@ -67,14 +72,12 @@ describe('kampanyanın hikâyesi', () => {
   });
 
   test('anlatının adını andığı rakip o senaryonun şehrinde var', () => {
-    const stems = NPC_PROFILES.map((profile) => profile.name.split(' ')[0]!);
-    const named = (text: string) => stems.filter((stem) => new RegExp(`(^|[^\\p{L}])${stem}(?!\\p{L})`, 'u').test(text));
     const rivalsOf = new Map<string, Set<string>>();
     for (const id of CAMPAIGN_CHAPTERS.flatMap((chapter) => [...chapter.scenarios] as string[])) {
       const state = createScenarioGame(id, { companyName: 'Kampanya AŞ' });
       const names = Object.values(state.companies)
         .filter((company) => !company.isPlayer)
-        .map((company) => company.name.split(' ')[0]!);
+        .map((company) => stemOf(company.name));
       rivalsOf.set(id, new Set(names));
     }
     let checked = 0;
@@ -94,6 +97,41 @@ describe('kampanyanın hikâyesi', () => {
       }
     }
     assert.ok(checked >= 20, `${checked}`);
-    assert.ok(CAMPAIGN_STORY_BY_ID.fair);
+  });
+
+  test('açılışın iddiaları senaryonun başlangıcından (Cursor #138)', () => {
+    // Kentsel dönüşüm: arsa kıt (az ve pahalı), bitmiş değil; brif de böyle diyor.
+    assert.match(SCENARIO_BY_ID.renewal!.brief, /boş arsa az ve pahalı/);
+    assert.match(story('renewal').opening, /boş arsa az ve pahalı/);
+    // Zincir ustası: elektroniğin rafı olarak anılan rakiplerin elektronik mağazası var.
+    const chain = createScenarioGame('chain', { companyName: 'Kampanya AŞ' });
+    const sellers = new Set(
+      Object.values(chain.buildings)
+        .filter((building) => building.defId === 'electronics_store' && !chain.companies[building.companyId]?.isPlayer)
+        .map((building) => stemOf(chain.companies[building.companyId]!.name)),
+    );
+    const shelves = named(story('chain').opening.split(/[.:]/).find((sentence) => /Elektroni/.test(sentence)) ?? '');
+    assert.ok(shelves.length > 0 && shelves.every((stem) => sellers.has(stem)), `${shelves.join(', ')} / ${[...sellers].join(', ')}`);
+    // Yaz ve fuar: başlangıçta rakibin oteli yok; anlatı rakibin otelini varsaymıyor, açabileceğini söylüyor.
+    for (const id of ['summer', 'fair']) {
+      const state = createScenarioGame(id, { companyName: 'Kampanya AŞ' });
+      const rivalHotels = Object.values(state.buildings).filter(
+        (building) => /hotel/.test(building.defId) && !state.companies[building.companyId]?.isPlayer,
+      ).length;
+      assert.equal(rivalHotels, 0, id);
+      assert.match(story(id).opening, /otel açabilir/, id);
+    }
+  });
+
+  test('kaybedince kapanış kaybın nedenini varsaymıyor (Cursor #138)', () => {
+    // Holding bir şehrin kaybıyla da (kurucu şehir dahil) kaybediliyor.
+    assert.ok(!/kurucu şehir/.test(story('holding').lost), story('holding').lost);
+    // Konsorsiyuma karşı süre dolunca da kaybediliyor: devralınma varsayılmıyor.
+    assert.ok(!/aldı|ganimet/.test(story('consortium').lost), story('consortium').lost);
+    // Kentsel dönüşüm dönüşüm projesiyle ama birim eksik de kaybediliyor.
+    assert.ok(!/başkasının/.test(story('renewal').lost), story('renewal').lost);
+    // Fetihte Firuze devralınmış, zincirde zincir kurulmuş olabilir.
+    assert.ok(!/Firuze/.test(story('conquest').lost), story('conquest').lost);
+    assert.ok(!/yarım/.test(story('chain').lost), story('chain').lost);
   });
 });

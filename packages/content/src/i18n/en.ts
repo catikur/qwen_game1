@@ -415,12 +415,12 @@ export const contentEn: Record<string, string> = {
   'content.chapterStory.city.prologue':
     "You know your rivals; now it is the turn of the city itself. The council's projects, the renewal of old neighbourhoods and a long winter: whoever builds the city gets the say.",
   'content.chapterStory.trade.prologue':
-    'One city is too small. The holding opens to the port, to industry and to the capital; from now on coffee, silicon and tourists travel on your lines.',
+    'One city is too small. The holding opens to the port, to industry and to the capital; from now on coffee, silicon and leather travel on your lines, and tourists stay in your hotels.',
   'content.chapterStory.health.prologue':
     "The last chapter is about the city's most fragile part: its health. An epidemic, neighbourhood clinics and a holding across two cities; one last time against Meridyen and Firuze.",
   'content.story.rescue.opening':
-    'The board handed you the keys: four branches, two R&D centres with no shop to serve and a pile of debt. Nova Holding already owns a quarter of the shares; get the company back on its feet before it takes it from you.',
-  'content.story.rescue.won': 'The company is saved; Nova Holding has put its raid on hold for now.',
+    'The board handed you the keys: four small branches, R&D and marketing offices for electronics with no shop to sell them, and a pile of debt. Nova Holding already owns more than a quarter of the shares; get the company back on its feet before it takes it from you.',
+  'content.story.rescue.won': 'The company is saved; the board leaves the keys with you.',
   'content.story.rescue.lost': 'The company was not saved this time; the board is ready to give you another chance.',
   'content.story.crisis.opening':
     "Investors set you up with a new company: plenty of cash, no buildings. But economists are talking recession, and Nova's and Meridyen's chains are already in place.",
@@ -428,60 +428,60 @@ export const contentEn: Record<string, string> = {
   'content.story.crisis.lost': 'The recession wore the company down; trying again once it passes is up to you.',
   'content.story.consortium.opening':
     "Your company is by far the city's most valuable, but the money sitting in the cash box emboldens your rivals. Nova Holding and Meridyen Grup have joined forces for the first time: once the defence window closes, they will buy up your shares together.",
-  'content.story.consortium.won': 'The consortium broke up; Nova and Meridyen are rivals again.',
-  'content.story.consortium.lost': 'The consortium took the company; Nova and Meridyen are splitting the spoils.',
+  'content.story.consortium.won': "Victory over the consortium is yours; the company is nobody's spoils.",
+  'content.story.consortium.lost': "Victory did not come this time; the consortium's shadow still hangs over the company.",
   'content.story.chain.opening':
-    'You start over in a new city. Nova and Meridyen share electronics and both buy their chips on the market: whoever builds their own chain from silicon to shelf owns the shelf too.',
-  'content.story.chain.won': 'The chain is yours; your rivals now learn the price of chips from you.',
-  'content.story.chain.lost': 'The chain stayed half-built; chips still come from the market.',
+    'You start over in a new city. The electronics shelves belong to Meridyen, and chips come from the market: whoever builds their own chain from silicon to shelf owns the shelf too.',
+  'content.story.chain.won': 'The chain is yours: from silicon to shelf, phones are now your business.',
+  'content.story.chain.lost': 'The chain fell short of the goal; the market still sets the price of chips.',
   'content.story.haulage.opening':
     "The previous management's price war left Meridyen and Nova holding a grudge. Trucks instead of a fight: haul your rivals' goods and you both earn and make peace.",
-  'content.story.haulage.won': 'Your trucks are in every district; old enemies are now your customers.',
-  'content.story.haulage.lost': 'Your rivals chose to haul their own goods; the grudge lives on.',
+  'content.story.haulage.won': "Your trucks fill your rivals' shelves; old enemies are now your customers.",
+  'content.story.haulage.lost': 'Your trucks fell short of the goal; peace will have to wait.',
   'content.story.conquest.opening':
     'The big city is in the hands of eight companies, and the largest is Firuze Grup: few shops, very profitable, margins that never break. The council has frozen new licences; you will take them over until only one company is left.',
   'content.story.conquest.won': "One company is left in the big city: you. Firuze's signs are coming down.",
-  'content.story.conquest.lost': 'The big city held out; Firuze Grup is still standing.',
+  'content.story.conquest.lost': 'The big city held out; companies are still standing to be taken over.',
   'content.story.sponsor.opening':
     'The council is tendering two projects back to back, and Meridyen and Nova are at least as eager as you. Whoever gives a project its name gets a lasting say in that district.',
   'content.story.sponsor.won': 'Both projects carry your name.',
-  'content.story.sponsor.lost': "Another name is on the projects' signs.",
+  'content.story.sponsor.lost': 'Not both projects carry your name.',
   'content.story.renewal.opening':
-    'There is no empty land left in the city, and Meridyen is one step ahead. The city is auctioning the renewal of old buildings: the winner rebuilds the neighbourhood.',
+    'Empty land in the city is scarce and dear, and Meridyen is one step ahead in value. The city is auctioning the renewal of old buildings: the winner rebuilds the neighbourhood.',
   'content.story.renewal.won': 'The old neighbourhood is rising with your project.',
-  'content.story.renewal.lost': 'The renewal went to someone else; land is still tight.',
+  'content.story.renewal.lost': 'The goal was not reached this time; land is still tight.',
   'content.story.blackout.opening':
     "A gas shortage is coming: in a month the grid price will double. Nova's and Meridyen's buildings are on the grid; whoever builds a power plant in time spends the winter on their rivals' bills.",
-  'content.story.blackout.won': "Winter is over; the city's lights came from your power plant.",
+  'content.story.blackout.won': "The crisis played into your power plant's hands; your rivals' bills flowed to you.",
   'content.story.blackout.lost': 'Winter chilled the company; spring is another beginning.',
   'content.story.coffee.opening':
     'For the first time the holding opens a road between two cities. Coffee is cheap in the port city and dear in the industrial city; the gap is big, but rivals copy a profitable route within a month.',
-  'content.story.coffee.won': 'The coffee road paid off; when the rivals arrived, you were already on the next route.',
-  'content.story.coffee.lost': 'The coffee road got crowded; the gap melted away.',
+  'content.story.coffee.won': 'Your lines paid off; you took your profit before the gap melted.',
+  'content.story.coffee.lost': "Your lines' profit fell short of the goal this time.",
   'content.story.supplier.opening':
-    "The capital pays dearly for every raw material, and Meridyen has its eye on it too. You will haul the industrial city's silicon and leather to the capital; the bank is cautious, so you grow your trucks out of your own profit.",
+    'Silicon and leather are plentiful in the industrial city, and the capital pays dearly for every raw material; Meridyen faces you here too. You will haul the goods to the capital; the bank is cautious, so you grow your trucks out of your own profit.',
   'content.story.supplier.won': "The capital's shelves are filled by your lines.",
   'content.story.supplier.lost': 'The capital found its supplier elsewhere.',
   'content.story.summer.opening':
-    'Summer is coming to the port city. You have a boutique hotel, a restaurant and a café; Meridyen is after the wealthy guests. Tourists come with the season, the weather and the appeal of the city.',
-  'content.story.summer.won': 'Summer is over; the hotels were full, and the port city is talking about you.',
+    'Summer is coming to the port city. You have a boutique hotel, a restaurant and a café; Meridyen may open a hotel wherever it sees a profit too. Tourists come with the season, the weather and the appeal of the city.',
+  'content.story.summer.won': 'The hotels were full; the port city is talking about you.',
   'content.story.summer.lost': 'This summer the tourists chose other hotels.',
   'content.story.fair.opening':
-    "It is trade fair season in the capital. The city's grand hotel is yours, but it is not enough on its own; Meridyen and Veri Sanayi are counting beds too.",
-  'content.story.fair.won': "Throughout the fair, the capital's beds were yours.",
+    "It is trade fair season in the capital. The city's grand hotel is yours, but it is not enough on its own; Meridyen and Veri Sanayi may open hotels wherever they see a profit too.",
+  'content.story.fair.won': "The fair's guests stayed in your hotels.",
   'content.story.fair.lost': 'The fair came and went; the guests stayed in other hotels.',
   'content.story.outbreak.opening':
     "An epidemic has been announced; in three weeks it reaches the city. The city's only hospital is yours, while Meridyen is one step ahead in value: untreated patients drag down not just health but food and retail too.",
-  'content.story.outbreak.won': 'The epidemic has passed; the city will remember its hospital.',
+  'content.story.outbreak.won': 'In the epidemic the city came to your door; the sick found care.',
   'content.story.outbreak.lost': 'The epidemic wore the city out; the hospitals were not enough.',
   'content.story.clinics.opening':
     "The big city's health care is scattered across rivals' clinics, and the strongest is again Firuze Grup. Your cash box is small and you have three clinics: in a neighbourhood without a clinic, patients wait.",
-  'content.story.clinics.won': 'Every neighbourhood has a clinic; most of them bear your name.',
-  'content.story.clinics.lost': 'Most neighbourhoods still have no clinic.',
+  'content.story.clinics.won': "The neighbourhoods' sick found care in your clinics.",
+  'content.story.clinics.lost': 'The patients you cared for fell short of the goal; the neighbourhoods are still waiting.',
   'content.story.holding.opening':
     'Last stop: the holding opens in a second city. The founding city lives on by itself far away, while you start from scratch in the new one; the rivals grow and raid there too.',
   'content.story.holding.won': 'Victory in two cities: the company that was about to sink is now a holding.',
-  'content.story.holding.lost': 'The holding did not reach two cities; the founding city is still standing.',
+  'content.story.holding.lost': 'The holding could not reach both cities at once; trying the last stop again is up to you.',
 
   // ---- Weather (weather.ts, Tur 62) ----
   'content.weather.clear.name': 'Clear',

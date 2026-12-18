@@ -59,7 +59,7 @@ export const CAMPAIGN_CHAPTER_STORIES: CampaignChapterStoryDef[] = [
   {
     id: 'trade',
     prologue:
-      'Tek şehir dar geliyor. Holding limana, sanayiye ve başkente açılıyor; kahve, silikon ve turist bundan sonra senin hattından geçecek.',
+      'Tek şehir dar geliyor. Holding limana, sanayiye ve başkente açılıyor; kahve, silikon ve deri bundan sonra senin hattından geçecek, turist senin otelinde kalacak.',
   },
   {
     id: 'health',
@@ -72,8 +72,8 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
   {
     id: 'rescue',
     opening:
-      'Yönetim kurulu anahtarları sana verdi: dört şube, mağazası olmayan iki Ar-Ge merkezi ve bir yığın borç. Nova Holding hisselerin dörtte birini çoktan toplamış; şirketi elinden almadan ayağa kaldırmalısın.',
-    won: 'Şirket kurtuldu; Nova Holding baskını şimdilik erteledi.',
+      'Yönetim kurulu anahtarları sana verdi: dört küçük şube, hiç mağazası olmayan elektronik için Ar-Ge ve pazarlama ofisleri, bir yığın borç. Nova Holding hisselerin dörtte birinden fazlasını çoktan toplamış; şirketi elinden almadan ayağa kaldırmalısın.',
+    won: 'Şirket kurtuldu; yönetim kurulu anahtarları sende bırakıyor.',
     lost: 'Şirket bu kez kurtulmadı; yönetim kurulu sana bir şans daha vermeye hazır.',
   },
   {
@@ -87,99 +87,99 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     id: 'consortium',
     opening:
       'Şirketin şehrin açık ara en değerlisi, ama kasada bekleyen para rakipleri cesaretlendiriyor. Nova Holding ile Meridyen Grup ilk kez güç birliği yaptı: savunma penceresi kapanınca hisselerini birlikte toplayacaklar.',
-    won: 'Konsorsiyum dağıldı; Nova ile Meridyen yine birbirinin rakibi.',
-    lost: 'Konsorsiyum şirketi aldı; Nova ile Meridyen ganimeti paylaşıyor.',
+    won: 'Konsorsiyuma karşı zafer senin; şirket kimsenin ganimeti olmadı.',
+    lost: 'Zafer bu kez gelmedi; konsorsiyumun gölgesi şirketin üstünde.',
   },
   {
     id: 'chain',
     opening:
-      'Yeni bir şehirde yeniden başlıyorsun. Elektroniği Nova ile Meridyen paylaşıyor ve ikisi de çipi piyasadan alıyor: silikondan rafa kendi zincirini kuran, rafın da sahibi olur.',
-    won: 'Zincir senin; rakipler artık çipin fiyatını senden öğreniyor.',
-    lost: 'Zincir yarım kaldı; çip hâlâ piyasadan geliyor.',
+      'Yeni bir şehirde yeniden başlıyorsun. Elektroniğin rafları Meridyen\'de ve çip piyasadan geliyor: silikondan rafa kendi zincirini kuran, rafın da sahibi olur.',
+    won: 'Zincir senin: silikondan rafa telefon artık senin işin.',
+    lost: 'Zincir hedefe ulaşmadı; çipin fiyatını hâlâ piyasa belirliyor.',
   },
   {
     id: 'haulage',
     opening:
       'Önceki yönetimin fiyat savaşı Meridyen ve Nova\'da kin bıraktı. Kavga yerine kamyon: rakiplerin malını sen taşırsan hem kazanırsın hem barışırsın.',
-    won: 'Kamyonların her bölgede; eski düşmanlar artık müşterin.',
-    lost: 'Rakipler malını kendi taşımayı seçti; kin sürüyor.',
+    won: 'Kamyonların rakiplerin rafını dolduruyor; eski düşmanlar artık müşterin.',
+    lost: 'Kamyonlar hedefe yetişemedi; barış başka bahara kaldı.',
   },
   {
     id: 'conquest',
     opening:
       'Büyük şehir sekiz şirketin elinde ve en büyüğü Firuze Grup: az ama çok kârlı mağaza, hiç bozulmayan marj. Belediye ruhsatları dondurdu; şehirde tek şirket kalana kadar devralacaksın.',
     won: 'Büyük şehirde tek şirket kaldı: sen. Firuze\'nin tabelaları iniyor.',
-    lost: 'Büyük şehir direndi; Firuze Grup hâlâ ayakta.',
+    lost: 'Büyük şehir direndi; devralınacak şirketler hâlâ ayakta.',
   },
   {
     id: 'sponsor',
     opening:
       'Belediye arka arkaya iki proje ihalesine çıkıyor ve Meridyen ile Nova en az senin kadar istekli. Projeye adını veren, o bölgede kalıcı söz sahibi oluyor.',
     won: 'İki proje de senin adını taşıyor.',
-    lost: 'Projelerin tabelasında başka bir ad var.',
+    lost: 'Projelerin ikisi birden senin adını taşımıyor.',
   },
   {
     id: 'renewal',
     opening:
-      'Şehirde boş arsa kalmadı ve Meridyen bir adım önde. Belediye eski yapılar için dönüşüm ihalesine çıkıyor: kazanan, mahalleyi yeniden kuruyor.',
+      'Şehirde boş arsa az ve pahalı, Meridyen de değerde bir adım önde. Belediye eski yapılar için dönüşüm ihalesine çıkıyor: kazanan, mahalleyi yeniden kuruyor.',
     won: 'Eski mahalle senin projenle yükseliyor.',
-    lost: 'Dönüşüm başkasının oldu; arsa yine dar.',
+    lost: 'Hedef bu kez tutmadı; arsa yine dar.',
   },
   {
     id: 'blackout',
     opening:
       'Doğalgazda tıkanma geliyor: bir ay sonra şebeke fiyatı ikiye katlanacak. Nova ve Meridyen\'in binaları şebekeye bağlı; santralini zamanında kuran, kışı rakiplerin faturasıyla geçirir.',
-    won: 'Kış bitti; şehrin ışıkları senin santralinden yandı.',
+    won: 'Kriz senin santralinin işine yaradı; rakiplerin faturası sana aktı.',
     lost: 'Kış şirketi üşüttü; bahar başka bir başlangıç.',
   },
   {
     id: 'coffee',
     opening:
       'Holding ilk kez iki şehir arasında yol açıyor. Liman kentinde kahve ucuz, sanayi kentinde pahalı; fark büyük ama kârlı bir yolu rakipler bir ay içinde kopyalıyor.',
-    won: 'Kahve yolu kârını verdi; rakipler geldiğinde sen bir sonraki yoldaydın.',
-    lost: 'Kahve yolu kalabalıklaştı; fark eridi.',
+    won: 'Hatlar kârını verdi; fark erimeden kazancını aldın.',
+    lost: 'Hatların kârı bu kez hedefe yetmedi.',
   },
   {
     id: 'supplier',
     opening:
-      'Başkent her hammaddeyi pahalıya alıyor ve Meridyen de oraya göz koydu. Sanayinin silikonunu ve derisini başkente sen taşıyacaksın; banka temkinli, kamyonları kendi kârınla büyüteceksin.',
+      'Sanayi kentinde silikon ve deri bol, başkent her hammaddeyi pahalıya alıyor; Meridyen burada da karşında. Malı başkente sen taşıyacaksın; banka temkinli, kamyonları kendi kârınla büyüteceksin.',
     won: 'Başkentin rafları senin hattından doluyor.',
     lost: 'Başkent tedarikçisini başka yerde buldu.',
   },
   {
     id: 'summer',
     opening:
-      'Liman kentinde yaz geliyor. Elinde bir butik otel, bir restoran ve bir kafe var; Meridyen ise zengin konukların peşinde. Turist mevsimle, havayla ve şehrin çekiciliğiyle geliyor.',
-    won: 'Yaz bitti; oteller doldu, liman kenti seni konuşuyor.',
+      'Liman kentinde yaz geliyor. Elinde bir butik otel, bir restoran ve bir kafe var; Meridyen de kârlı gördüğü yere otel açabilir. Turist mevsimle, havayla ve şehrin çekiciliğiyle geliyor.',
+    won: 'Oteller doldu; liman kenti seni konuşuyor.',
     lost: 'Turist bu yaz başka otelleri seçti.',
   },
   {
     id: 'fair',
     opening:
-      'Başkentte fuar mevsimi. Şehrin büyük oteli senin ama tek başına yetmiyor; Meridyen ve Veri Sanayi de yatak sayıyor.',
-    won: 'Fuar boyunca başkentin yatağı sendeydi.',
+      'Başkentte fuar mevsimi. Şehrin büyük oteli senin ama tek başına yetmiyor; Meridyen ve Veri Sanayi de kârlı gördükleri yere otel açabilir.',
+    won: 'Fuarın konukları senin otellerinde kaldı.',
     lost: 'Fuar geldi geçti; konuklar başka otellerde kaldı.',
   },
   {
     id: 'outbreak',
     opening:
       'Salgın duyuruldu; üç hafta sonra şehirde. Şehrin tek hastanesi senin, Meridyen ise değerde bir adım önde: bakılmayan hasta yalnız sağlığı değil, yeme-içmeyi ve perakendeyi de düşürüyor.',
-    won: 'Salgın geçti; şehir hastanesini hatırlayacak.',
+    won: 'Şehir salgında senin kapına geldi; hastalar bakımını buldu.',
     lost: 'Salgın şehri yordu; hastaneler yetmedi.',
   },
   {
     id: 'clinics',
     opening:
       'Büyük şehrin sağlığı rakiplerin kliniklerine dağılmış ve en güçlüsü yine Firuze Grup. Kasan küçük, üç kliniğin var: kliniği olmayan mahallede hasta bekliyor.',
-    won: 'Her mahallenin bir kliniği var; çoğunun tabelasında senin adın.',
-    lost: 'Mahallelerin çoğu hâlâ kliniksiz.',
+    won: 'Mahallelerin hastası senin kliniklerinde bakımını buldu.',
+    lost: 'Bakılan hasta hedefe yetmedi; mahalleler hâlâ bekliyor.',
   },
   {
     id: 'holding',
     opening:
       'Son durak: holding ikinci şehre açılıyor. Kurucu şehir uzakta kendi kendine yaşıyor, sen yeni şehirde sıfırdan başlıyorsun; rakipler orada da büyüyor ve baskın yapıyor.',
     won: 'İki şehirde zafer: batmak üzere olan şirket artık bir holding.',
-    lost: 'Holding iki şehre yetişemedi; kurucu şehir hâlâ ayakta.',
+    lost: 'Holding iki şehre birden yetişemedi; son durağı yeniden denemek senin elinde.',
   },
 ];
 

@@ -415,12 +415,12 @@ export const contentDe: Record<string, string> = {
   'content.chapterStory.city.prologue':
     'Du kennst deine Konkurrenten; jetzt ist die Stadt selbst dran. Die Projekte des Stadtrats, die Erneuerung alter Viertel und ein langer Winter: Wer die Stadt baut, hat das Sagen.',
   'content.chapterStory.trade.prologue':
-    'Eine Stadt ist zu klein. Die Holding geht in den Hafen, in die Industrie und in die Hauptstadt; Kaffee, Silizium und Touristen reisen ab jetzt auf deinen Routen.',
+    'Eine Stadt ist zu klein. Die Holding geht in den Hafen, in die Industrie und in die Hauptstadt; Kaffee, Silizium und Leder reisen ab jetzt auf deinen Routen, und die Touristen übernachten in deinen Hotels.',
   'content.chapterStory.health.prologue':
     'Das letzte Kapitel spielt an der empfindlichsten Stelle der Stadt: ihrer Gesundheit. Eine Epidemie, Kliniken im Viertel und eine Holding in zwei Städten; ein letztes Mal gegen Meridyen und Firuze.',
   'content.story.rescue.opening':
-    'Der Vorstand hat dir die Schlüssel gegeben: vier Filialen, zwei F&E-Zentren ohne passendes Geschäft und ein Berg Schulden. Nova Holding besitzt schon ein Viertel der Aktien; bring die Firma auf die Beine, bevor sie sie dir wegnimmt.',
-  'content.story.rescue.won': 'Die Firma ist gerettet; Nova Holding hat ihre Übernahme vorerst verschoben.',
+    'Der Vorstand hat dir die Schlüssel gegeben: vier kleine Filialen, F&E- und Marketingbüros für Elektronik ohne ein einziges Geschäft und ein Berg Schulden. Nova Holding besitzt schon mehr als ein Viertel der Aktien; bring die Firma auf die Beine, bevor sie sie dir wegnimmt.',
+  'content.story.rescue.won': 'Die Firma ist gerettet; der Vorstand lässt dir die Schlüssel.',
   'content.story.rescue.lost': 'Diesmal war die Firma nicht zu retten; der Vorstand gibt dir gern noch eine Chance.',
   'content.story.crisis.opening':
     'Investoren haben dir eine neue Firma gegründet: volle Kasse, kein Gebäude. Aber die Ökonomen sprechen von Rezession, und die Ketten von Nova und Meridyen stehen längst.',
@@ -428,60 +428,60 @@ export const contentDe: Record<string, string> = {
   'content.story.crisis.lost': 'Die Rezession hat die Firma zermürbt; ob du es danach noch einmal versuchst, liegt bei dir.',
   'content.story.consortium.opening':
     'Deine Firma ist mit Abstand die wertvollste der Stadt, aber das Geld in der Kasse macht die Konkurrenz mutig. Nova Holding und Meridyen Grup haben sich zum ersten Mal verbündet: Sobald das Abwehrfenster schließt, kaufen sie deine Aktien gemeinsam auf.',
-  'content.story.consortium.won': 'Das Konsortium ist zerfallen; Nova und Meridyen sind wieder Rivalen.',
-  'content.story.consortium.lost': 'Das Konsortium hat die Firma übernommen; Nova und Meridyen teilen die Beute.',
+  'content.story.consortium.won': 'Der Sieg über das Konsortium gehört dir; die Firma ist niemandes Beute.',
+  'content.story.consortium.lost': 'Diesmal kam der Sieg nicht; der Schatten des Konsortiums liegt über der Firma.',
   'content.story.chain.opening':
-    'In einer neuen Stadt fängst du von vorn an. Nova und Meridyen teilen sich die Elektronik und kaufen ihre Chips beide am Markt: Wer seine eigene Kette vom Silizium bis ins Regal baut, dem gehört auch das Regal.',
-  'content.story.chain.won': 'Die Kette gehört dir; die Konkurrenz erfährt den Chippreis jetzt von dir.',
-  'content.story.chain.lost': 'Die Kette blieb halb fertig; die Chips kommen weiter vom Markt.',
+    'In einer neuen Stadt fängst du von vorn an. Die Elektronikregale gehören Meridyen, und die Chips kommen vom Markt: Wer seine eigene Kette vom Silizium bis ins Regal baut, dem gehört auch das Regal.',
+  'content.story.chain.won': 'Die Kette gehört dir: Vom Silizium bis ins Regal sind Telefone jetzt dein Geschäft.',
+  'content.story.chain.lost': 'Die Kette hat das Ziel verfehlt; den Chippreis bestimmt weiter der Markt.',
   'content.story.haulage.opening':
     'Der Preiskrieg der alten Geschäftsführung hat bei Meridyen und Nova Groll hinterlassen. Lkw statt Streit: Fährst du die Waren der Konkurrenz, verdienst du und schließt Frieden.',
-  'content.story.haulage.won': 'Deine Lkw sind in jedem Bezirk; alte Feinde sind jetzt deine Kunden.',
-  'content.story.haulage.lost': 'Die Konkurrenz fährt ihre Waren lieber selbst; der Groll bleibt.',
+  'content.story.haulage.won': 'Deine Lkw füllen die Regale der Konkurrenz; alte Feinde sind jetzt deine Kunden.',
+  'content.story.haulage.lost': 'Deine Lkw haben das Ziel verfehlt; der Frieden muss warten.',
   'content.story.conquest.opening':
     'Die Großstadt ist in der Hand von acht Firmen, und die größte ist Firuze Grup: wenige Geschäfte, sehr profitabel, eine Marge, die nie nachgibt. Der Stadtrat hat die Lizenzen eingefroren; du übernimmst, bis nur noch eine Firma übrig ist.',
   'content.story.conquest.won': 'In der Großstadt ist nur noch eine Firma übrig: deine. Die Schilder von Firuze kommen ab.',
-  'content.story.conquest.lost': 'Die Großstadt hat standgehalten; Firuze Grup steht noch.',
+  'content.story.conquest.lost': 'Die Großstadt hat standgehalten; noch stehen Firmen, die zu übernehmen sind.',
   'content.story.sponsor.opening':
     'Der Stadtrat schreibt zwei Projekte nacheinander aus, und Meridyen und Nova sind mindestens so eifrig wie du. Wer einem Projekt seinen Namen gibt, hat in diesem Bezirk dauerhaft ein Wort mitzureden.',
   'content.story.sponsor.won': 'Beide Projekte tragen deinen Namen.',
-  'content.story.sponsor.lost': 'Auf den Schildern der Projekte steht ein anderer Name.',
+  'content.story.sponsor.lost': 'Nicht beide Projekte tragen deinen Namen.',
   'content.story.renewal.opening':
-    'In der Stadt gibt es kein freies Grundstück mehr, und Meridyen ist einen Schritt voraus. Die Stadt versteigert alte Gebäude zur Erneuerung: Wer gewinnt, baut das Viertel neu.',
+    'Freie Grundstücke sind in der Stadt knapp und teuer, und Meridyen ist im Wert einen Schritt voraus. Die Stadt versteigert alte Gebäude zur Erneuerung: Wer gewinnt, baut das Viertel neu.',
   'content.story.renewal.won': 'Das alte Viertel wächst mit deinem Projekt.',
-  'content.story.renewal.lost': 'Die Stadterneuerung ging an jemand anderen; Grund bleibt knapp.',
+  'content.story.renewal.lost': 'Diesmal wurde das Ziel nicht erreicht; Grund bleibt knapp.',
   'content.story.blackout.opening':
     'Ein Gasengpass kommt: In einem Monat verdoppelt sich der Netzpreis. Die Gebäude von Nova und Meridyen hängen am Netz; wer sein Kraftwerk rechtzeitig baut, verbringt den Winter auf Rechnung der Konkurrenz.',
-  'content.story.blackout.won': 'Der Winter ist vorbei; die Lichter der Stadt kamen aus deinem Kraftwerk.',
+  'content.story.blackout.won': 'Die Krise spielte deinem Kraftwerk in die Hände; die Rechnungen der Konkurrenz flossen zu dir.',
   'content.story.blackout.lost': 'Der Winter hat die Firma ausgekühlt; der Frühling ist ein neuer Anfang.',
   'content.story.coffee.opening':
     'Zum ersten Mal öffnet die Holding einen Weg zwischen zwei Städten. In der Hafenstadt ist Kaffee billig, in der Industriestadt teuer; der Abstand ist groß, aber eine profitable Route kopiert die Konkurrenz binnen eines Monats.',
-  'content.story.coffee.won': 'Die Kaffeestraße hat sich gelohnt; als die Konkurrenz kam, warst du schon auf der nächsten Route.',
-  'content.story.coffee.lost': 'Auf der Kaffeestraße wurde es voll; der Abstand schmolz.',
+  'content.story.coffee.won': 'Deine Routen haben sich gelohnt; du hast den Gewinn eingestrichen, bevor der Abstand schmolz.',
+  'content.story.coffee.lost': 'Der Gewinn deiner Routen hat diesmal nicht für das Ziel gereicht.',
   'content.story.supplier.opening':
-    'Die Hauptstadt zahlt für jeden Rohstoff viel, und auch Meridyen hat sie im Blick. Du fährst Silizium und Leder der Industriestadt in die Hauptstadt; die Bank ist vorsichtig, deine Lkw wachsen aus deinem eigenen Gewinn.',
+    'In der Industriestadt gibt es Silizium und Leder im Überfluss, die Hauptstadt zahlt für jeden Rohstoff viel; Meridyen steht dir auch hier gegenüber. Du fährst die Waren in die Hauptstadt; die Bank ist vorsichtig, deine Lkw wachsen aus deinem eigenen Gewinn.',
   'content.story.supplier.won': 'Die Regale der Hauptstadt füllen sich über deine Routen.',
   'content.story.supplier.lost': 'Die Hauptstadt hat ihren Lieferanten anderswo gefunden.',
   'content.story.summer.opening':
-    'In der Hafenstadt kommt der Sommer. Du hast ein Boutiquehotel, ein Restaurant und ein Café; Meridyen ist hinter den reichen Gästen her. Die Touristen kommen mit der Saison, dem Wetter und dem Reiz der Stadt.',
-  'content.story.summer.won': 'Der Sommer ist vorbei; die Hotels waren voll, und die Hafenstadt spricht von dir.',
+    'In der Hafenstadt kommt der Sommer. Du hast ein Boutiquehotel, ein Restaurant und ein Café; auch Meridyen kann ein Hotel eröffnen, wo es Gewinn sieht. Die Touristen kommen mit der Saison, dem Wetter und dem Reiz der Stadt.',
+  'content.story.summer.won': 'Die Hotels waren voll; die Hafenstadt spricht von dir.',
   'content.story.summer.lost': 'Diesen Sommer haben die Touristen andere Hotels gewählt.',
   'content.story.fair.opening':
-    'In der Hauptstadt ist Messezeit. Das große Hotel der Stadt gehört dir, aber allein reicht es nicht; Meridyen und Veri Sanayi zählen ebenfalls Betten.',
-  'content.story.fair.won': 'Während der ganzen Messe lagen die Betten der Hauptstadt bei dir.',
+    'In der Hauptstadt ist Messezeit. Das große Hotel der Stadt gehört dir, aber allein reicht es nicht; auch Meridyen und Veri Sanayi können Hotels eröffnen, wo sie Gewinn sehen.',
+  'content.story.fair.won': 'Die Gäste der Messe übernachteten in deinen Hotels.',
   'content.story.fair.lost': 'Die Messe kam und ging; die Gäste schliefen in anderen Hotels.',
   'content.story.outbreak.opening':
     'Eine Epidemie ist angekündigt; in drei Wochen erreicht sie die Stadt. Das einzige Krankenhaus der Stadt gehört dir, Meridyen liegt im Wert einen Schritt vorn: Unversorgte Kranke drücken nicht nur die Gesundheit, sondern auch Gastronomie und Einzelhandel.',
-  'content.story.outbreak.won': 'Die Epidemie ist vorbei; die Stadt wird sich an ihr Krankenhaus erinnern.',
+  'content.story.outbreak.won': 'In der Epidemie kam die Stadt zu dir; die Kranken fanden Versorgung.',
   'content.story.outbreak.lost': 'Die Epidemie hat die Stadt erschöpft; die Krankenhäuser reichten nicht.',
   'content.story.clinics.opening':
     'Die Gesundheit der Großstadt ist über die Kliniken der Konkurrenz verstreut, und am stärksten ist wieder Firuze Grup. Deine Kasse ist klein, du hast drei Kliniken: Im Viertel ohne Klinik warten die Kranken.',
-  'content.story.clinics.won': 'Jedes Viertel hat eine Klinik; die meisten tragen deinen Namen.',
-  'content.story.clinics.lost': 'Die meisten Viertel haben noch keine Klinik.',
+  'content.story.clinics.won': 'Die Kranken der Viertel fanden in deinen Kliniken Versorgung.',
+  'content.story.clinics.lost': 'Die versorgten Patienten haben das Ziel verfehlt; die Viertel warten noch.',
   'content.story.holding.opening':
     'Letzte Station: Die Holding geht in eine zweite Stadt. Die Gründungsstadt lebt fern von dir allein weiter, in der neuen fängst du bei null an; auch dort wächst die Konkurrenz und greift an.',
   'content.story.holding.won': 'Sieg in zwei Städten: Die Firma kurz vor dem Untergang ist jetzt eine Holding.',
-  'content.story.holding.lost': 'Die Holding hat es nicht in zwei Städte geschafft; die Gründungsstadt steht noch.',
+  'content.story.holding.lost': 'Die Holding hat es nicht in beide Städte zugleich geschafft; die letzte Station erneut zu versuchen liegt bei dir.',
 
   // ---- Weather (weather.ts, Tur 62) ----
   'content.weather.clear.name': 'Klar',
