@@ -425,7 +425,7 @@ export const contentEn: Record<string, string> = {
   'content.story.crisis.opening':
     "Investors set you up with a new company: plenty of cash, no buildings. But economists are talking recession, and Nova's and Meridyen's chains are already in place.",
   'content.story.crisis.won': "When the crisis ended, you were the city's most valuable company.",
-  'content.story.crisis.lost': 'This time the top spot went to someone else; trying again is up to you.',
+  'content.story.crisis.lost': 'This time the end of the crisis was not yours; trying again is up to you.',
   'content.story.consortium.opening':
     "Your company is by far the city's most valuable, but the money sitting in the cash box emboldens your rivals. Nova Holding and Meridyen Grup have joined forces for the first time: once the defence window closes, they will buy up your shares together.",
   'content.story.consortium.won': "Victory over the consortium is yours; the company is nobody's spoils.",
@@ -436,7 +436,7 @@ export const contentEn: Record<string, string> = {
   'content.story.chain.lost': 'The chain fell short of the goal this time; building it again is up to you.',
   'content.story.haulage.opening':
     "The previous management's price war left Meridyen and Nova holding a grudge. Trucks instead of a fight: haul your rivals' goods and you both earn and make peace.",
-  'content.story.haulage.won': "Your trucks fill your rivals' shelves; old enemies are now your customers.",
+  'content.story.haulage.won': "Your trucks fill your rivals' shelves; they are now your customers.",
   'content.story.haulage.lost': 'Your trucks fell short of the goal this time; the road is still open.',
   'content.story.conquest.opening':
     'The big city is in the hands of eight companies, and the largest is Firuze Grup: few shops, very profitable, margins that never break. The council has frozen new licences; you will take them over until only one company is left.',
@@ -453,7 +453,7 @@ export const contentEn: Record<string, string> = {
   'content.story.blackout.opening':
     "A gas shortage is coming: in a month the grid price will double. Nova's and Meridyen's buildings are on the grid; whoever builds a power plant in time spends the winter on their rivals' bills.",
   'content.story.blackout.won': 'Your power plants sold your rivals the electricity you aimed for; their bills flowed to you.',
-  'content.story.blackout.lost': 'Your power plants fell short of the goal this time; trying again is up to you.',
+  'content.story.blackout.lost': 'Your electricity sales fell short of the goal this time; trying again is up to you.',
   'content.story.coffee.opening':
     'For the first time the holding opens a road between two cities. Coffee is cheap in the port city and dear in the industrial city; the gap is big, but rivals copy a profitable route within a month.',
   'content.story.coffee.won': "Your lines' profit reached the goal; the first road between two cities paid off.",
@@ -472,11 +472,11 @@ export const contentEn: Record<string, string> = {
   'content.story.fair.lost': 'The nights fell short of the goal this time.',
   'content.story.outbreak.opening':
     "An epidemic has been announced; in three weeks it reaches the city. The city's only hospital is yours, while Meridyen is one step ahead in value: untreated patients drag down not just health but food and retail too.",
-  'content.story.outbreak.won': 'Your clinics and hospitals cared for the patients you aimed for.',
+  'content.story.outbreak.won': 'You cared for the patients you aimed for; the city will not forget it.',
   'content.story.outbreak.lost': 'The patients you cared for fell short of the goal this time.',
   'content.story.clinics.opening':
     "The big city's health care is scattered across rivals' clinics, and the strongest is again Firuze Grup. Your cash box is small and you have three clinics: in a neighbourhood without a clinic, patients wait.",
-  'content.story.clinics.won': "The neighbourhoods' sick found care in your clinics and hospitals.",
+  'content.story.clinics.won': "You cared for the neighbourhoods' patients you aimed for.",
   'content.story.clinics.lost': 'The patients you cared for fell short of the goal this time; trying again is up to you.',
   'content.story.holding.opening':
     'Last stop: the holding opens in a second city. The founding city lives on by itself far away, while you start from scratch in the new one; the rivals grow and raid there too.',

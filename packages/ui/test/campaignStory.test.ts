@@ -138,6 +138,10 @@ describe('kampanyanın hikâyesi', () => {
     assert.ok(!/piyasa/.test(story('chain').lost), story('chain').lost);
     assert.ok(!/adını/.test(story('sponsor').lost), story('sponsor').lost);
     assert.ok(!/fark/.test(story('coffee').won), story('coffee').won);
+    // Üçüncü tur (Cursor #138): Mahalle klinikleri hastanesiz başlıyor, yalnız klinikle de kazanılıyor;
+    // kriz son günden önce devralınarak da kaybediliyor (sıra hiç ölçülmeden).
+    assert.ok(!/hastane/.test(story('clinics').won), story('clinics').won);
+    assert.ok(!/[Zz]irve|başkası/.test(story('crisis').lost), story('crisis').lost);
     // Kaybın kapanışı yalnız hedefin tutmadığını söylüyor (fetihte şehrin direnişi, dönüşümde kıt arsa kalıcı).
     for (const entry of CAMPAIGN_STORIES) {
       if (entry.id === 'conquest') continue;

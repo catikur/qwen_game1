@@ -425,7 +425,7 @@ export const contentDe: Record<string, string> = {
   'content.story.crisis.opening':
     'Investoren haben dir eine neue Firma gegründet: volle Kasse, kein Gebäude. Aber die Ökonomen sprechen von Rezession, und die Ketten von Nova und Meridyen stehen längst.',
   'content.story.crisis.won': 'Als die Krise endete, warst du die wertvollste Firma der Stadt.',
-  'content.story.crisis.lost': 'Diesmal blieb die Spitze bei einem anderen; ein neuer Versuch liegt bei dir.',
+  'content.story.crisis.lost': 'Diesmal gehörte das Ende der Krise nicht dir; ein neuer Versuch liegt bei dir.',
   'content.story.consortium.opening':
     'Deine Firma ist mit Abstand die wertvollste der Stadt, aber das Geld in der Kasse macht die Konkurrenz mutig. Nova Holding und Meridyen Grup haben sich zum ersten Mal verbündet: Sobald das Abwehrfenster schließt, kaufen sie deine Aktien gemeinsam auf.',
   'content.story.consortium.won': 'Der Sieg über das Konsortium gehört dir; die Firma ist niemandes Beute.',
@@ -436,7 +436,7 @@ export const contentDe: Record<string, string> = {
   'content.story.chain.lost': 'Die Kette hat das Ziel diesmal verfehlt; sie neu zu bauen liegt bei dir.',
   'content.story.haulage.opening':
     'Der Preiskrieg der alten Geschäftsführung hat bei Meridyen und Nova Groll hinterlassen. Lkw statt Streit: Fährst du die Waren der Konkurrenz, verdienst du und schließt Frieden.',
-  'content.story.haulage.won': 'Deine Lkw füllen die Regale der Konkurrenz; alte Feinde sind jetzt deine Kunden.',
+  'content.story.haulage.won': 'Deine Lkw füllen die Regale der Konkurrenz; die Konkurrenz ist jetzt deine Kundschaft.',
   'content.story.haulage.lost': 'Deine Lkw haben das Ziel diesmal verfehlt; die Straße bleibt offen.',
   'content.story.conquest.opening':
     'Die Großstadt ist in der Hand von acht Firmen, und die größte ist Firuze Grup: wenige Geschäfte, sehr profitabel, eine Marge, die nie nachgibt. Der Stadtrat hat die Lizenzen eingefroren; du übernimmst, bis nur noch eine Firma übrig ist.',
@@ -453,7 +453,7 @@ export const contentDe: Record<string, string> = {
   'content.story.blackout.opening':
     'Ein Gasengpass kommt: In einem Monat verdoppelt sich der Netzpreis. Die Gebäude von Nova und Meridyen hängen am Netz; wer sein Kraftwerk rechtzeitig baut, verbringt den Winter auf Rechnung der Konkurrenz.',
   'content.story.blackout.won': 'Deine Kraftwerke haben der Konkurrenz den angestrebten Strom verkauft; ihre Rechnungen flossen zu dir.',
-  'content.story.blackout.lost': 'Deine Kraftwerke haben das Ziel diesmal verfehlt; ein neuer Versuch liegt bei dir.',
+  'content.story.blackout.lost': 'Dein Stromverkauf hat das Ziel diesmal verfehlt; ein neuer Versuch liegt bei dir.',
   'content.story.coffee.opening':
     'Zum ersten Mal öffnet die Holding einen Weg zwischen zwei Städten. In der Hafenstadt ist Kaffee billig, in der Industriestadt teuer; der Abstand ist groß, aber eine profitable Route kopiert die Konkurrenz binnen eines Monats.',
   'content.story.coffee.won': 'Der Gewinn deiner Routen hat das Ziel erreicht; der erste Weg zwischen zwei Städten hat sich gelohnt.',
@@ -472,11 +472,11 @@ export const contentDe: Record<string, string> = {
   'content.story.fair.lost': 'Die Übernachtungen reichten diesmal nicht für das Ziel.',
   'content.story.outbreak.opening':
     'Eine Epidemie ist angekündigt; in drei Wochen erreicht sie die Stadt. Das einzige Krankenhaus der Stadt gehört dir, Meridyen liegt im Wert einen Schritt vorn: Unversorgte Kranke drücken nicht nur die Gesundheit, sondern auch Gastronomie und Einzelhandel.',
-  'content.story.outbreak.won': 'Deine Kliniken und Krankenhäuser haben die angestrebten Patienten versorgt.',
+  'content.story.outbreak.won': 'Du hast die angestrebten Patienten versorgt; die Stadt wird es nicht vergessen.',
   'content.story.outbreak.lost': 'Die versorgten Patienten reichten diesmal nicht für das Ziel.',
   'content.story.clinics.opening':
     'Die Gesundheit der Großstadt ist über die Kliniken der Konkurrenz verstreut, und am stärksten ist wieder Firuze Grup. Deine Kasse ist klein, du hast drei Kliniken: Im Viertel ohne Klinik warten die Kranken.',
-  'content.story.clinics.won': 'Die Kranken der Viertel fanden in deinen Kliniken und Krankenhäusern Versorgung.',
+  'content.story.clinics.won': 'Du hast die angestrebten Patienten der Viertel versorgt.',
   'content.story.clinics.lost': 'Die versorgten Patienten reichten diesmal nicht für das Ziel; ein neuer Versuch liegt bei dir.',
   'content.story.holding.opening':
     'Letzte Station: Die Holding geht in eine zweite Stadt. Die Gründungsstadt lebt fern von dir allein weiter, in der neuen fängst du bei null an; auch dort wächst die Konkurrenz und greift an.',

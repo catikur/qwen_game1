@@ -81,7 +81,7 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     opening:
       'Yatırımcılar sana yeni bir şirket kurdurdu: kasa dolu, bina yok. Ama ekonomistler durgunluk diyor ve Nova ile Meridyen\'in zincirleri çoktan kurulu.',
     won: 'Kriz bittiğinde şehrin en değerlisi sendin.',
-    lost: 'Zirve bu kez başkasında kaldı; yeniden denemek senin elinde.',
+    lost: 'Krizin sonu bu kez senin olmadı; yeniden denemek senin elinde.',
   },
   {
     id: 'consortium',
@@ -101,7 +101,7 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     id: 'haulage',
     opening:
       'Önceki yönetimin fiyat savaşı Meridyen ve Nova\'da kin bıraktı. Kavga yerine kamyon: rakiplerin malını sen taşırsan hem kazanırsın hem barışırsın.',
-    won: 'Kamyonların rakiplerin rafını dolduruyor; eski düşmanlar artık müşterin.',
+    won: 'Kamyonların rakiplerin rafını dolduruyor; rakipler artık müşterin.',
     lost: 'Kamyonlar bu kez hedefe yetişemedi; yol yine açık.',
   },
   {
@@ -130,7 +130,7 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     opening:
       'Doğalgazda tıkanma geliyor: bir ay sonra şebeke fiyatı ikiye katlanacak. Nova ve Meridyen\'in binaları şebekeye bağlı; santralini zamanında kuran, kışı rakiplerin faturasıyla geçirir.',
     won: 'Santrallerin rakiplere hedefteki elektriği sattı; faturaları sana aktı.',
-    lost: 'Santraller bu kez hedefe yetişemedi; yeniden denemek senin elinde.',
+    lost: 'Elektrik satışın bu kez hedefe yetişemedi; yeniden denemek senin elinde.',
   },
   {
     id: 'coffee',
@@ -164,14 +164,14 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
     id: 'outbreak',
     opening:
       'Salgın duyuruldu; üç hafta sonra şehirde. Şehrin tek hastanesi senin, Meridyen ise değerde bir adım önde: bakılmayan hasta yalnız sağlığı değil, yeme-içmeyi ve perakendeyi de düşürüyor.',
-    won: 'Klinik ve hastanelerin hedefteki hastaya baktı.',
+    won: 'Hedefteki hastaya baktın; şehir bunu unutmayacak.',
     lost: 'Bakılan hasta bu kez hedefe yetmedi.',
   },
   {
     id: 'clinics',
     opening:
       'Büyük şehrin sağlığı rakiplerin kliniklerine dağılmış ve en güçlüsü yine Firuze Grup. Kasan küçük, üç kliniğin var: kliniği olmayan mahallede hasta bekliyor.',
-    won: 'Mahallelerin hastası senin klinik ve hastanelerinde bakımını buldu.',
+    won: 'Mahallelerin hedefteki hastasına baktın.',
     lost: 'Bakılan hasta bu kez hedefe yetmedi; yeniden denemek senin elinde.',
   },
   {

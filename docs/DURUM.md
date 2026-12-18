@@ -12851,7 +12851,14 @@ girişi kurulumun yolunda değil, oyun ekranının parçasında.
   güvencesini söylüyor ("Kriz bittiğinde şehrin en değerlisi sendin."),
   kaybınki yalnız hedefin bu kez tutmadığını (fetihte "büyük şehir
   direndi", dönüşümde kalıcı kıt arsa dışında); 21 kapanış üç dilde
-  değişti, birim testi eski metinde kırmızıydı.
+  değişti, birim testi eski metinde kırmızıydı. Üçüncü turda iki bulgu:
+  Mahalle klinikleri hastanesiz başlıyor ama kazanmanın kapanışı
+  hastaneyi anıyordu; kriz son günden önce devralınarak da kaybediliyor,
+  kapanış sırayı varsayıyordu ("zirve başkasında kaldı"). Kapanışlar
+  tesis ve sıra da varsaymıyor (salgında ve kliniklerde "hedefteki
+  hastaya baktın", karanlık kışın kaybında santral yerine elektrik
+  satışı, Herkesin nakliyecisi'nde "eski düşmanlar" yerine "rakipler");
+  birim testi eski metinde kırmızıydı.
 
 ---
 
