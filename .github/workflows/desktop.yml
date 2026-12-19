@@ -293,7 +293,11 @@ jobs:
           fi
           test -x "$HOME/Steam/linux32/steamcmd"
       # config.vdf: yükleme hesabının Steam Guard'dan geçmiş oturumu
-      # (docs/STEAM.md, adım 10); parola yok. Dosya adım bitince siliniyor.
+      # (docs/STEAM.md, adım 10); parola yok. Dosya adım bitince siliniyor,
+      # sır dosyaya yazılınca ortamdan çıkıyor. Program steamcmd.sh'sız
+      # (aynı kütüphane yolu ve dosya sınırıyla): steamcmd.sh 42'de kendini
+      # yeniden çalıştırıyor, oturum diskteyken ikinci bir güncelleme
+      # olurdu; burada 42 de dahil sıfır olmayan her kod durduruyor.
       - name: Yükleme
         env:
           STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
@@ -301,8 +305,15 @@ jobs:
         run: |
           mkdir -p "$HOME/Steam/config"
           trap 'rm -f "$HOME/Steam/config/config.vdf"' EXIT
+          user="$STEAM_USERNAME"
           printf '%s' "$STEAM_CONFIG_VDF" | base64 -d > "$HOME/Steam/config/config.vdf"
-          if ! "$HOME/Steam/steamcmd.sh" +login "$STEAM_USERNAME" +run_app_build "$RUNNER_TEMP/steam/app_build.vdf" +quit; then
+          unset STEAM_USERNAME STEAM_CONFIG_VDF
+          ulimit -n 2048
+          export LD_LIBRARY_PATH="$HOME/Steam/linux32${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          status=0
+          "$HOME/Steam/linux32/steamcmd" +login "$user" +run_app_build "$RUNNER_TEMP/steam/app_build.vdf" +quit || status=$?
+          if [ "$status" -ne 0 ]; then
             cat "$RUNNER_TEMP/steam/output/"*.log 2>/dev/null || true
+            echo "::error::steamcmd çıkış kodu $status verdi (42: güncelleme istedi, yükleme yapılmadı)"
             exit 1
           fi

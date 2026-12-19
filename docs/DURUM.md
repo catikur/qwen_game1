@@ -13468,7 +13468,7 @@ yoktu. Steam'e yükleme elle, kullanıcının kendi hesabıyla yapılacaktı.
   - Kullanıcının adımları: `docs/STEAM.md` adım 10–11.
 
 **Doğrulama.**
-- *`apps/web/test/steamPipe.test.ts`* (18 test):
+- *`apps/web/test/steamPipe.test.ts`* (19 test):
   - şablondan betik: değerler, depo blokları, kalan yer tutucu yok, dal
     kuralı, kaçış, şablonun kayması;
   - kimlikler: eksik, geçersiz, tekil değil; depodaki dosyanın şekli;
@@ -13476,7 +13476,8 @@ yoktu. Steam'e yükleme elle, kullanıcının kendi hesabıyla yapılacaktı.
     program yok;
   - iş akışı: yükleme işleri yalnız elle ve "Steam'e yükle" ile; sırlar
     yalnız beklenen satırlarda; tar ile paketleme ve açma; steamcmd'nin
-    paketi özetle denetlenmeden açılmıyor (İnceleme).
+    paketi özetle denetlenmeden açılmıyor; yüklemede sır ortamda değil,
+    program yeniden başlatmasız (İnceleme).
 - *Betiğin elle denemeleri:*
   - kimlikler boşken hata ve çıkış 1;
   - örnek kimliklerle denetim geçiyor;
@@ -13498,7 +13499,7 @@ yoktu. Steam'e yükleme elle, kullanıcının kendi hesabıyla yapılacaktı.
   127.0.0.1'de sunuyor. `..` ile paketin dışına çıkan yol 404 dönüyor
   (eskiden bütün ağ arayüzlerinde dinliyordu). Video kısa denemeyle
   yeniden koştu.
-- Birim testleri 1285, hepsi geçiyor (1267 → 1285). Tip denetimi temiz;
+- Birim testleri 1286, hepsi geçiyor (1267 → 1286). Tip denetimi temiz;
   i18n (Almanca) 0 hata; paket bütçesi tamam. Denge testi, census ve lig
   izi değişmedi: oyunun koduna dokunulmadı (`aec289efca1d7651`).
 - *Tarayıcıda oynanış:* oyunun koduna dokunulmadı, yeni bölüm yok.
@@ -13522,9 +13523,20 @@ işleri yeşil: tarayıcı, iki denge, tip ve test, Linux derlemesi, Lite.
   programla denendi: 0 ve 7 geçiyor, 3 ve 42 duruyor; yanlış özet
   duruyor.
 - Güvenlik ajanı düzeltmeden sonra bulguyu kapattı, Codex bulgu bulmadı.
-  Kalan risk: steamcmd ilk açılışta kendini Valve'ın kanalından
-  güncelliyor ve güncellenen programın özeti önceden bilinemiyor.
-  steamcmd'yi kullanan her CI bunu kabul ediyor.
+- *İkinci bulgu* (aynı ajan, orta). Oturumu alan program güncellemeden
+  sonraki steamcmd, onun özeti sabit değil. Ayrıca sır yükleme sırasında
+  ortamdaydı. `steamcmd.sh` 42'de kendini yeniden çalıştırdığı için
+  oturum diskteyken ikinci bir güncelleme olabilirdi.
+- *Düzeltme:*
+  - sır dosyaya yazılınca ortamdan çıkıyor (`unset`);
+  - yükleme `steamcmd.sh`'sız, programın kendisiyle (aynı kütüphane yolu
+    ve dosya sınırı); 42 dahil sıfır olmayan her kod durduruyor.
+- *Denetim:* yeni test eski iş akışında kırmızı (19 test). Adım sahte
+  programla koştu: alt süreç sırları görmüyor, oturum dosyası adım
+  bitince siliniyor, 42 ve 7 duruyor.
+- *Kullanıcının kararı:* güncellenen istemciyi depodaki bir izin
+  listesiyle sabitlemek. Valve steamcmd'yi her güncellediğinde yükleme
+  durur, liste incelenen bir değişiklikle yenilenir.
 
 **Sunucu.** Tur 112 sunucuya dokunmadı. Canlı `ff3be80db61eb433`, ana dal
 `aec289efca1d7651`; dağıtım kullanıcının onayıyla.

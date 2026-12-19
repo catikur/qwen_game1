@@ -238,4 +238,17 @@ describe('SteamPipe: iş akışı (Tur 112)', () => {
     assert.doesNotMatch(step, /\|\| echo/, 'çıkış kodu yutulmuyor');
     assert.match(step, /if \[ "\$status" -ne 0 \] && \[ "\$status" -ne 7 \]; then/);
   });
+
+  test('yükleme: oturum sırrı dosyaya yazılınca ortamdan siliniyor; program yeniden başlatmasız', () => {
+    const upload = job('steam-upload');
+    const step = upload.slice(upload.indexOf('- name: Yükleme\n'));
+    const written = step.indexOf('base64 -d > "$HOME/Steam/config/config.vdf"');
+    const unset = step.indexOf('unset STEAM_USERNAME STEAM_CONFIG_VDF');
+    const run = step.indexOf('"$HOME/Steam/linux32/steamcmd" +login');
+    assert.ok(written >= 0 && unset > written, 'sır yazıldıktan sonra ortamdan çıkıyor');
+    assert.ok(run > unset, 'steamcmd sırsız ortamda');
+    // steamcmd.sh 42'de kendini yeniden çalıştırıyor: oturum diskteyken ikinci bir güncelleme olurdu.
+    assert.doesNotMatch(step, /steamcmd\.sh/);
+    assert.match(step, /if \[ "\$status" -ne 0 \]; then/);
+  });
 });

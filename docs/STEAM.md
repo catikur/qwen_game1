@@ -217,7 +217,10 @@ adımların tek sırada: `docs/YAYIN.md` → "Bugün: kanalların durumu".
      "FAILED" diye duruyor. Yeni özet:
      `curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | sha256sum`.
      steamcmd ilk açılışta kendini Valve'ın kanalından güncelliyor; o
-     güncellemenin özeti önceden bilinemiyor (her CI'da böyle).
+     güncellemenin özeti önceden bilinemiyor (her CI'da böyle). Yükleme
+     adımında sır dosyaya yazılınca ortamdan çıkıyor ve program
+     `steamcmd.sh`'sız çalışıyor: oturum diskteyken ikinci bir güncelleme
+     (42) yüklemeyi durduruyor.
    - Steamworks → SteamPipe → Builds: yüklenen derlemeyi `default` dalına
      sen al; Steam bunu betikten yaptırmıyor.
 
