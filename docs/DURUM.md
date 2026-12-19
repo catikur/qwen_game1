@@ -13372,6 +13372,8 @@ anlatan bir sayfa yoktu, bağlantı paylaşılınca önizleme çıkmıyordu.
   - yana taşmıyor, paylaşım etiketleri yerinde;
   - İngilizce ve Almanca sayfada "Oyna" oyunu o dilde açıyor;
   - konsolda ve ağda hata yok.
+  Tam koşu yerelde (8a66de5'in derlemesi): 917/917 (902 → 917), 0 konsol
+  hatası, 35 dk (2094 sn). Duman koşusu 147/147.
 - *Gözle:* masaüstü 1440, telefon 390 ve karanlık tema ekran
   görüntülerine bakıldı. Kareler oyunun Tur 70'teki görüntüsü; Tur 112
   yenileyince `vitrin.mjs` yeniden koşulacak.
