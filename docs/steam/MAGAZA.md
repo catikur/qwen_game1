@@ -6,6 +6,12 @@ biçimlendirmesiyle (`[h2]`, `[list]`); kısa açıklama 300 karakterin
 altında (sayı parantez içinde). Görseller `docs/steam/`, nasıl
 üretildikleri ve yüklendikleri `docs/STEAM.md`de.
 
+Tur 110'da bugünkü oyunla güncellendi (dokuz kategori, 43 bina, 27 ürün,
+konaklama ve sağlık, altı bölümlük kampanya). Metindeki sayıları, kategori
+listesini, kampanyanın ilk ve son senaryosunu ve karakter sayılarını
+`apps/web/test/storeText.test.ts` oyunun içeriğiyle karşılaştırıyor: oyun
+büyüyüp metin geride kalırsa test kırmızı.
+
 Kapsüllerde oyunun adından başka yazı yok: Steam kapsülde slogan, ödül
 ya da puan istemiyor.
 
@@ -43,15 +49,16 @@ Yaşayan bir şehirde şirket kur: boş parselleri bul, tedarik zincirini kendin
 [h2]Şehri oku[/h2]
 [list]
 [*]Merceklerle talebi, fırsatı, arsa değerini ve rekabeti haritada gör.
-[*]Dokuz mahalle tipi, yedi kategori: market, yeme-içme, perakende, elektronik, hizmet, konut, ofis.
+[*]Dokuz mahalle tipi, dokuz kategori: market, yeme-içme, perakende, elektronik, hizmet, konut, ofis, konaklama, sağlık.
 [*]Her yatırımın tahmini önünde: kaça mal olur, ne kazandırır, kaç günde geri döner.
 [/list]
 
 [h2]Zincirini kur[/h2]
 [list]
-[*]40 bina, 25 ürün. Kahve bahçesinden kafeye, pamuk tarlasından butiğe.
+[*]43 bina, 27 ürün. Kahve bahçesinden kafeye, pamuk tarlasından butiğe.
 [*]Zincir kartı darboğazı gösteriyor: hangi halka sende, hangisini pazardan alıyorsun, marjını en çok ne yükseltir.
 [*]Nakliye terminali ve taşıma sözleşmeleri; santraller, enerji fiyatı ve enerji krizi; konut ve ofis projeleri, kira, doluluk ve kentsel dönüşüm.
+[*]Oteller şehre gelen ziyaretçiyi, klinik ve hastaneler hastayı karşılıyor; salgında bakılmayan her hasta şehrin düşüşünü derinleştiriyor.
 [/list]
 
 [h2]Rakibini geç[/h2]
@@ -70,8 +77,8 @@ Yaşayan bir şehirde şirket kur: boş parselleri bul, tedarik zincirini kendin
 
 [h2]Kendi yolunu seç[/h2]
 [list]
-[*]Serbest şehir: Rahat, Dengeli ya da Acımasız; dört ek kuralla daha da zor. Holding kur, üç şehri birden yönet.
-[*]On yedi senaryo, her biri üç yıldızlı, şehirden şehre bir kampanyada: Kurtarma'dan Üç şehrin holdingi'ne.
+[*]Serbest şehir: Rahat, Dengeli ya da Acımasız; dört ek kuralla daha da zor. Holding kur: üç şehri birden yönet, yeni şehrin türünü seç (liman kenti, sanayi kenti, başkent), şehirler arası hatla mal taşı.
+[*]On yedi senaryo, her biri üç yıldızlı, altı bölümlük bir kampanyada: Kurtarma'dan Üç şehrin holdingi'ne. Her bölümün bir hikâyesi var; önceki senaryonun yıldızları sermaye olarak taşınabiliyor, bedeli bir rakibin husumeti.
 [*]Haftalık Tohum Ligi: herkes aynı şehirde, aynı kurallarla. Günün koşusu, haftanın kuralı, liderin hayalet eğrisi ve davetli arkadaş ligleri.
 [*]36 rozetli kariyer; her rozet bir Steam başarımı.
 [/list]
@@ -92,7 +99,7 @@ Yaşayan bir şehirde şirket kur: boş parselleri bul, tedarik zincirini kendin
 
 ## English
 
-**Short description** (247)
+**Short description** (249)
 
 ```
 Build a company in a living city: find empty plots, grow your own supply chain and take over your rivals on the stock market. Energy, logistics, real estate, seasons and rivals who remember — in a free city, seventeen scenarios or the weekly league.
@@ -106,15 +113,16 @@ Most of the city is already built. You will grow by finding the empty plots — 
 [h2]Read the city[/h2]
 [list]
 [*]Lenses show demand, opportunity, land value and competition on the map.
-[*]Nine kinds of district, seven categories: grocery, dining, retail, electronics, services, housing, office.
+[*]Nine kinds of district, nine categories: grocery, dining, retail, electronics, services, housing, office, lodging, health.
 [*]Every investment shows its estimate up front: what it costs, what it earns, how many days until it pays back.
 [/list]
 
 [h2]Build your chain[/h2]
 [list]
-[*]40 buildings, 25 goods. From coffee plantation to cafe, from cotton field to boutique.
+[*]43 buildings, 27 goods. From coffee plantation to cafe, from cotton field to boutique.
 [*]The chain card shows the bottleneck: which link you own, which you buy from the market, what lifts your margin most.
 [*]A freight terminal and haulage contracts; power plants, the energy price and the energy crisis; housing and office projects, rent, occupancy and urban renewal.
+[*]Hotels take in the city's visitors, clinics and hospitals its patients; in an epidemic every untreated patient deepens the city's fall.
 [/list]
 
 [h2]Beat your rivals[/h2]
@@ -133,8 +141,8 @@ Most of the city is already built. You will grow by finding the empty plots — 
 
 [h2]Choose your way[/h2]
 [list]
-[*]Free city: Relaxed, Balanced or Ruthless; four extra rules make it harder still. Found a holding and run three cities at once.
-[*]Seventeen scenarios with three stars each in a campaign from city to city, from Rescue to Holding of Three Cities.
+[*]Free city: Relaxed, Balanced or Ruthless; four extra rules make it harder still. Found a holding: run three cities at once, choose each new city's type (port city, industrial city, capital) and move goods on trade lines between them.
+[*]Seventeen scenarios with three stars each in a campaign of six chapters, from Rescue to Holding of Three Cities. Every chapter tells a story; the stars of the previous scenario can carry over as capital, at the price of a rival's grudge.
 [*]The weekly Seed League: everyone in the same city, under the same rules. The daily run, the rule of the week, the leader's ghost curve and invite-only friend leagues.
 [*]A career with 36 badges; every badge is a Steam achievement.
 [/list]
@@ -169,15 +177,16 @@ Der größte Teil der Stadt ist schon gebaut. Du wächst, indem du die freien Gr
 [h2]Lies die Stadt[/h2]
 [list]
 [*]Kartenansichten zeigen Nachfrage, Gelegenheiten, Bodenwert und Konkurrenz.
-[*]Neun Arten von Vierteln, sieben Kategorien: Lebensmittel, Gastronomie, Einzelhandel, Elektronik, Dienstleistungen, Wohnen, Büro.
+[*]Neun Arten von Vierteln, neun Kategorien: Lebensmittel, Gastronomie, Einzelhandel, Elektronik, Dienstleistungen, Wohnen, Büro, Beherbergung, Gesundheit.
 [*]Jede Investition zeigt vorab ihre Schätzung: was sie kostet, was sie einbringt, nach wie vielen Tagen sie sich auszahlt.
 [/list]
 
 [h2]Bau deine Kette[/h2]
 [list]
-[*]40 Gebäude, 25 Waren. Von der Kaffeeplantage zum Café, vom Baumwollfeld zur Boutique.
+[*]43 Gebäude, 27 Waren. Von der Kaffeeplantage zum Café, vom Baumwollfeld zur Boutique.
 [*]Die Kettenkarte zeigt den Engpass: welches Glied dir gehört, was du am Markt kaufst, was deine Marge am meisten hebt.
 [*]Ein Frachtterminal und Transportverträge; Kraftwerke, der Strompreis und die Energiekrise; Wohn- und Büroprojekte, Miete, Auslastung und Stadterneuerung.
+[*]Hotels nehmen die Besucher der Stadt auf, Kliniken und Krankenhäuser ihre Patienten; in einer Epidemie vertieft jeder unversorgte Patient den Einbruch der Stadt.
 [/list]
 
 [h2]Schlag deine Rivalen[/h2]
@@ -196,8 +205,8 @@ Der größte Teil der Stadt ist schon gebaut. Du wächst, indem du die freien Gr
 
 [h2]Wähle deinen Weg[/h2]
 [list]
-[*]Freie Stadt: Entspannt, Ausgewogen oder Gnadenlos; vier Zusatzregeln machen es noch schwerer. Gründe eine Holding und führe drei Städte zugleich.
-[*]Siebzehn Szenarien mit je drei Sternen in einer Kampagne von Stadt zu Stadt, von Rettung bis Holding der drei Städte.
+[*]Freie Stadt: Entspannt, Ausgewogen oder Gnadenlos; vier Zusatzregeln machen es noch schwerer. Gründe eine Holding: Führe drei Städte zugleich, wähle den Typ jeder neuen Stadt (Hafenstadt, Industriestadt, Hauptstadt) und bring Waren auf Handelslinien von Stadt zu Stadt.
+[*]Siebzehn Szenarien mit je drei Sternen in einer Kampagne aus sechs Kapiteln, von Rettung bis Holding der drei Städte. Jedes Kapitel erzählt eine Geschichte; die Sterne des vorigen Szenarios lassen sich als Kapital mitnehmen, um den Preis der Feindschaft eines Rivalen.
 [*]Die wöchentliche Seed-Liga: alle in derselben Stadt, nach denselben Regeln. Die Tagespartie, die Regel der Woche, der „Geist“ des Spitzenreiters und private Ligen mit Freunden.
 [*]Eine Karriere mit 36 Abzeichen; jedes Abzeichen ist eine Steam-Errungenschaft.
 [/list]

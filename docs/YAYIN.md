@@ -1,6 +1,7 @@
 # Yayın listesi
 
-CapitalForge üç yerde yayımlanıyor, üçü de ücretsiz:
+CapitalForge'un üç kanalı var, üçü de ücretsiz (bugün hangisinin yayında
+olduğu aşağıda, "Bugün: kanalların durumu"):
 
 - **Tarayıcı**: GitHub Pages. `main`'e her birleşmede kendiliğinden.
 - **Masaüstü**: Windows, macOS, Linux. Kurulum paketleri GitHub
@@ -33,6 +34,71 @@ aynı); 1.18.0 (Tur 106: kampanyanın hikâyesi); 1.19.0 (Tur 107: taşınan
 miras); 1.20.0 (Tur 108: kampanyanın finali, üç şehrin holdingi, 36
 başarım). Tur 105–108'de simülasyon aynı: lig sunucusunun dağıtılması
 gerekmedi.
+
+## Bugün: kanalların durumu (Tur 110)
+
+19 Aralık 2026'da ölçüldü: iş akışlarının son koşuları, canlı adresler,
+depodaki malzemenin tarihi. Sırlar GitHub'da okunamıyor; girilip
+girilmediğini iş akışının günlüğü söylüyor.
+
+| Kanal | Bugün | Depoda hazır | Eksik |
+|---|---|---|---|
+| Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor | Tanıtım sayfası yok, adres oyunu doğrudan açıyor. Başlık ve açıklama yalnız Türkçe, paylaşım önizlemesi yok (Tur 111) |
+| Lig sunucusu | Ayakta (sağlık ucu `ok`, dün ve bugün hata yok), ama izi `ff3be80db61eb433` (Tur 101). Ana dalın izi `aec289efca1d7651` | Dağıtım tek düğme (§4) | Tur 102 birleşeli (18 Aralık 08.30 UTC) web'deki ana oyunun lig koşuları tabloya girmiyor. Oyun "Lig sunucusu oyunun bu sürümünü henüz tanımıyor; koşun bekliyor" diyor. `main`'in lig işi bu yüzden kırmızı. Lite etkilenmiyor (modelin izi aynı). Çözümü dağıtım |
+| Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli | Mağaza görselleri ve ekran kareleri Tur 70'ten: otel, sağlık, kampanya, şehir türü ve hat yok (Tur 112). SteamPipe yüklemesi elle. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
+| Lite · iOS | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Mağaza metni, sürüm notu, gizlilik ve yaş yanıtları üç dilde. Mağaza görselleri CI'da: Tur 110'da ilk kez koştu, 3 dilde 42 görsel (iPhone 6, iPad 4, Android 4). Lite Tur 89'dan beri değişmedi, metin ve görseller güncel | App Store Connect kaydı ve üç sır (§9) |
+| Lite · Android | Mağazada değil | Aynı metin ve görseller. AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
+
+**Tur 110'un masaüstü koşusu** (Actions → Masaüstü, `main`, 1.20.0):
+kurulum paketleri üç işletim sisteminde çıktı (macOS imzasız), üç Steam
+deposu düştü: "libsteam_api.so bulunamadı" (Windows'ta `steam_api64.dll`,
+macOS'ta `libsteam_api.dylib`).
+- *Neden:* CI'ın Rust'ı 1.100.1. Cargo derleme betiğinin çıktısını yeni bir
+  klasör düzenine koyuyor: `build/steamworks-sys/<iz>/out`. Rust 1.97'de
+  `build/steamworks-sys-<iz>/out`'tu ve `tools/steam-depot.mjs` yalnız
+  bunu tanıyordu (ikisi de yerelde derlenip görüldü).
+- *Neden fark edilmedi:* depo adımı yalnız elle çalıştırılan iş akışında.
+  Tur 74'ten (29 Ekim) beri hiç koşmamıştı.
+- *Düzeltme (Tur 110):* arama iki düzeni de tanıyor, birden çok derleme
+  varsa en yenisini alıyor (`tools/steam-library.mjs`, testi
+  `apps/web/test/steamDepot.test.ts`). Linux'un Steam deposu artık her PR
+  ve `main` koşusunda da derleniyor ve oyunun kütüphaneyi kendi yanında
+  bulduğu sınanıyor.
+- *Düzeltmeyle* (Tur 110'un dalında, Rust 1.100.1): dört iş de yeşil. Üç
+  Steam deposu çıktı, içerikleri `docs/STEAM.md` → "Depolar" tablosundaki
+  gibi: Windows 5,5 MB, macOS 6,5 MB, Linux 3,8 MB (sıkıştırılmış). macOS
+  hâlâ imzasız.
+
+Paketler 14 gün saklanıyor. Steam'e yüklenecek derleme o günün
+koşusundan alınmalı.
+
+### Senin yapacakların, sırasıyla
+
+Önce ücretsiz ve beklemekte olan, sonra takvimi en uzun süren:
+
+1. **Lig sunucusunu dağıtmaya onay.** Ücretsiz, birkaç dakika. Bana
+   "dağıt" demen yeter, ya da Actions → Lite lig sunucusu → Run workflow.
+   Web'de bekleyen koşular sürümler eşleşince tabloya giriyor.
+2. **Steamworks hesabı ve uygulama kimliği** (`docs/STEAM.md` adım 1–2;
+   oyun başına 100 $, geri dönmüyor). Takvimi en uzun adım bu: mağaza
+   sayfası en az iki hafta "Coming Soon" kalmadan oyun yayımlanamıyor,
+   inceleme birkaç iş günü. Uygulama kimliğini bana söylemen yeter, kodda
+   sır değil.
+3. **Steamworks'e girilecekler** (adım 3–9): başarımlar (tablo ve simgeler
+   hazır), mağaza sayfası (metin hazır; görselleri Tur 112'de yeniliyorum,
+   onları ondan sonra yükle), yapay zekâ beyanı, depolar, Steam Input,
+   Workshop.
+4. **Yükleme hesabı** (adım 10): yalnız yükleme izni olan ayrı bir Steam
+   hesabı. Sırlarını depoya girersen yüklemeyi CI'a eklerim (Tur 112).
+   Girmezsen yükleme kendi hesabınla, elle (adım 11).
+5. **Apple Developer Program** (yıllık 99 $). Hem macOS imzası (§5, altı
+   sır) hem Lite'ın iOS'u: App Store Connect'te uygulamanın kaydı ve
+   üç sır (`ios-lite/README.md`, "CI'dan tek düğme").
+6. **Google Play Console** (bir kez 25 $; şirket hesabına D-U-N-S
+   numarası). Lite'ın kaydı, yükleme anahtarı, ilk paketin elle
+   yüklenmesi ve sırlar (`apps/lite-android/README.md`).
+7. Sırlar girince **Actions → Lite gönderim** (ya da bana söyle):
+   TestFlight ve Play'in iç test kanalı. İlk oyuncular Tur 113'te.
 
 ## 1. Sürüm numarası
 

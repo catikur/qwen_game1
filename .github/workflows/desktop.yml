@@ -2,7 +2,8 @@
 #
 # Kabuğa ya da onun kullandığı web paketine dokunan her PR'da ve main'de:
 # Rust birim testleri, sürüm derlemesi ve derlenmiş oyunun gerçek
-# penceresinde uçtan uca test (Linux, WebKitGTK, tools/desktop-e2e.mjs).
+# penceresinde uçtan uca test (Linux, WebKitGTK, tools/desktop-e2e.mjs);
+# Tur 110'dan beri Linux'un Steam deposu da.
 #
 # Elle (Actions → Masaüstü → Run workflow): üç işletim sisteminin kurulum
 # paketleri (Windows: MSI ve NSIS, macOS: .app ve DMG, Linux: deb, rpm,
@@ -19,6 +20,7 @@ on:
       - 'packages/**'
       - 'tools/desktop-e2e.mjs'
       - 'tools/steam-depot.mjs'
+      - 'tools/steam-library.mjs'
       - 'docs/steam/steampipe/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/desktop.yml'
@@ -30,6 +32,7 @@ on:
       - 'packages/**'
       - 'tools/desktop-e2e.mjs'
       - 'tools/steam-depot.mjs'
+      - 'tools/steam-library.mjs'
       - 'docs/steam/steampipe/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/desktop.yml'
@@ -78,6 +81,17 @@ jobs:
           SHOTS: ${{ runner.temp }}/desktop-shots
         # D-Bus oturumu: tek pencere eklentisi ikinci kopyayı onunla buluyor (Tur 70).
         run: xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tools/desktop-e2e.mjs
+      # Steam deposu (Tur 110): elle çalıştırılan paket işinin depo adımı burada
+      # da, kurulum paketisiz. Steamworks kütüphanesinin yeri Cargo'yla değişti
+      # (Rust 1.100) ve adım yalnız elle koştuğu için Tur 74'ten Tur 110'a dek
+      # kırık kaldı. Uçtan uca testten sonra: steam özelliğiyle derleme sürüm
+      # derlemesinin yerine yazıyor. Oyun kütüphaneyi kendi yanında buluyor
+      # (rpath $ORIGIN).
+      - name: Steam deposu (Linux)
+        run: |
+          pnpm --filter @capital/desktop exec tauri build --features steam --no-bundle
+          node tools/steam-depot.mjs "$RUNNER_TEMP/steam-depot"
+          ldd "$RUNNER_TEMP/steam-depot/capitalforge" | grep -F "libsteam_api.so => $RUNNER_TEMP/steam-depot/libsteam_api.so"
       - if: always()
         uses: actions/upload-artifact@v5
         with:

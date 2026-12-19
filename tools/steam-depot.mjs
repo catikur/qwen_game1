@@ -20,6 +20,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { steamLibrary } from './steam-library.mjs';
 
 const out = process.argv[2];
 if (!out) {
@@ -33,19 +34,6 @@ const release = join(target, 'release');
 const LIBRARY = { win32: 'steam_api64.dll', linux: 'libsteam_api.so', darwin: 'libsteam_api.dylib' }[process.platform];
 if (!LIBRARY) throw new Error(`desteklenmeyen işletim sistemi: ${process.platform}`);
 
-/** steamworks-sys kütüphaneyi derlemenin çıktı klasörüne kopyalıyor. */
-function library() {
-  const releases = [release, join(target, 'aarch64-apple-darwin/release'), join(target, 'x86_64-apple-darwin/release')];
-  for (const build of releases.map((dir) => join(dir, 'build'))) {
-    for (const dir of existsSync(build) ? readdirSync(build) : []) {
-      if (!dir.startsWith('steamworks-sys-')) continue;
-      const candidate = join(build, dir, 'out', LIBRARY);
-      if (existsSync(candidate)) return candidate;
-    }
-  }
-  throw new Error(`${LIBRARY} bulunamadı: önce \`tauri build --features steam\``);
-}
-
 function need(path) {
   if (!existsSync(path)) throw new Error(`yok: ${path} (önce \`tauri build --features steam\`)`);
   return path;
@@ -53,7 +41,8 @@ function need(path) {
 
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-const lib = library();
+// steamworks-sys kütüphaneyi derlemenin çıktı klasörüne kopyalıyor (`tools/steam-library.mjs`).
+const lib = steamLibrary(target, LIBRARY);
 if (process.platform === 'darwin') {
   const universal = join(target, 'universal-apple-darwin/release/bundle/macos/CapitalForge.app');
   const app = existsSync(universal) ? universal : need(join(release, 'bundle/macos/CapitalForge.app'));
