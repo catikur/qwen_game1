@@ -64,7 +64,10 @@ macOS'ta `libsteam_api.dylib`).
   `apps/web/test/steamDepot.test.ts`). Linux'un Steam deposu artık her PR
   ve `main` koşusunda da derleniyor ve oyunun kütüphaneyi kendi yanında
   bulduğu sınanıyor.
-- SONUC_DUZELTME
+- *Düzeltmeyle* (Tur 110'un dalında, Rust 1.100.1): dört iş de yeşil. Üç
+  Steam deposu çıktı, içerikleri `docs/STEAM.md` → "Depolar" tablosundaki
+  gibi: Windows 5,5 MB, macOS 6,5 MB, Linux 3,8 MB (sıkıştırılmış). macOS
+  hâlâ imzasız.
 
 Paketler 14 gün saklanıyor. Steam'e yüklenecek derleme o günün
 koşusundan alınmalı.
