@@ -2,7 +2,7 @@ import { BUILDING_BY_ID, CAMPAIGN_LEGACY, CRISIS_BY_ID, TOURISM, bindScenarioDef
 import type { DistrictArchetypeId, HoldingCitySetup, ScenarioDef } from '@capital/content';
 import { build, buyTile, purchaseBlocker, zoningBlocker } from './actions';
 import { GameEngine } from './engine';
-import { foundCity } from './holding';
+import { carriedBrand, foundCity } from './holding';
 import { tc } from './i18n';
 import { pushNews } from './news';
 import { recomputeNetWorth } from './systems/city';
@@ -277,18 +277,21 @@ function handOver(state: GameState, def: ScenarioDef, options: ScenarioOptions):
  * Üç şehir (Tur 108, Üç şehrin holdingi): ikinci şehirden üçüncüsü aynı
  * yolla açılıyor, oyuncu onda başlıyor. İkinci şehrin kasası ve zafer
  * ölçüsü de üçüncünün sermayesiyle azalmıyor: ölçüsü kendi sermayesinden
- * (`importedCapital`), kurucu şehrinki gibi bağımsız.
+ * (`importedCapital`), kurucu şehrinki gibi bağımsız. İki şehir aynı gün
+ * holdingden açılıyor: taşınan marka ikisine de kurucu şehirden, üçüncü
+ * şehre ikinciden ikinci kez taşınmıyor (Cursor #140).
  */
 function openCities(founding: GameState, def: ScenarioDef, second: HoldingCitySetup, third?: HoldingCitySetup): GameState {
   const run = founding.scenario!;
   delete founding.scenario;
-  let next = openScenarioCity(founding, second);
+  const brand = carriedBrand(founding);
+  let next = openScenarioCity(founding, second, brand);
   const away = next.holding!.dormant[0]!.state;
   delete away.importedCapital;
   recomputeNetWorth(away);
   if (third) {
     const capital = next.importedCapital;
-    next = openScenarioCity(next, third);
+    next = openScenarioCity(next, third, brand);
     // Uzağa geçen şehir `holding.dormant`ta bir kopya (`toDormant`): ölçüsü orada düzeliyor.
     const middle = next.holding!.dormant[1]!.state;
     middle.importedCapital = capital;
@@ -304,9 +307,9 @@ function openCities(founding: GameState, def: ScenarioDef, second: HoldingCitySe
 }
 
 /** Senaryonun açtığı şehir: sermaye ayrılan şehrin kasasından düşülmüyor (çağıran ölçüyü düzeltiyor). */
-function openScenarioCity(from: GameState, city: HoldingCitySetup): GameState {
+function openScenarioCity(from: GameState, city: HoldingCitySetup, brand: number): GameState {
   from.companies[from.playerCompanyId]!.cash += city.capital;
-  return foundCity(from, city.citySize, city.capital, city.cityType);
+  return foundCity(from, city.citySize, city.capital, city.cityType, brand);
 }
 
 /**

@@ -196,13 +196,20 @@ export function openCity(
 /**
  * Yeni şehri kurar; koşulları (zafer, sermaye, şehir sınırı) çağıran
  * tarttı. `openCity` ve senaryonun kurulumu (Holding: iki şehir) aynı yol.
+ * `brand` taşınan marka; verilmezse bu şehirden (`carriedBrand`). Üç
+ * şehirli kurulum (Tur 108) iki yeni şehre de kurucu şehrinkini veriyor.
  */
-export function foundCity(state: GameState, citySize: CitySizeId, amount: number, cityType?: CityTypeId): GameState {
+export function foundCity(
+  state: GameState,
+  citySize: CitySizeId,
+  amount: number,
+  cityType?: CityTypeId,
+  brand: number = carriedBrand(state),
+): GameState {
   const player = state.companies[state.playerCompanyId]!;
   const seed = foundingSeed(state);
   const opened = state.holding?.opened ?? 1;
   const name = cityNameAt(seed, opened);
-  const brand = carriedBrand(state);
 
   // Ayrılan şehir: sermaye kasasından çıkıyor ve bu şehirden aktarılmış
   // sayılıyor (zafer ölçüsü buna göre düzeliyor).

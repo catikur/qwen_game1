@@ -1,10 +1,10 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { HOLDING, NPC_PROFILES } from '@capital/content';
+import { CONSUMER_CATEGORIES, HOLDING, NPC_PROFILES } from '@capital/content';
 import { exportToJson, importFromJson } from '../../persistence/src/index';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
-import { cityDirective, cityTrend, holdingLadder, holdingNetWorth, holdingWins, openCityQuote, remoteIncome } from '../src/holding';
+import { carriedBrand, cityDirective, cityTrend, foundCity, holdingLadder, holdingNetWorth, holdingWins, openCityQuote, remoteIncome } from '../src/holding';
 import { buybackToLock, sharesOutstanding } from '../src/systems/equity';
 import { victoryNetWorth, victoryReached } from '../src/systems/goals';
 import { recomputeNetWorth } from '../src/systems/city';
@@ -59,6 +59,24 @@ describe('holding (çoklu şehir)', () => {
     const rivals = Object.values(city.companies).filter((c) => !c.isPlayer).map((c) => c.profileId);
     assert.deepEqual(rivals, NPC_PROFILES.slice(4, 8).map((p) => p.id));
     assert.equal(player(city).name, 'Holding AŞ');
+  });
+
+  test('yeni şehir markayı taşıyor; çağıranın verdiği taşınan marka kaynağınkinin yerine (Cursor #140)', () => {
+    // Üç şehirli senaryo kurulumu (Tur 108) iki yeni şehre de kurucu şehrin
+    // taşınan markasını veriyor: ikinci şehirden ikinci kez yarılanmasın.
+    const from = () => {
+      const state = createNewGame({ seed: 6, companyName: 'Holding AŞ' });
+      for (const category of CONSUMER_CATEGORIES) player(state).brand[category] = 0.8;
+      return state;
+    };
+    const near = (actual: number | undefined, expected: number, label: string) =>
+      assert.ok(Math.abs((actual ?? NaN) - expected) < 1e-9, `${label}: ${actual} ≠ ${expected}`);
+    const own = foundCity(from(), 'standard', 2_000_000);
+    near(carriedBrand(from()), 0.8 * HOLDING.brandCarry, 'taşınan');
+    for (const category of CONSUMER_CATEGORIES) near(player(own).brand[category], 0.8 * HOLDING.brandCarry, category);
+    const given = foundCity(from(), 'standard', 2_000_000, undefined, 0.3);
+    for (const category of CONSUMER_CATEGORIES) near(player(given).brand[category], 0.3, category);
+    assert.match(given.news[0]!.body, /%30 /);
   });
 
   test('zafer şehirde yaratılan değerle: getirilen sermaye sayılmıyor', () => {

@@ -5,7 +5,7 @@ import { formatMoney } from '../src/format';
 import type { ScenarioDef } from '@capital/content';
 import { GameEngine } from '../src/engine';
 import { agenda } from '../src/agenda';
-import { openCityQuote } from '../src/holding';
+import { carriedBrand, openCityQuote } from '../src/holding';
 import { createScenarioGame, startScenario } from '../src/scenario';
 import { getPlayer } from '../src/selectors';
 import {
@@ -568,6 +568,20 @@ describe('senaryo modu', () => {
     assert.equal(new Set(rivals).size, 3);
     const progress = scenarioProgress(state)!;
     assert.equal(progress.daysLeft, def.days);
+  });
+
+  test('Üç şehrin holdingi — iki yeni şehir markayı kurucu şehirden bir kez taşıyor (Cursor #140)', () => {
+    // İki şehir aynı gün holdingden açılıyor: sanayi kenti limandan kurulsa da
+    // marka kurucu şehrinki (`carriedBrand`); limandan ikinci kez yarılanmıyor.
+    // Bugünkü kurulumda kurucu şehrin markası CEO'nun başlangıç markası, yeni
+    // şehrinki de onunla tabanlı: burada değişmez sabit, mekanizma holding testinde.
+    const state = scenario('finale');
+    const [founding, middle] = state.holding!.dormant.map((city) => city.state);
+    const carried = `%${Math.round(carriedBrand(founding!) * 100)} `;
+    const opened = (city: GameState) => city.news.find((item) => item.title.endsWith(': holding yeni şehirde'))?.body ?? '';
+    assert.ok(opened(middle!).includes(carried), opened(middle!));
+    assert.ok(opened(state).includes(carried), opened(state));
+    assert.deepEqual(getPlayer(state).brand, getPlayer(middle!).brand);
   });
 
   test('Holding: şehir değişince senaryo oyuncuyla geliyor, günleri kayıyor', () => {
