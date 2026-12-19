@@ -1,5 +1,6 @@
 // Tanıtım kareleri (Tur 50): gerçek oyundan, üç dilde (Almanca Tur 70'te),
-// masaüstü ve telefon.
+// masaüstü ve telefon. Tur 112'de üç masaüstü sahnesi daha: otel, hastane
+// (yapı kartlarıyla) ve holdingin şehirler paneli (iki şehir, hatlar).
 //
 //   pnpm build
 //   node tools/run-node-script.mjs tools/tanitim/sehir.ts <durumlar>
@@ -7,7 +8,8 @@
 //
 // `diller` virgülle (varsayılan `tr,en,de`); tek dili yeniden çekmek için.
 //
-// Şehir `sehir.ts`ten: oyunun denge vekili 516 gün oynamış. Kare oyunun
+// Şehir `sehir.ts`ten: oyunun denge vekili 516 gün oynamış (holding karesi
+// için zaferden sonra liman kentine açılmış, `<dil>-holding.json`). Kare oyunun
 // kendi yolundan geliyor: kurulum, `engine.replaceState` (kayıt yüklemenin
 // yaptığı), kamera ve gün saati geliştirici kancasından (`window.__capital`).
 // Çıktı JPEG (q≈85): masaüstü 1920×1080, telefon 1170×2532 (390×844 @3).
@@ -15,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import http from 'node:http';
 import { createRequire } from 'node:module';
-import { extname, join } from 'node:path';
+import { extname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -43,7 +45,8 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
 const server = http.createServer((req, res) => {
   const bare = (req.url ?? '/').split('?')[0];
   const file = join(dist, bare === '/' ? 'index.html' : bare);
-  if (!existsSync(file) || statSync(file).isDirectory()) {
+  // Yalnız paketin içi: `..` ile dışarı çıkan yol yok sayılıyor.
+  if (!file.startsWith(dist + sep) || !existsSync(file) || statSync(file).isDirectory()) {
     res.writeHead(404);
     res.end();
     return;
@@ -51,7 +54,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': MIME[extname(file)] ?? 'application/octet-stream' });
   res.end(readFileSync(file));
 });
-await new Promise((resolve) => server.listen(8820, resolve));
+await new Promise((resolve) => server.listen(8820, '127.0.0.1', resolve));
 const browser = await chromium.launch({
   executablePath: existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined,
   args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
@@ -124,9 +127,38 @@ async function decision(page) {
   await page.waitForTimeout(600);
 }
 
+/**
+ * Oyuncunun bir binası (Tur 112): kamera üstünde, parsel seçili, sağda yapı
+ * kartı. `defId` ve şehirdeki sırası durumdan; kamera binanın parseline.
+ * Karar kartı bu karelerden önce gelirse karede kalırdı: araç duruyor.
+ */
+async function building(page, defId, index, view) {
+  const tile = await page.evaluate(({ defId, index }) => {
+    const state = window.__capital.getState();
+    const mine = Object.values(state.buildings)
+      .filter((b) => b.companyId === state.playerCompanyId && b.defId === defId)
+      .sort((a, b) => a.tileId - b.tileId);
+    const target = mine[index];
+    if (!target) return null;
+    const { x, y } = state.map.tiles[target.tileId];
+    return { id: target.tileId, x, y };
+  }, { defId, index });
+  if (!tile) throw new Error(`oyuncunun ${defId} binası yok (${index})`);
+  await page.evaluate(({ tile, view }) => {
+    window.__capital.setView({ ...view, x: tile.x + 0.5, z: tile.y + 0.5 });
+    window.__capital.setTimeOfDay(0.3);
+    window.__capital.selectTile(tile.id);
+  }, { tile, view });
+  await page.waitForTimeout(1500);
+  if (await page.locator('.decision-card').count()) throw new Error(`${defId}: karar kartı karede`);
+}
+
+/** Bina karelerinin kamerası: parselin üstünde, binası ve sokağı görünsün. */
+const CLOSE = { distance: 11, polar: 0.95, azimuth: Math.PI * 0.25 };
+
 const problems = [];
 for (const locale of languages.split(',')) {
-  // Masaüstü: kurulum, gündüz, gece, zincir, borsa, karar kartı.
+  // Masaüstü: kurulum, gündüz, gece, zincir, borsa, karar kartı; otel, hastane, holding.
   {
     const { context, page, errors } = await open('masaustu', locale, null);
     await shot(page, `${locale}-masaustu-1-kurulum`);
@@ -150,6 +182,32 @@ for (const locale of languages.split(',')) {
     await decision(page);
     await page.evaluate(() => window.__capital.setTimeOfDay(0.3));
     await shot(page, `${locale}-masaustu-6-karar`);
+    problems.push(...errors);
+    await context.close();
+  }
+  // Tur 112: otel ve hastane, yapı kartlarıyla. Ayrı açılış: karar kartı
+  // gelmeden (üstteki akışta kart 6. karede bekleniyor).
+  {
+    const { context, page, errors } = await open('masaustu', locale, `${locale}-orta.json`);
+    await building(page, 'boutique_hotel', 0, CLOSE);
+    await shot(page, `${locale}-masaustu-7-otel`);
+    await building(page, 'hospital', 0, CLOSE);
+    await shot(page, `${locale}-masaustu-8-saglik`);
+    problems.push(...errors);
+    await context.close();
+  }
+  // Tur 112: holding. Liman kentinde, şehirler paneli; panel iki şehrin
+  // satırından başlıyor, altında hatlar.
+  {
+    const { context, page, errors } = await open('masaustu', locale, `${locale}-holding.json`);
+    await page.evaluate(() => window.__capital.setTimeOfDay(0.3));
+    await page.locator('[data-city-chip]').click();
+    await page.waitForTimeout(700);
+    await page.locator('.city-row.current').evaluate((row) => row.scrollIntoView({ block: 'start' }));
+    if ((await page.locator('.city-row').count()) < 2 || (await page.locator('[data-line]').count()) === 0) {
+      throw new Error('holding: panelde iki şehir ve hat yok');
+    }
+    await shot(page, `${locale}-masaustu-9-holding`);
     problems.push(...errors);
     await context.close();
   }

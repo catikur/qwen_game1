@@ -6,8 +6,10 @@ Steam'in mağaza sayfası (üç dil, Almanca dahil) `docs/steam/MAGAZA.md`de
 (Tur 70); sayılar ve kareler orada da aynı.
 Kareler gerçek oyundan, `tools/tanitim/` ile yeniden üretiliyor (aşağıda).
 Metinler Tur 110'da bugünkü oyunla güncellendi; sayılarını
-`apps/web/test/storeText.test.ts` sınıyor. Kareler Tur 70'ten (Tur 112'de
-yenileniyor).
+`apps/web/test/storeText.test.ts` sınıyor. Kareler Tur 112'de bugünkü
+oyunla yenilendi: şehirde oyuncunun otelleri ve hastaneleri var, üç yeni
+masaüstü karesi otel, hastane ve holding. Tanıtım videosunun malzemesi de
+aynı şehirden (aşağıda, "Tanıtım videosu").
 
 Web'in vitrini (Tur 111), yani oyunun tanıtım sayfası, aynı karelerden
 yapılıyor: `https://catikur.github.io/qwen_game1/tanitim/` (Türkçe),
@@ -151,27 +153,31 @@ city, economy, business, tycoon, strategy, stock market, holding, supply chain, 
 ## Kareler
 
 `kareler/` altında, üç dilde aynı sahneler (`tr`, `en`, `de`; Almanca Tur
-70'te). Masaüstü 1920×1080, telefon 1170×2532 (390×844 noktada, 3×
-yoğunluk). JPEG.
+70'te, 7–9 Tur 112'de). Masaüstü 1920×1080, telefon 1170×2532 (390×844
+noktada, 3× yoğunluk). JPEG.
 
 | Dosya | Türkçe başlık | English caption | Deutsche Bildunterschrift |
 |---|---|---|---|
 | `<dil>-masaustu-1-kurulum` | Şirketini kur, CEO'nu seç | Found your company, pick your CEO | Gründe dein Unternehmen, wähle deinen CEO |
-| `<dil>-masaustu-2-sehir` | Şehrin 516. günü: 370'ten fazla bina | Day 516: more than 370 buildings | Tag 516: mehr als 370 Gebäude |
+| `<dil>-masaustu-2-sehir` | Şehrin 516. günü: 390'dan fazla bina | Day 516: more than 390 buildings | Tag 516: mehr als 390 Gebäude |
 | `<dil>-masaustu-3-gece` | Gece pencereler yanıyor | At night the windows light up | Nachts gehen die Fenster an |
 | `<dil>-masaustu-4-zincir` | Zincirini kur, darboğazı bul | Build your chain, find the bottleneck | Bau deine Kette, finde den Engpass |
 | `<dil>-masaustu-5-borsa` | Hisse topla, rakibini devral | Gather shares, take over a rival | Sammle Aktien, übernimm einen Rivalen |
 | `<dil>-masaustu-6-karar` | Her karar bir bahis | Every decision is a bet | Jede Entscheidung ist eine Wette |
+| `<dil>-masaustu-7-otel` | Şehrin ziyaretçisini otelinde ağırla | Host the city's visitors in your hotel | Beherberge die Besucher der Stadt in deinem Hotel |
+| `<dil>-masaustu-8-saglik` | Hastanen şehrin hastasına bakıyor | Your hospital treats the city's patients | Dein Krankenhaus versorgt die Patienten der Stadt |
+| `<dil>-masaustu-9-holding` | Holding kur, şehirler arasında mal taşı | Found a holding, move goods between cities | Gründe eine Holding, bring Waren von Stadt zu Stadt |
 | `<dil>-telefon-1-sehir` | Cebindeki şehir | A city in your pocket | Eine Stadt für die Hosentasche |
 | `<dil>-telefon-2-gece` | Gece de büyüyor | It grows at night too | Sie wächst auch nachts |
 | `<dil>-telefon-3-zincir` | Zincir tek dokunuşta | Your chain, one tap away | Deine Kette, nur einen Tipp entfernt |
 | `<dil>-telefon-4-karar` | Karar senin | Your call | Du entscheidest |
 
 Mağazaya göre seçim:
-- Oyun siteleri (itch.io ve benzeri): masaüstü 2, 4, 3, 5, 6.
+- Oyun siteleri (itch.io ve benzeri): masaüstü 2, 9, 4, 7, 3, 5.
 - Telefon mağazası ya da sosyal medya: telefon 1, 3, 4, 2.
 - Kapak: masaüstü 3 (gece) ya da 2.
-- Steam: masaüstü 2–6 (en az beş oynanış karesi; `docs/STEAM.md`).
+- Steam: masaüstü 2–9 (en az beş oynanış karesi; sıra önerisi
+  `docs/STEAM.md`'de).
 
 ## Yeniden üretmek
 
@@ -184,10 +190,18 @@ node tools/tanitim/kareler.mjs /tmp/sehir docs/tanitim/kareler   # tek dil: … 
 `sehir.ts` oyunun denge vekiliyle (`packages/core/test/proxy.ts`) 516 gün
 oynuyor (Tur 70'e kadar 420; mevsimlerle o gün kışın sonuna düştü, 516.
 gün bu tohumda açık bir yaz başı): zincir kartının önerdiği hamle, fırsat merceğinin gösterdiği
-mağaza, baskına karşı savunma. Sabit tohum, şehir hep aynı. `kareler.mjs`
-bu durumu oyuna kayıt yükler gibi veriyor (`engine.replaceState`), gün
-saatini ve pencereleri ayarlayıp kareyi alıyor. Arayüz değiştikçe yeniden
-koşulmalı; tohum ve gün değişmedikçe şehir aynı kalıyor.
+mağaza, baskına karşı savunma. Tur 112'den beri otel ve sağlık vekilleri de
+(yapı menüsünün tahminiyle): temel vekil otel ve hastane kurmuyordu. 516.
+günde 392 bina, oyuncunun 2 oteli ve 3 hastanesi var. Şirket 547. günde
+zafere varınca holding liman kentine açılıyor, iki şehre nakliye terminali
+kuruyor, tüccar vekil hatları yönetiyor; ikinci durum yeni şehrin 200.
+gününden sonraki ilk açık haftada (holding karesi ve videonun liman
+klibi). Göstermesi gerekeni göstermeyen durumda araç duruyor. Sabit tohum,
+şehir hep aynı. `kareler.mjs` bu durumu oyuna kayıt yükler gibi veriyor
+(`engine.replaceState`), gün saatini ve pencereleri ayarlayıp kareyi
+alıyor; otel ve hastane karelerinde kamera oyuncunun binasının üstünde,
+parsel seçili. Arayüz değiştikçe yeniden koşulmalı; tohum ve gün
+değişmedikçe şehir aynı kalıyor.
 
 Kareler değişince vitrinin dosyaları da yeniden üretilmeli:
 
@@ -199,3 +213,35 @@ Bu komut altı kareyi (`masaustu-2…6`, `telefon-1`) üç dilde WebP'ye
 çeviriyor (`apps/web/vitrin/kareler/`). Her dilin paylaşım kartını
 (1200×630, `apps/web/vitrin/paylasim-<dil>.jpg`) gece karesinin üstüne
 oyunun yazı tipiyle çiziyor. ffmpeg ve Playwright gerekiyor.
+
+## Tanıtım videosu
+
+Depoda değil (~30 MB); yeniden üretiliyor:
+
+```
+pnpm build
+node tools/run-node-script.mjs tools/tanitim/sehir.ts /tmp/sehir
+node tools/tanitim/video.mjs /tmp/sehir /tmp/video en,tr,de
+```
+
+`video.mjs` (Tur 112) gerçek oyunu kare kare çekiyor: sayfanın saati
+Playwright'ın sahte saati, her karede 1/30 saniye ilerliyor. Yazılımsal
+GPU'da bir kare bir saniyeyi aşsa da trafik, yayalar ve gün saati gerçek
+hızında, kamera kendi yolunda akıyor. 1920×1080, 30 kare/sn, H.264
+(en çok 16 Mbps). Ses yok.
+
+| Klip | Ne var | Süre |
+|---|---|---|
+| `sehir` | Gündüz, şehrin üstünde geniş bir dönüş | 7 sn |
+| `sokak` | Çarşı'nın sokağı alçaktan: hastane, dükkânlar, trafik | 6 sn |
+| `<dil>-zincir` | Arayüzle, zincir kartı açık | 4 sn |
+| `aksam` | Akşamdan geceye: pencereler yanıyor | 7 sn |
+| `<dil>-borsa` | Arayüzle, borsa açık | 4 sn |
+| `liman` | Holdingin ikinci şehri, liman kenti | 6 sn |
+| `bitis` | Kütüphane kahramanının gecesi, üstünde logo | 3,5 sn |
+
+`fragman-taslak-<dil>.mp4` hepsini bu sırayla, yarım saniyelik geçişlerle
+birleştiriyor (~35 sn). Steam'e (Trailers) olduğu gibi yüklenebilir;
+müzikli bir kurgu için klipler ayrı ayrı `klipler/`de. Üç dil yazılımsal
+GPU'da ~1 saat; `--kisa` her klibi bir saniyeye indiriyor (aracı denemek
+için).

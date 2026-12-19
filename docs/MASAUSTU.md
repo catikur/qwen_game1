@@ -162,7 +162,9 @@ tamamen ücretsiz.
   yayın tarihi de.
 - **Steam'e yükleme** (SteamPipe) iki yoldan biriyle: paketi CI hazırlar,
   kullanıcı SteamPipe ile yükler; ya da yalnız yükleme izni olan ayrı bir
-  Steam hesabı açılır, bilgileri depoya sır olarak girer, yüklemeyi CI yapar.
+  Steam hesabı açılır, bilgileri depoya sır olarak girer, yüklemeyi CI yapar
+  (Tur 112'den beri hazır: Actions → Masaüstü → "Steam'e yükle";
+  `docs/STEAM.md` adım 10–11).
 - **macOS: Apple Developer Program** (yıllık 99 $; şirket adına D-U-N-S
   numarası gerekiyor): imza ve noter onayı olmadan Gatekeeper oyunu
   açtırmıyor. "Developer ID Application" sertifikası `.p12` olarak, noter

@@ -1,6 +1,8 @@
 # Steam
 
-> Tur 70'te yazıldı, Tur 73'te Workshop ve skor tabloları eklendi.
+> Tur 70'te yazıldı, Tur 73'te Workshop ve skor tabloları eklendi; Tur
+> 112'de görseller bugünkü oyunla yenilendi, tanıtım videosunun malzemesi
+> ve CI'dan SteamPipe yüklemesi geldi.
 > Masaüstü sürümünün kendisi `docs/MASAUSTU.md`de; bu belge onun Steam'e
 > çıkışı: oyunun içindeki Steam bağlantısı, Steamworks'e girilecek her şey
 > ve yükleme.
@@ -89,8 +91,9 @@
 
 Sırası önemli; ilk ikisi olmadan gerisi açılmıyor.
 
-Bugün (Tur 110): depoda uygulama kimliği yok, yani adım 1–2 bekliyor;
-ondan sonrakiler onlara bağlı. Kanalların hepsinin durumu ve senin
+Bugün (Tur 112): depoda uygulama kimliği yok, yani adım 1–2 bekliyor;
+ondan sonrakiler onlara bağlı. Görseller, kareler, tanıtım videosunun
+malzemesi ve CI'dan yükleme hazır. Kanalların hepsinin durumu ve senin
 adımların tek sırada: `docs/YAYIN.md` → "Bugün: kanalların durumu".
 
 1. **Steamworks hesabı** (partner.steamgames.com): Conforcus adına iş
@@ -121,7 +124,8 @@ adımların tek sırada: `docs/YAYIN.md` → "Bugün: kanalların durumu".
    | Small Capsule | `docs/steam/magaza/small.jpg` | 462 × 174 |
    | Main Capsule | `docs/steam/magaza/main.jpg` | 1232 × 706 |
    | Vertical Capsule | `docs/steam/magaza/vertical.jpg` | 748 × 896 |
-   | Screenshots (en az 5) | `docs/tanitim/kareler/<dil>-masaustu-2…6.jpg` | 1920 × 1080 |
+   | Screenshots (en az 5) | `docs/tanitim/kareler/<dil>-masaustu-2…9.jpg` | 1920 × 1080 |
+   | Trailers | `node tools/tanitim/video.mjs` → `fragman-taslak-<dil>.mp4` (aşağıda) | 1920 × 1080 |
    | Library Capsule | `docs/steam/kutuphane/library.jpg` | 600 × 900 |
    | Library Header | `docs/steam/magaza/header.jpg` (aynısı) | 920 × 430 |
    | Library Hero | `docs/steam/kutuphane/hero.jpg` | 3840 × 1240 |
@@ -134,11 +138,21 @@ adımların tek sırada: `docs/YAYIN.md` → "Bugün: kanalların durumu".
    sayfaya kendi dillerindeki kareler. `1-kurulum` menü ekranı; Steam
    oynanışı gösteren kare istiyor, onu sona koy ya da koyma.
 
-   Görseller ve kareler Tur 70'ten: otel, sağlık, kampanya, şehir türü
-   ve şehirler arası hat onlarda yok. Tur 112'de bugünkü oyunla
-   yenileniyor; mağaza sayfasına o zamankileri yükle. Metin güncel
-   (Tur 110), sayıları oyunun içeriğiyle bir test sınıyor
-   (`apps/web/test/storeText.test.ts`).
+   Görseller ve kareler Tur 112'de bugünkü oyunla yenilendi: şehrin 516.
+   gününde oyuncunun otelleri ve hastaneleri var, 7–9 numaralı kareler
+   otel, hastane ve holding (iki şehir, aralarında hatlar). Sıra önerisi:
+   2 (şehir), 9 (holding), 4 (zincir), 7 (otel), 3 (gece), 5 (borsa),
+   8 (hastane), 6 (karar). Metin güncel (Tur 110), sayıları oyunun
+   içeriğiyle bir test sınıyor (`apps/web/test/storeText.test.ts`).
+
+   Tanıtım videosu (Trailers): depoda değil (~30 MB); malzemesini
+   `tools/tanitim/video.mjs` gerçek oyundan kare kare çekiyor (aşağıda,
+   "Malzemeyi yeniden üretmek"). Arayüzsüz şehir klipleri (gündüz turu,
+   sokak, akşamdan geceye, liman kenti), arayüzlü iki klip (zincir, borsa)
+   ve hepsini geçişlerle birleştiren ~33 saniyelik bir taslak, sonunda
+   logo. Ses yok; Steam sessiz videoyu da kabul ediyor ama müzikli bir
+   kurgu daha iyi durur. Taslağı olduğu gibi yükleyebilir ya da klipleri
+   bir kurgu programında yeniden dizebilirsin.
 5. **Yapay zekâ beyanı** (Content Survey): önerilen metin
    `docs/steam/MAGAZA.md` → "Yapay zekâ beyanı". Kod, metinler ve çeviriler
    yapay zekâ yardımıyla yazıldı; beyan etmek gerekiyor.
@@ -168,20 +182,47 @@ adımların tek sırada: `docs/YAYIN.md` → "Bugün: kanalların durumu".
    günün tablosunu kendisi açıyor. Steamworks → Stats & Achievements →
    Leaderboards'ta görünüyorlar. Bir tabloyu "trusted" yapma: o zaman
    yalnız sunucudan yazılabiliyor, oyunun puanı gitmiyor.
-10. **Yükleme hesabı**: SteamPipe'ı çalıştıracak bir Steam hesabı. Ya
-   kendi hesabınla yüklersin (adım 11), ya da yalnız yükleme izni olan ayrı
-   bir hesap açarsın, bilgileri depoya sır olarak girer, yüklemeyi CI'a
-   eklerim.
-11. **Yükleme**: GitHub → Actions → Masaüstü → Run workflow. Bitince üç
-   paket: `steam-depot-Windows`, `steam-depot-macOS`, `steam-depot-Linux`.
-   Steamworks SDK'sının `tools/ContentBuilder/` klasöründe:
-   - `content/windows`, `content/macos`, `content/linux` klasörlerine
-     paketlerin içi;
-   - `scripts/app_build.vdf`: `docs/steam/steampipe/app_build.vdf`,
-     `UYGULAMA` ve `DEPO_…` yerine Steamworks'teki sayılar;
-   - `steamcmd +login <hesap> +run_app_build <app_build.vdf'nin tam yolu> +quit`.
+10. **Kimlikler ve yükleme hesabı** (Tur 112):
+   - Uygulama ve üç deponun kimliğini bana söyle;
+     `docs/steam/steampipe/kimlik.json`'a ben yazarım (sır değiller).
+   - Yükleme hesabı: yalnız yükleme izni olan ayrı bir Steam hesabı
+     (Steamworks → Users & Permissions: yalnız "Edit App Metadata" ve
+     "Publish App Changes To Steam" bu uygulamada). Kendi hesabını CI'a
+     verme.
+   - O hesapla bir kez kendi bilgisayarında giriş: Valve'ın steamcmd'si
+     (Steamworks SDK'sında ya da `developer.valvesoftware.com` → SteamCMD),
+     `steamcmd +login <hesap> +quit`, parola ve Steam Guard kodu. Giriş
+     steamcmd'nin klasöründe `config/config.vdf`'ye yazılıyor; parolayı
+     bundan sonra istemiyor.
+   - GitHub → depo → Settings → Secrets and variables → Actions → New
+     repository secret: `STEAM_USERNAME` (hesabın adı) ve
+     `STEAM_CONFIG_VDF` (`config.vdf`'nin base64'ü: macOS/Linux'ta
+     `base64 -i config/config.vdf`, Windows'ta PowerShell
+     `[Convert]::ToBase64String([IO.File]::ReadAllBytes("config\config.vdf"))`).
+     Sırları bana sohbette verme; yalnız GitHub'a.
+   - Steam bu girişi zamanla düşürüyor; yükleme "Login Failure" derse aynı
+     adımlarla `STEAM_CONFIG_VDF`'yi yenile.
+11. **Yükleme**: GitHub → Actions → Masaüstü → Run workflow,
+   "Steam'e yükle" işaretli. İstersen "dal" alanına bir test dalı
+   (`beta`; önce Steamworks → SteamPipe → Builds'te aç); boşsa derleme
+   hiçbir dala çıkmıyor. Akış:
+   - *Denetim* (bir dakika): kimlikler tam mı, iki sır var mı. Biri
+     eksikse burada kırmızı, paketler beklenmeden.
+   - *Paketler* (~1 saat): üç işletim sisteminde derleme, Steam depoları.
+   - *Steam'e yükleme*: depolar `content/<os>`'a, yükleme betiği
+     şablondan (`tools/steam-build.mjs`: kimlikler, sürüm ve iz; içerik
+     eksikse duruyor), Valve'ın steamcmd'siyle yükleme.
    - Steamworks → SteamPipe → Builds: yüklenen derlemeyi `default` dalına
-     al.
+     sen al; Steam bunu betikten yaptırmıyor.
+
+   Elle yüklemek istersen: paketlerden `steam-depot-<OS>` içindeki
+   `steam-depot.tar`ı Steamworks SDK'sının `tools/ContentBuilder/`
+   klasöründe `content/windows`, `content/macos`, `content/linux`'a aç
+   (`tar -xf`; tar çalıştırılabilir izni koruyor, zip korumuyordu).
+   Betik: `node tools/steam-build.mjs <content> <scripts>` (kimlikler
+   `kimlik.json`'da olmalı) ya da `docs/steam/steampipe/app_build.vdf`'te
+   `UYGULAMA` ve `DEPO_…` yerine sayılar. Sonra
+   `steamcmd +login <hesap> +run_app_build <app_build.vdf'nin tam yolu> +quit`.
 12. **İnceleme**: Steam hem mağaza sayfasını hem derlemeyi inceliyor (birkaç
    iş günü). Mağaza sayfası "Coming Soon" olarak en az iki hafta açık
    kalmadan oyun yayımlanamıyor; yayın tarihini buna göre seç.
@@ -206,6 +247,12 @@ elle koştuğu için Tur 74'ten Tur 110'a dek kırık kaldı; ayrıntı
 | Windows | `capitalforge.exe`, `steam_api64.dll`, `installscript_win.vdf`, `_CommonRedist/WebView2/MicrosoftEdgeWebview2Setup.exe` |
 | macOS | `CapitalForge.app` (evrensel: Apple Silicon ve Intel), içinde `Contents/MacOS/libsteam_api.dylib` |
 | Linux | `capitalforge`, `libsteam_api.so` |
+
+Tur 112'den beri her deponun paketi (`steam-depot-<OS>`) içinde tek bir
+`steam-depot.tar`: GitHub'ın paketi zip ve zip çalıştırılabilir izni
+kaybediyor; izinsiz yüklenen Linux ve macOS oyunu Steam'den açılmazdı.
+Yükleme betiği (`tools/steam-build.mjs`) içeriği de denetliyor: tablodaki
+dosyalardan biri eksikse ya da oyunun izni yoksa yükleme başlamıyor.
 
 Steamworks'ün kütüphanesi (`steam_api64.dll` / `libsteam_api.so` /
 `libsteam_api.dylib`) `steamworks` paketiyle geliyor (Steamworks SDK'sının
@@ -279,6 +326,8 @@ node tools/run-node-script.mjs tools/tanitim/sehir.ts /tmp/sehir
 node tools/run-node-script.mjs tools/steam/basarimlar.ts docs/steam
 node tools/steam/gorseller.mjs /tmp/sehir docs/steam
 node tools/tanitim/kareler.mjs /tmp/sehir docs/tanitim/kareler
+node tools/tanitim/vitrin.mjs
+node tools/tanitim/video.mjs /tmp/sehir /tmp/video en,tr,de
 ```
 
 - `basarimlar.ts`: `basarimlar.csv` (API adı, grup, üç dilde ad ve
@@ -290,6 +339,14 @@ node tools/tanitim/kareler.mjs /tmp/sehir docs/tanitim/kareler
   logo uygulama simgesi (`tools/app-icon.mjs`) ve Fredoka. Rozet eklenince
   `GLYPHS`'e çizimi girmeli; yoksa araç duruyor.
 - `kareler.mjs`: ekran görüntüleri, üç dilde (`docs/tanitim/README.md`).
+  `vitrin.mjs` aynı karelerden web'in vitrininin görsellerini yapıyor.
+- `sehir.ts` (Tur 112): denge vekili otel ve sağlık vekilleriyle oynuyor;
+  516. günde oyuncunun oteli ve hastanesi yoksa, holding zafere varıp
+  ikinci şehre açılamazsa ya da hat kurulmazsa araç duruyor.
+- `video.mjs` (Tur 112): tanıtım videosunun klipleri ve taslağı
+  (`docs/tanitim/README.md` → "Tanıtım videosu"). Sayfanın saati
+  Playwright'ın sahte saati: yazılımsal GPU'da bir kare saniyeyi aşsa da
+  video akıcı. Üç dil ~1 saat; `--kisa` her klibi bir saniyeye indiriyor.
 
 Yeni rozet: `packages/content/src/achievements.ts`'e rozet,
 `packages/content/src/steam.ts`'e yeni bir API adı (test eksik ad
@@ -325,6 +382,12 @@ API adını değiştirme.
   Cargo'nun iki klasör düzeninde de bulunuyor (Rust 1.97 ve 1.100),
   Windows ve macOS adıyla, macOS'ta mimarinin klasöründe; birden çok
   derlemede en yenisi; başka paketin klasörü sayılmıyor.
+- `apps/web/test/steamPipe.test.ts` (Tur 112): yükleme betiği şablondan
+  doğru (uygulama, üç depo kendi klasörüyle, sürüm ve iz, dal; `default`
+  reddediliyor; şablonun yer tutucusu kaybolursa duruyor); kimlikler eksik
+  ya da tekil değilse yükleme yok; deponun içeriği eksikse ya da oyunun
+  çalıştırılabilir izni kaybolmuşsa duruyor; iş akışında yükleme yalnız
+  elle ve işaretliyken, sırlar yalnız yükleme adımında, depolar tar'la.
 - `apps/web/test/storeText.test.ts` (Tur 110): mağaza sayfasının ve tanıtım
   paketinin sayıları, kategori listesi ve kampanyanın ilk ve son senaryosu
   oyunun içeriğiyle aynı; karakter sayıları doğru, kısa açıklama 300'ün
