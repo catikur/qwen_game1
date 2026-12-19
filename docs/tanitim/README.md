@@ -9,6 +9,11 @@ Metinler Tur 110'da bugünkü oyunla güncellendi; sayılarını
 `apps/web/test/storeText.test.ts` sınıyor. Kareler Tur 70'ten (Tur 112'de
 yenileniyor).
 
+Web'in vitrini (Tur 111), yani oyunun tanıtım sayfası, aynı karelerden
+yapılıyor: `https://catikur.github.io/qwen_game1/tanitim/` (Türkçe),
+`…/tanitim/en/`, `…/tanitim/de/`. Metni `apps/web/vitrin/content.mjs`'te,
+testi `apps/web/test/vitrin.test.ts`'te (aşağıda, "Yeniden üretmek").
+
 ## Künye
 
 | Alan | Değer |
@@ -183,3 +188,14 @@ mağaza, baskına karşı savunma. Sabit tohum, şehir hep aynı. `kareler.mjs`
 bu durumu oyuna kayıt yükler gibi veriyor (`engine.replaceState`), gün
 saatini ve pencereleri ayarlayıp kareyi alıyor. Arayüz değiştikçe yeniden
 koşulmalı; tohum ve gün değişmedikçe şehir aynı kalıyor.
+
+Kareler değişince vitrinin dosyaları da yeniden üretilmeli:
+
+```
+node tools/tanitim/vitrin.mjs
+```
+
+Bu komut altı kareyi (`masaustu-2…6`, `telefon-1`) üç dilde WebP'ye
+çeviriyor (`apps/web/vitrin/kareler/`). Her dilin paylaşım kartını
+(1200×630, `apps/web/vitrin/paylasim-<dil>.jpg`) gece karesinin üstüne
+oyunun yazı tipiyle çiziyor. ffmpeg ve Playwright gerekiyor.

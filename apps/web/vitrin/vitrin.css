@@ -1,0 +1,552 @@
+/*
+ * Web'in vitrini (Tur 111). Oyunun kendi görünümü: Cam & Bulut (Tur 35),
+ * gökyüzü degradesi, cam paneller, parlak düğmeler, Fredoka ve Nunito.
+ * Renkler `packages/ui/src/styles.css`ten; gece cihazın ayarıyla.
+ */
+@font-face {
+  font-family: 'Fredoka';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url(fonts/fredoka-700.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/nunito-600.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(fonts/nunito-800.woff2) format('woff2');
+}
+
+:root {
+  color-scheme: light dark;
+  /* Gökyüzü sayfanın üstünde, aşağısı açık zemin; kaydırınca kesilmiyor. */
+  --sky: linear-gradient(180deg, #7ccbff 0, #a9deff 380px, #d3eeff 860px, #e8f6ff 1400px);
+  --ground: #e8f6ff;
+  --cloud: rgba(255, 255, 255, 0.75);
+  --text: #1d3557;
+  --muted: #4f6c8e;
+  --line: rgba(29, 53, 87, 0.12);
+  --panel: rgba(255, 255, 255, 0.74);
+  --panel-edge: rgba(255, 255, 255, 0.95);
+  --glass: blur(18px) saturate(1.2);
+  --accent: #2e62bc;
+  --money: #0e8a4f;
+  --play: linear-gradient(180deg, #2fbf72 0%, #22ad62 50%, #189150 50%, #1c9c57 100%);
+  --play-edge: #11713d;
+  --ring: #5c98f5;
+  --shadow: 0 10px 30px rgba(29, 53, 87, 0.16);
+  --shot-shadow: 0 18px 44px rgba(29, 53, 87, 0.24);
+  --radius: 22px;
+  --radius-sm: 14px;
+  --font-display: 'Fredoka', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sky: linear-gradient(180deg, #0a1433 0, #142659 380px, #1b2f66 860px, #20356f 1400px);
+    --ground: #20356f;
+    --cloud: rgba(125, 160, 255, 0.1);
+    --text: #eef3ff;
+    --muted: #a9badd;
+    --line: rgba(170, 195, 255, 0.16);
+    --panel: rgba(22, 36, 82, 0.74);
+    --panel-edge: rgba(170, 195, 255, 0.22);
+    --accent: #7db4ff;
+    --money: #5be39a;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    --shot-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--ground);
+}
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--text);
+  background: var(--sky) no-repeat;
+  font: 600 17px/1.6 var(--font-sans);
+  overflow-x: hidden;
+  /* Üst şeridin boşluğu gövdede: kenar boşluğu taşıp gökyüzünü aşağı itmesin. */
+  padding-top: 18px;
+}
+/* Bulutlar: oyunun kurulum ekranındaki gibi yumuşak, sayfanın üstünde. */
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 520px;
+  pointer-events: none;
+  background:
+    radial-gradient(120px 46px at 12% 120px, var(--cloud), transparent 70%),
+    radial-gradient(180px 60px at 20% 150px, var(--cloud), transparent 70%),
+    radial-gradient(150px 50px at 78% 90px, var(--cloud), transparent 70%),
+    radial-gradient(220px 70px at 88% 128px, var(--cloud), transparent 70%);
+  z-index: -1;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+a {
+  color: var(--accent);
+}
+a:focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.15;
+  margin: 0;
+  text-wrap: balance;
+}
+p {
+  margin: 0;
+}
+
+.top,
+main,
+.foot {
+  width: min(1160px, 100% - 40px);
+  margin-inline: auto;
+}
+
+/* Üst şerit: oyunun üst barı gibi cam. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px 10px 16px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+.brand,
+.brand-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+  font: 700 22px/1 var(--font-display);
+}
+.brand-small {
+  font-size: inherit;
+}
+.mark {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #0d1210;
+  flex: none;
+}
+.mark::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 6px;
+  width: 8px;
+  height: 18px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #4fd88c, #189150);
+}
+.langs {
+  display: flex;
+  gap: 4px;
+}
+.langs a {
+  min-width: 44px;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 999px;
+  color: var(--muted);
+  font: 800 14px/1 var(--font-sans);
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+.langs a:hover {
+  color: var(--text);
+  background: var(--line);
+}
+.langs a[aria-current='page'] {
+  color: #fff;
+  background: var(--accent);
+}
+@media (prefers-color-scheme: dark) {
+  .langs a[aria-current='page'] {
+    color: #0a1433;
+  }
+}
+
+/* Giriş: metin solda, gece şehri sağda. */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 48px;
+  padding: 64px 0 40px;
+}
+.eyebrow {
+  color: var(--money);
+  font: 800 14px/1.3 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 14px;
+}
+h1 {
+  font-size: clamp(32px, 4.2vw, 50px);
+  letter-spacing: -0.01em;
+}
+.lede {
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 19px;
+  max-width: 34em;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.fine {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 34em;
+}
+
+/* Düğmeler: oyunun parlak düğmeleri. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  padding: 0 26px;
+  border-radius: 999px;
+  font: 800 19px/1.1 var(--font-sans);
+  text-decoration: none;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.btn:hover {
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: translateY(2px);
+}
+.btn-play {
+  color: #fff;
+  background: var(--play);
+  box-shadow: 0 3px 0 var(--play-edge), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+.btn-play:active {
+  box-shadow: 0 1px 0 var(--play-edge), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+}
+.btn-glass {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  box-shadow: 0 3px 0 var(--line);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+
+/* Kareler: oyunun panelleri gibi yuvarlak köşe, cam kenar. */
+.shot {
+  margin: 0;
+}
+.shot img {
+  width: 100%;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--shot-shadow);
+  background: #142659;
+}
+.shot figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.shot-hero img {
+  border-radius: var(--radius);
+}
+
+/* Sayılar: üst barın göstergeleri gibi. */
+.facts ul {
+  list-style: none;
+  margin: 0;
+  padding: 18px 8px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+.facts li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  text-align: center;
+}
+.facts li + li {
+  border-left: 1px solid var(--line);
+}
+.facts b {
+  font: 800 34px/1.1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.facts span {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+/* Özellikler: kare ve metin yan yana, sırayla yer değiştiriyor. */
+.features {
+  display: grid;
+  gap: 72px;
+  padding: 80px 0 24px;
+}
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: 48px;
+}
+.feature.flip .shot {
+  order: 2;
+}
+.feature-copy h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  margin-bottom: 14px;
+}
+.feature-copy p {
+  color: var(--muted);
+  max-width: 32em;
+}
+.chips-label {
+  margin-top: 18px;
+  font: 800 13px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.chips {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.chips li {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  font-size: 15px;
+}
+
+/* Yollar: cam kartlar. */
+.ways,
+.where {
+  padding-top: 72px;
+}
+.ways > h2,
+.where > h2 {
+  font-size: clamp(26px, 3vw, 36px);
+  margin-bottom: 24px;
+}
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.card {
+  padding: 22px 24px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--panel-edge);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: var(--glass);
+  backdrop-filter: var(--glass);
+}
+.card h3 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+.card p {
+  color: var(--muted);
+  font-size: 16px;
+}
+
+/* Nerede oynanır: telefon karesi ve kanallar. */
+.where-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+}
+.shot-phone img {
+  border-radius: 34px;
+  border-width: 6px;
+  border-color: #0d1210;
+}
+.where-cards {
+  display: grid;
+  gap: 16px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+.store {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--panel-edge);
+  background: var(--panel);
+  color: var(--text);
+  font: 800 16px/1.1 var(--font-sans);
+  text-decoration: none;
+}
+.store.soon {
+  border-style: dashed;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+}
+.store.soon b {
+  color: var(--text);
+  font-weight: 800;
+}
+.access {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 15px;
+  max-width: 48em;
+}
+
+.foot {
+  margin-top: 88px;
+  margin-bottom: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .hero,
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .hero {
+    padding-top: 40px;
+  }
+  .feature.flip .shot {
+    order: 0;
+  }
+  .facts ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 14px;
+  }
+  .facts li:nth-child(4) {
+    border-left: 0;
+  }
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .where-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .shot-phone {
+    max-width: 220px;
+    margin-inline: auto;
+  }
+}
+@media (max-width: 560px) {
+  body {
+    font-size: 16px;
+  }
+  .top {
+    border-radius: var(--radius);
+  }
+  .brand {
+    font-size: 19px;
+  }
+  .langs a {
+    min-width: 40px;
+    padding: 0 6px;
+  }
+  .actions .btn {
+    flex: 1 1 100%;
+  }
+  .facts b {
+    font-size: 28px;
+  }
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .features {
+    gap: 56px;
+    padding-top: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+  .btn:hover,
+  .btn:active {
+    transform: none;
+  }
+}

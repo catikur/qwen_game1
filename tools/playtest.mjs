@@ -35,6 +35,8 @@ const MIME = {
   '.map': 'application/json',
   '.woff2': 'font/woff2',
   '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
   '.webmanifest': 'application/manifest+json',
 };
 /**
@@ -121,9 +123,10 @@ const server = http.createServer((req, res) => {
     req.socket.destroy();
     return;
   }
-  // Sorgu önce ayrılıyor: '/?lang=en' de kök sayfa.
+  // Sorgu önce ayrılıyor: '/?lang=en' de kök sayfa. Klasör, Pages'teki gibi
+  // içindeki index.html (vitrin: '/tanitim/en/', Tur 111).
   const bare = req.url.split('?')[0];
-  const rel = bare === '/' ? '/index.html' : bare;
+  const rel = bare.endsWith('/') ? `${bare}index.html` : bare;
   if (rel === '/favicon.ico') {
     res.writeHead(204);
     res.end();
@@ -1596,6 +1599,70 @@ async function finish(browser, consoleErrors) {
   });
   await page.waitForTimeout(200);
   check('Konsorsiyum konsolu kirletmiyor', consoleErrors.length === 0, consoleErrors.slice(0, 2).join(' | '));
+
+  // ---------- Web'in vitrini (Tur 111) ----------
+  //
+  // Tanıtım sayfası üç dilde, oyunun yanında (`/tanitim/`, `/tanitim/en/`,
+  // `/tanitim/de/`). Birim testi metni, bağlantıları ve dosyaları ölçüyor;
+  // burada sayfa gerçekten açılıyor: kareler iniyor, yazı tipi yükleniyor,
+  // telefonda yana taşmıyor ve "Oyna" oyunu sayfanın dilinde açıyor.
+  section('Web\'in vitrini');
+  {
+    const vitrinErrors = [];
+    const watch = (pg) => {
+      pg.on('console', (m) => m.type() === 'error' && vitrinErrors.push(m.text()));
+      pg.on('pageerror', (e) => vitrinErrors.push(String(e)));
+      pg.on('requestfailed', (r) => vitrinErrors.push(`${r.url()} ${r.failure()?.errorText ?? ''}`));
+      pg.on('response', (r) => r.status() >= 400 && vitrinErrors.push(`${r.status()} ${r.url()}`));
+    };
+    const pages = [
+      ['tr', '/tanitim/'],
+      ['en', '/tanitim/en/'],
+      ['de', '/tanitim/de/'],
+    ];
+    for (const [lang, url] of pages) {
+      const vContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+      const vp = await vContext.newPage();
+      watch(vp);
+      const response = await vp.goto(`http://127.0.0.1:8811${url}`);
+      await vp.evaluate(() => document.fonts.ready);
+      // Tembel kareler: sayfanın sonuna kadar inip hepsinin inmesini bekle.
+      await vp.evaluate(async () => {
+        for (let y = 0; y < document.body.scrollHeight; y += 400) {
+          window.scrollTo(0, y);
+          await new Promise((r) => setTimeout(r, 60));
+        }
+        await Promise.all([...document.images].map((img) => (img.complete ? null : new Promise((r) => { img.onload = img.onerror = r; }))));
+      });
+      const info = await vp.evaluate(() => ({
+        lang: document.documentElement.lang,
+        h1: document.querySelector('h1')?.textContent ?? '',
+        images: [...document.images].map((img) => [img.getAttribute('src'), img.naturalWidth]),
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        ogImage: document.querySelector('meta[property="og:image"]')?.getAttribute('content') ?? '',
+        ogUrl: document.querySelector('meta[property="og:url"]')?.getAttribute('content') ?? '',
+        facts: document.querySelectorAll('[data-fact]').length,
+        soon: document.querySelectorAll('[data-soon]').length,
+        font: document.fonts.check('700 32px Fredoka'),
+      }));
+      const broken = info.images.filter(([, w]) => !w).map(([src]) => src);
+      check(`Vitrin ${lang}: sayfa açılıyor, kendi dilinde, başlığı ve altı sayısıyla`,
+        response?.status() === 200 && info.lang === lang && info.h1.length > 10 && info.facts === 6, `${response?.status()} ${info.lang} "${info.h1}"`);
+      check(`Vitrin ${lang}: altı karenin hepsi iniyor, yazı tipi oyununki`,
+        info.images.length === 6 && broken.length === 0 && info.font, broken.join(', ') || `${info.images.length} kare`);
+      check(`Vitrin ${lang}: telefonda (390 px) yana taşmıyor`, info.overflow <= 0, `${info.overflow} px`);
+      check(`Vitrin ${lang}: paylaşım önizlemesi kendi adresiyle, mağazalar "Yakında"`,
+        info.ogUrl.endsWith(url) && /\/tanitim\/paylasim-\w\w\.jpg$/.test(info.ogImage) && info.soon === 3, `${info.ogUrl} ${info.ogImage} soon=${info.soon}`);
+      if (lang !== 'tr') {
+        await vp.locator('.hero [data-play]').click();
+        await vp.waitForSelector('.newgame', { timeout: 20000 });
+        const game = await vp.evaluate(() => ({ path: location.pathname + location.search, lang: document.documentElement.lang }));
+        check(`Vitrin ${lang}: "Oyna" oyunu bu dilde açıyor`, game.path === `/?lang=${lang}` && game.lang === lang, `${game.path} ${game.lang}`);
+      }
+      await vContext.close();
+    }
+    check('Vitrin: hata yok (konsol, ağ, eksik dosya)', vitrinErrors.length === 0, vitrinErrors.slice(0, 3).join(' | '));
+  }
 
   if (SMOKE) {
     await finish(browser, consoleErrors);

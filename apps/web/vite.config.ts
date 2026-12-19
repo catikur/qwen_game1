@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { serviceWorker } from './pwa/plugin.mjs';
+import { cardFile, vitrin } from './vitrin/plugin.mjs';
+import { CARD, SITE, TEXT } from './vitrin/content.mjs';
 import appPackage from './package.json';
 
 /**
@@ -34,17 +36,21 @@ const single = process.env.SINGLE_FILE === '1';
  */
 function preloadFonts(): Plugin {
   let base = '/';
+  let assetsDir = 'assets';
   return {
     name: 'capital:preload-fonts',
     apply: 'build',
     configResolved(config) {
       base = config.base;
+      assetsDir = config.build.assetsDir;
     },
     transformIndexHtml: {
       order: 'post',
       handler(_html, ctx) {
+        // Yalnız oyunun kendi yazı tipleri: vitrin de pakete yazı tipi koyuyor
+        // (`tanitim/fonts/`, Tur 111), oyunun sayfası onları kullanmıyor.
         return Object.values(ctx.bundle ?? {})
-          .filter((file) => file.fileName.endsWith('.woff2'))
+          .filter((file) => file.fileName.startsWith(`${assetsDir}/`) && file.fileName.endsWith('.woff2'))
           .map((file) => ({
             tag: 'link',
             attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: `${base}${file.fileName}` },
@@ -77,6 +83,18 @@ function appLinks(): Plugin {
         meta({ name: 'theme-color', content: '#7ccbff', media: '(prefers-color-scheme: light)' }),
         meta({ name: 'theme-color', content: '#142659', media: '(prefers-color-scheme: dark)' }),
         meta({ name: 'apple-mobile-web-app-title', content: 'CapitalForge' }),
+        // Paylaşım önizlemesi (Tur 111): oyunun adresi paylaşılınca vitrinin
+        // Türkçe kartı (`vitrin/`). Görsel tam adres istiyor.
+        meta({ property: 'og:type', content: 'website' }),
+        meta({ property: 'og:site_name', content: 'CapitalForge' }),
+        meta({ property: 'og:title', content: TEXT.tr.title }),
+        meta({ property: 'og:description', content: TEXT.tr.description }),
+        meta({ property: 'og:url', content: SITE }),
+        meta({ property: 'og:image', content: `${SITE}${cardFile('tr')}` }),
+        meta({ property: 'og:image:width', content: String(CARD.width) }),
+        meta({ property: 'og:image:height', content: String(CARD.height) }),
+        meta({ property: 'og:locale', content: TEXT.tr.locale }),
+        meta({ name: 'twitter:card', content: 'summary_large_image' }),
       ];
     },
   };
@@ -96,7 +114,7 @@ export default defineConfig(({ mode }) => {
   const desktop = !single && mode === 'desktop';
   const web = !single && !desktop;
   return {
-    plugins: [react(), preloadFonts(), ...(web ? [appLinks(), serviceWorker()] : [])],
+    plugins: [react(), preloadFonts(), ...(web ? [appLinks(), vitrin(), serviceWorker()] : [])],
     // Simgeler ve manifest `public/`'te; tek dosyalık ve masaüstü paketine girmiyorlar.
     publicDir: web ? 'public' : false,
     // Hizmet çalışanı yalnız bölünmüş pakette kaydediliyor (apps/web/src/pwa.ts).
