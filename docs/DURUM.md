@@ -13490,12 +13490,23 @@ yoktu. Steam'e yükleme elle, kullanıcının kendi hesabıyla yapılacaktı.
   klibine bakıldı.
 - *Video:* kısa deneme (klip başına 1 sn) ve tam İngilizce taslak
   üretildi. Kısa denemede taslak 6,5 sn: altı klip birer saniye, bitiş
-  3,5 sn, altı geçiş yarımşar saniye. Hesapla aynı.
+  3,5 sn, altı geçiş yarımşar saniye. Hesapla aynı. Tam taslak 34,5 sn,
+  60 MB (13,9 Mbps), 1020 kare, yerelde 54 dk (kare başına 2–3 sn).
+  Karelerine saniyede bir bakıldı. Sayfa hatası yok.
+- *Araçların sunucusu:* `kareler.mjs` ve `video.mjs` oyunu yalnız
+  127.0.0.1'de sunuyor. `..` ile paketin dışına çıkan yol 404 dönüyor
+  (eskiden bütün ağ arayüzlerinde dinliyordu). Video kısa denemeyle
+  yeniden koştu.
 - Birim testleri 1284, hepsi geçiyor (1267 → 1284). Tip denetimi temiz;
   i18n (Almanca) 0 hata; paket bütçesi tamam. Denge testi, census ve lig
   izi değişmedi: oyunun koduna dokunulmadı (`aec289efca1d7651`).
-- *Tarayıcıda oynanış:* duman koşusu 147/147, 0 konsol hatası (176 sn).
-  Oyunun koduna dokunulmadı, yeni bölüm yok. Tam koşu PR'ın son hâlinde.
+- *Tarayıcıda oynanış:* oyunun koduna dokunulmadı, yeni bölüm yok.
+  - Tam koşu yerelde (f314424'ün derlemesi; sonraki commit yalnız
+    belge): 917/917, 0 konsol hatası, 37 dk (2210 sn).
+  - Duman koşusu 147/147.
+
+**İnceleme.** Codex ve Cursor Bugbot ilk turda bulgu bulmadı. CI'ın bütün
+işleri yeşil: tarayıcı, iki denge, tip ve test, Linux derlemesi, Lite.
 
 **Sunucu.** Tur 112 sunucuya dokunmadı. Canlı `ff3be80db61eb433`, ana dal
 `aec289efca1d7651`; dağıtım kullanıcının onayıyla.
@@ -13504,6 +13515,7 @@ yoktu. Steam'e yükleme elle, kullanıcının kendi hesabıyla yapılacaktı.
 - Steam'in kimlikleri ve yükleme hesabı kullanıcıda. CI'daki yükleme
   gerçek bir hesapla ilk kez onlar gelince koşacak.
 - Videonun sesi ve kurgusu: taslak sessiz. Klipler ayrı ayrı duruyor.
+  Türkçe ve Almanca taslak aynı komutla (`en,tr,de`).
 - Tur 113 Lite'ın ilk oyuncuları (`docs/YOL-HARITASI.md`).
 
 ---

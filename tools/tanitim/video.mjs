@@ -6,9 +6,10 @@
 //   node tools/tanitim/video.mjs <durumlar> <çıktı> [diller]
 //
 // `diller` virgülle (varsayılan `en`; Steam'in varsayılan dili). `--kisa`:
-// her klip bir saniye; aracın kendisini denemek için (tam koşu ~30 dk).
+// her klip bir saniye; aracın kendisini denemek için (tam koşu bir dilde
+// ~55 dk, yazılımsal GPU'da kare başına 2–3 sn).
 //
-// Çıktı (depoya girmiyor, ~30 MB):
+// Çıktı (depoya girmiyor; bir dilde ~115 MB):
 //   <çıktı>/klipler/<ad>.mp4           arayüzsüz şehir klipleri (dilsiz)
 //   <çıktı>/klipler/<dil>-<ad>.mp4     arayüzlü klipler (o dilde)
 //   <çıktı>/fragman-taslak-<dil>.mp4   hepsi sırayla, geçişli, sonunda logo

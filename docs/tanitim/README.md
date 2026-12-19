@@ -216,7 +216,8 @@ oyunun yazı tipiyle çiziyor. ffmpeg ve Playwright gerekiyor.
 
 ## Tanıtım videosu
 
-Depoda değil (~30 MB); yeniden üretiliyor:
+Depoda değil (bir dilde ~115 MB: taslak 60 MB, klipler 55 MB); yeniden
+üretiliyor:
 
 ```
 pnpm build
@@ -228,7 +229,7 @@ node tools/tanitim/video.mjs /tmp/sehir /tmp/video en,tr,de
 Playwright'ın sahte saati, her karede 1/30 saniye ilerliyor. Yazılımsal
 GPU'da bir kare bir saniyeyi aşsa da trafik, yayalar ve gün saati gerçek
 hızında, kamera kendi yolunda akıyor. 1920×1080, 30 kare/sn, H.264
-(en çok 16 Mbps). Ses yok.
+(en çok 16 Mbps; taslak ~14 Mbps). Ses yok.
 
 | Klip | Ne var | Süre |
 |---|---|---|
@@ -241,7 +242,7 @@ hızında, kamera kendi yolunda akıyor. 1920×1080, 30 kare/sn, H.264
 | `bitis` | Kütüphane kahramanının gecesi, üstünde logo | 3,5 sn |
 
 `fragman-taslak-<dil>.mp4` hepsini bu sırayla, yarım saniyelik geçişlerle
-birleştiriyor (~35 sn). Steam'e (Trailers) olduğu gibi yüklenebilir;
-müzikli bir kurgu için klipler ayrı ayrı `klipler/`de. Üç dil yazılımsal
-GPU'da ~1 saat; `--kisa` her klibi bir saniyeye indiriyor (aracı denemek
-için).
+birleştiriyor (34,5 sn). Steam'e (Trailers) olduğu gibi yüklenebilir;
+müzikli bir kurgu için klipler ayrı ayrı `klipler/`de. Yazılımsal GPU'da
+bir kare 2–3 sn: İngilizce ~55 dk, her ek dil (iki arayüzlü klip) ~15 dk.
+`--kisa` her klibi bir saniyeye indiriyor (aracı denemek için).
