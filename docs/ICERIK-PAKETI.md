@@ -18,7 +18,7 @@ okumuyor; paket var olan parçaları bir araya getiriyor.
 
 ## Oyunda
 
-**Yeni oyun → Senaryo → Kendi senaryoların.** Hazır on altı senaryonun altında.
+**Yeni oyun → Senaryo → Kendi senaryoların.** Hazır on yedi senaryonun altında.
 
 - **Ekleme.** "Senaryo ekle" kutusuna paylaşım kodu (`CF1.…`) ya da paketin
   JSON metni yapıştırılıyor, ya da **Dosyadan seç**. Geçmeyen paket
@@ -302,7 +302,7 @@ Doğrulayıcı ilk 40 sorunu döndürüyor (`{ path, code, params }`); raf ilk
 
 ## Testler
 
-- `packages/core/test/packs.test.ts`: hazır on altı senaryonun hepsi paket olarak
+- `packages/core/test/packs.test.ts`: hazır on yedi senaryonun hepsi paket olarak
   yazılıyor ve doğrulanıyor; örnek paket (bu belgedeki) geçerli ve
   oynanıyor; her sorun kodu yeriyle; kural ayarının simülasyona girmesi;
   kayıt, paket yüklü olmayan cihazda; yeni sürüm süren koşuyu değiştirmiyor;

@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.20.0',
+    date: '2026-12-19',
+    notes: {
+      tr: [
+        'Kampanyanın finali: altıncı bölüm, Üç şehrin holdingi. Başkentte büyüyen holding aynı gün liman kentine ve sanayi kentine açılıyor; sen sanayi kentinde sıfırdan başlıyorsun, limandaki şirketin yalnız kasası var. Hedef 650 gün içinde üç şehirde de zafer; hiçbir şehri kaybetmemek.',
+        'Tek şehirde kalan kazanamıyor: şehirden şehre dönüp her birine talimat veren ve oynadığı şehri koruyan kazanıyor. Açılış ekranı uzaktaki iki şehri ayrı anlatıyor; sonuç ekranı kaç şehirde zafer olduğunu üç üzerinden yazıyor.',
+        'Kampanyanın üç rozeti, üçü de Steam başarımı: Mirasçı (mirası alıp senaryoyu kazan), Bölümün ustası (bir bölümün bütün senaryolarını üç yıldızla bitir), Üç şehrin holdingi (finali kazan).',
+        'Kampanyadan başlatılan senaryonun şehir kartı bölümü ve kampanyanın yıldızlarını da söylüyor. Senaryo editöründe yeni bölüm: Üçüncü şehir (holding).',
+      ],
+      en: [
+        'The campaign finale: chapter six, Holding of Three Cities. The holding that grew in the capital opens in a port city and an industrial city on the same day; you start from scratch in the industrial city, and the company in the port has nothing but its cash. The goal is victory in all three cities within 650 days without losing any of them.',
+        'Staying in one city does not win: you win by moving from city to city, giving each one orders and defending the city you play. The opening screen describes the two remote cities separately; the result screen counts the cities won out of three.',
+        'Three campaign badges, each one a Steam achievement: Heir (take the legacy and win the scenario), Chapter master (finish every scenario of a chapter with three stars), Holding of three cities (win the finale).',
+        'The city card of a scenario started from the campaign also names the chapter and the campaign\'s stars. A new section in the scenario editor: Third city (holding).',
+      ],
+      de: [
+        'Das Finale der Kampagne: Kapitel sechs, Holding der drei Städte. Die in der Hauptstadt gewachsene Holding eröffnet am selben Tag in einer Hafenstadt und in einer Industriestadt; du beginnst in der Industriestadt bei null, und die Firma im Hafen hat nur ihre Kasse. Das Ziel ist der Sieg in allen drei Städten binnen 650 Tagen, ohne eine Stadt zu verlieren.',
+        'Wer in einer Stadt bleibt, gewinnt nicht: Es gewinnt, wer von Stadt zu Stadt wechselt, jeder Anweisungen gibt und die gespielte Stadt verteidigt. Der Startbildschirm beschreibt die beiden entfernten Städte getrennt; der Ergebnisbildschirm zählt die gewonnenen Städte von drei.',
+        'Drei Abzeichen der Kampagne, jedes eine Steam-Errungenschaft: Erbe (nimm das Erbe an und gewinne das Szenario), Meister des Kapitels (schließ jedes Szenario eines Kapitels mit drei Sternen ab), Holding der drei Städte (gewinne das Finale).',
+        'Die Stadtkarte eines aus der Kampagne gestarteten Szenarios nennt auch das Kapitel und die Sterne der Kampagne. Neu im Szenario-Editor: Dritte Stadt (Holding).',
+      ],
+    },
+  },
+  {
     version: '1.19.0',
     date: '2026-12-19',
     notes: {

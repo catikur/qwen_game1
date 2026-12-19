@@ -32,7 +32,7 @@ City Builder, Economy, Management, Simulation, Strategy, Capitalism, Trading, Re
 **Kısa açıklama** (236)
 
 ```
-Yaşayan bir şehirde şirket kur: boş parselleri bul, tedarik zincirini kendin kur, rakiplerini borsada devral. Enerji, lojistik, gayrimenkul, mevsimler ve seni unutmayan rakipler — serbest şehirde, on altı senaryoda ya da haftalık ligde.
+Yaşayan bir şehirde şirket kur: boş parselleri bul, tedarik zincirini kendin kur, rakiplerini borsada devral. Enerji, lojistik, gayrimenkul, mevsimler ve seni unutmayan rakipler — serbest şehirde, on yedi senaryoda ya da haftalık ligde.
 ```
 
 **Oyun hakkında**
@@ -71,9 +71,9 @@ Yaşayan bir şehirde şirket kur: boş parselleri bul, tedarik zincirini kendin
 [h2]Kendi yolunu seç[/h2]
 [list]
 [*]Serbest şehir: Rahat, Dengeli ya da Acımasız; dört ek kuralla daha da zor. Holding kur, üç şehri birden yönet.
-[*]On altı senaryo, her biri üç yıldızlı: Kurtarma'dan Mahalle klinikleri'ne.
+[*]On yedi senaryo, her biri üç yıldızlı, şehirden şehre bir kampanyada: Kurtarma'dan Üç şehrin holdingi'ne.
 [*]Haftalık Tohum Ligi: herkes aynı şehirde, aynı kurallarla. Günün koşusu, haftanın kuralı, liderin hayalet eğrisi ve davetli arkadaş ligleri.
-[*]33 rozetli kariyer; her rozet bir Steam başarımı.
+[*]36 rozetli kariyer; her rozet bir Steam başarımı.
 [/list]
 
 [h2]Kendin yap[/h2]
@@ -95,7 +95,7 @@ Yaşayan bir şehirde şirket kur: boş parselleri bul, tedarik zincirini kendin
 **Short description** (247)
 
 ```
-Build a company in a living city: find empty plots, grow your own supply chain and take over your rivals on the stock market. Energy, logistics, real estate, seasons and rivals who remember — in a free city, sixteen scenarios or the weekly league.
+Build a company in a living city: find empty plots, grow your own supply chain and take over your rivals on the stock market. Energy, logistics, real estate, seasons and rivals who remember — in a free city, seventeen scenarios or the weekly league.
 ```
 
 **About this game**
@@ -134,9 +134,9 @@ Most of the city is already built. You will grow by finding the empty plots — 
 [h2]Choose your way[/h2]
 [list]
 [*]Free city: Relaxed, Balanced or Ruthless; four extra rules make it harder still. Found a holding and run three cities at once.
-[*]Sixteen scenarios with three stars each, from Rescue to Neighbourhood Clinics.
+[*]Seventeen scenarios with three stars each in a campaign from city to city, from Rescue to Holding of Three Cities.
 [*]The weekly Seed League: everyone in the same city, under the same rules. The daily run, the rule of the week, the leader's ghost curve and invite-only friend leagues.
-[*]A career with 33 badges; every badge is a Steam achievement.
+[*]A career with 36 badges; every badge is a Steam achievement.
 [/list]
 
 [h2]Make your own[/h2]
@@ -158,7 +158,7 @@ Most of the city is already built. You will grow by finding the empty plots — 
 **Kurzbeschreibung** (295)
 
 ```
-Gründe ein Unternehmen in einer lebendigen Stadt: Finde freie Grundstücke, bau deine eigene Lieferkette auf und übernimm deine Rivalen an der Börse. Energie, Logistik, Immobilien, Jahreszeiten und Rivalen, die nichts vergessen – in der freien Stadt, in sechzehn Szenarien oder in der Wochenliga.
+Gründe ein Unternehmen in einer lebendigen Stadt: Finde freie Grundstücke, bau deine eigene Lieferkette auf und übernimm deine Rivalen an der Börse. Energie, Logistik, Immobilien, Jahreszeiten und Rivalen, die nichts vergessen – in der freien Stadt, in siebzehn Szenarien oder in der Wochenliga.
 ```
 
 **Über das Spiel**
@@ -197,9 +197,9 @@ Der größte Teil der Stadt ist schon gebaut. Du wächst, indem du die freien Gr
 [h2]Wähle deinen Weg[/h2]
 [list]
 [*]Freie Stadt: Entspannt, Ausgewogen oder Gnadenlos; vier Zusatzregeln machen es noch schwerer. Gründe eine Holding und führe drei Städte zugleich.
-[*]Sechzehn Szenarien mit je drei Sternen, von Rettung bis Kliniken im Viertel.
+[*]Siebzehn Szenarien mit je drei Sternen in einer Kampagne von Stadt zu Stadt, von Rettung bis Holding der drei Städte.
 [*]Die wöchentliche Seed-Liga: alle in derselben Stadt, nach denselben Regeln. Die Tagespartie, die Regel der Woche, der „Geist“ des Spitzenreiters und private Ligen mit Freunden.
-[*]Eine Karriere mit 33 Abzeichen; jedes Abzeichen ist eine Steam-Errungenschaft.
+[*]Eine Karriere mit 36 Abzeichen; jedes Abzeichen ist eine Steam-Errungenschaft.
 [/list]
 
 [h2]Bau dein eigenes[/h2]
