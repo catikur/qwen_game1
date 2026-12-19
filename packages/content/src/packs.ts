@@ -116,6 +116,7 @@ export type PackIssueCode =
   | 'starsOrder'
   | 'metric'
   | 'needsSetup'
+  | 'needsSecondCity'
   | 'placeholder';
 
 export interface PackIssue {
@@ -128,7 +129,7 @@ export type PackResult = { ok: true; pack: Pack } | { ok: false; issues: PackIss
 
 /** Metin uzunlukları ve liste sayıları (Tur 68'de editör de bunlardan). */
 export const PACK_LIMITS = {
-  scenarios: 16,
+  scenarios: 24,
   rules: 8,
   facts: 6,
   title: 48,
@@ -232,6 +233,7 @@ export const SETUP_RANGES = {
   consortium: { warningDays: { min: 5, max: 120, integer: true } },
   projects: { firstInDays: { min: 0, max: 400, integer: true }, gapDays: { min: 30, max: 400, integer: true } },
   secondCity: { capital: { min: 100_000, max: 1_000_000_000 } },
+  thirdCity: { capital: { min: 100_000, max: 1_000_000_000 } },
 } as const;
 
 /** Kuralların ayar sınırları: oyunu kırmayan, ölçülmüş aralıklar. */
@@ -593,7 +595,7 @@ function checkStars(check: Checker, value: unknown, path: string, goalKind: Scen
 
 function checkSetup(check: Checker, value: unknown, path: string, goalKind: ScenarioGoalKind | undefined): void {
   const record = check.object(value, path, [
-    'cash', 'outlets', 'idle', 'builtDaysAgo', 'loan', 'raiderStake', 'crisis', 'consortium', 'projects', 'freeze', 'secondCity', 'feud',
+    'cash', 'outlets', 'idle', 'builtDaysAgo', 'loan', 'raiderStake', 'crisis', 'consortium', 'projects', 'freeze', 'secondCity', 'thirdCity', 'feud',
   ]);
   if (!record) return;
   check.range(record, 'cash', path, SETUP_RANGES.cash);
@@ -623,7 +625,7 @@ function checkSetup(check: Checker, value: unknown, path: string, goalKind: Scen
   }
   check.range(record, 'builtDaysAgo', path, SETUP_RANGES.builtDaysAgo, true);
   // İç içe parçalar: varsa her alanı gerekli.
-  const part = (key: 'loan' | 'consortium' | 'projects' | 'secondCity', ranges: Readonly<Record<string, NumberRange>>, extra: readonly string[] = []) => {
+  const part = (key: 'loan' | 'consortium' | 'projects' | 'secondCity' | 'thirdCity', ranges: Readonly<Record<string, NumberRange>>, extra: readonly string[] = []) => {
     if (record[key] === undefined) return null;
     const at = join(path, key);
     const nested = check.object(record[key], at, [...extra, ...Object.keys(ranges)]);
@@ -657,6 +659,13 @@ function checkSetup(check: Checker, value: unknown, path: string, goalKind: Scen
   } else if (record['secondCity'] === undefined && (goalKind === 'holding' || goalKind === 'trade')) {
     // Holding'in hedefi iki şehir, ticaretinki (Tur 79) iki şehrin arası: ikinci şehir kurulmadan ölçü yok.
     check.add(join(path, 'secondCity'), 'needsSetup');
+  }
+  // Üçüncü şehir (Tur 108) ikinciden açılıyor: ikinci şehir olmadan yok.
+  const third = part('thirdCity', SETUP_RANGES.thirdCity, ['citySize', 'cityType']);
+  if (third) {
+    check.choice(third, 'citySize', join(path, 'thirdCity'), CITY_SIZE_IDS);
+    check.choice(third, 'cityType', join(path, 'thirdCity'), CITY_TYPE_IDS, true);
+    if (record['secondCity'] === undefined) check.add(join(path, 'thirdCity'), 'needsSecondCity');
   }
   check.range(record, 'feud', path, SETUP_RANGES.feud, true);
 }

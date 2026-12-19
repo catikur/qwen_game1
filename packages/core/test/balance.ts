@@ -312,6 +312,8 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Senaryolar V: ticaretle zafer': 124,
   'Senaryolar VI: turizm': 21,
   'Senaryolar VII: sağlık': 71,
+  // Tur 108: tahmin (yerelde 63 sn; CI yereldekinin ~2,2 katı).
+  'Senaryolar VIII: kampanyanın finali': 140,
   'Hattın kendi etkisi: formun tahmini': 18,
   'Hava: mevsimin takvimi': 5,};
 const DEFAULT_SECTION_SECONDS = 60;
@@ -7701,6 +7703,94 @@ section('Senaryolar VII: sağlık', () => {
  * yolunda zarar etmiyor mu (bir kez en kârlı kamyonla açıp bırakan, Tur
  * 79'un "ilk günün en kârlı yolu, dört kamyon" vekiline karşı).
  */
+section('Senaryolar VIII: kampanyanın finali', () => {
+  /*
+   * Tur 108: Üç şehrin holdingi. Kurucu şehir başkent, holding aynı gün
+   * limana ve sanayi kentine açılıyor; oyuncu sanayi kentinde başlıyor.
+   * Hedef Holding: iki şehir'inki gibi (her şehirde zafer, hiçbiri
+   * kaybedilmeden), üç şehirde. Vekiller Senaryolar III'ün holding
+   * vekilleri: SWITCH_CITY 0 en uzun süredir uzakta kalan şehre geçiyor,
+   * dönüş sırayla. Talimat bütün uzak şehirlerde "şehirde tut + savun".
+   *
+   * Ölçüm (Rahat; yedi sarsıntıda aynı): el sürmeyen, yalnız başladığı
+   * şehri oynayan ve önce bir şehri bitiren kaybediyor; 40 günde bir dönen
+   * 512., en keskin vekil 504. günde üç şehirde. Kârın yarısını kasaya
+   * akıtıp savunmasız bırakan da, 15 günde bir oynayan da 40 günde bir
+   * dönse yetişemiyor. 60 günde bir dönen yedi sarsıntının altısında
+   * limanda ikinci kalıyor (denetim yok: sınırda).
+   */
+  const result = (state: GameState) => {
+    const run = state.scenario!;
+    return { won: run.outcome === 'won', stars: run.stars ?? 0, score: run.score ?? 0, reason: run.lostReason, day: run.finishedDay! - run.startDay };
+  };
+  type Result = ReturnType<typeof result>;
+  const show = (r: Result) => (r.won ? `kazandı ${r.stars}★ · ${r.day}. gün` : `kaybetti (${r.reason}) · ${r.day}. gün · ${r.score} şehirde zafer`);
+  interface Plan {
+    every: number;
+    defend: number;
+    mode: 'none' | 'here' | 'focus' | 'rotate';
+    period?: number;
+    keep?: boolean;
+  }
+  function finale(plan: Plan, legacy = false): Result {
+    const engine = new GameEngine(scenarioWithLegacy('finale', 'Senaryo AŞ', legacy));
+    if (legacy) takeLegacy(engine);
+    engine.dispatch({ type: 'DISMISS_SCENARIO', screen: 'brief' });
+    const directive = () => {
+      if (!plan.keep) return;
+      const away = engine.getState().holding?.dormant.length ?? 0;
+      for (let index = 0; index < away; index++) engine.dispatch({ type: 'SET_CITY_DIRECTIVE', index, payout: 'keep', defend: true });
+    };
+    directive();
+    while (engine.getState().scenario!.finishedDay === undefined) {
+      const state = engine.getState();
+      const day = state.time.day - state.scenario!.startDay;
+      const cities = holdingCities(state);
+      // Bitiren: oynanan şehir kazanılınca uzaktaki ilk kazanılmamış şehre.
+      const next = plan.mode === 'focus' && cities[0]!.won ? cities.slice(1).findIndex((city) => !city.won && !city.lost) : -1;
+      const swap = plan.mode === 'rotate' && day > 0 && day % plan.period! === 0 ? 0 : next;
+      if (swap >= 0) {
+        engine.dispatch({ type: 'SWITCH_CITY', index: swap });
+        directive();
+      }
+      if (plan.every > 0 && day % plan.every === 0) playerStrategy(engine);
+      if (plan.defend > 0 && day % plan.defend === 0) defendAgainstRaids(engine);
+      engine.runDay();
+    }
+    const state = engine.getState();
+    if (holdingCities(state).length !== 3) throw new Error('Üç şehrin holdingi üç şehirle açılmadı');
+    return result(state);
+  }
+  const def = SCENARIO_BY_ID.finale!;
+  const f = {
+    passive: finale({ every: 0, defend: 0, mode: 'none' }),
+    here: finale({ every: 5, defend: 3, mode: 'here', keep: true }),
+    focus: finale({ every: 5, defend: 3, mode: 'focus', keep: true }),
+    half: finale({ every: 5, defend: 3, mode: 'rotate', period: 40 }),
+    slow: finale({ every: 15, defend: 15, mode: 'rotate', period: 40, keep: true }),
+    rotate: finale({ every: 5, defend: 3, mode: 'rotate', period: 40, keep: true }),
+    sharp: finale({ every: 3, defend: 1, mode: 'rotate', period: 45, keep: true }),
+  };
+  for (const [name, r] of Object.entries(f)) console.log(`  Üç şehrin holdingi · ${name.padEnd(7)} ${show(r)}`);
+  expect('Üç şehrin holdingi: el sürmeyen kaybediyor', !f.passive.won, show(f.passive));
+  expect('Üç şehrin holdingi: yalnız başladığı şehri oynayan bir şehirde kalıyor', !f.here.won && f.here.score === 1, show(f.here));
+  expect('Üç şehrin holdingi: önce bir şehri bitirip sonrakine geçen yetişemiyor (limana hiç varmıyor)', !f.focus.won, show(f.focus));
+  expect('Üç şehrin holdingi: kârın yarısını kasaya akıtıp savunmasız bırakan 40 günde bir dönse de yetişemiyor', !f.half.won, show(f.half));
+  expect('Üç şehrin holdingi: 15 günde bir oynayan 40 günde bir dönse de yetişemiyor', !f.slow.won, show(f.slow));
+  expect('Üç şehrin holdingi: 40 günde bir dönen, talimatı "şehirde tut + savun" olan üç şehirde de zaferde', f.rotate.won, show(f.rotate));
+  expect(
+    'Üç şehrin holdingi: üç yıldız vekilin en keskin oyunundan iyisini istiyor',
+    f.sharp.won && f.sharp.day > def.stars.three,
+    `${show(f.sharp)} > ${def.stars.three}`,
+  );
+  const fl = {
+    passive: finale({ every: 0, defend: 0, mode: 'none' }, true),
+    rotate: finale({ every: 5, defend: 3, mode: 'rotate', period: 40, keep: true }, true),
+  };
+  for (const [name, r] of Object.entries(fl)) console.log(`  Üç şehrin holdingi · miras/${name.padEnd(7)} ${show(r)}`);
+  legacyClaims('Üç şehrin holdingi', fl.passive, fl.rotate, show);
+});
+
 section('Hattın kendi etkisi: formun tahmini', () => {
   const opened = (id: string) => {
     const engine = new GameEngine(createScenarioGame(id, { companyName: 'Tüccar AŞ' }));

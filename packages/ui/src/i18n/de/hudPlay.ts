@@ -266,6 +266,9 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.card.blocked': 'Download blockiert: Halte das Bild lange gedrückt oder klicke mit der rechten Maustaste darauf, um es zu speichern.',
   'hud.card.shareFailed': 'Teilen fehlgeschlagen.',
   'hud.card.free': 'Freies Spiel · {difficulty}',
+  'hud.card.campaign': 'Kampagne · Kapitel {number} · {title}',
+  'hud.card.campaignStars': 'Kampagne: {stars}/{max|# Stern|# Sterne}',
+  'hud.card.campaignComplete': 'Kampagne abgeschlossen: {stars}/{max|# Stern|# Sterne}',
   'hud.card.when': 'Tag {day} · {date}',
   'hud.card.live': 'Partie läuft',
   'hud.card.victory': '{title} · Tag {day}',
@@ -285,7 +288,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.story.bridgeGold': '{title} endete mit drei Sternen; dein Name eilt dir jetzt voraus.',
   'hud.story.bridgeWon': '{title} ist gewonnen, aber ein Teil der Sterne liegt noch dort; du kannst jederzeit zurück und sie holen.',
   'hud.story.bridgeMissed': '{title} ist noch nicht gewonnen; der Weg bleibt offen, du kannst zurück und es zu Ende bringen.',
-  'hud.story.finale': 'Von einer Firma kurz vor dem Untergang zu einer Holding in zwei Städten: Die Kampagne ist vorbei, die Geschichte gehört dir.',
+  'hud.story.finale': 'Von einer Firma kurz vor dem Untergang zu einer Holding in drei Städten: Die Kampagne ist vorbei, die Geschichte gehört dir.',
   // Tur 107: taşınan miras — açılış ekranında önceki senaryonun payı ve bedeli.
   'hud.legacy.label': 'Mitgebrachtes Erbe',
   'hud.legacy.offer': 'Vorheriges Szenario: {from} · {stars} ({count}/3). Erbe: {cash} in die Kasse.',

@@ -4171,6 +4171,58 @@ async function finish(browser, consoleErrors) {
     await sp.waitForSelector('[data-scenario-result="won"]', { timeout: 12000 }).catch(() => null);
     check('İki şehirde de zafer: senaryo kazanılıyor, zafer ekranı araya girmiyor',
       (await sp.locator('[data-scenario-result="won"]').count()) === 1 && (await sp.locator('.gameover:not(.scenario-result)').count()) === 0);
+
+    // Tur 108: kampanyanın finali — Üç şehrin holdingi. Oyuncu sanayi kentinde,
+    // başkent (kurucu) ve liman (yalnız kasası) uzakta; zafer üçünde de.
+    await openScenario('finale');
+    const finaleBrief = ((await sp.locator('[data-scenario-brief="finale"]').textContent()) ?? '').trim();
+    const finaleState = await sp.evaluate(() => {
+      const s = window.__capital.getState();
+      return {
+        day: s.time.day,
+        city: s.cityName,
+        type: s.cityType,
+        away: s.holding?.dormant.map((d) => d.state.cityName) ?? [],
+        awayTypes: s.holding?.dormant.map((d) => d.state.cityType) ?? [],
+        awayDays: s.holding?.dormant.map((d) => d.state.time.day) ?? [],
+      };
+    });
+    check('Üç şehrin holdingi: sanayi kentinin ilk günü; başkent 150. günde ve liman uzakta; açılış ekranı ikisini ayrı yazıyor',
+      finaleState.day === 0 && finaleState.type === 'industrial' && finaleState.awayTypes.join(',') === 'capital,port'
+        && finaleState.awayDays[0] === 150 && finaleBrief.includes(`yeni şehir ${finaleState.city}`)
+        && new RegExp(`Kurucu şehir ${finaleState.away[0]} uzakta: değer .+, \\d\\. sırada`).test(finaleBrief)
+        && new RegExp(`Uzaktaki öbür şehir ${finaleState.away[1]}: şirketin orada yalnız kasası var \\(.+\\); orayı da sen kuracaksın`).test(finaleBrief),
+      `${JSON.stringify(finaleState)} · ${finaleBrief.slice(-220)}`);
+    await sp.screenshot({ path: `${OUT}/scenario-finale-brief.png` });
+    await sp.locator('[data-scenario-begin]').click();
+    await sp.evaluate(() => {
+      const c = window.__capital;
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      for (let i = 0; i < 3; i++) c.engine.runDay();
+    });
+    await sp.locator('.agenda [data-agenda="scenario"] button').click();
+    await sp.waitForTimeout(300);
+    const finaleItems = await sp.locator('.modal [data-scenario-goals="finale"] [data-holding-city]').evaluateAll((els) =>
+      els.map((el) => el.getAttribute('data-holding-city')));
+    check('Hedef panelinde üç şehrin zafer durumu, oynanan şehir başta', finaleItems.join(',') === 'active,away,away', finaleItems.join(','));
+    await sp.keyboard.press('Escape');
+    // İki şehirde zafer yetmiyor: süre dolunca "2/3".
+    const finaleLost = await sp.evaluate(() => {
+      const c = window.__capital;
+      const s = c.getState();
+      s.victory = { day: s.time.day, kind: 'tycoon', dismissed: true };
+      s.holding.dormant[0].state.victory = { day: s.holding.dormant[0].state.time.day, kind: 'tycoon' };
+      s.scenario.endDay = s.time.day + 1;
+      c.engine.runDay();
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      return { outcome: s.scenario.outcome ?? null, score: s.scenario.score ?? null };
+    });
+    await sp.waitForSelector('[data-scenario-result="lost"]', { timeout: 12000 }).catch(() => null);
+    const finaleReason = ((await sp.locator('[data-scenario-reason]').textContent().catch(() => '')) ?? '').trim();
+    check('Üç şehrin ikisinde zafer kaybettiriyor; sonuç "2/3 şehirde zafer" diyor',
+      finaleLost.outcome === 'lost' && finaleLost.score === 2 && /2\/3 şehirde zafer/.test(finaleReason),
+      `${JSON.stringify(finaleLost)} · ${finaleReason}`);
+    await sp.screenshot({ path: `${OUT}/scenario-finale-lost.png` });
     // Tur 39c: uzun açılış telefonda ekrana sığmıyordu; katman kaymıyor, "Başla" düğmesine ulaşılamıyordu.
     {
       const phoneContext = await browser.newContext({ ...devices['iPhone 13'] });
@@ -6930,8 +6982,8 @@ async function finish(browser, consoleErrors) {
     await xp.locator('.mode-picker [data-mode="scenario"]').click();
     const cards = await xp.locator('[data-scenario]').count();
     const rules = await xp.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-scenario-rules]')].map((el) => [el.closest('[data-scenario]')?.getAttribute('data-scenario'), el.textContent])));
-    check('Listede on altı senaryo; Tur 60\'ın üçünün ve Başkentin tedarikçisinin kartında ek kuralı',
-      cards === 16 && /Aç gözlü/.test(rules.haulage ?? '') && /Sıkı banka/.test(rules.blackout ?? '') && /Kıt arsa/.test(rules.renewal ?? '')
+    check('Listede on yedi senaryo; Tur 60\'ın üçünün ve Başkentin tedarikçisinin kartında ek kuralı',
+      cards === 17 && /Aç gözlü/.test(rules.haulage ?? '') && /Sıkı banka/.test(rules.blackout ?? '') && /Kıt arsa/.test(rules.renewal ?? '')
         && /Sıkı banka/.test(rules.supplier ?? '') && Object.keys(rules).length === 4,
       `${cards} kart · ${JSON.stringify(rules)}`);
     await xp.locator('[data-scenario="haulage"]').click();
@@ -8285,8 +8337,8 @@ async function finish(browser, consoleErrors) {
       text: document.querySelector('.pack-empty')?.textContent ?? '',
       builtin: document.querySelectorAll('.scenario-list [data-scenario]').length,
     }));
-    check('Senaryo sekmesinde "Kendi senaryoların" rafı: boş, nasıl ekleneceği yazıyor; hazır on altı senaryo yerinde',
-      empty.shelf === '0' && /paylaştığı kodu/.test(empty.text) && empty.builtin === 16, JSON.stringify(empty));
+    check('Senaryo sekmesinde "Kendi senaryoların" rafı: boş, nasıl ekleneceği yazıyor; hazır on yedi senaryo yerinde',
+      empty.shelf === '0' && /paylaştığı kodu/.test(empty.text) && empty.builtin === 17, JSON.stringify(empty));
 
     // Seçili hazır senaryo (Kurtarma) örnek paket olarak kutuya; oyuncu onu değiştiriyor.
     await pp.locator('[data-pack-add] summary').click();
@@ -10680,8 +10732,8 @@ async function finish(browser, consoleErrors) {
       coffee: document.querySelector('[data-scenario="coffee"]')?.textContent ?? '',
       supplier: document.querySelector('[data-scenario="supplier"]')?.textContent ?? '',
     }));
-    check('Listede on altı senaryo; Kahve yolu ve Başkentin tedarikçisi yerinde',
-      list.cards === 16 && list.coffee.includes('Kahve yolu') && list.supplier.includes('Başkentin tedarikçisi'), `${list.cards} kart`);
+    check('Listede on yedi senaryo; Kahve yolu ve Başkentin tedarikçisi yerinde',
+      list.cards === 17 && list.coffee.includes('Kahve yolu') && list.supplier.includes('Başkentin tedarikçisi'), `${list.cards} kart`);
     await tp.locator('[data-scenario="supplier"]').click();
     const supplierTypes = ((await tp.locator('[data-detail="scenario"] [data-scenario-types]').textContent().catch(() => '')) ?? '').trim();
     await tp.locator('[data-scenario="coffee"]').click();
@@ -10984,9 +11036,9 @@ async function finish(browser, consoleErrors) {
       tutorial: document.querySelector('[data-newgame-tutorial]') !== null,
     }));
     const first = await map();
-    check('Kampanya beş bölüm: yalnız ilki açık, kilitli bölümün senaryosu seçilemiyor',
-      first.chapters.map((c) => c.id).join(',') === 'turnaround,rivalry,city,trade,health'
-        && first.chapters.map((c) => c.open).join(',') === 'true,false,false,false,false'
+    check('Kampanya altı bölüm (Tur 108: final): yalnız ilki açık, kilitli bölümün senaryosu seçilemiyor',
+      first.chapters.map((c) => c.id).join(',') === 'turnaround,rivalry,city,trade,health,finale'
+        && first.chapters.map((c) => c.open).join(',') === 'true,false,false,false,false,false'
         && first.chapters[0].cards === 3 && first.chapters.slice(1).every((c) => c.cards === 0),
       JSON.stringify(first.chapters));
     check('Kilidin cümlesi: Bölüm I\'de 3 yıldız gerekiyor, şimdi 2; sonrakiler zincirde',
@@ -10994,7 +11046,7 @@ async function finish(browser, consoleErrors) {
         && /önce Bölüm II \(Zincir ve rekabet\) açılmalı/.test(first.chapters[2].lock),
       first.chapters.slice(1, 3).map((c) => c.lock).join(' | '));
     check('Senaryo listesinin yıldızı kampanyada sayılıyor; sıradaki ve seçili kazanılmamış ilk senaryo; düğme senaryoyu başlatıyor, rehber yok',
-      first.stars === '2/48' && first.next === 'crisis' && first.selected === 'crisis' && first.start === 'Senaryoyu başlat' && !first.tutorial,
+      first.stars === '2/51' && first.next === 'crisis' && first.selected === 'crisis' && first.start === 'Senaryoyu başlat' && !first.tutorial,
       JSON.stringify({ stars: first.stars, next: first.next, selected: first.selected, start: first.start }));
     await kp.locator('[data-detail="campaign"] [data-scenario="consortium"]').click();
     const picked = await map();
@@ -11072,7 +11124,7 @@ async function finish(browser, consoleErrors) {
     }));
     check('Sonuç ekranı: Bölüm II açıldı, kampanyanın yıldızı ve sıradaki senaryonun düğmesi',
       result.stars === '3' && result.unlocked.length === 1 && /^rivalry: Kampanya: Bölüm II · Zincir ve rekabet açıldı\.$/.test(result.unlocked[0])
-        && /5\/48 yıldız · Bölüm II/.test(result.progress) && result.next === 'consortium' && result.nextText === 'Sıradaki: Konsorsiyuma karşı',
+        && /5\/51 yıldız · Bölüm II/.test(result.progress) && result.next === 'consortium' && result.nextText === 'Sıradaki: Konsorsiyuma karşı',
       JSON.stringify(result));
     check('Sonuç ekranında hikâyenin kapanışı ve açılan bölümün girişi (Tur 106)',
       result.outro === 'won' && /^Kriz bittiğinde şehrin en değerlisi sendin\.$/.test(result.outroText)
@@ -11116,8 +11168,8 @@ async function finish(browser, consoleErrors) {
     const back = await map();
     check('Kampanyadan başlatılan senaryodan dönen oyuncu kampanyaya düşüyor: Bölüm II açık, sıradaki Konsorsiyuma karşı',
       (await kp.locator('.mode-picker [data-mode="campaign"][aria-checked="true"]').count()) === 1
-        && back.chapters.map((c) => c.open).join(',') === 'true,true,false,false,false' && back.chapters[1].cards === 3
-        && back.stars === '5/48' && back.next === 'consortium' && back.selected === 'consortium',
+        && back.chapters.map((c) => c.open).join(',') === 'true,true,false,false,false,false' && back.chapters[1].cards === 3
+        && back.stars === '5/51' && back.next === 'consortium' && back.selected === 'consortium',
       JSON.stringify({ stars: back.stars, open: back.chapters.map((c) => c.open), next: back.next, selected: back.selected }));
     // Kampanyanın işareti koşuda, son tıklamada değil (Cursor #137): listeden kurulmuş başka bir
     // koşunun kaydı açılınca (aynı senaryo, başka kuruluş anı) dönen oyuncu listeye düşüyor.

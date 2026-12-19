@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, SCENARIOS } from '@capital/content';
+import { ACHIEVEMENTS, CAMPAIGN_CHAPTERS, SCENARIOS } from '@capital/content';
 import type { AchievementDef, AchievementFeat, AchievementTotal, CitySizeId, CityTypeId, DifficultyId, ModifierId, PathId } from '@capital/content';
 import { holdingFoundedAt, holdingFounderSize, holdingFounderType, holdingNetWorth } from './holdingFacts';
 import { FEAT_COUNTERS, addTally, cityTally } from './systems/feats';
@@ -73,7 +73,8 @@ export interface RunFacts {
   league?: 'playing' | 'finished' | 'lost';
   /** Lig koşusu günün koşusuysa (Tur 53); haftanın tohumunda alan yok. */
   leagueKind?: 'day';
-  scenario?: { outcome?: 'won' | 'lost'; stars: number };
+  /** `legacy`: kampanyada önceki senaryonun mirası alındı (Tur 108; eski koşularda yok). */
+  scenario?: { outcome?: 'won' | 'lost'; stars: number; legacy?: boolean };
 }
 
 function citiesOf(state: GameState): GameState[] {
@@ -133,7 +134,15 @@ export function runFacts(state: GameState): RunFacts {
     lost: Boolean(state.gameOver),
     ...(league ? { league: league.outcome ?? 'playing' } : {}),
     ...(league && leagueBoardKind(league.weekId) === 'day' ? { leagueKind: 'day' as const } : {}),
-    ...(scenario ? { scenario: { ...(scenario.outcome ? { outcome: scenario.outcome } : {}), stars: scenario.stars ?? 0 } } : {}),
+    ...(scenario
+      ? {
+          scenario: {
+            ...(scenario.outcome ? { outcome: scenario.outcome } : {}),
+            stars: scenario.stars ?? 0,
+            ...(scenario.legacy?.claimed ? { legacy: true } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -141,11 +150,20 @@ export function runFacts(state: GameState): RunFacts {
 
 const DIFFICULTY_RANK: Record<DifficultyId, number> = { easy: 0, normal: 1, hard: 2 };
 
-/** Koşu kapsamındaki rozetler; kariyer kapsamındakiler (`total`, senaryo, CEO, yol) toplamdan. */
+/** Kariyer kapsamındaki rozetlerin türleri: toplamdan, senaryo kaydından, CEO'lardan, yollardan, kampanyadan (Tur 108). */
+const CAREER_KINDS: ReadonlySet<AchievementDef['kind']> = new Set([
+  'total',
+  'scenarioEvery',
+  'scenarioStars',
+  'ceoVictories',
+  'pathVictories',
+  'chapterStars',
+  'scenarioWon',
+]);
+
+/** Koşu kapsamındaki rozetler; kariyer kapsamındakiler (`total`, senaryo, CEO, yol, kampanya) toplamdan. */
 export function isRunScoped(def: AchievementDef): boolean {
-  return (
-    def.kind !== 'total' && def.kind !== 'scenarioEvery' && def.kind !== 'scenarioStars' && def.kind !== 'ceoVictories' && def.kind !== 'pathVictories'
-  );
+  return !CAREER_KINDS.has(def.kind);
 }
 
 function victoriesIn(def: AchievementDef, run: RunFacts): number {
@@ -184,6 +202,9 @@ export function runValue(def: AchievementDef, run: RunFacts): number {
     case 'feat':
       // Sayaçtan önceki koşunun özetinde yeni sayaç yok (Tur 94: geceleme).
       return def.feat ? (run.counters[def.feat] ?? 0) : 0;
+    case 'legacyWin':
+      // Miras yalnız kampanyadan kurulan koşuda sunuluyor (Tur 107).
+      return run.scenario?.legacy && run.scenario.outcome === 'won' ? 1 : 0;
     default:
       return 0;
   }
@@ -293,6 +314,13 @@ export function achievementStatus(def: AchievementDef, input: CareerInput, total
       break;
     case 'pathVictories':
       value = victoryPaths(input).length;
+      break;
+    case 'chapterStars':
+      // Bütün senaryoları üç yıldızlı bölümler; ilerleme kampanyanınki gibi senaryo kaydından (Tur 105).
+      value = CAMPAIGN_CHAPTERS.filter((chapter) => chapter.scenarios.every((id) => (input.scenarioStars[id] ?? 0) >= 3)).length;
+      break;
+    case 'scenarioWon':
+      value = def.scenario && (input.scenarioStars[def.scenario] ?? 0) >= 1 ? 1 : 0;
       break;
   }
   return { def, value, target, done: value >= target };

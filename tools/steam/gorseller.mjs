@@ -117,6 +117,10 @@ const GLYPHS = {
   CF_QUEST_MASTER: '<rect x="5" y="4" width="14" height="17.5" rx="2"/><rect x="9" y="2.5" width="6" height="3.5" rx="1"/><path d="m8.5 13.5 2.5 2.5 4.5-5"/>',
   CF_SCENARIO_TOUR: '<path d="M3 6.5 9 4.5l6 2 6-2v13l-6 2-6-2-6 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
   CF_SCENARIO_PERFECT: star(5.5, 14.5, 4) + star(12, 8, 5) + star(18.5, 14.5, 4),
+  // Tur 108: kampanya — mirasın anahtarı, bölümün kitabı ve yıldızı, üç şehrin iğnesi.
+  CF_CAMPAIGN_HEIR: '<circle cx="7.5" cy="12" r="4.5"/><circle class="f" cx="7.5" cy="12" r="1.4"/><path d="M12 12h9.5M18.5 12v4M15.5 12v3"/>',
+  CF_CHAPTER_MASTER: '<path d="M12 6.5c-2.2-1.6-5.2-2.2-9-2.2v14c3.8 0 6.8.6 9 2.2 2.2-1.6 5.2-2.2 9-2.2v-14c-3.8 0-6.8.6-9 2.2z"/><path d="M12 6.5v14"/>' + star(16.5, 11.5, 3),
+  CF_THREE_CITY_HOLDING: pin(4.5) + pin(12) + pin(19.5) + '<path d="M2 21.5h20"/>',
   CF_LEAGUE_PLAYER: '<path d="M2.5 21.5h19"/><path d="M3.5 21.5V15h5.5v6.5M9 21.5V10.5h6v11M15 21.5v-4h5.5v4"/>' + star(12, 5.5, 3),
 };
 

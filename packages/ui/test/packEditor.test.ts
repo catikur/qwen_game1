@@ -104,8 +104,17 @@ describe('hedef, devir, kurallar', () => {
     assert.ok(trade.setup.secondCity, 'ticaret ikinci şehirle (Tur 79)');
   });
 
+  test('üçüncü şehir ikinci şehirle geliyor ve onunla gidiyor (Tur 108)', () => {
+    const third = withSetupPart(base().scenarios[0]!, 'thirdCity', true);
+    assert.ok(third.setup.secondCity, 'üçüncü şehir ikinci şehri de ekliyor');
+    valid({ ...base(), scenarios: [third] });
+    const without = withSetupPart(third, 'secondCity', false);
+    assert.equal(without.setup.thirdCity, undefined, 'ikinci şehir çıkınca üçüncüsü de çıkıyor');
+    valid({ ...base(), scenarios: [without] });
+  });
+
   test('devrin her parçası eklenince geçerli, çıkarınca gidiyor', () => {
-    const parts: SetupPart[] = ['outlets', 'idle', 'builtDaysAgo', 'loan', 'raiderStake', 'crisis', 'consortium', 'projects', 'freeze', 'secondCity', 'feud'];
+    const parts: SetupPart[] = ['outlets', 'idle', 'builtDaysAgo', 'loan', 'raiderStake', 'crisis', 'consortium', 'projects', 'freeze', 'secondCity', 'thirdCity', 'feud'];
     let scenario = base().scenarios[0]!;
     for (const part of parts) {
       scenario = withSetupPart(scenario, part, true);

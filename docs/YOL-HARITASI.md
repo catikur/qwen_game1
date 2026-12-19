@@ -47,7 +47,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **10 · Turizm ve konaklama** | Geç oyuna yeni bir iş ve kendi kâr kaynağı | 91–95 | Otel ve ziyaretçi oynanıyor, turizm kârın kendi kaynağı, turizmle senaryolar | **bitti** (Tur 95) |
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
-| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | sürüyor (Tur 105–107) |
+| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | sürüyor (Tur 105–108) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
 
 ### Faz 1 · Ürün temeli
@@ -861,10 +861,24 @@ Turlar (taslak, Tur 104'ün sonunda; kullanıcı değiştirebilir):
     yıldızla, bedel şehrin kadrosuyla değişiyor.
   - Sürüm 1.19.0; simülasyon aynı (lig izi `aec289efca1d7651`).
 
-  — bu PR
+  — bitti (#139)
 - **108 · Kampanyanın sonu.** Final senaryosu (holding: üç şehir
   türünde), kampanya rozetleri ve Steam başarımları, bitiş ekranının
   şehir kartı.
+  - Altıncı bölüm, tek senaryo: Üç şehrin holdingi. Başkentte büyüyen
+    holding aynı gün limana ve sanayi kentine açılıyor; oyuncu sanayi
+    kentinde sıfırdan, limanda yalnız kasa. Hedef 650 günde üç şehirde
+    de zafer (Rahat); şehir türünün eşiği ve rakipleri ayrı.
+  - Denge testi (Senaryolar VIII): yerinde kalan, tek şehre odaklanan ve
+    seyrek dönen kaybediyor; şehirden şehre dönen kazanıyor (512. gün),
+    keskin dönen iki yıldız (504). Mirasla da kazanılıyor.
+  - Paket ve editör üçüncü şehri biliyor (`thirdCity`, ikinci şehirle).
+  - Üç rozet ve Steam başarımı: Mirasçı, Bölümün ustası, Üç şehrin
+    holdingi (36 başarım). Kampanyadan kurulan koşunun şehir kartı
+    bölümü ve kampanyanın yıldızlarını söylüyor.
+  - Sürüm 1.20.0; simülasyon aynı (lig izi `aec289efca1d7651`).
+
+  — bu PR
 - **109 · Değerlendirme ve Faz 13 raporu.**
 
 ### Faz 14 · Yayın

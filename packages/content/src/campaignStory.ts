@@ -64,7 +64,12 @@ export const CAMPAIGN_CHAPTER_STORIES: CampaignChapterStoryDef[] = [
   {
     id: 'health',
     prologue:
-      'Son bölüm şehrin en kırılgan yerinde: sağlığında. Salgın, mahalle klinikleri ve iki şehirlik bir holding; Meridyen ve Firuze\'nin karşısında son kez.',
+      'Sıra şehrin en kırılgan yerinde: sağlığında. Salgın, mahalle klinikleri ve iki şehirlik bir holding; Meridyen ve Firuze\'nin karşısında.',
+  },
+  {
+    id: 'finale',
+    prologue:
+      'Yolculuğun sonu. Batmak üzere olan şirketi devraldığın gün Nova Holding hisselerini topluyordu; şimdi holdingin üç şehri var ve Nova sanayi kentinde seni bekliyor. Liman, sanayi ve başkent: üçünde de zafer.',
   },
 ];
 
@@ -177,9 +182,16 @@ export const CAMPAIGN_STORIES: CampaignStoryDef[] = [
   {
     id: 'holding',
     opening:
-      'Son durak: holding ikinci şehre açılıyor. Kurucu şehir uzakta kendi kendine yaşıyor, sen yeni şehirde sıfırdan başlıyorsun; rakipler orada da büyüyor ve baskın yapıyor.',
+      'Holding ikinci şehre açılıyor. Kurucu şehir uzakta kendi kendine yaşıyor, sen yeni şehirde sıfırdan başlıyorsun; rakipler orada da büyüyor ve baskın yapıyor.',
     won: 'İki şehirde zafer: batmak üzere olan şirket artık bir holding.',
-    lost: 'Holding bu kez iki şehre birden yetişemedi; son durağı yeniden denemek senin elinde.',
+    lost: 'Holding bu kez iki şehre birden yetişemedi; bu durağı yeniden denemek senin elinde.',
+  },
+  {
+    id: 'finale',
+    opening:
+      'Holding aynı gün iki şehre açılıyor: limana ve sanayi kentine. Başkent uzakta kendi kendine yaşıyor, limandaki şirketin yalnız kasası var. Sen sanayi kentinde başlıyorsun; Nova Holding de orada.',
+    won: 'Üç şehirde zafer. Dört şubeyle başlayan yolculuk limanda, sanayide ve başkentte kazanan bir holdingde bitti.',
+    lost: 'Holding bu kez üç şehre birden yetişemedi; finali yeniden denemek senin elinde.',
   },
 ];
 

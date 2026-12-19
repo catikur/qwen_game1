@@ -141,6 +141,8 @@ export const editorDe: Record<EditorMessageKey, string> = {
   'hud.editor.field.freezeIssuance': 'Keine Kapitalerhöhungen',
   'hud.editor.part.secondCity': 'Zweite Stadt (Holding)',
   'hud.editor.hint.secondCity': 'Die aufgebaute Stadt rückt in die Ferne; der Spieler startet mit diesem Kapital in einer neuen Stadt.',
+  'hud.editor.part.thirdCity': 'Dritte Stadt (Holding)',
+  'hud.editor.hint.thirdCity': 'Auch die zweite Stadt rückt in die Ferne, nur mit ihrem Kapital; der Spieler startet mit diesem Kapital in einer dritten Stadt.',
   'hud.editor.field.capital': 'Kapital',
   'hud.editor.part.feud': 'Geerbte Fehde',
   'hud.editor.hint.feud': 'So viele der reichsten Rivalen hegen von Anfang an einen Groll gegen den Spieler.',

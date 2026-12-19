@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_GROUPS, BUILDING_BY_ID, CONSUMER_CATEGORIES, CRISES, SCENARIOS } from '@capital/content';
+import { ACHIEVEMENTS, ACHIEVEMENT_BY_ID, ACHIEVEMENT_GROUPS, BUILDING_BY_ID, CAMPAIGN_CHAPTERS, CONSUMER_CATEGORIES, CRISES, SCENARIOS } from '@capital/content';
 import { GameEngine } from '../src/engine';
 import { createNewGame } from '../src/worldgen';
 import { createScenarioGame } from '../src/scenario';
@@ -682,6 +682,41 @@ describe('kariyer: rozet kuralları', () => {
     assert.deepEqual([paths.value, paths.target, paths.done], [2, 3, false], 'aynı yol bir kez; senaryo, yolsuz eski zafer ve zafersiz koşu sayılmıyor');
     const more = achievementStatus(def, { runs, scenarioStars: {}, archived: { victoryPaths: ['takeover'] } });
     assert.equal(more.done, true, 'budanan koşunun yolu');
+  });
+
+  test('kampanyanın rozetleri (Tur 108): Mirasçı, Bölümün ustası, Üç şehrin holdingi', () => {
+    // Mirasçı: koşu rozeti; alınan miras koşunun özetinde, kazanılınca açılıyor.
+    const state = createScenarioGame('crisis', { companyName: 'Miras AŞ' });
+    assert.equal(runFacts(state).scenario?.legacy, undefined, 'mirassız koşu');
+    state.scenario!.legacy = { from: 'rescue', stars: 2, cash: 100_000, rivalId: rivals(state)[0]!.id };
+    assert.equal(runFacts(state).scenario?.legacy, undefined, 'sunulan ama alınmayan miras sayılmıyor');
+    state.scenario!.legacy.claimed = true;
+    assert.equal(runFacts(state).scenario?.legacy, true);
+    const heir = ACHIEVEMENT_BY_ID.campaign_heir!;
+    assert.equal(isRunScoped(heir), true);
+    assert.equal(runValue(heir, facts({ mode: 'scenario', scenario: { stars: 0, legacy: true } })), 0, 'henüz kazanılmadı');
+    assert.equal(runValue(heir, facts({ mode: 'scenario', scenario: { outcome: 'won', stars: 1 } })), 0, 'mirassız zafer');
+    assert.equal(runValue(heir, facts({ mode: 'scenario', scenario: { outcome: 'lost', stars: 0, legacy: true } })), 0, 'mirasla kayıp');
+    assert.equal(runValue(heir, facts({ mode: 'scenario', scenario: { outcome: 'won', stars: 1, legacy: true } })), 1);
+
+    // Bölümün ustası: bir bölümün bütün senaryoları üç yıldız; yıldız senaryo kaydından.
+    const master = ACHIEVEMENT_BY_ID.chapter_master!;
+    assert.equal(isRunScoped(master), false, 'kariyer kapsamında');
+    const first = CAMPAIGN_CHAPTERS[0]!.scenarios;
+    const almost = Object.fromEntries(first.map((id, i) => [id, i === 0 ? 2 : 3]));
+    assert.equal(achievementStatus(master, { runs: [], scenarioStars: almost }).done, false, 'bir senaryo iki yıldızda');
+    const spread = Object.fromEntries(CAMPAIGN_CHAPTERS.map((chapter) => [chapter.scenarios[0]!, 3]));
+    const scattered = achievementStatus(master, { runs: [], scenarioStars: spread });
+    assert.equal(scattered.value, 1, 'yalnız tek senaryolu final bölümü tam');
+    const full = achievementStatus(master, { runs: [], scenarioStars: { ...almost, [first[0]!]: 3 } });
+    assert.deepEqual([full.value, full.done], [1, true]);
+
+    // Üç şehrin holdingi: finalin bir yıldızı; listeden kazanılan da sayılıyor.
+    const finale = ACHIEVEMENT_BY_ID.three_city_holding!;
+    assert.equal(isRunScoped(finale), false);
+    assert.equal(finale.scenario, 'finale');
+    assert.equal(achievementStatus(finale, { runs: [], scenarioStars: { holding: 3 } }).done, false, 'iki şehirli holding yetmiyor');
+    assert.equal(achievementStatus(finale, { runs: [], scenarioStars: { finale: 1 } }).done, true);
   });
 
   test('her rozetin bir durumu var; boş kariyerde hiçbiri açık değil', () => {

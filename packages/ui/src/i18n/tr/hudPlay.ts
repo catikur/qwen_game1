@@ -266,6 +266,10 @@ export const hudPlay = {
   'hud.card.blocked': 'İndirme engellendi: görsele uzun basıp ya da sağ tıklayıp kaydedebilirsin.',
   'hud.card.shareFailed': 'Paylaşılamadı.',
   'hud.card.free': 'Serbest oyun · {difficulty} şehir',
+  // Tur 108: kampanyadan kurulan koşunun kartı.
+  'hud.card.campaign': 'Kampanya · Bölüm {number} · {title}',
+  'hud.card.campaignStars': 'Kampanya: {stars}/{max} yıldız',
+  'hud.card.campaignComplete': 'Kampanya tamam: {stars}/{max} yıldız',
   'hud.card.when': '{day}. gün · {date}',
   'hud.card.live': 'Koşu sürüyor',
   'hud.card.victory': '{title} · {day}. gün',
@@ -285,7 +289,7 @@ export const hudPlay = {
   'hud.story.bridgeGold': '{title} üç yıldızla kapandı; adın artık senden önce geliyor.',
   'hud.story.bridgeWon': '{title} kazanıldı ama yıldızların bir kısmı orada kaldı; dönüp almak her zaman mümkün.',
   'hud.story.bridgeMissed': '{title} henüz kazanılmadı; yol yine de açık, dönüp kapatabilirsin.',
-  'hud.story.finale': 'Batmak üzere olan bir şirketten iki şehirlik bir holdinge: kampanya bitti, hikâye senin.',
+  'hud.story.finale': 'Batmak üzere olan bir şirketten üç şehirlik bir holdinge: kampanya bitti, hikâye senin.',
   // Tur 107: taşınan miras — açılış ekranında önceki senaryonun payı ve bedeli.
   'hud.legacy.label': 'Taşınan miras',
   'hud.legacy.offer': 'Önceki senaryo: {from} · {stars} ({count}/3). Miras: kasaya {cash}.',

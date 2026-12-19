@@ -17,7 +17,7 @@ import type { WorkshopItem, WorkshopListing } from './workshop';
  */
 
 const STORAGE_KEY = 'capitalforge.packs.v1';
-/** Yüklenebilen paket sayısı; her biri en fazla 16 senaryo (`PACK_LIMITS`). */
+/** Yüklenebilen paket sayısı; her biri en fazla 24 senaryo (`PACK_LIMITS`; Tur 108 öncesi 16). */
 export const MAX_PACKS = 20;
 /** Workshop'tan rafa en çok bu kadar paket. */
 export const MAX_WORKSHOP_PACKS = 40;

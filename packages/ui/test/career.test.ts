@@ -84,7 +84,8 @@ describe('kariyer deposu', () => {
 
   test('senaryo yıldızları kurulum ekranında da rozet açıyor', () => {
     for (const scenario of SCENARIOS) recordScenarioResult(scenario.id, `career-test:${scenario.id}`, 1, 100);
-    assert.deepEqual(ids(syncCareer()), ['scenario_tour']);
+    // Finalin bir yıldızı Üç şehrin holdingi'ni de açıyor (Tur 108).
+    assert.deepEqual(ids(syncCareer()), ['scenario_tour', 'three_city_holding']);
     assert.deepEqual(syncCareer(), []);
     assert.equal(careerSummary().scenarioStars, SCENARIOS.length);
   });
@@ -130,6 +131,16 @@ describe('kariyer deposu', () => {
     };
     const merged = mergeRun(first, next, at);
     assert.deepEqual(victoryPaths({ runs: [merged], scenarioStars: {} }).sort(), ['energy', 'retail']);
+  });
+
+  test('alınan miras birleşen görünümde kalıyor (Tur 108)', () => {
+    const base = runFacts(game(1));
+    const at = '2026-12-19T00:00:00.000Z';
+    const first = mergeRun(undefined, { ...base, mode: 'scenario', scenario: { stars: 0, legacy: true } }, at);
+    const merged = mergeRun(first, { ...base, mode: 'scenario', scenario: { outcome: 'won', stars: 2 } }, at);
+    assert.deepEqual(merged.scenario, { outcome: 'won', stars: 2, legacy: true });
+    const plain = mergeRun(undefined, { ...base, mode: 'scenario', scenario: { outcome: 'won', stars: 1 } }, at);
+    assert.deepEqual(plain.scenario, { outcome: 'won', stars: 1 }, 'mirassız koşuda alan yok');
   });
 
   test('budanan koşunun zafer yolu Üç yol rozetinde kalıyor (Tur 61)', () => {
