@@ -34,8 +34,12 @@ jobs:
         run: pnpm test
       # Bölümler iki süreçte (Tur 99): sırayla 20 dakikayı geçmişti, yavaş
       # bir makinede 30 dakikalık sınıra çarpıyordu. Sonuç tek süreçle aynı.
+      # Dört süreçte (Tur 107): iki süreçle yavaş makinede denge 25 dakikayı
+      # buluyordu (iş 29 dk); mirasın koşularıyla sınır aşıldı. Açık
+      # depoda makine dört çekirdekli; en uzun iki bölüm (~7 dk) ayrı
+      # süreçlerde.
       - name: Denge simülasyonu
-        run: pnpm balance --workers=2
+        run: pnpm balance --workers=4
       - name: Paket
         run: pnpm build
       - name: Paket bütçesi
