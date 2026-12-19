@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CAMPAIGN_CHAPTERS, SCENARIOS, campaignChapterOf } from '@capital/content';
-import { campaignProgress, campaignUnlockStars, campaignUnlockedBetween } from '../src/campaign';
+import { campaignNewsBetween, campaignProgress, campaignUnlockStars, campaignUnlockedBetween } from '../src/campaign';
 
 const ids = (list: readonly { def: { id: string } }[]) => list.map((chapter) => chapter.def.id);
 const open = (stars: Record<string, number>) => ids(campaignProgress(stars).chapters.filter((chapter) => chapter.unlocked));
@@ -86,5 +86,29 @@ describe('kampanya', () => {
     const after = campaignProgress({ rescue: 1, crisis: 1, consortium: 1 });
     assert.deepEqual(ids(campaignUnlockedBetween(before, after)), ['rivalry']);
     assert.deepEqual(campaignUnlockedBetween(after, after), []);
+  });
+
+  test('sonuç ekranı için: son kazanılan senaryo kampanyayı bitiriyor; yeniden kazanmak haberi tekrarlamıyor (Tur 109)', () => {
+    const allTwo = Object.fromEntries(SCENARIOS.map((def) => [def.id, 2]));
+    // Krizden başka hepsi iki yıldızla kazanılmış: bütün bölümler açık, kampanya tam değil.
+    const before = campaignProgress({ ...allTwo, crisis: 0 });
+    assert.equal(before.complete, false);
+    assert.equal(before.next, 'crisis');
+    const after = campaignProgress(allTwo);
+    const news = campaignNewsBetween(before, after);
+    assert.equal(news.complete, true);
+    assert.deepEqual(news.unlocked, [], 'bölümler zaten açıktı');
+    // Aynı senaryoyu daha çok yıldızla yeniden kazanmak: kampanya zaten tamdı, haber yok.
+    const again = campaignNewsBetween(after, campaignProgress({ ...allTwo, crisis: 3 }));
+    assert.deepEqual(again, { unlocked: [], complete: false });
+    // Bitiren sonuç aynı anda kilitleri de açabiliyor: I'in eşiği son yıldızla geçiliyor.
+    const allOne = Object.fromEntries(SCENARIOS.map((def) => [def.id, 1]));
+    const locked = campaignProgress({ ...allOne, crisis: 0 });
+    assert.deepEqual(open({ ...allOne, crisis: 0 }), ['turnaround']);
+    const both = campaignNewsBetween(locked, campaignProgress(allOne));
+    assert.deepEqual(ids(both.unlocked), ['rivalry', 'city', 'trade', 'health', 'finale']);
+    assert.equal(both.complete, true);
+    // Bitmeyen sonuç: yalnız açılan bölüm.
+    assert.deepEqual(campaignNewsBetween(campaignProgress({ rescue: 2 }), campaignProgress({ rescue: 2, crisis: 1 })).complete, false);
   });
 });

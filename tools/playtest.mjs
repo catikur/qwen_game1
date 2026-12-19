@@ -11199,6 +11199,80 @@ async function finish(browser, consoleErrors) {
     await kContext.close();
   }
 
+  // ---------- Kampanyanın sonu (Tur 109: bitişin tarayıcıda sınanması) ----------
+  section('Kampanya: son senaryo, kampanya tamam ve final');
+  {
+    const fContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+    await fContext.addInitScript(veteran, TUTORIAL_KEY);
+    // Krizden başka on altı senaryo iki yıldızla kazanılmış: bütün bölümler açık, kampanya tam değil.
+    await fContext.addInitScript(() => {
+      if (!localStorage.getItem('capitalforge.scenarios.v1')) {
+        const ids = ['rescue', 'consortium', 'chain', 'haulage', 'conquest', 'sponsor', 'renewal', 'blackout', 'coffee', 'supplier', 'summer', 'fair', 'outbreak', 'clinics', 'holding', 'finale'];
+        localStorage.setItem('capitalforge.scenarios.v1', JSON.stringify(Object.fromEntries(ids.map((id) => [id, { attempts: 1, last: 'eski', best: { stars: 2, score: 1, run: 'eski' } }]))));
+      }
+    });
+    const fp = await fContext.newPage();
+    const fErrors = [];
+    fp.on('pageerror', (e) => fErrors.push(e.message));
+    fp.on('console', (m) => { if (m.type() === 'error') fErrors.push(m.text()); });
+    await fp.goto('http://127.0.0.1:8811/');
+    await fp.waitForSelector('.newgame', { timeout: 20000 });
+    await fp.locator('.mode-picker [data-mode="campaign"]').click();
+    await fp.waitForSelector('[data-detail="campaign"]', { timeout: 5000 });
+    const summary = () => fp.evaluate(() => ({
+      stars: document.querySelector('[data-campaign-stars]')?.getAttribute('data-campaign-stars') ?? null,
+      open: [...document.querySelectorAll('[data-campaign-chapter]')].map((li) => li.getAttribute('data-unlocked')).join(','),
+      text: document.querySelector('[data-campaign-summary]')?.textContent ?? '',
+      complete: document.querySelector('[data-campaign-complete]') !== null,
+      next: document.querySelector('[data-campaign-next] [data-scenario]')?.getAttribute('data-scenario') ?? null,
+      selected: document.querySelector('[data-detail="campaign"] .scenario-card.selected')?.getAttribute('data-scenario') ?? null,
+    }));
+    const pre = await summary();
+    check('Son senaryodan önce: bütün bölümler açık, 32/51 yıldız, 16/17 senaryo; kampanya tamam değil, sıradaki ve seçili kriz',
+      pre.stars === '32/51' && pre.open === 'true,true,true,true,true,true' && pre.text === '32/51 yıldız · 16/17 senaryo kazanıldı'
+        && !pre.complete && pre.next === 'crisis' && pre.selected === 'crisis',
+      JSON.stringify(pre));
+    await fp.locator('[data-newgame-start]').click();
+    await fp.waitForSelector('[data-scenario-brief="crisis"]', { timeout: 90000 });
+    await fp.locator('[data-scenario-begin]').click();
+    await fp.evaluate(() => {
+      const c = window.__capital;
+      const s = c.getState();
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      s.companies[s.playerCompanyId].cash += 40_000_000;
+      let guard = 0;
+      while (s.scenario.finishedDay === undefined && guard++ < 200) c.engine.runDay();
+      c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await fp.waitForSelector('[data-scenario-result="won"]', { timeout: 15000 }).catch(() => null);
+    await fp.waitForSelector('[data-campaign-completed]', { timeout: 5000 }).catch(() => null);
+    const end = await fp.evaluate(() => ({
+      stars: document.querySelector('[data-scenario-result] [data-stars]')?.getAttribute('data-stars') ?? null,
+      completed: document.querySelector('[data-campaign-completed]')?.textContent ?? null,
+      finale: document.querySelector('[data-story-finale]')?.textContent ?? null,
+      outro: document.querySelector('[data-story-outro]')?.getAttribute('data-story-outro') ?? null,
+      unlocked: document.querySelectorAll('[data-campaign-unlocked]').length,
+      progress: document.querySelector('[data-scenario-campaign]')?.textContent ?? '',
+      next: document.querySelector('[data-campaign-next-start]')?.getAttribute('data-campaign-next-start') ?? null,
+    }));
+    check('Son senaryonun sonucu: "Kampanya tamam", kampanyanın son cümlesi, senaryonun kapanışı; yeni bölüm yok, 35/51 yıldız · Bölüm VI',
+      end.stars === '3' && end.completed === 'Kampanya tamam: on yedi senaryonun hepsi kazanıldı.'
+        && end.finale === 'Batmak üzere olan bir şirketten üç şehirlik bir holdinge: kampanya bitti, hikâye senin.'
+        && end.outro === 'won' && end.unlocked === 0 && /35\/51 yıldız · Bölüm VI/.test(end.progress),
+      JSON.stringify(end));
+    check('Kampanya bitince "Sıradaki" üç yıldızı eksik ilk senaryo: Kurtarma', end.next === 'rescue', String(end.next));
+    // Sonuç ekranının "Senaryolar" düğmesi: kampanyadan kurulan koşu kampanyaya dönüyor.
+    await fp.locator('[data-scenario-result] .gameover-actions button:has-text("Senaryolar")').click();
+    await fp.waitForSelector('.newgame', { timeout: 10000 });
+    const post = await summary();
+    check('Sonuç ekranından kampanyaya dönen oyuncu: özet "35/51 yıldız · 17/17 senaryo kazanıldı · kampanya tamam"',
+      (await fp.locator('.mode-picker [data-mode="campaign"][aria-checked="true"]').count()) === 1
+        && post.complete && post.text === '35/51 yıldız · 17/17 senaryo kazanıldı · kampanya tamam' && post.stars === '35/51' && post.next === 'rescue',
+      JSON.stringify(post));
+    check('Kampanyanın sonu akışında konsol temiz', fErrors.length === 0, fErrors.slice(0, 2).join(' | '));
+    await fContext.close();
+  }
+
   section('Değerlendirme: Faz 7 sonu');
   {
     const zErrors = [];
