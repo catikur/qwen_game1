@@ -13362,9 +13362,10 @@ anlatan bir sayfa yoktu, bağlantı paylaşılınca önizleme çıkmıyordu.
   - her görselin açıklaması ve boyutu var, metin kaçışlı;
   - ağırlık sınırları tutuyor, hizmet çalışanının listesinde değil.
   Önbellek dışlaması kaldırılınca son test kırmızı.
-- *Paket denetimi* (`tools/bundle-check.mjs`, iki yeni denetim): üç
+- *Paket denetimi* (`tools/bundle-check.mjs`, üç yeni denetim): üç
   sayfa pakette ve hizmet çalışanının listesinde değil; oyunun sayfasının
-  paylaşım kartı vitrinden ve pakette.
+  paylaşım kartı vitrinden ve pakette; oyunun sayfası yalnız oyunun yazı
+  tiplerini önden yüklüyor (aşağıda, "İnceleme").
 - *Tarayıcıda oynanış* (yeni bölüm "Web'in vitrini", duman koşusunda da):
   - üç sayfa 390 px telefon genişliğinde açılıyor;
   - kendi dilinde, altı karenin hepsi iniyor, yazı tipi yükleniyor;
@@ -13377,6 +13378,18 @@ anlatan bir sayfa yoktu, bağlantı paylaşılınca önizleme çıkmıyordu.
 - Birim testleri 1267, hepsi geçiyor (1234 → 1267). Denge testi, census
   ve lig izi değişmedi: oyunun koduna dokunulmadı (`aec289efca1d7651`).
   i18n (Almanca) 0 hata; tip denetimi temiz; paket bütçesi tamam.
+
+**İnceleme** (Codex ve Cursor Bugbot, aynı bulgu).
+- *Bulgu:* oyunun sayfası vitrinin yazı tiplerini de önden yüklüyordu.
+  Oyunun ön yükleme eklentisi (Tur 46) paketteki her `.woff2`'yi alıyordu.
+  Vitrin de pakete üç yazı tipi koyuyor (`tanitim/fonts/`). Oyunun her
+  açılışı kullanmadığı üç dosyayı (~43 KB) indiriyordu. Bu dosyalar
+  hizmet çalışanının listesinde olmadığından çevrimdışı açılışta istek
+  boşa düşüyordu.
+- *Düzeltme:* eklenti yalnız Vite'ın `assets/` klasöründeki yazı
+  tiplerini seçiyor.
+- *Denetim:* paket denetimine yeni satır. Eski derlemede kırmızıydı
+  (`/tanitim/fonts/` altındaki üç dosya), düzeltmeyle yeşil.
 
 **Sunucu.** Tur 111 sunucuya dokunmadı. Canlı `ff3be80db61eb433`, ana dal
 `aec289efca1d7651`; dağıtım kullanıcının onayıyla.

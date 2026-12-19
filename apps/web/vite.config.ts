@@ -36,17 +36,21 @@ const single = process.env.SINGLE_FILE === '1';
  */
 function preloadFonts(): Plugin {
   let base = '/';
+  let assetsDir = 'assets';
   return {
     name: 'capital:preload-fonts',
     apply: 'build',
     configResolved(config) {
       base = config.base;
+      assetsDir = config.build.assetsDir;
     },
     transformIndexHtml: {
       order: 'post',
       handler(_html, ctx) {
+        // Yalnız oyunun kendi yazı tipleri: vitrin de pakete yazı tipi koyuyor
+        // (`tanitim/fonts/`, Tur 111), oyunun sayfası onları kullanmıyor.
         return Object.values(ctx.bundle ?? {})
-          .filter((file) => file.fileName.endsWith('.woff2'))
+          .filter((file) => file.fileName.startsWith(`${assetsDir}/`) && file.fileName.endsWith('.woff2'))
           .map((file) => ({
             tag: 'link',
             attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: `${base}${file.fileName}` },

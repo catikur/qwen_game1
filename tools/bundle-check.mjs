@@ -81,6 +81,12 @@ const embedded = styles.filter((file) => read(file).includes('data:font/'));
 check('Yazı tipleri CSS\'te gömülü değil, her biri önden yükleniyor',
   fonts.length > 0 && embedded.length === 0 && fonts.every((file) => preloadedFonts.includes(file)),
   `${fonts.length} yazı tipi · ${preloadedFonts.length} önden${embedded.length ? ` · gömülü: ${embedded.join(', ')}` : ''}`);
+// Önden yüklenen her yazı tipi oyunun kendi parçası (Tur 111 incelemesi): vitrinin
+// kopyaları (`tanitim/fonts/`) oyunun her açılışında boşuna iniyordu.
+const strayFonts = [...html.matchAll(/<link rel="preload" as="font"[^>]*href="([^"]+)"/g)]
+  .map((m) => m[1])
+  .filter((href) => !/(^|\/)assets\/[^/]+\.woff2$/.test(href));
+check('Oyunun sayfası yalnız oyunun yazı tiplerini önden yüklüyor', strayFonts.length === 0, strayFonts.join(', ') || `${preloadedFonts.length} yazı tipi`);
 const game = files.find((file) => /^GameRoot-.*\.js$/.test(file));
 check('Oyun ekranı ayrı parça ve şehir sahnesini o getiriyor', Boolean(game) && staticImports(read(game)).some((dep) => /^three-/.test(dep)), game ?? 'yok');
 check('İngilizce ve Almanca sözlük ayrı parça', ['en', 'de'].every((locale) => files.some((file) => new RegExp(`^locale-${locale}-.*\\.js$`).test(file))));
