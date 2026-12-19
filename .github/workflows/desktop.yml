@@ -270,15 +270,27 @@ jobs:
             tar -xf "$RUNNER_TEMP/paketler/steam-depot-$os/steam-depot.tar" -C "$dir"
           done
           node tools/steam-build.mjs "$RUNNER_TEMP/steam/content" "$RUNNER_TEMP/steam" --commit "$GITHUB_SHA" --dal "$STEAM_DAL"
-      # steamcmd ilk açılışta kendini güncelliyor; o açılışın çıkış kodu
-      # güncellemeden sonra 0 olmayabiliyor, asıl denetim programın kendisi.
+      # steamcmd: Valve'ın önyükleyici paketi, depodaki özetle denetlenip
+      # açılıyor (paket 2018'den beri aynı; değişirse adım duruyor, özet
+      # docs/STEAM.md'deki komutla yenilenir). İlk açılış kendini Valve'ın
+      # kanalından güncelliyor: steamcmd.sh yeniden başlatmayı (42) kendisi
+      # karşılıyor, güncellemeden sonra 7 dönebiliyor; başka kod durduruyor.
       - name: steamcmd
+        env:
+          STEAMCMD_SHA256: cebf0046bfd08cf45da6bc094ae47aa39ebf4155e5ede41373b579b8f1071e7c
         run: |
           sudo apt-get update
           sudo apt-get install -y lib32gcc-s1
           mkdir -p "$HOME/Steam"
-          curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | tar -xz -C "$HOME/Steam"
-          "$HOME/Steam/steamcmd.sh" +quit || echo "steamcmd ilk açılış: çıkış kodu $?"
+          curl -fsSL -o "$RUNNER_TEMP/steamcmd_linux.tar.gz" https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
+          echo "$STEAMCMD_SHA256  $RUNNER_TEMP/steamcmd_linux.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/steamcmd_linux.tar.gz" -C "$HOME/Steam"
+          status=0
+          "$HOME/Steam/steamcmd.sh" +quit || status=$?
+          if [ "$status" -ne 0 ] && [ "$status" -ne 7 ]; then
+            echo "::error::steamcmd ilk açılışta çıkış kodu $status verdi"
+            exit 1
+          fi
           test -x "$HOME/Steam/linux32/steamcmd"
       # config.vdf: yükleme hesabının Steam Guard'dan geçmiş oturumu
       # (docs/STEAM.md, adım 10); parola yok. Dosya adım bitince siliniyor.

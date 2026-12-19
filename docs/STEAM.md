@@ -212,6 +212,12 @@ adımların tek sırada: `docs/YAYIN.md` → "Bugün: kanalların durumu".
    - *Steam'e yükleme*: depolar `content/<os>`'a, yükleme betiği
      şablondan (`tools/steam-build.mjs`: kimlikler, sürüm ve iz; içerik
      eksikse duruyor), Valve'ın steamcmd'siyle yükleme.
+   - steamcmd'nin paketi açılmadan önce iş akışındaki özetle
+     (`STEAMCMD_SHA256`) denetleniyor. Valve paketi değiştirirse adım
+     "FAILED" diye duruyor. Yeni özet:
+     `curl -fsSL https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz | sha256sum`.
+     steamcmd ilk açılışta kendini Valve'ın kanalından güncelliyor; o
+     güncellemenin özeti önceden bilinemiyor (her CI'da böyle).
    - Steamworks → SteamPipe → Builds: yüklenen derlemeyi `default` dalına
      sen al; Steam bunu betikten yaptırmıyor.
 

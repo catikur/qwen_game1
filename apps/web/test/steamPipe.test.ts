@@ -223,4 +223,19 @@ describe('SteamPipe: iş akışı (Tur 112)', () => {
     assert.match(upload, /node tools\/steam-build\.mjs "\$RUNNER_TEMP\/steam\/content" "\$RUNNER_TEMP\/steam"/);
     assert.match(job('steam-check'), /node tools\/steam-build\.mjs --denetle/);
   });
+
+  test('steamcmd: paket depodaki özetle denetlenmeden açılmıyor; ilk açılışın yalnız beklenen kodu geçiyor', () => {
+    const upload = job('steam-upload');
+    const step = upload.slice(upload.indexOf('- name: steamcmd\n'), upload.indexOf('- name: Yükleme\n'));
+    assert.match(step, /STEAMCMD_SHA256: [0-9a-f]{64}\n/);
+    assert.match(step, /curl -fsSL -o "\$RUNNER_TEMP\/steamcmd_linux\.tar\.gz" https:\/\//, 'dosyaya iniyor');
+    assert.doesNotMatch(step, /\|\s*tar/, 'borudan açılmıyor');
+    const check = step.indexOf('sha256sum -c');
+    assert.ok(check >= 0, 'özet denetimi var');
+    assert.ok(check < step.indexOf('tar -xzf'), 'özet açmadan önce');
+    assert.ok(check < step.indexOf('steamcmd.sh" +quit'), 'özet çalıştırmadan önce');
+    // steamcmd.sh 42'yi (yeniden başlatma) kendisi karşılıyor; güncellemeden sonra 7 dönebiliyor.
+    assert.doesNotMatch(step, /\|\| echo/, 'çıkış kodu yutulmuyor');
+    assert.match(step, /if \[ "\$status" -ne 0 \] && \[ "\$status" -ne 7 \]; then/);
+  });
 });
