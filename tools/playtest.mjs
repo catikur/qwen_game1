@@ -11168,7 +11168,7 @@ async function finish(browser, consoleErrors) {
     const back = await map();
     check('Kampanyadan başlatılan senaryodan dönen oyuncu kampanyaya düşüyor: Bölüm II açık, sıradaki Konsorsiyuma karşı',
       (await kp.locator('.mode-picker [data-mode="campaign"][aria-checked="true"]').count()) === 1
-        && back.chapters.map((c) => c.open).join(',') === 'true,true,false,false,false' && back.chapters[1].cards === 3
+        && back.chapters.map((c) => c.open).join(',') === 'true,true,false,false,false,false' && back.chapters[1].cards === 3
         && back.stars === '5/51' && back.next === 'consortium' && back.selected === 'consortium',
       JSON.stringify({ stars: back.stars, open: back.chapters.map((c) => c.open), next: back.next, selected: back.selected }));
     // Kampanyanın işareti koşuda, son tıklamada değil (Cursor #137): listeden kurulmuş başka bir
