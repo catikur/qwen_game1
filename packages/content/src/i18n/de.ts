@@ -407,6 +407,8 @@ export const contentDe: Record<string, string> = {
   'content.campaign.trade.blurb': 'Verbinde Städte mit Handelslinien, dann füll den Sommer der Hafenstadt und die Messe der Hauptstadt.',
   'content.campaign.health.name': 'Gesundheit und Holding',
   'content.campaign.health.blurb': 'Sei in der Epidemie das Krankenhaus der Stadt, versorg die Viertel mit Kliniken und gewinn am Ende in zwei Städten.',
+  'content.campaign.finale.name': 'Finale',
+  'content.campaign.finale.blurb': 'Die Holding geht zugleich in die Hafenstadt und die Industriestadt: Sieg in drei Städten, mit der Hauptstadt.',
   // ---- Geschichte der Kampagne (campaignStory.ts, Tur 106) ----
   'content.chapterStory.turnaround.prologue':
     'Alles beginnt mit einer Firma kurz vor dem Untergang. Nova Holding kauft ihre Aktien auf, Meridyen Grup wartet in den reichen Vierteln; zuerst lernst du, dich über Wasser zu halten.',
@@ -417,7 +419,9 @@ export const contentDe: Record<string, string> = {
   'content.chapterStory.trade.prologue':
     'Eine Stadt ist zu klein. Die Holding geht in den Hafen, in die Industrie und in die Hauptstadt; Kaffee, Silizium und Leder reisen ab jetzt auf deinen Routen, und die Touristen übernachten in deinen Hotels.',
   'content.chapterStory.health.prologue':
-    'Das letzte Kapitel spielt an der empfindlichsten Stelle der Stadt: ihrer Gesundheit. Eine Epidemie, Kliniken im Viertel und eine Holding in zwei Städten; ein letztes Mal gegen Meridyen und Firuze.',
+    'Jetzt geht es an die empfindlichste Stelle der Stadt: ihre Gesundheit. Eine Epidemie, Kliniken im Viertel und eine Holding in zwei Städten; gegen Meridyen und Firuze.',
+  'content.chapterStory.finale.prologue':
+    'Das Ende der Reise. An dem Tag, als du die sinkende Firma übernommen hast, kaufte Nova Holding ihre Aktien auf; jetzt hat die Holding drei Städte, und Nova wartet in der Industriestadt auf dich. Hafen, Industrie und Hauptstadt: Sieg in allen dreien.',
   'content.story.rescue.opening':
     'Der Vorstand hat dir die Schlüssel gegeben: vier kleine Filialen, F&E- und Marketingbüros für Elektronik ohne ein einziges Geschäft und ein Berg Schulden. Nova Holding besitzt schon mehr als ein Viertel der Aktien; bring die Firma auf die Beine, bevor sie sie dir wegnimmt.',
   'content.story.rescue.won': 'Die Firma ist gerettet; der Vorstand lässt dir die Schlüssel.',
@@ -479,9 +483,13 @@ export const contentDe: Record<string, string> = {
   'content.story.clinics.won': 'Du hast die angestrebten Patienten der Viertel versorgt.',
   'content.story.clinics.lost': 'Die versorgten Patienten reichten diesmal nicht für das Ziel; ein neuer Versuch liegt bei dir.',
   'content.story.holding.opening':
-    'Letzte Station: Die Holding geht in eine zweite Stadt. Die Gründungsstadt lebt fern von dir allein weiter, in der neuen fängst du bei null an; auch dort wächst die Konkurrenz und greift an.',
+    'Die Holding geht in eine zweite Stadt. Die Gründungsstadt lebt fern von dir allein weiter, in der neuen fängst du bei null an; auch dort wächst die Konkurrenz und greift an.',
   'content.story.holding.won': 'Sieg in zwei Städten: Die Firma kurz vor dem Untergang ist jetzt eine Holding.',
-  'content.story.holding.lost': 'Diesmal hat es die Holding nicht in beide Städte zugleich geschafft; die letzte Station erneut zu versuchen liegt bei dir.',
+  'content.story.holding.lost': 'Diesmal hat es die Holding nicht in beide Städte zugleich geschafft; diese Station erneut zu versuchen liegt bei dir.',
+  'content.story.finale.opening':
+    'Die Holding geht am selben Tag in zwei Städte: in die Hafenstadt und in die Industriestadt. Die Hauptstadt lebt fern von dir allein weiter, deine Firma im Hafen hat nur ihre Kasse. Du beginnst in der Industriestadt; Nova Holding ist auch dort.',
+  'content.story.finale.won': 'Sieg in drei Städten. Die Reise, die mit vier Filialen begann, endet mit einer Holding, die im Hafen, in der Industrie und in der Hauptstadt gewinnt.',
+  'content.story.finale.lost': 'Diesmal hat es die Holding nicht in alle drei Städte zugleich geschafft; das Finale erneut zu versuchen liegt bei dir.',
 
   // ---- Weather (weather.ts, Tur 62) ----
   'content.weather.clear.name': 'Klar',
@@ -906,6 +914,17 @@ export const contentDe: Record<string, string> = {
     'Die entfernte Stadt tätigt keine neuen Investitionen: Sie tritt auf der Stelle, während ihre Rivalen wachsen. Lässt du eine Stadt zu lange allein, verliert sie ihren Platz.',
   'content.scenario.holding.facts.2':
     'Der Sieg wird am Wert gemessen, der in der Stadt geschaffen wird: Geld, das du ihr schickst, zählt nicht, und Gewinn, der in die Holding-Kasse fließt, geht von ihrem Wert ab.',
+  'content.scenario.finale.title': 'Holding der drei Städte',
+  'content.scenario.finale.tagline': 'Die Holding, die in der Hauptstadt gewachsen ist, geht in den Hafen und in die Industrie: Hol dir in allen drei Städten den Sieg.',
+  'content.scenario.finale.brief':
+    'Das Unternehmen ist in der Hauptstadt gewachsen, hat dort aber noch nicht gesiegt. Die Holding eröffnet zwei Städte zugleich: die Hafenstadt und die Industriestadt. In der Industriestadt fängst du bei null an; deine Firma im Hafen hat nur ihre Kasse, und die Hauptstadt läuft in der Ferne von allein weiter. Jede Stadt hat ihre eigenen Rivalen und Regeln.',
+  'content.scenario.finale.goalText': 'Erringe innerhalb von {days|# Tag|# Tagen} in allen drei Städten den Sieg, ohne eine davon zu verlieren.',
+  'content.scenario.finale.facts.0':
+    'Im Holding-Panel wechselst du zwischen den Städten; das Szenario kommt mit. Den entfernten Städten kannst du eine Weisung erteilen (wie viel des Gewinns in die Holding-Kasse fließt, Rückkäufe gegen Übernahmeangriffe) und ihnen Geld schicken.',
+  'content.scenario.finale.facts.1':
+    'Eine entfernte Stadt tätigt keine neuen Investitionen: Sie tritt auf der Stelle, während ihre Rivalen wachsen. Deine Firma im Hafen hat nur ihre Kasse; sie aufzubauen liegt bei dir.',
+  'content.scenario.finale.facts.2':
+    'Die Siegesschwelle hängt vom Stadttyp ab: niedrig im Hafen, etwas höher in der Industrie, viel höher in der Hauptstadt. Der Sieg wird am Wert gemessen, der in der Stadt geschaffen wird.',
   'content.scenario.haulage.title': 'Spediteur für alle',
   'content.scenario.haulage.tagline': 'Transportiere die Waren deiner Rivalen; doch zwei von ihnen hegen einen Groll, und alle sind hungrig.',
   'content.scenario.haulage.brief':
@@ -1057,6 +1076,12 @@ export const contentDe: Record<string, string> = {
   'content.achievement.scenario_tour.hint': 'Hol dir in jedem Szenario mindestens einen Stern.',
   'content.achievement.scenario_perfect.title': 'Makellos',
   'content.achievement.scenario_perfect.hint': 'Sammle alle Szenario-Sterne.',
+  'content.achievement.campaign_heir.title': 'Erbe',
+  'content.achievement.campaign_heir.hint': 'Nimm in der Kampagne das Erbe des vorigen Szenarios an und gewinne das Szenario.',
+  'content.achievement.chapter_master.title': 'Meister des Kapitels',
+  'content.achievement.chapter_master.hint': 'Schließ jedes Szenario eines Kampagnenkapitels mit drei Sternen ab.',
+  'content.achievement.three_city_holding.title': 'Holding der drei Städte',
+  'content.achievement.three_city_holding.hint': 'Gewinne das Finale der Kampagne: Sieg in allen drei Städten.',
   'content.achievement.league_player.title': 'In der Liga',
   'content.achievement.league_player.hint': 'Spiel eine Woche der Seed-Liga bis zum Ende.',
 

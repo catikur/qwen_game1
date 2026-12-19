@@ -1,4 +1,5 @@
 import { SCENARIOS } from './scenarios';
+import type { ScenarioId } from './scenarios';
 import { localizeList } from './localize';
 import type { CitySizeId } from './districts';
 import type { DifficultyId } from './difficulty';
@@ -61,7 +62,13 @@ export type AchievementKind =
   /** Zafer kazanılan farklı CEO ≥ hedef. */
   | 'ceoVictories'
   /** Zafer kazanılan farklı yol ≥ hedef (Tur 61, `PATHS`). */
-  | 'pathVictories';
+  | 'pathVictories'
+  /** Kampanyada mirası alınan senaryoda zafer (Tur 108; koşu rozeti). */
+  | 'legacyWin'
+  /** Bütün senaryoları üç yıldızlı kampanya bölümü ≥ hedef (Tur 108). */
+  | 'chapterStars'
+  /** Tek bir senaryoda (`scenario`) en az bir yıldız (Tur 108). */
+  | 'scenarioWon';
 
 /** Koşu sayaçları — çekirdeğin `RunFeats` alanları. */
 export type AchievementFeat =
@@ -94,6 +101,8 @@ export interface AchievementDef {
   victory?: { maxDay?: number; minDifficulty?: DifficultyId; citySize?: CitySizeId; minModifiers?: number };
   /** Senaryoda sayılmıyor. */
   freePlayOnly?: boolean;
+  /** `scenarioWon` rozetinin senaryosu (Tur 108). */
+  scenario?: ScenarioId;
 }
 
 export const ACHIEVEMENT_GROUPS: AchievementGroup[] = ['growth', 'victory', 'rivalry', 'city', 'career'];
@@ -397,8 +406,35 @@ export const ACHIEVEMENTS: AchievementDef[] = [
     title: 'Kusursuz',
     hint: 'Senaryoların bütün yıldızlarını topla.',
     kind: 'scenarioStars',
-    // Her senaryonun üç yıldızı (Tur 60: on senaryo, Tur 79: on iki, Tur 94: on dört, Tur 103: on altı). Kazanılmış rozet kayıtta kalıyor.
+    // Her senaryonun üç yıldızı (Tur 60: on senaryo, Tur 79: on iki, Tur 94: on dört, Tur 103: on altı, Tur 108: on yedi). Kazanılmış rozet kayıtta kalıyor.
     target: SCENARIOS.length * 3,
+  },
+  // Tur 108: kampanyanın rozetleri. Kampanyanın tamamı "Senaryo turu"yla aynı
+  // (her senaryodan bir yıldız); bunlar mirası, bölümün ustalığını ve finali sayıyor.
+  {
+    id: 'campaign_heir',
+    group: 'career',
+    title: 'Mirasçı',
+    hint: 'Kampanyada önceki senaryonun mirasını al ve senaryoyu kazan.',
+    kind: 'legacyWin',
+    target: 1,
+  },
+  {
+    id: 'chapter_master',
+    group: 'career',
+    title: 'Bölümün ustası',
+    hint: 'Kampanyanın bir bölümünde bütün senaryoları üç yıldızla bitir.',
+    kind: 'chapterStars',
+    target: 1,
+  },
+  {
+    id: 'three_city_holding',
+    group: 'career',
+    title: 'Üç şehrin holdingi',
+    hint: 'Kampanyanın finalini kazan: üç şehirde de zafer.',
+    kind: 'scenarioWon',
+    scenario: 'finale',
+    target: 1,
   },
   {
     id: 'league_player',

@@ -6,18 +6,21 @@ import { campaignProgress, campaignUnlockStars, campaignUnlockedBetween } from '
 const ids = (list: readonly { def: { id: string } }[]) => list.map((chapter) => chapter.def.id);
 const open = (stars: Record<string, number>) => ids(campaignProgress(stars).chapters.filter((chapter) => chapter.unlocked));
 
-/** Kampanya (Tur 105): beş bölüm, yıldızla açılan kilit, senaryo kaydından ilerleme. */
+/** Kampanya (Tur 105): beş bölüm, yıldızla açılan kilit, senaryo kaydından ilerleme; Tur 108'den beri altıncı bölüm final. */
 describe('kampanya', () => {
-  test('on altı hazır senaryonun her biri tam bir bölümde; paket senaryosu kampanyada değil', () => {
+  test('on yedi hazır senaryonun her biri tam bir bölümde; paket senaryosu kampanyada değil', () => {
     const listed = CAMPAIGN_CHAPTERS.flatMap((chapter) => [...chapter.scenarios]);
-    assert.equal(CAMPAIGN_CHAPTERS.length, 5);
+    assert.equal(CAMPAIGN_CHAPTERS.length, 6);
     assert.equal(new Set(listed).size, listed.length, 'bir senaryo iki bölümde');
     assert.deepEqual([...listed].sort(), SCENARIOS.map((def) => def.id).sort());
     for (const id of listed) assert.equal(campaignChapterOf(id)?.scenarios.includes(id as never), true, id);
     assert.equal(campaignChapterOf('paket/senaryo'), undefined);
-    // Holding (iki şehir) kampanyanın sonunda, kurtarma başında.
+    // Kurtarma başında; holding (iki şehir) beşinci bölümün sonunda, üç şehrin
+    // holdingi (Tur 108) kampanyanın sonunda, tek başına bir bölüm.
     assert.equal(listed[0], 'rescue');
-    assert.equal(listed[listed.length - 1], 'holding');
+    assert.equal(CAMPAIGN_CHAPTERS[4]!.scenarios.at(-1), 'holding');
+    assert.deepEqual([...CAMPAIGN_CHAPTERS[5]!.scenarios], ['finale']);
+    assert.equal(listed[listed.length - 1], 'finale');
   });
 
   test('yıldızsız oyuncuda yalnız ilk bölüm açık, sırada kurtarma', () => {
@@ -26,11 +29,11 @@ describe('kampanya', () => {
     assert.equal(progress.next, 'rescue');
     assert.equal(progress.current, 'turnaround');
     assert.equal(progress.stars, 0);
-    assert.equal(progress.maxStars, 16 * 3);
+    assert.equal(progress.maxStars, 17 * 3);
     assert.equal(progress.complete, false);
     assert.deepEqual(
       progress.chapters.map((chapter) => chapter.need),
-      [0, 3, 3, 3, 4],
+      [0, 3, 3, 3, 4, 3],
       'eşik önceki bölümün senaryo sayısı',
     );
     assert.equal(campaignUnlockStars(4), CAMPAIGN_CHAPTERS[3]!.scenarios.length);
@@ -61,13 +64,14 @@ describe('kampanya', () => {
     const allOne = Object.fromEntries(SCENARIOS.map((def) => [def.id, 1]));
     const done = campaignProgress(allOne);
     assert.equal(done.complete, true);
-    assert.equal(done.current, 'health');
+    assert.equal(done.current, 'finale');
     assert.equal(done.next, 'rescue');
     const allThree = Object.fromEntries(SCENARIOS.map((def) => [def.id, 3]));
     const perfect = campaignProgress(allThree);
     assert.equal(perfect.next, undefined);
     assert.equal(perfect.stars, perfect.maxStars);
     // Son bölümde bir senaryo eksikse tam değil.
+    assert.equal(campaignProgress({ ...allOne, finale: 0 }).complete, false);
     assert.equal(campaignProgress({ ...allOne, holding: 0 }).complete, false);
   });
 

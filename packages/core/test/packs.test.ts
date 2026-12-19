@@ -72,7 +72,7 @@ function pack(scenarios: PackScenario[], extra: Partial<Pack> = {}): Pack {
 const rescue = () => asPackScenario(SCENARIO_BY_ID['rescue']!, 'kurtarma');
 
 describe('paketin biçimi', () => {
-  test('hazır senaryoların hepsi (on altı; paketin sınırı on altı) paket olarak yazılabiliyor ve doğrulanıyor', () => {
+  test('hazır senaryoların hepsi (on yedi; paketin sınırı yirmi dört) paket olarak yazılabiliyor ve doğrulanıyor', () => {
     const all = pack(SCENARIOS.map((def) => asPackScenario(def)));
     const result = validatePack(JSON.parse(JSON.stringify(all)));
     assert.ok(result.ok, JSON.stringify(!result.ok && result.issues));
@@ -132,6 +132,12 @@ describe('paketin biçimi', () => {
       // Ticaretin hedefi iki şehrin arası (Tur 79): ikinci şehir şart; türler katalogdan.
       ['ticaret', (d) => (d.scenarios[0].goal = { kind: 'trade', target: 400_000 }), 'scenarios[0].setup.secondCity', 'needsSetup'],
       ['şehir türü', (d) => (d.scenarios[0].cityType = 'ada'), 'scenarios[0].cityType', 'enum'],
+      // Üçüncü şehir (Tur 108) ikinciden açılıyor: ikinci şehir şart; türü katalogdan.
+      ['üçüncü şehir', (d) => (d.scenarios[0].setup.thirdCity = { capital: 3_000_000, citySize: 'standard' }), 'scenarios[0].setup.thirdCity', 'needsSecondCity'],
+      ['üçüncü şehrin türü', (d) => {
+        d.scenarios[0].setup.secondCity = { capital: 3_000_000, citySize: 'standard' };
+        d.scenarios[0].setup.thirdCity = { capital: 3_000_000, citySize: 'standard', cityType: 'ada' };
+      }, 'scenarios[0].setup.thirdCity.cityType', 'enum'],
       ['ikinci şehrin türü', (d) => (d.scenarios[0].setup.secondCity = { capital: 3_000_000, citySize: 'standard', cityType: 'ada' }), 'scenarios[0].setup.secondCity.cityType', 'enum'],
       ['kural', (d) => (d.scenarios[0].rules = ['yok']), 'scenarios[0].rules[0]', 'unknownRef'],
       ['şube', (d) => (d.scenarios[0].setup.outlets = ['research_center']), 'scenarios[0].setup.outlets[0]', 'unknownRef'],

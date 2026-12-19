@@ -133,6 +133,8 @@ export function mergeRun(previous: CareerRun | undefined, next: RunFacts, nowIso
   const paths = [...new Set([...runPaths(previous), ...runPaths(next)])];
   const stars = Math.max(previous.scenario?.stars ?? 0, next.scenario?.stars ?? 0);
   const outcome = previous.scenario?.outcome === 'won' || next.scenario?.outcome === 'won' ? 'won' : (next.scenario?.outcome ?? previous.scenario?.outcome);
+  // Alınan miras (Tur 108) kalıcı: koşunun bir görünümünde varsa birleşende de.
+  const legacy = Boolean(previous.scenario?.legacy || next.scenario?.legacy);
   return {
     ...next,
     worth: Math.max(previous.worth, next.worth),
@@ -150,7 +152,7 @@ export function mergeRun(previous: CareerRun | undefined, next: RunFacts, nowIso
     quests: Math.max(previous.quests, next.quests),
     counters,
     ...(previous.league === 'finished' ? { league: 'finished' as const } : {}),
-    ...(next.scenario || previous.scenario ? { scenario: { ...(outcome ? { outcome } : {}), stars } } : {}),
+    ...(next.scenario || previous.scenario ? { scenario: { ...(outcome ? { outcome } : {}), stars, ...(legacy ? { legacy: true } : {}) } } : {}),
     firstSeenIso: previous.firstSeenIso,
     lastSeenIso: nowIso,
   };

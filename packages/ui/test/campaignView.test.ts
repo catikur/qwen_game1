@@ -15,8 +15,8 @@ describe('kampanya ekranı', () => {
   test('üç yıldızla ikinci bölüm açık; kilitli bölümde kart yok, adlar ve kilidin cümlesi var; sıradaki işaretli', () => {
     const progress = campaignProgress({ rescue: 3 });
     const html = renderToStaticMarkup(createElement(CampaignView, { progress, selectedId: 'crisis', onSelect: () => {} }));
-    assert.deepEqual(chapters(html), ['turnaround:true:3', 'rivalry:true:0', 'city:false:0', 'trade:false:0', 'health:false:0']);
-    assert.match(html, /data-campaign-stars="3\/48"/);
+    assert.deepEqual(chapters(html), ['turnaround:true:3', 'rivalry:true:0', 'city:false:0', 'trade:false:0', 'health:false:0', 'finale:false:0']);
+    assert.match(html, /data-campaign-stars="3\/51"/);
     assert.match(html, /data-campaign-current="rivalry"/);
     // Açık iki bölümün altı kartı; kilitli üç bölümün hiçbiri seçilemiyor.
     assert.equal((html.match(/data-scenario="/g) ?? []).length, 6);
@@ -26,7 +26,7 @@ describe('kampanya ekranı', () => {
     assert.match(html, /Şehrin sponsoru · Kentsel dönüşüm · Karanlık kış/);
     // Sıradaki kurtarmadan sonraki ilk kazanılmamış: kriz; kartında not.
     assert.match(html, /<li data-campaign-next=""><button[^>]*data-scenario="crisis"[\s\S]*?Sıradaki/);
-    assert.match(html, /3\/48 yıldız · 1\/16 senaryo kazanıldı/);
+    assert.match(html, /3\/51 yıldız · 1\/17 senaryo kazanıldı/);
   });
 
   test('ilerleme senaryo kaydından: kazanılan senaryo kampanyada sayılıyor', () => {

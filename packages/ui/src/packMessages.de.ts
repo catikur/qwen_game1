@@ -82,6 +82,7 @@ export const packDe: Record<PackMessageKey, string> = {
   'hud.pack.issue.starsOrder': 'drei Sterne müssen schwerer sein als zwei',
   'hud.pack.issue.metric': 'für dieses Ziel muss der Sterne-Maßstab {expected} sein',
   'hud.pack.issue.needsSetup': 'für dieses Ziel im Setup erforderlich',
+  'hud.pack.issue.needsSecondCity': 'die dritte Stadt wird von der zweiten aus eröffnet: das Setup braucht eine zweite Stadt',
   'hud.pack.issue.placeholder': 'dieses Ziel füllt den Platzhalter {value} nicht; entferne ihn aus dem Text',
   'hud.pack.expected.object': 'ein Objekt',
   'hud.pack.expected.array': 'eine Liste',

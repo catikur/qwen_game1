@@ -56,12 +56,20 @@ export type ScenarioId =
   | 'summer'
   | 'fair'
   | 'outbreak'
-  | 'clinics';
+  | 'clinics'
+  | 'finale';
 
 /**
  * Devirde oyuncunun şirketi. Parçalar birleşebiliyor: her senaryo
  * yalnızca kendi durumunu kuran parçaları yazıyor.
  */
+/** Holding'in senaryoyla açılan şehri: sermaye, boyut ve tür (yoksa dengeli). */
+export interface HoldingCitySetup {
+  capital: number;
+  citySize: CitySizeId;
+  cityType?: CityTypeId;
+}
+
 export interface ScenarioSetup {
   /** Kasadaki nakit. */
   cash: number;
@@ -110,7 +118,14 @@ export interface ScenarioSetup {
    * sermayeyle açılan yeni şehirde başlıyor. Kurucu şehrin kasası `cash`;
    * sermaye ondan düşülmüyor ve kurucu şehrin zafer ölçüsüne eklenmiyor.
    */
-  secondCity?: { capital: number; citySize: CitySizeId; cityType?: CityTypeId };
+  secondCity?: HoldingCitySetup;
+  /**
+   * Üçüncü şehir (Tur 108, Üç şehrin holdingi): ikinci şehirden sonra açılıyor,
+   * oyuncu onda başlıyor; ikinci şehir de uzağa geçiyor. Sermayesi ikinci
+   * şehrin kasasından düşülmüyor, ikinci şehrin zafer ölçüsü kendi
+   * sermayesinden. İkinci şehir olmadan yok (paket denetimi).
+   */
+  thirdCity?: HoldingCitySetup;
   /**
    * Devralınan husumet (Tur 60): net değeri en yüksek bu kadar rakip
    * oyuncuya kinli başlıyor (Rakipler 2.0'ın `feud` olayı, mizaçla).
@@ -910,6 +925,50 @@ export const SCENARIOS: ScenarioDef[] = [
       cash: 3_000_000,
       outlets: ['clinic', 'clinic', 'clinic'],
       builtDaysAgo: 60,
+    },
+  },
+  /*
+   * ÜÇ ŞEHRİN HOLDİNGİ (Tur 108; kampanyanın finali). Kurucu şehir başkent
+   * (ön tarihle büyümüş ama zafersiz), holding aynı gün liman kentine ve
+   * sanayi kentine açılıyor; oyuncu sanayi kentinde başlıyor, liman
+   * kasasıyla bekliyor. Hedef Holding: iki şehir'inki gibi, üç şehirde.
+   *
+   * Vekil (Rahat; yedi sarsıntıda aynı): hiçbir şey yapmayan, yalnız
+   * başladığı şehri oynayan ve önce bir şehri bitirip sonrakine geçen
+   * süreyi dolduruyor (bitiren limana hiç varamıyor). Şehirler arasında 40
+   * günde bir dönen, talimatı "şehirde tut + savun" olan 512. günde üçünde
+   * de zaferde; aynısı kârın yarısını kasaya akıtınca ya da 15 günde bir
+   * oynayınca yetişemiyor; 60 günde bir dönen yedinin altısında limanda
+   * ikinci kalıyor. En keskin vekil (üç günde bir oynayan, 45 günde bir
+   * dönen) 504. günde. Normal zorlukta 40 günde bir dönen de kaybediyordu.
+   * Ölçüm denge testinin "Senaryolar VIII" bölümünde.
+   */
+  {
+    id: 'finale',
+    title: 'Üç şehrin holdingi',
+    tagline: 'Başkentte büyüyen holding limana ve sanayiye açılıyor: üç şehirde de zafer.',
+    brief:
+      'Şirket başkentte büyüdü ama zafere ulaşmadı. Holding aynı gün iki şehre birden açılıyor: liman kentine ve sanayi kentine. Sen sanayi kentinde sıfırdan başlıyorsun; limandaki şirketin yalnız kasası var, başkent uzakta kendi kendine yaşıyor. Üç şehrin rakipleri de, kuralları da ayrı.',
+    goalText: '{days} gün içinde üç şehirde de zafere ulaş; hiçbir şehri kaybetme.',
+    facts: [
+      'Holding panelinden şehirler arasında geçebilirsin; senaryo seninle gelir. Uzaktaki şehirlere talimat verebilir (kârın ne kadarı kasaya aksın, baskına karşı geri alım) ve para gönderebilirsin.',
+      'Uzaktaki şehir yeni yatırım yapmıyor: rakipleri büyürken o yerinde sayar. Limandaki şirketin yalnız kasası var; onu da sen kuracaksın.',
+      'Zaferin eşiği şehrin türüne göre: limanda düşük, sanayide biraz yüksek, başkentte çok yüksek. Zafer şehirde yaratılan değerle ölçülüyor.',
+    ],
+    seed: 17,
+    citySize: 'standard',
+    cityType: 'capital',
+    difficulty: 'easy',
+    preludeDays: 150,
+    days: 650,
+    goal: { kind: 'holding' },
+    stars: { metric: 'days', two: 510, three: 490 },
+    setup: {
+      cash: 10_000_000,
+      outlets: ['supermarket', 'supermarket', 'restaurant', 'restaurant', 'department_store', 'cafe', 'cafe', 'boutique', 'electronics_store', 'gym'],
+      builtDaysAgo: 120,
+      secondCity: { capital: 4_000_000, citySize: 'standard', cityType: 'port' },
+      thirdCity: { capital: 4_000_000, citySize: 'standard', cityType: 'industrial' },
     },
   },
 ];

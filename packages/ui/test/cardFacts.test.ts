@@ -92,6 +92,23 @@ describe('şehir kartının özeti', () => {
     assert.equal(facts.outcome, 'Senaryo kaybedildi');
   });
 
+  test('kampanya (Tur 108): türde bölüm ve senaryo, özette kampanyanın yıldızları', () => {
+    const state = createScenarioGame('finale', { companyName: 'Final AŞ' });
+    const def = SCENARIO_BY_ID.finale!;
+    state.scenario = { ...state.scenario!, finishedDay: state.time.day, outcome: 'won', stars: 1, score: 1 };
+    const facts = cityCardFacts(state, false, { number: 'VI', stars: 44, max: 51, complete: false });
+    assert.equal(facts.mode, `Kampanya · Bölüm VI · ${def.title}`);
+    assert.equal(facts.outcome, 'Senaryo kazanıldı ★☆☆');
+    assert.match(facts.summary, /Kampanya: 44\/51 yıldız/);
+    assert.ok(facts.summary.includes(facts.mode), facts.summary);
+    const done = cityCardFacts(state, false, { number: 'VI', stars: 51, max: 51, complete: true });
+    assert.match(done.summary, /Kampanya tamam: 51\/51 yıldız/);
+    // Listeden kurulan koşu (kampanya bilgisi yok) eskisi gibi.
+    const plain = cityCardFacts(state);
+    assert.equal(plain.mode, `Senaryo: ${def.title}`);
+    assert.equal(plain.summary.includes('Kampanya'), false);
+  });
+
   test('lig: haftası türde, sıralamanın yerinde skor', () => {
     const state = createLeagueGame('2026-W43', 'Lig AŞ', null);
     state.league = { ...state.league!, finishedDay: 90, score: 1_250_000, outcome: 'finished' };

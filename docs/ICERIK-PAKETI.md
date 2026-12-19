@@ -130,7 +130,7 @@ herkese aynı.
 | `name` | evet | metin, en fazla 60 karakter |
 | `author` | hayır | düz yazı, en fazla 60 karakter |
 | `rules` | hayır | en fazla 8 kural |
-| `scenarios` | evet | 1–16 senaryo |
+| `scenarios` | evet | 1–24 senaryo |
 
 **Kimlik:** küçük harf, rakam ve tire; harf ya da rakamla başlıyor, en fazla
 32 karakter (`zor-kis`, `kista-kurtarma`). Oyundaki senaryo kimliği
@@ -181,7 +181,7 @@ metinde süslü parantezle kalırdı. Tablo `GOAL_PLACEHOLDERS`.
 | `chain` | `goodId` zinciri olan bir tüketici ürünü (`bread`, `coffee`, `apparel`, `footwear` …), `share` 0,05–1 | `days` |
 | `sponsor` | `projects` 1–5, `maxRank` 1–5, `graceDays` 0–120 | `lead` |
 | `monopoly` | — : bütün rakipleri devral | `days` |
-| `holding` | — : iki şehirde zafer; `setup.secondCity` gerekli | `days` |
+| `holding` | — : her şehirde zafer (iki ya da `setup.thirdCity` ile üç şehir); `setup.secondCity` gerekli | `days` |
 | `freight` | `rivals` 1–6, `outlets` 1–60 | `days` |
 | `power` | `target` 100 bin – 10 milyar ₺ (rakiplere satılan elektrik) | `days` |
 | `rental` | `units` 1–20 000, `renewals` 0–5 | `days` |
@@ -221,6 +221,7 @@ oran (1–10, `three > two`).
 | `projects` | `{ "firstInDays": 0–400, "gapDays": 30–400 }`: şehir projesi takvimi |
 | `freeze` | `{ "entrants": bool, "issuance": bool }`: yeni şirket ve hisse ihracı dondurulmuş |
 | `secondCity` | `{ "capital": 100 bin – 1 milyar, "citySize": …, "cityType": … }`: holding ve ticaret; tür isteğe bağlı (Tur 79) |
+| `thirdCity` | `secondCity` gibi (Tur 108): ikinci şehirden açılıyor, oyuncu onda başlıyor; ikinci şehir de uzağa geçiyor, ikisinin de zafer ölçüsü kendi sermayesinden. `secondCity` olmadan yok |
 | `feud` | 0–4: oyuncuya kinli başlayan rakip sayısı |
 
 Kategoriler: `grocery`, `dining`, `retail`, `electronics`, `services`,
@@ -296,6 +297,7 @@ Doğrulayıcı ilk 40 sorunu döndürüyor (`{ path, code, params }`); raf ilk
 | `starsOrder` | üç yıldız ikiden zor değil |
 | `metric` | bu hedefte yıldız ölçüsü başka |
 | `needsSetup` | hedefin gerektirdiği kurulum yok (holding ve ticaret → `secondCity`) |
+| `needsSecondCity` | `thirdCity` var ama `secondCity` yok (Tur 108) |
 | `placeholder` | hedef cümlesinde bu hedefin doldurmadığı yer tutucu (`value`) |
 
 ## Testler

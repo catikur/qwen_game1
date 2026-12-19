@@ -40,6 +40,9 @@ export const STEAM_ACHIEVEMENTS: Readonly<Record<string, string>> = {
   epidemic_care: 'CF_EPIDEMIC_CARE',
   scenario_tour: 'CF_SCENARIO_TOUR',
   scenario_perfect: 'CF_SCENARIO_PERFECT',
+  campaign_heir: 'CF_CAMPAIGN_HEIR',
+  chapter_master: 'CF_CHAPTER_MASTER',
+  three_city_holding: 'CF_THREE_CITY_HOLDING',
   league_player: 'CF_LEAGUE_PLAYER',
 };
 

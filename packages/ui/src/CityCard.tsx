@@ -6,7 +6,7 @@ import type { ExportOutcome } from './useGame';
 import { t } from './i18n';
 import type { MessageKey } from './i18n';
 import { cityCardFacts } from './cardFacts';
-import type { CityCardFacts } from './cardFacts';
+import type { CardCampaign, CityCardFacts } from './cardFacts';
 import { CARD, renderCityCard } from './cardDraw';
 import { getSettings } from './settings';
 import { useDialogFocus } from './dialog';
@@ -23,14 +23,14 @@ import './i18n/playTr';
  * kartının içinde açılınca onun ortalı yazısını ve ters renkli düğmelerini
  * devralıyordu.
  */
-export function CityCardButton({ className = 'ghost-invert' }: { className?: string }): ReactElement {
+export function CityCardButton({ className = 'ghost-invert', campaign }: { className?: string; campaign?: CardCampaign }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={className} data-city-card-open aria-haspopup="dialog" onClick={() => setOpen(true)}>
         {t('hud.card.open')}
       </button>
-      {open && createPortal(<CityCardDialog onClose={() => setOpen(false)} />, document.body)}
+      {open && createPortal(<CityCardDialog campaign={campaign} onClose={() => setOpen(false)} />, document.body)}
     </>
   );
 }
@@ -46,13 +46,16 @@ const OUTCOME_TEXT: Record<ExportOutcome, MessageKey> = {
   blocked: 'hud.card.blocked',
 };
 
-function CityCardDialog({ onClose }: { onClose: () => void }): ReactElement {
+function CityCardDialog({ campaign, onClose }: { campaign?: CardCampaign; onClose: () => void }): ReactElement {
   const { engine, snapshotCity, saveImage } = useGame();
   const [card, setCard] = useState<CardState>({ status: 'making' });
   const [attempt, setAttempt] = useState(0);
   const [note, setNote] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   useDialogFocus(ref);
+  // Kampanyanın satırı (Tur 108): pencere açıkken değişmiyor; çizimi her çizimde yeniden başlatmasın.
+  const campaignRef = useRef(campaign);
+  campaignRef.current = campaign;
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +63,7 @@ function CityCardDialog({ onClose }: { onClose: () => void }): ReactElement {
     setCard({ status: 'making' });
     setNote(null);
     void (async () => {
-      const facts = cityCardFacts(engine.getState(), getSettings().palette === 'safe');
+      const facts = cityCardFacts(engine.getState(), getSettings().palette === 'safe', campaignRef.current);
       const city = snapshotCity ? await snapshotCity(CARD.width, CARD.height) : null;
       // Sahne varken karesi gelmediyse kart şehirsiz çizilmiyor: yeniden denenebilir bir hata (Codex #94).
       if (snapshotCity && !city) throw new Error('şehrin karesi yok');

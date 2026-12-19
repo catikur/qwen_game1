@@ -407,6 +407,8 @@ export const contentEn: Record<string, string> = {
   'content.campaign.trade.blurb': "Link cities with trade lines, then fill the port's summer and the capital's fair.",
   'content.campaign.health.name': 'Health and holding',
   'content.campaign.health.blurb': "Be the city's hospital in the epidemic, cover the neighborhoods with clinics, and finally win in two cities.",
+  'content.campaign.finale.name': 'Finale',
+  'content.campaign.finale.blurb': 'The holding opens in the port and the industrial city at once: victory in three cities, with the capital.',
   // ---- Campaign story (campaignStory.ts, Tur 106) ----
   'content.chapterStory.turnaround.prologue':
     'It all starts with a company about to sink. Nova Holding is buying up its shares, Meridyen Grup is waiting in the rich neighbourhoods; first you will learn to stay afloat.',
@@ -417,7 +419,9 @@ export const contentEn: Record<string, string> = {
   'content.chapterStory.trade.prologue':
     'One city is too small. The holding opens to the port, to industry and to the capital; from now on coffee, silicon and leather travel on your lines, and tourists stay in your hotels.',
   'content.chapterStory.health.prologue':
-    "The last chapter is about the city's most fragile part: its health. An epidemic, neighbourhood clinics and a holding across two cities; one last time against Meridyen and Firuze.",
+    "Now for the city's most fragile part: its health. An epidemic, neighbourhood clinics and a holding across two cities; against Meridyen and Firuze.",
+  'content.chapterStory.finale.prologue':
+    'The end of the journey. On the day you took over the sinking company, Nova Holding was buying up its shares; now the holding has three cities and Nova is waiting for you in the industrial city. Port, industry and capital: victory in all three.',
   'content.story.rescue.opening':
     'The board handed you the keys: four small branches, R&D and marketing offices for electronics with no shop to sell them, and a pile of debt. Nova Holding already owns more than a quarter of the shares; get the company back on its feet before it takes it from you.',
   'content.story.rescue.won': 'The company is saved; the board leaves the keys with you.',
@@ -479,9 +483,13 @@ export const contentEn: Record<string, string> = {
   'content.story.clinics.won': "You cared for the neighbourhoods' patients you aimed for.",
   'content.story.clinics.lost': 'The patients you cared for fell short of the goal this time; trying again is up to you.',
   'content.story.holding.opening':
-    'Last stop: the holding opens in a second city. The founding city lives on by itself far away, while you start from scratch in the new one; the rivals grow and raid there too.',
+    'The holding opens in a second city. The founding city lives on by itself far away, while you start from scratch in the new one; the rivals grow and raid there too.',
   'content.story.holding.won': 'Victory in two cities: the company that was about to sink is now a holding.',
-  'content.story.holding.lost': 'This time the holding could not reach both cities at once; trying the last stop again is up to you.',
+  'content.story.holding.lost': 'This time the holding could not reach both cities at once; trying this stop again is up to you.',
+  'content.story.finale.opening':
+    'The holding opens in two cities on the same day: the port and the industrial city. The capital lives on by itself far away, and your company in the port has nothing but its cash. You start in the industrial city; Nova Holding is there too.',
+  'content.story.finale.won': 'Victory in three cities. The journey that began with four branches ends with a holding that wins in the port, in industry and in the capital.',
+  'content.story.finale.lost': 'This time the holding could not reach all three cities at once; trying the finale again is up to you.',
 
   // ---- Weather (weather.ts, Tur 62) ----
   'content.weather.clear.name': 'Clear',
@@ -906,6 +914,17 @@ export const contentEn: Record<string, string> = {
     'The remote city makes no new investments: it stands still while its rivals grow. Leave a city alone for too long and it loses its place.',
   'content.scenario.holding.facts.2':
     'Victory is measured by value created in the city: money sent to it does not count, and profit flowing to the treasury comes off its value.',
+  'content.scenario.finale.title': 'Holding of Three Cities',
+  'content.scenario.finale.tagline': 'The holding that grew in the capital opens in the port and in industry: win in all three cities.',
+  'content.scenario.finale.brief':
+    'The company grew in the capital but has not won there. The holding opens in two cities at once: the port and the industrial city. You start from scratch in the industrial city; your company in the port has nothing but its cash, and the capital lives on by itself far away. Each city has its own rivals and its own rules.',
+  'content.scenario.finale.goalText': 'Reach victory in all three cities within {days|# day|# days}, without losing any of them.',
+  'content.scenario.finale.facts.0':
+    'From the holding panel you can switch between cities; the scenario comes with you. You can give the remote cities a directive (how much of the profit flows to the treasury, buybacks against raids) and send them money.',
+  'content.scenario.finale.facts.1':
+    'A remote city makes no new investments: it stands still while its rivals grow. Your company in the port has nothing but its cash; building it up is up to you.',
+  'content.scenario.finale.facts.2':
+    'The victory threshold depends on the city type: low in the port, a little higher in industry, much higher in the capital. Victory is measured by value created in the city.',
   'content.scenario.haulage.title': "Everyone's Hauler",
   'content.scenario.haulage.tagline': "Haul your rivals' goods; but two of them hold a grudge and all of them are hungry.",
   'content.scenario.haulage.brief':
@@ -1057,6 +1076,12 @@ export const contentEn: Record<string, string> = {
   'content.achievement.scenario_tour.hint': 'Earn at least one star in every scenario.',
   'content.achievement.scenario_perfect.title': 'Flawless',
   'content.achievement.scenario_perfect.hint': 'Collect every scenario star.',
+  'content.achievement.campaign_heir.title': 'Heir',
+  'content.achievement.campaign_heir.hint': "Claim the previous scenario's legacy in the campaign and win the scenario.",
+  'content.achievement.chapter_master.title': 'Chapter master',
+  'content.achievement.chapter_master.hint': 'Finish every scenario of a campaign chapter with three stars.',
+  'content.achievement.three_city_holding.title': 'Holding of three cities',
+  'content.achievement.three_city_holding.hint': 'Win the campaign finale: victory in all three cities.',
   'content.achievement.league_player.title': 'In the league',
   'content.achievement.league_player.hint': 'Play a week of the Seed League to the end.',
 

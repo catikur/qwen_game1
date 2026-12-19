@@ -8,10 +8,23 @@ import { starThresholds } from './stars';
 /**
  * Kurulumun sayılarla özeti: şehir, zorluk, başlangıç günü, süre, kasa.
  * İkinci şehirle başlayan senaryoda oyuncu yeni şehrin ilk gününde,
- * sermayeyle; kurucu şehrin günü ve kasası ayrı.
+ * sermayeyle; kurucu şehrin günü ve kasası ayrı. Üç şehirli holdingde
+ * (Tur 108) oyuncu üçüncü şehirde; ikinci şehrin sermayesi ayrı.
  */
 function scenarioSetupLine(def: ScenarioDef): string {
   const second = def.setup.secondCity;
+  const third = def.setup.thirdCity;
+  if (second && third) {
+    return t('hud.scenario.setupLineHolding3', {
+      size: getCitySize(third.citySize).name,
+      difficulty: getDifficulty(def.difficulty).name,
+      days: def.days,
+      capital: formatMoney(third.capital),
+      capital2: formatMoney(second.capital),
+      day: def.preludeDays,
+      cash: formatMoney(def.setup.cash),
+    });
+  }
   if (second) {
     return t('hud.scenario.setupLineHolding', {
       size: getCitySize(second.citySize).name,
@@ -37,6 +50,14 @@ function scenarioSetupLine(def: ScenarioDef): string {
  */
 function scenarioTypesLine(def: ScenarioDef): string | null {
   const second = def.setup.secondCity;
+  const third = def.setup.thirdCity;
+  if (second && third) {
+    return t('hud.scenario.cityTypes3', {
+      from: getCityType(def.cityType).name,
+      mid: getCityType(second.cityType).name,
+      to: getCityType(third.cityType).name,
+    });
+  }
   if (second && (def.cityType || second.cityType)) {
     return t('hud.scenario.cityTypes', { from: getCityType(def.cityType).name, to: getCityType(second.cityType).name });
   }

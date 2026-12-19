@@ -230,16 +230,26 @@ export const PART_DEFAULTS = {
   projects: { firstInDays: 30, gapDays: 120 },
   freeze: { entrants: true },
   secondCity: { capital: 3_000_000, citySize: 'standard' },
+  thirdCity: { capital: 3_000_000, citySize: 'standard' },
   feud: 1,
 } as const satisfies { [K in keyof ScenarioSetup]?: ScenarioSetup[K] };
 
 export type SetupPart = keyof typeof PART_DEFAULTS;
 
-/** Parçayı ekler (başlangıç değeriyle) ya da çıkarır. */
+/**
+ * Parçayı ekler (başlangıç değeriyle) ya da çıkarır. Üçüncü şehir (Tur 108)
+ * ikinci şehirle geliyor: eklenince ikinci şehir de ekleniyor, ikinci şehir
+ * çıkınca üçüncüsü de çıkıyor (`needsSecondCity`).
+ */
 export function withSetupPart(scenario: PackScenario, part: SetupPart, on: boolean): PackScenario {
   const setup = { ...scenario.setup } as Record<string, unknown>;
-  if (on) setup[part] = JSON.parse(JSON.stringify(PART_DEFAULTS[part]));
-  else delete setup[part];
+  if (on) {
+    setup[part] = JSON.parse(JSON.stringify(PART_DEFAULTS[part]));
+    if (part === 'thirdCity' && setup['secondCity'] === undefined) setup['secondCity'] = JSON.parse(JSON.stringify(PART_DEFAULTS.secondCity));
+  } else {
+    delete setup[part];
+    if (part === 'secondCity') delete setup['thirdCity'];
+  }
   return { ...scenario, setup: setup as unknown as ScenarioSetup };
 }
 

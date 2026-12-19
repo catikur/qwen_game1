@@ -44,13 +44,26 @@ export interface CityCardFacts {
   filename: string;
 }
 
+/**
+ * Kampanyadan kurulan koşunun kartı (Tur 108): senaryonun bölümü ve
+ * kampanyanın yıldızları. Sonuç ekranı veriyor; kart saf kalıyor.
+ */
+export interface CardCampaign {
+  /** Senaryonun bölümünün numarası (Roma rakamı). */
+  number: string;
+  stars: number;
+  max: number;
+  complete: boolean;
+}
+
 /** Kartın dosya adı: şirketin adı ASCII (bkz. `fileSlug`) ve gün. */
 export function cardFilename(company: string, day: number): string {
   return t('hud.card.filename', { company: fileSlug(company), day });
 }
 
-function modeOf(state: GameState): string {
+function modeOf(state: GameState, campaign?: CardCampaign): string {
   const scenario = scenarioDefOf(state);
+  if (scenario && campaign) return t('hud.card.campaign', { number: campaign.number, title: scenario.title });
   if (scenario) return t('hud.career.mode.scenario', { title: scenario.title });
   if (state.league) {
     return leagueBoardKind(state.league.weekId) === 'day'
@@ -123,7 +136,7 @@ function pathOf(state: GameState): CityCardFacts['path'] {
     legend: sources.map((source) => `${source.label} ${formatPercent(source.share)}`).join(' · ') };
 }
 
-export function cityCardFacts(state: GameState, safePalette = false): CityCardFacts {
+export function cityCardFacts(state: GameState, safePalette = false, campaign?: CardCampaign): CityCardFacts {
   const player = getPlayer(state);
   const { outcome, tone } = outcomeOf(state);
   const day = state.time.day;
@@ -132,9 +145,16 @@ export function cityCardFacts(state: GameState, safePalette = false): CityCardFa
   const path = pathOf(state);
   // Tek kaynaklı yolda kaynağın adı yolun adıyla aynı: metin yinelenmesin.
   const pathText = !path ? '' : path.sources.length > 1 ? t('hud.card.path', { name: path.name, sources: path.legend }) : t('hud.card.pathOnly', { name: path.name });
+  const mode = modeOf(state, campaign);
+  const campaignText = !campaign
+    ? ''
+    : campaign.complete
+      ? t('hud.card.campaignComplete', { stars: campaign.stars, max: campaign.max })
+      : t('hud.card.campaignStars', { stars: campaign.stars, max: campaign.max });
   const summary = [
     `${player.name} — ${outcome}`,
-    `${modeOf(state)}, ${when}`,
+    `${mode}, ${when}`,
+    campaignText,
     stats.map((stat) => `${stat.label}: ${stat.value}`).join(', '),
     pathText,
   ]
@@ -143,7 +163,7 @@ export function cityCardFacts(state: GameState, safePalette = false): CityCardFa
   return {
     company: player.name,
     color: safePalette ? PLAYER_ACCENT.safe : PLAYER_ACCENT.standard,
-    mode: modeOf(state),
+    mode,
     outcome,
     tone,
     when,

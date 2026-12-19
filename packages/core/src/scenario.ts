@@ -1,5 +1,5 @@
 import { BUILDING_BY_ID, CAMPAIGN_LEGACY, CRISIS_BY_ID, TOURISM, bindScenarioDef, getCeoModifiers, hasModifier, scenarioDefById } from '@capital/content';
-import type { DistrictArchetypeId, ScenarioDef, ScenarioSetup } from '@capital/content';
+import type { DistrictArchetypeId, HoldingCitySetup, ScenarioDef } from '@capital/content';
 import { build, buyTile, purchaseBlocker, zoningBlocker } from './actions';
 import { GameEngine } from './engine';
 import { foundCity } from './holding';
@@ -264,7 +264,7 @@ function handOver(state: GameState, def: ScenarioDef, options: ScenarioOptions):
 
   pushNews(state, 'neutral', tc('core.scenario.startTitle', { title: def.title }), def.brief);
   for (const step of afterBrief) step();
-  return setup.secondCity ? openSecondCity(state, def, setup.secondCity) : state;
+  return setup.secondCity ? openCities(state, def, setup.secondCity, setup.thirdCity) : state;
 }
 
 /**
@@ -273,16 +273,27 @@ function handOver(state: GameState, def: ScenarioDef, options: ScenarioOptions):
  * geliyor. Sermaye kurucu şehrin kasasından düşülmüyor (kasa senaryonun
  * `cash`i) ve kurucu şehrin zafer ölçüsüne "dışarı aktarılan" diye
  * eklenmiyor: o şehrin zaferi kendi değeriyle.
+ *
+ * Üç şehir (Tur 108, Üç şehrin holdingi): ikinci şehirden üçüncüsü aynı
+ * yolla açılıyor, oyuncu onda başlıyor. İkinci şehrin kasası ve zafer
+ * ölçüsü de üçüncünün sermayesiyle azalmıyor: ölçüsü kendi sermayesinden
+ * (`importedCapital`), kurucu şehrinki gibi bağımsız.
  */
-function openSecondCity(founding: GameState, def: ScenarioDef, city: NonNullable<ScenarioSetup['secondCity']>): GameState {
+function openCities(founding: GameState, def: ScenarioDef, second: HoldingCitySetup, third?: HoldingCitySetup): GameState {
   const run = founding.scenario!;
   delete founding.scenario;
-  const owner = founding.companies[founding.playerCompanyId]!;
-  owner.cash += city.capital;
-  const next = foundCity(founding, city.citySize, city.capital, city.cityType);
+  let next = openScenarioCity(founding, second);
   const away = next.holding!.dormant[0]!.state;
   delete away.importedCapital;
   recomputeNetWorth(away);
+  if (third) {
+    const capital = next.importedCapital;
+    next = openScenarioCity(next, third);
+    // Uzağa geçen şehir `holding.dormant`ta bir kopya (`toDormant`): ölçüsü orada düzeliyor.
+    const middle = next.holding!.dormant[1]!.state;
+    middle.importedCapital = capital;
+    recomputeNetWorth(middle);
+  }
 
   const day = next.time.day;
   next.scenario = { ...run, startDay: day, endDay: day + def.days };
@@ -290,6 +301,12 @@ function openSecondCity(founding: GameState, def: ScenarioDef, city: NonNullable
   next.time.accumulatorMs = 0;
   pushNews(next, 'neutral', tc('core.scenario.startTitle', { title: def.title }), def.brief);
   return next;
+}
+
+/** Senaryonun açtığı şehir: sermaye ayrılan şehrin kasasından düşülmüyor (çağıran ölçüyü düzeltiyor). */
+function openScenarioCity(from: GameState, city: HoldingCitySetup): GameState {
+  from.companies[from.playerCompanyId]!.cash += city.capital;
+  return foundCity(from, city.citySize, city.capital, city.cityType);
 }
 
 /**

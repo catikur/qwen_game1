@@ -266,6 +266,9 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.card.blocked': 'Download blocked: long-press or right-click the image to save it.',
   'hud.card.shareFailed': "Couldn't share.",
   'hud.card.free': 'Free play · {difficulty} city',
+  'hud.card.campaign': 'Campaign · Chapter {number} · {title}',
+  'hud.card.campaignStars': 'Campaign: {stars}/{max|# star|# stars}',
+  'hud.card.campaignComplete': 'Campaign complete: {stars}/{max|# star|# stars}',
   'hud.card.when': 'Day {day} · {date}',
   'hud.card.live': 'Run in progress',
   'hud.card.victory': '{title} · day {day}',
@@ -285,7 +288,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.story.bridgeGold': '{title} closed with three stars; your name now walks in ahead of you.',
   'hud.story.bridgeWon': '{title} was won, but some of its stars are still out there; you can always go back for them.',
   'hud.story.bridgeMissed': '{title} is not won yet; the road stays open, and you can go back and finish it.',
-  'hud.story.finale': 'From a company about to sink to a holding across two cities: the campaign is over, the story is yours.',
+  'hud.story.finale': 'From a company about to sink to a holding across three cities: the campaign is over, the story is yours.',
   // Tur 107: taşınan miras — açılış ekranında önceki senaryonun payı ve bedeli.
   'hud.legacy.label': 'Carried legacy',
   'hud.legacy.offer': 'Previous scenario: {from} · {stars} ({count}/3). Legacy: {cash} in cash.',

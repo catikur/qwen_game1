@@ -57,6 +57,11 @@ export function scenarioToLaunch(current: ScenarioDef | null | undefined, id: st
   return current && current.id === id ? current : id;
 }
 
+/** Holding senaryosunun şehir sayısı: kurucu şehir, ikinci şehir ve (Tur 108) üçüncü şehir. */
+function holdingCityCount(def: ScenarioDef): number {
+  return 1 + (def.setup.secondCity ? 1 : 0) + (def.setup.thirdCity ? 1 : 0);
+}
+
 /** Sonuç ekranının cümlesi: kazanılan skor ya da kaybın nedeni. */
 export function scenarioResultText(def: ScenarioDef, scenario: ScenarioState): string {
   const used = (scenario.finishedDay ?? scenario.startDay) - scenario.startDay;
@@ -81,7 +86,7 @@ export function scenarioResultText(def: ScenarioDef, scenario: ScenarioState): s
     case 'project':
       return t('hud.scenario.lostProject', { days: used, done: sponsor?.done ?? 0, total: sponsor?.total ?? 0 });
     case 'city':
-      return t('hud.scenario.lostCity', { days: used, won: score });
+      return t('hud.scenario.lostCity', { days: used, won: score, total: holdingCityCount(def) });
     default:
       break;
   }
@@ -102,7 +107,7 @@ export function scenarioResultText(def: ScenarioDef, scenario: ScenarioState): s
       return t('hud.scenario.lostTimeMonopoly', { left: score });
     case 'holding':
       // Skor zafer kazanılan şehir sayısı.
-      return t('hud.scenario.lostTimeHolding', { won: score });
+      return t('hud.scenario.lostTimeHolding', { won: score, total: holdingCityCount(def) });
     case 'leadAtEnd':
       return t('hud.scenario.lostTimeLead', { score: scenarioScoreText(def, score) });
     case 'freight':
@@ -151,9 +156,19 @@ function briefExtras(state: GameState, def: ScenarioDef, scenario: ScenarioState
     lines.push(t('hud.scenario.briefFreeze', { count: Object.values(state.companies).filter((company) => !company.isPlayer).length }));
   }
   if (def.setup.secondCity) {
-    for (const city of holdingCities(state).filter((entry) => !entry.active)) {
-      lines.push(t('hud.scenario.briefFounding', { city: city.name, value: formatMoney(Math.max(0, city.value)), rank: city.rank }));
-    }
+    // Uzak şehirler `holding.dormant` sırasında: ilki kurucu şehir; üç şehirli
+    // holdingde (Tur 108) ikincisi şirketin yalnız kasasının olduğu şehir.
+    holdingCities(state)
+      .filter((entry) => !entry.active)
+      .forEach((city, index) => {
+        if (index === 0) {
+          lines.push(t('hud.scenario.briefFounding', { city: city.name, value: formatMoney(Math.max(0, city.value)), rank: city.rank }));
+          return;
+        }
+        const away = state.holding?.dormant[index]?.state;
+        const cash = away?.companies[away.playerCompanyId]?.cash ?? 0;
+        lines.push(t('hud.scenario.briefAway', { city: city.name, cash: formatMoney(cash) }));
+      });
   }
   // Tur 60: devralınan husumet ve senaryonun ek kuralı.
   if (def.setup.feud) {
@@ -278,6 +293,12 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
   const next = campaign?.next && campaign.next !== def.id ? SCENARIO_BY_ID[campaign.next] : undefined;
   // Kampanyadan kurulan koşuda hikâyenin kapanışı ve açılan bölümün girişi (Tur 106).
   const outro = campaign && isCampaignRun(state) ? storyOutro(def.id, won) : undefined;
+  // Şehir kartında kampanya (Tur 108): yalnız kampanyadan kurulan koşuda, senaryonun kendi bölümüyle.
+  const own = campaign?.chapters.find((chapter) => chapter.def.id === campaignChapterOf(def.id)?.id);
+  const cardCampaign =
+    campaign && own && isCampaignRun(state)
+      ? { number: campaignChapterNumber(own.index), stars: campaign.stars, max: campaign.maxStars, complete: campaign.complete }
+      : undefined;
 
   return (
     <div className="gameover scenario-result" role="alertdialog" aria-label={t('hud.scenario.resultLabel')} data-scenario-result={scenario.outcome}>
@@ -343,7 +364,7 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
               {t('hud.scenario.continue')}
             </button>
           )}
-          <CityCardButton />
+          <CityCardButton campaign={cardCampaign} />
           <button type="button" className="ghost-invert" onClick={onNewGame}>
             {t('hud.scenario.list')}
           </button>

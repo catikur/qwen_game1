@@ -3,7 +3,7 @@ import type { ScenarioId } from './scenarios';
 
 /**
  * Kampanya (Tur 105, Faz 13): on altı senaryo beş bölüme dizili, şehirden
- * şehre bir yolculuk.
+ * şehre bir yolculuk; Tur 108'den beri altıncı bölümün finaliyle on yedi.
  *
  * Bölümün senaryoları serbest sırayla oynanıyor; bir bölümün kilidi
  * öncekinde toplanan yıldızla açılıyor. Eşik önceki bölümün senaryo
@@ -18,9 +18,10 @@ import type { ScenarioId } from './scenarios';
  * Sıra kullanıcının Faz 10 sonundaki isteğinden: kurtarma ve kriz →
  * zincir ve rekabet → şehrin yapısı (belediye, arsa, enerji) → ticaret ve
  * turizm → sağlık ve holding. Bölüm içinde kolaydan zora; holding (iki
- * şehir) kampanyanın sonunda.
+ * şehir) beşinci bölümün sonunda. Altıncı bölüm (Tur 108) kampanyanın
+ * finali: Üç şehrin holdingi, şehrin üç türünde.
  */
-export type CampaignChapterId = 'turnaround' | 'rivalry' | 'city' | 'trade' | 'health';
+export type CampaignChapterId = 'turnaround' | 'rivalry' | 'city' | 'trade' | 'health' | 'finale';
 
 export interface CampaignChapterDef {
   id: CampaignChapterId;
@@ -60,6 +61,12 @@ export const CAMPAIGN_CHAPTERS: CampaignChapterDef[] = [
     name: 'Sağlık ve holding',
     blurb: 'Salgında şehrin hastanesi ol, mahalleleri klinikle ör, sonunda iki şehirde zafer.',
     scenarios: ['outbreak', 'clinics', 'holding'],
+  },
+  {
+    id: 'finale',
+    name: 'Final',
+    blurb: 'Holding limana ve sanayi kentine birden açılıyor: başkentle birlikte üç şehirde zafer.',
+    scenarios: ['finale'],
   },
 ];
 

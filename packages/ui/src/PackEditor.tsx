@@ -61,7 +61,7 @@ const SHOWN_ISSUES = 10;
 /** Taslağın depoya yazılması yazmayı bekliyor (masaüstünde her yazma bir dosya); sayfa kapanırken hemen. */
 const STORE_DELAY_MS = 250;
 
-const SETUP_PARTS: readonly SetupPart[] = ['outlets', 'idle', 'builtDaysAgo', 'loan', 'raiderStake', 'crisis', 'consortium', 'projects', 'freeze', 'secondCity', 'feud'];
+const SETUP_PARTS: readonly SetupPart[] = ['outlets', 'idle', 'builtDaysAgo', 'loan', 'raiderStake', 'crisis', 'consortium', 'projects', 'freeze', 'secondCity', 'thirdCity', 'feud'];
 
 type Notice = { tone: 'good' | 'bad' | 'info'; text: string };
 
@@ -139,6 +139,8 @@ const FIELD_LABELS: Record<string, EditorMessageKey> = {
   's.setup.crisis.id': 'hud.editor.field.crisisId',
   's.setup.secondCity.capital': 'hud.editor.field.capital',
   's.setup.secondCity.cityType': 'hud.editor.field.cityType',
+  's.setup.thirdCity.capital': 'hud.editor.field.capital',
+  's.setup.thirdCity.cityType': 'hud.editor.field.cityType',
   'r.id': 'hud.editor.field.ruleId',
   'r.base': 'hud.editor.field.ruleBase',
   'r.name': 'hud.editor.field.ruleName',
@@ -709,7 +711,7 @@ function ScenarioSetupForm({ scenario, at, setScenario }: { scenario: PackScenar
   const part = (id: SetupPart): EditorMessageKey => `hud.editor.part.${id}` as EditorMessageKey;
   const hint = (id: SetupPart): string | undefined => {
     const key = `hud.editor.hint.${id}`;
-    return key === 'hud.editor.hint.outlets' || key === 'hud.editor.hint.idle' || key === 'hud.editor.hint.secondCity' || key === 'hud.editor.hint.feud' ? et(key) : undefined;
+    return key === 'hud.editor.hint.outlets' || key === 'hud.editor.hint.idle' || key === 'hud.editor.hint.secondCity' || key === 'hud.editor.hint.thirdCity' || key === 'hud.editor.hint.feud' ? et(key) : undefined;
   };
   const setupKey = pathKey(at('setup'));
   const partIssues = (id: SetupPart) => issuesAt(issues, `${setupKey}.${id}`).filter((issue) => issue.code === 'needsSetup');
@@ -850,6 +852,14 @@ function SetupPartFields({ id, at, setup, set, days }: { id: SetupPart; at: (...
           <NumberField path={at('setup', 'secondCity', 'capital')} label={et('hud.editor.field.capital')} range={SETUP_RANGES.secondCity.capital} money />
           <ChoiceField path={at('setup', 'secondCity', 'citySize')} label={et('hud.editor.field.citySize')} choices={CITY_SIZES.map((size) => ({ value: size.id, label: size.name }))} />
           <CityTypeField path={at('setup', 'secondCity', 'cityType')} />
+        </div>
+      );
+    case 'thirdCity':
+      return (
+        <div className="editor-grid">
+          <NumberField path={at('setup', 'thirdCity', 'capital')} label={et('hud.editor.field.capital')} range={SETUP_RANGES.thirdCity.capital} money />
+          <ChoiceField path={at('setup', 'thirdCity', 'citySize')} label={et('hud.editor.field.citySize')} choices={CITY_SIZES.map((size) => ({ value: size.id, label: size.name }))} />
+          <CityTypeField path={at('setup', 'thirdCity', 'cityType')} />
         </div>
       );
     case 'feud':
