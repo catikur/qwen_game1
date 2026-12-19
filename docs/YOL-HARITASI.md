@@ -48,7 +48,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
-| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | sürüyor (Tur 110) |
+| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | sürüyor (Tur 111) |
 
 ### Faz 1 · Ürün temeli
 
@@ -917,11 +917,21 @@ Turlar (taslak, Tur 109'un sonunda; kullanıcı değiştirebilir):
     koşuları 18 Aralık'tan beri bekliyor (dağıtım kullanıcının onayıyla).
   - Kullanıcının adımları sırasıyla `YAYIN.md` → "Bugün".
 
-  — bu PR
+  — bitti (#142)
 - **111 · Web'in vitrini.** Oyunun tanıtım sayfası üç dilde: ne
   oynanıyor, kareler, oyna düğmesi, Steam ve mağaza bağlantıları
   (açılınca); paylaşım önizlemesi. Oyunun açılış bütçesine dokunmadan
   (ana parçada 1,2 KB kaldı).
+  - `/tanitim/`, `/tanitim/en/`, `/tanitim/de/`: oyunun görünüşüyle, altı
+    kare, oyunun sayıları ve altı oyun yolu. "Oyna" oyunu sayfanın
+    dilinde açıyor.
+  - Steam ve iki mağaza "Yakında"; bağlantı `STORE_LINKS`'e yazılınca
+    düğme.
+  - Her dilin paylaşım kartı. Oyunun kendi sayfası da önizleniyor.
+  - Sayılar ve adlar bir testle oyuna bağlı. Vitrin oyunun önbelleğine
+    girmiyor; açılış bütçesi aynı.
+
+  — bu PR
 - **112 · Steam'e hazırlık.** Mağaza sayfasının görselleri ve kareleri
   bugünkü oyunla, kısa tanıtım videosunun malzemesi, SteamPipe
   yüklemesinin CI'dan (yükleme hesabı kullanıcıdan gelirse).

@@ -140,6 +140,18 @@ const missing = ['index.html', 'manifest.webmanifest', ...files.filter((file) =>
 check('Hizmet çalışanı paketin her parçasını önbelleğe alıyor, haritaları almıyor',
   precache.length > 0 && missing.length === 0 && !precache.some((file) => file.endsWith('.map')) && /const VERSION = "[0-9a-f]{12}"/.test(sw),
   `${precache.length} dosya${missing.length ? ` · eksik: ${missing.slice(0, 3).join(', ')}` : ''}`);
+
+// Web'in vitrini (Tur 111): üç dilin sayfası pakette, ama oyunun önbelleğinde
+// değil. Oyunu kuran oyuncu tanıtımın ~2 MB karesini indirmiyor.
+const vitrinPages = ['tanitim/index.html', 'tanitim/en/index.html', 'tanitim/de/index.html'];
+check('Vitrinin üç sayfası pakette, hizmet çalışanının listesinde değil',
+  vitrinPages.every((file) => fs.existsSync(path.join(DIST, file))) && !precache.some((file) => file.startsWith('tanitim/')),
+  vitrinPages.filter((file) => !fs.existsSync(path.join(DIST, file))).join(', ') || `${precache.filter((file) => file.startsWith('tanitim/')).length} vitrin dosyası listede`);
+// Oyunun adresi paylaşılınca vitrinin Türkçe kartı çıkıyor; kart pakette.
+const shareCard = /<meta property="og:image" content="https:\/\/[^"]+?\/(tanitim\/paylasim-tr\.jpg)"/.exec(html)?.[1];
+check('Oyunun sayfası paylaşımda önizleniyor: kart vitrinden, pakette',
+  shareCard !== undefined && fs.existsSync(path.join(DIST, shareCard)) && /<meta name="twitter:card" content="summary_large_image"/.test(html),
+  shareCard ?? 'og:image yok');
 const manifest = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.webmanifest'), 'utf8'));
 const icons = manifest.icons ?? [];
 check('Manifest kurulabilir: ad, kapsam, tam ekran, 192 ve 512 simgesi, maskelenebilir simge; dosyalar pakette',
