@@ -27,7 +27,7 @@ export { CeoPortrait } from './CeoPortrait';
 export { NewGameScreen } from './NewGame';
 export { isCampaignRun, markCampaignRun } from './campaignRuns';
 export { ScenarioBriefScreen, ScenarioResultScreen, scenarioToLaunch } from './ScenarioScreens';
-export { recordScenarioResult, scenarioRecord } from './scenarioBest';
+export { bestStars, recordScenarioResult, scenarioRecord } from './scenarioBest';
 export { CareerPanel, CareerRunLine } from './CareerPanel';
 export { careerSummary, careerUnlockedIds, observeCareer, subscribeCareer, syncCareer } from './career';
 export { useCareerWatch } from './useCareerWatch';

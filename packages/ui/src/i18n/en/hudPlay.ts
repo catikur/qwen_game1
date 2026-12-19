@@ -286,4 +286,10 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.story.bridgeWon': '{title} was won, but some of its stars are still out there; you can always go back for them.',
   'hud.story.bridgeMissed': '{title} is not won yet; the road stays open, and you can go back and finish it.',
   'hud.story.finale': 'From a company about to sink to a holding across two cities: the campaign is over, the story is yours.',
+  // Tur 107: taşınan miras — açılış ekranında önceki senaryonun payı ve bedeli.
+  'hud.legacy.label': 'Carried legacy',
+  'hud.legacy.offer': 'Previous scenario: {from} · {stars} ({count}/3). Legacy: {cash} in cash.',
+  'hud.legacy.cost': 'The price: {name} knows you and starts out hostile; they may open a price war, outbid you out of spite and lobby against you. Leave it and the run starts without the legacy.',
+  'hud.legacy.claim': 'Take the legacy (+{cash})',
+  'hud.legacy.claimed': 'Legacy taken: {cash} added to your cash; {name} starts out hostile.',
 };

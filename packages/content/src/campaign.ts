@@ -72,4 +72,26 @@ export function campaignChapterOf(scenarioId: string): CampaignChapterDef | unde
   return CAMPAIGN_CHAPTERS.find((chapter) => (chapter.scenarios as readonly string[]).includes(scenarioId));
 }
 
+/**
+ * Taşınan miras (Tur 107): kampanyadan kurulan senaryoda, kampanyanın
+ * sırasında önceki senaryonun en iyi yıldızı kadar pay. Oyuncu açılış
+ * ekranında mirası alırsa kasası yıldız başına bu payla büyüyor; bedeli
+ * şehrin en değerli rakibinin husumeti ("Sen o Kurtarma'yı çeviren
+ * şirketsin"). Almazsa senaryo eskisi gibi başlıyor. Miras bedava değil:
+ * husumetli rakip fiyat savaşı açıyor, ihalede inadına artırıyor, lobide
+ * karşı çıkıyor, taşıma teklifi getirmiyor (Rakipler 2.0).
+ */
+export const CAMPAIGN_LEGACY: { readonly cashPerStar: number; readonly skip: readonly string[] } = {
+  /** Önceki senaryonun yıldızı başına kasanın payı (üç yıldızda %15). */
+  cashPerStar: 0.05,
+  /**
+   * Mirasın sunulmadığı senaryolar: bedeli kazanmayı kapatıyor. Kentsel
+   * dönüşümde hedef dönüşüm ihalelerinde; husumetli rakip onları inadına
+   * artırıp kazanıyor, proje 235. günün baskınına yetişmiyor. Ölçüm (Tur
+   * 107): ihaleye kararlı geliştirici yalnız husumetle dört, beş ve altı
+   * günlük tempoda da devralınıyor, yalnız nakitle üçünde de kazanıyor.
+   */
+  skip: ['renewal'],
+};
+
 localizeList(CAMPAIGN_CHAPTERS, 'campaign', ['name', 'blurb']);

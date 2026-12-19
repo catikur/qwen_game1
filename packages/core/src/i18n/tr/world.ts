@@ -8,6 +8,8 @@ export const world = {
 
   // scenario.ts, systems/scenario.ts — senaryo modu (Tur 39)
   'core.scenario.startTitle': 'Senaryo: {title}',
+  'core.scenario.legacyTitle': 'Miras: kasaya {cash} ({from})',
+  'core.scenario.legacyBody': '{name} seni tanıyor ve unutmadı: husumetli başlıyor; fiyat savaşı açabilir, ihalede inadına artırabilir, lobide karşına çıkabilir.',
   'core.scenario.rescueRaidTitle': '{name} hisselerini topluyor: %{percent}',
   'core.scenario.rescueRaidBody':
     'Pay %50\'yi geçerse şirket gider. Kendi hisseni geri al ya da halka arzla yatırımcı getir (borsa paneli); baskıncı yalnızca kendinden belirgin küçüğe saldırıyor.',

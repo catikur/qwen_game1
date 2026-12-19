@@ -4,7 +4,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
 import { CAMPAIGN_CHAPTERS, CAMPAIGN_CHAPTER_STORIES, CAMPAIGN_STORIES, CAMPAIGN_STORY_BY_ID, NPC_PROFILES, SCENARIO_BY_ID } from '@capital/content';
 import { createScenarioGame } from '@capital/core';
-import { BriefStory, campaignBridge, storyOutro } from '../src/CampaignStory';
+import { BriefLegacy, BriefStory, campaignBridge, storyOutro } from '../src/CampaignStory';
 
 const brief = (id: string, stars: Record<string, number>) => renderToStaticMarkup(createElement(BriefStory, { id, stars }));
 const stemOf = (name: string) => name.split(' ')[0]!;
@@ -149,5 +149,21 @@ describe('kampanyanın hikâyesi', () => {
       if (entry.id === 'conquest') continue;
       assert.match(entry.lost, /bu kez|bu yaz/, entry.id);
     }
+  });
+
+  test('taşınan miras (Tur 107): teklif kaynağı, yıldızı, payı ve bedelini söylüyor; alınınca düğme yok', () => {
+    const legacy = { from: 'rescue', stars: 2, cash: 500_000, rivalId: 'npc_x' };
+    const offered = renderToStaticMarkup(createElement(BriefLegacy, { legacy, rivalName: 'Nova Holding', onClaim: () => {} }));
+    assert.match(offered, /data-scenario-legacy="offered"/);
+    assert.match(offered, new RegExp(`Önceki senaryo: ${SCENARIO_BY_ID.rescue!.title} · ★★☆ \\(2/3\\)`));
+    assert.match(offered, /Nova Holding seni tanıyor ve husumetli başlıyor/);
+    assert.match(offered, /Almazsan koşu mirassız başlar/);
+    assert.match(offered, /<button type="button" data-legacy-claim="true">Mirası al \(\+[^)]+\)<\/button>/);
+    const claimed = renderToStaticMarkup(
+      createElement(BriefLegacy, { legacy: { ...legacy, claimed: true }, rivalName: 'Nova Holding', onClaim: () => {} }),
+    );
+    assert.match(claimed, /data-scenario-legacy="claimed"/);
+    assert.match(claimed, /Miras alındı: kasaya .+ girdi; Nova Holding husumetli başlıyor\./);
+    assert.equal(claimed.includes('data-legacy-claim'), false);
   });
 });

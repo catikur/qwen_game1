@@ -11016,6 +11016,37 @@ async function finish(browser, consoleErrors) {
       crisisStory.story === 'crisis' && crisisStory.prologue.length === 0 && crisisStory.bridge === 'won'
         && /^Kurtarma kazanıldı ama yıldızların bir kısmı orada kaldı/.test(crisisStory.bridgeText) && /Nova ile Meridyen/.test(crisisStory.opening),
       JSON.stringify(crisisStory));
+    // Taşınan miras (Tur 107): Kurtarma'nın iki yıldızı açılış kasasının %10'u; bedeli kinli olmayan en değerli rakip.
+    const legacyView = () => kp.evaluate(() => {
+      const s = window.__capital.getState();
+      const legacy = s.scenario?.legacy ?? null;
+      return {
+        state: document.querySelector('[data-scenario-legacy]')?.getAttribute('data-scenario-legacy') ?? null,
+        text: document.querySelector('[data-scenario-legacy]')?.textContent ?? '',
+        button: document.querySelector('[data-legacy-claim]')?.textContent ?? null,
+        brief: [...document.querySelectorAll('[data-scenario-brief] p.muted')].map((p) => p.textContent).join(' | '),
+        cash: s.companies[s.playerCompanyId].cash,
+        news: s.news.filter((n) => n.title.startsWith('Miras:')).length,
+        legacy,
+        stance: legacy ? (s.companies[legacy.rivalId]?.relation?.stance ?? null) : null,
+        rival: legacy ? (s.companies[legacy.rivalId]?.name ?? null) : null,
+      };
+    });
+    const offer = await legacyView();
+    check('Kampanyanın açılışında taşınan miras: Kurtarma iki yıldız, kasaya %10 (500 B ₺), bedeli husumetli başlayan rakip; alınmadan kasa aynı',
+      offer.state === 'offered' && offer.legacy?.from === 'rescue' && offer.legacy?.stars === 2 && offer.legacy?.cash === 500_000
+        && /Önceki senaryo: Kurtarma · ★★☆ \(2\/3\)\. Miras: kasaya 500 B ₺\./.test(offer.text)
+        && offer.rival !== null && offer.text.includes(`${offer.rival} seni tanıyor ve husumetli başlıyor`)
+        && offer.button === 'Mirası al (+500 B ₺)' && offer.stance !== 'hostile',
+      JSON.stringify({ state: offer.state, legacy: offer.legacy, rival: offer.rival, stance: offer.stance, button: offer.button, text: offer.text.slice(0, 160) }));
+    await kp.locator('[data-legacy-claim]').click();
+    await kp.waitForSelector('[data-scenario-legacy="claimed"]', { timeout: 5000 }).catch(() => null);
+    const taken = await legacyView();
+    check('"Mirası al": kasaya 500 B ₺, rakip husumetli, düğme gidiyor; açılış ekranının kasası mirasla',
+      taken.state === 'claimed' && taken.cash === offer.cash + 500_000 && taken.legacy?.claimed === true && taken.stance === 'hostile'
+        && taken.button === null && taken.news === 1 && taken.text.includes(`Miras alındı: kasaya 500 B ₺ girdi; ${offer.rival} husumetli başlıyor.`)
+        && taken.brief.includes('5,50 M ₺'),
+      JSON.stringify({ state: taken.state, cash: [offer.cash, taken.cash], stance: taken.stance, button: taken.button, brief: taken.brief.slice(0, 120) }));
     await kp.locator('[data-scenario-begin]').click();
     // Üç yıldızın üstü ama zafer eşiğinin altı (senaryo bölümündeki gibi).
     await kp.evaluate(() => {
@@ -11068,8 +11099,15 @@ async function finish(browser, consoleErrors) {
     check('Sıradaki senaryonun açılışında köprü az önceki sonuçtan: Krizin ortasında üç yıldızla kapandı',
       consortiumStory.story === 'consortium' && consortiumStory.bridge === 'gold' && /^Krizin ortasında üç yıldızla kapandı/.test(consortiumStory.bridgeText),
       JSON.stringify(consortiumStory));
+    // Miras alınmadan başlanınca (Tur 107): teklif kalkıyor, kasa ve rakip olduğu gibi.
+    const unclaimed = await legacyView();
     await kp.locator('[data-scenario-begin]').click().catch(() => {});
     await kp.waitForTimeout(300);
+    const skipped = await legacyView();
+    check('Sıradaki senaryoda üç yıldızlı miras (%15) sunuluyor; alınmadan başlanınca teklif kalkıyor, miras haberi yok, rakip aynı',
+      unclaimed.state === 'offered' && unclaimed.legacy?.from === 'crisis' && unclaimed.legacy?.stars === 3 && /\(3\/3\)/.test(unclaimed.text)
+        && skipped.state === null && skipped.legacy?.claimed === undefined && skipped.news === 0 && skipped.stance === unclaimed.stance,
+      JSON.stringify({ offered: unclaimed.state, legacy: unclaimed.legacy, after: skipped.state, news: skipped.news, stance: [unclaimed.stance, skipped.stance] }));
     await kp.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));
     await kp.locator('.topbar-actions [data-panel="saves"]').click();
     await kp.waitForTimeout(300);

@@ -36,7 +36,7 @@ import { CareerRunLine } from './CareerPanel';
 import { starRow, starThresholds } from './stars';
 import { VICTORY_DELAY_MS, useMomentDelay } from './MomentLayers';
 import { CityCardButton } from './CityCard';
-import { BriefStory, ChapterPrologue, StoryFinale, storyOutro } from './CampaignStory';
+import { BriefLegacy, BriefStory, ChapterPrologue, StoryFinale, storyOutro } from './CampaignStory';
 import { isCampaignRun } from './campaignRuns';
 
 /**
@@ -204,6 +204,14 @@ export function ScenarioBriefScreen(): ReactElement | null {
         <h2>{def.title}</h2>
         {/* Kampanyadan kurulan koşuda hikâye (Tur 106): bölümün girişi, önceki senaryoya köprü, anlatı. */}
         {isCampaignRun(state) && <BriefStory id={def.id} stars={bestStars()} />}
+        {/* Taşınan miras (Tur 107): kampanyanın önceki senaryosundan; teklif yalnız bu ekranda. */}
+        {scenario.legacy && (
+          <BriefLegacy
+            legacy={scenario.legacy}
+            rivalName={state.companies[scenario.legacy.rivalId]?.name ?? ''}
+            onClaim={() => run({ type: 'CLAIM_LEGACY' })}
+          />
+        )}
         <p>{def.brief}</p>
         <p className="scenario-goal">
           <span className="tag good">{t('hud.scenario.goal')}</span> {scenarioGoalText(def)}

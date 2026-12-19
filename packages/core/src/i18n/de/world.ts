@@ -10,6 +10,8 @@ export const world: Record<keyof typeof trWorld, string> = {
 
   // scenario.ts, systems/scenario.ts — scenario mode (Round 39)
   'core.scenario.startTitle': 'Szenario: {title}',
+  'core.scenario.legacyTitle': 'Erbe: {cash} in die Kasse ({from})',
+  'core.scenario.legacyBody': '{name} kennt dich und hat nichts vergessen: Die Firma startet feindselig; Preiskrieg, Trotzgebote bei Auktionen und Gegenlobbying sind möglich.',
   'core.scenario.rescueRaidTitle': '{name} kauft deine Aktien auf: {percent}\u00a0%',
   'core.scenario.rescueRaidBody':
     'Steigt der Anteil über 50\u00a0%, ist das Unternehmen weg. Kauf eigene Aktien zurück oder hol mit einer Kapitalerhöhung Investoren herein (Börsen-Panel); ein Angreifer nimmt sich nur Unternehmen vor, die deutlich kleiner sind als er selbst.',

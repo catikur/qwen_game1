@@ -1,4 +1,4 @@
-import { CAMPAIGN_CHAPTERS } from '@capital/content';
+import { CAMPAIGN_CHAPTERS, CAMPAIGN_LEGACY } from '@capital/content';
 import type { CampaignChapterDef, CampaignChapterId } from '@capital/content';
 
 /**
@@ -90,4 +90,33 @@ export function campaignProgress(stars: Readonly<Record<string, number>>): Campa
 /** İki durum arasında yeni açılan bölümler (sonuç ekranı: "Bölüm II açıldı"). */
 export function campaignUnlockedBetween(before: CampaignProgress, after: CampaignProgress): CampaignChapterStatus[] {
   return after.chapters.filter((chapter) => chapter.unlocked && !before.chapters[chapter.index]?.unlocked);
+}
+
+/** Kampanyanın senaryoları sırayla: bölümler art arda. */
+export function campaignOrder(): string[] {
+  return CAMPAIGN_CHAPTERS.flatMap((chapter) => [...chapter.scenarios] as string[]);
+}
+
+/** Mirasın kaynağı: kampanyanın sırasında önceki senaryo ve en iyi yıldızı (1..3). */
+export interface CampaignLegacySource {
+  from: string;
+  stars: number;
+}
+
+/**
+ * Taşınan miras (Tur 107): kampanyanın sırasında önceki senaryo (bölüm
+ * sınırında önceki bölümün sonuncusu) en az bir yıldızla kazanıldıysa
+ * onun en iyi yıldızı. Kampanyanın ilk senaryosunda, kampanyada olmayan
+ * senaryoda, önceki senaryo kazanılmadıysa ve bedeli kazanmayı kapatan
+ * senaryoda (`CAMPAIGN_LEGACY.skip`) miras yok. Köprü cümlesiyle (Tur 106)
+ * aynı önceki senaryo.
+ */
+export function campaignLegacyFor(stars: Readonly<Record<string, number>>, id: string): CampaignLegacySource | null {
+  const order = campaignOrder();
+  const at = order.indexOf(id);
+  // Bedeli kazanmayı kapatan senaryoda miras yok (`CAMPAIGN_LEGACY.skip`).
+  if (at <= 0 || CAMPAIGN_LEGACY.skip.includes(id)) return null;
+  const from = order[at - 1]!;
+  const best = Math.max(0, Math.min(CAMPAIGN_MAX_STARS, Math.floor(stars[from] ?? 0)));
+  return best > 0 ? { from, stars: best } : null;
 }

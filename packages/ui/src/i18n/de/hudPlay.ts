@@ -286,4 +286,10 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.story.bridgeWon': '{title} ist gewonnen, aber ein Teil der Sterne liegt noch dort; du kannst jederzeit zurück und sie holen.',
   'hud.story.bridgeMissed': '{title} ist noch nicht gewonnen; der Weg bleibt offen, du kannst zurück und es zu Ende bringen.',
   'hud.story.finale': 'Von einer Firma kurz vor dem Untergang zu einer Holding in zwei Städten: Die Kampagne ist vorbei, die Geschichte gehört dir.',
+  // Tur 107: taşınan miras — açılış ekranında önceki senaryonun payı ve bedeli.
+  'hud.legacy.label': 'Mitgebrachtes Erbe',
+  'hud.legacy.offer': 'Vorheriges Szenario: {from} · {stars} ({count}/3). Erbe: {cash} in die Kasse.',
+  'hud.legacy.cost': 'Der Preis: {name} kennt dich und beginnt feindselig; Preiskrieg, Trotzgebote bei Auktionen und Gegenlobbying sind möglich. Lässt du es liegen, beginnt der Lauf ohne Erbe.',
+  'hud.legacy.claim': 'Erbe annehmen (+{cash})',
+  'hud.legacy.claimed': 'Erbe angenommen: {cash} in der Kasse; {name} beginnt feindselig.',
 };

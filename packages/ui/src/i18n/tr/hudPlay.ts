@@ -286,4 +286,10 @@ export const hudPlay = {
   'hud.story.bridgeWon': '{title} kazanıldı ama yıldızların bir kısmı orada kaldı; dönüp almak her zaman mümkün.',
   'hud.story.bridgeMissed': '{title} henüz kazanılmadı; yol yine de açık, dönüp kapatabilirsin.',
   'hud.story.finale': 'Batmak üzere olan bir şirketten iki şehirlik bir holdinge: kampanya bitti, hikâye senin.',
+  // Tur 107: taşınan miras — açılış ekranında önceki senaryonun payı ve bedeli.
+  'hud.legacy.label': 'Taşınan miras',
+  'hud.legacy.offer': 'Önceki senaryo: {from} · {stars} ({count}/3). Miras: kasaya {cash}.',
+  'hud.legacy.cost': 'Bedeli: {name} seni tanıyor ve husumetli başlıyor; fiyat savaşı açabilir, ihalede inadına artırabilir, lobide karşına çıkabilir. Almazsan koşu mirassız başlar.',
+  'hud.legacy.claim': 'Mirası al (+{cash})',
+  'hud.legacy.claimed': 'Miras alındı: kasaya {cash} girdi; {name} husumetli başlıyor.',
 } as const;

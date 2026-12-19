@@ -14,6 +14,8 @@ export const commands = {
   'core.engine.scenarioRulesLocked': 'Senaryoda oyun kuralları değiştirilemez.',
   'core.engine.noScenario': 'Süren bir senaryo yok.',
   'core.engine.scenarioBriefSeen': 'Senaryo zaten başladı.',
+  'core.engine.noLegacy': 'Bu senaryoda alınacak miras yok.',
+  'core.engine.legacyClaimed': 'Miras zaten alındı.',
   'core.engine.scenarioRunning': 'Senaryo sürüyor.',
   'core.engine.scenarioScreenPending': 'Önce senaryonun ekranını kapat ("Başla" ya da "Serbest oyuna devam").',
   'core.engine.noVictory': 'Henüz bir zafer yok.',
