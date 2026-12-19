@@ -5,7 +5,7 @@ import type { ScenarioDef } from '@capital/content';
 import {
   campaignChapterNumber,
   campaignProgress,
-  campaignUnlockedBetween,
+  campaignNewsBetween,
   chainGoalStatus,
   formatMoney,
   freightGoalStatus,
@@ -27,7 +27,7 @@ import {
   tradeLines,
   tradeProfitToday,
 } from '@capital/core';
-import type { CampaignChapterStatus, GameState, ScenarioState } from '@capital/core';
+import type { CampaignNews, GameState, ScenarioState } from '@capital/core';
 import { useGame, useGameState } from './useGame';
 import { bestStars, recordScenarioResult, scenarioRecord, scenarioRunKey } from './scenarioBest';
 import { t } from './i18n';
@@ -262,7 +262,7 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
     : '';
   const [best, setBest] = useState(false);
   // Kampanyanın haberi (Tur 105): bu sonuçla açılan bölüm ya da biten kampanya.
-  const [campaignNews, setCampaignNews] = useState<{ unlocked: CampaignChapterStatus[]; complete: boolean } | null>(null);
+  const [campaignNews, setCampaignNews] = useState<CampaignNews | null>(null);
   // Önemli an (Tur 63): kazanılan senaryoda da havai fişek önce, sonuç ekranı
   // zafer ekranı gibi biraz sonra; yoksa kutlama sonucun perdesinin altında
   // başlıyordu (Codex #93). Kayıttan açılan sonuç, azaltılmış hareket ve veri
@@ -279,7 +279,7 @@ export function ScenarioResultScreen({ onNewGame, onReplay }: { onNewGame: () =>
     setBest(recordScenarioResult(def.id, runKey, scenario.stars ?? 0, scenario.score ?? 0, def));
     if (before) {
       const after = campaignProgress(bestStars());
-      setCampaignNews({ unlocked: campaignUnlockedBetween(before, after), complete: after.complete && !before.complete });
+      setCampaignNews(campaignNewsBetween(before, after));
     }
   }, [pending, runKey]);
 

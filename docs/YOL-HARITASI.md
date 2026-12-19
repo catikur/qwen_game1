@@ -47,7 +47,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **10 · Turizm ve konaklama** | Geç oyuna yeni bir iş ve kendi kâr kaynağı | 91–95 | Otel ve ziyaretçi oynanıyor, turizm kârın kendi kaynağı, turizmle senaryolar | **bitti** (Tur 95) |
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
-| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | sürüyor (Tur 105–108) |
+| **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
 
 ### Faz 1 · Ürün temeli
@@ -878,14 +878,46 @@ Turlar (taslak, Tur 104'ün sonunda; kullanıcı değiştirebilir):
     bölümü ve kampanyanın yıldızlarını söylüyor.
   - Sürüm 1.20.0; simülasyon aynı (lig izi `aec289efca1d7651`).
 
-  — bu PR
+  — bitti (#140)
 - **109 · Değerlendirme ve Faz 13 raporu.**
+  - Kampanyanın eğrisi denge testinin vekilleriyle: tavsiyeye uyan her
+    bölümün kilidini açıp sonuna varıyor (28/51 yıldız), en iyi vekiller
+    33/51; üç yıldız hiçbir vekilde yok (tasarım). Miras dokuz senaryoda
+    iyileştiriyor, dördünde kötüleştiriyor; toplam yıldız aynı. Ayar
+    gerekmedi; Tur 104'ün zorluk sorusu kampanya için kapandı.
+  - Kampanyanın bitişi teste girdi: sonuç ekranının haberi saf işlevde
+    (`campaignNewsBetween`), "Kampanya tamam" ve son cümle tarayıcıda
+    (5 kontrol).
+  - Faz 13'ün raporu `DURUM.md`'de: sayım Tur 104'le aynı (simülasyon
+    değişmedi), on yedi senaryo altı bölümde, 36 başarım.
+  - Sürüm aynı (1.20.0); simülasyon aynı (lig izi `aec289efca1d7651`).
+
+  — bu PR
 
 ### Faz 14 · Yayın
 
 Ana oyunun Steam yayını, Lite'ın mağazalara çıkışı ve ilk oyuncular,
 web'in vitrini (kullanıcı, Faz 10'un sonunda: "A altındaki maddeler").
 Hesaplar ve sırlar kullanıcıda; depo tarafı adım adım hazırlanıyor.
+
+Turlar (taslak, Tur 109'un sonunda; kullanıcı değiştirebilir):
+
+- **110 · Yayının bugünü.** Üç kanalın (Steam, Lite'ın iki mağazası,
+  web) depoda hazır olanı ve eksiği tek listede ölçülüyor: mağaza
+  metinleri ve görselleri bugünkü oyunu (kampanya, sağlık, turizm)
+  anlatıyor mu, derleme ve gönderim adımları koşuyor mu, kullanıcının
+  hesabında hangi adım hangi sırayla. `YAYIN.md` ve `STEAM.md` güncel.
+- **111 · Web'in vitrini.** Oyunun tanıtım sayfası üç dilde: ne
+  oynanıyor, kareler, oyna düğmesi, Steam ve mağaza bağlantıları
+  (açılınca); paylaşım önizlemesi. Oyunun açılış bütçesine dokunmadan
+  (ana parçada 1,2 KB kaldı).
+- **112 · Steam'e hazırlık.** Mağaza sayfasının görselleri ve kareleri
+  bugünkü oyunla, kısa tanıtım videosunun malzemesi, SteamPipe
+  yüklemesinin CI'dan (yükleme hesabı kullanıcıdan gelirse).
+- **113 · Lite'ın ilk oyuncuları.** TestFlight ve Play kapalı testinin
+  sürümü, mağaza kayıtlarının metni ve görselleri, ilk geri bildirimin
+  yolu (Sorun bildir, Tur 88).
+- **114 · Değerlendirme ve Faz 14 raporu.**
 
 ## Her fazda sürecek işler
 
@@ -919,12 +951,13 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
-| **Rakipler de dürüst tahminle mi kursun? (Tur 104)** | zorluk | **evet** (varsayılan): yapı menüsünün tahmini tek; rakiplerin eski iyimser tahmini kötü yatırım demekti. Meridyen daha isabetli: Acımasız'da sekiz tohumun 6'sı yerine 5'i kazanılıyor, şehir türlerinde sarsıntıya göre 63 koşunun 0–3'ünde vekil eşiği geçip Meridyen'in arkasında kalıyor. Kullanıcı zorluğun yeniden ayarını isteyebilir (Faz 13'ün kampanya eğrisiyle) |
+| **Rakipler de dürüst tahminle mi kursun? (Tur 104)** | zorluk | **evet** (varsayılan): yapı menüsünün tahmini tek; rakiplerin eski iyimser tahmini kötü yatırım demekti. Meridyen daha isabetli: Acımasız'da sekiz tohumun 6'sı yerine 5'i kazanılıyor, şehir türlerinde sarsıntıya göre 63 koşunun 0–3'ünde vekil eşiği geçip Meridyen'in arkasında kalıyor. Kullanıcı zorluğun yeniden ayarını isteyebilir. Tur 109: kampanyanın eğrisi ayar istemedi (tavsiyeye uyan her bölümü açıyor); serbest şehrin Acımasız'ı açık |
 | **Sağlık Kliniği nereye? (Tur 101)** | Faz 12 | **yeni sağlık kategorisine** (kullanıcı: "Dağıt ve varsayılanla"): hizmetin talebi küçüldü, eski kayıtta klinik sağlığa taşınıyor |
 | **Sağlık bir zafer yolu mu? (Tur 101)** | Faz 12 | **evet, eşikle** (kullanıcı: "Dağıt ve varsayılanla"): kârın en az %10'u klinik ve hastaneden |
 | **Rakip hastane kursun mu? (Tur 101)** | Tur 101 | **hayır, hastane oyuncunun** (varsayılan, ölçümle: rakip hastanesi oyun başına 3–5, rakiplerin geç oyunu +%8–41); Tur 102'de sınırlı olarak yeniden ele alınabilir |
 | **Rezidans (Tur 100)** | Tur 100 | **zengin bölgede lüks kira** (kullanıcı: "Dağıt ve A ile devam"): kiracının primi gelir düzeyiyle, zengin kiracı bölge başına sınırlı |
 | **Araştırma ve pazarlama (Tur 99)** | Tur 99 | **dolu mağaza primi kendi geri çevirdiği müşteriden alıyor** (kullanıcı: "A ile devam") |
+| **Faz 14'ün turları** | Faz 14 | **110 yayının bugünü · 111 web'in vitrini · 112 Steam'e hazırlık · 113 Lite'ın ilk oyuncuları · 114 değerlendirme** (taslak, Tur 109; kullanıcı Tur 110'dan önce değiştirebilir). Hesap açan, ücret ödeyen ve mağazaya gönderen adımlar kullanıcıda |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |
 | **Faz 9: Faz 8'den sonra ne?** | sıra | **Yayın ve canlı işletim** (kullanıcı Faz 8'in sonunda "devam et" dedi; önerilen varsayılan). Öbür seçenekler kullanıcı isterse: ana oyuna yeni içerik (şehir türleri, senaryolar) ya da Lite'a yeni zincir ve ada |

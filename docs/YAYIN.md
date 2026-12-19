@@ -28,7 +28,11 @@ sağlık kategorisi, hastane ve sağlık yolu, şema v11); 1.14.0 (Tur 102:
 salgın ve şehrin sağlığı, meclisin salgın önergesi, şema aynı); 1.15.0
 (Tur 103: senaryo paketi IV, hasta hedefi, iki sağlık rozeti, şema aynı);
 1.16.0 (Tur 104: yapı menüsünün dürüst tahmini, girişten sonraki fiyat ve
-kendi şubelerine etkisi, şema aynı).
+kendi şubelerine etkisi, şema aynı); 1.17.0 (Tur 105: kampanya, şema
+aynı); 1.18.0 (Tur 106: kampanyanın hikâyesi); 1.19.0 (Tur 107: taşınan
+miras); 1.20.0 (Tur 108: kampanyanın finali, üç şehrin holdingi, 36
+başarım). Tur 105–108'de simülasyon aynı: lig sunucusunun dağıtılması
+gerekmedi.
 
 ## 1. Sürüm numarası
 

@@ -92,6 +92,18 @@ export function campaignUnlockedBetween(before: CampaignProgress, after: Campaig
   return after.chapters.filter((chapter) => chapter.unlocked && !before.chapters[chapter.index]?.unlocked);
 }
 
+/** Sonuç ekranının kampanya haberi: bu sonuçla açılan bölümler ve kampanyanın bu sonuçla bitip bitmediği. */
+export interface CampaignNews {
+  unlocked: CampaignChapterStatus[];
+  /** Kampanya bu sonuçla tamamlandı (önceden tam değildi); yeniden kazanmak haberi tekrarlamıyor. */
+  complete: boolean;
+}
+
+/** İki durum arasındaki haber (Tur 105; bitişin saf hâli Tur 109). */
+export function campaignNewsBetween(before: CampaignProgress, after: CampaignProgress): CampaignNews {
+  return { unlocked: campaignUnlockedBetween(before, after), complete: after.complete && !before.complete };
+}
+
 /** Kampanyanın senaryoları sırayla: bölümler art arda. */
 export function campaignOrder(): string[] {
   return CAMPAIGN_CHAPTERS.flatMap((chapter) => [...chapter.scenarios] as string[]);

@@ -2,8 +2,10 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
+import { SCENARIOS } from '@capital/content';
 import { GameEngine, campaignProgress, createScenarioGame } from '@capital/core';
 import { CampaignView, currentCampaign } from '../src/CampaignView';
+import { StoryFinale } from '../src/CampaignStory';
 import { recordScenarioResult, scenarioRunKey } from '../src/scenarioBest';
 import { isCampaignRun, markCampaignRun } from '../src/campaignRuns';
 
@@ -27,6 +29,24 @@ describe('kampanya ekranı', () => {
     // Sıradaki kurtarmadan sonraki ilk kazanılmamış: kriz; kartında not.
     assert.match(html, /<li data-campaign-next=""><button[^>]*data-scenario="crisis"[\s\S]*?Sıradaki/);
     assert.match(html, /3\/51 yıldız · 1\/17 senaryo kazanıldı/);
+  });
+
+  test('kampanya tam: özetin işareti, bütün bölümler açık; bir senaryo eksikse işaret yok (Tur 109)', () => {
+    const allOne = Object.fromEntries(SCENARIOS.map((def) => [def.id, 1]));
+    const render = (stars: Record<string, number>) =>
+      renderToStaticMarkup(createElement(CampaignView, { progress: campaignProgress(stars), selectedId: 'rescue', onSelect: () => {} }));
+    const done = render(allOne);
+    assert.match(done, /17\/51 yıldız · 17\/17 senaryo kazanıldı<span data-campaign-complete="true"> · kampanya tamam<\/span>/);
+    assert.ok(chapters(done).every((chapter) => chapter.includes(':true:')), chapters(done).join(' '));
+    assert.equal(done.includes('data-campaign-lock'), false);
+    const missing = render({ ...allOne, finale: 0 });
+    assert.equal(missing.includes('data-campaign-complete'), false);
+    assert.match(missing, /16\/17 senaryo kazanıldı/);
+  });
+
+  test('kampanyanın son cümlesi (Tur 108): sonuç ekranının finali', () => {
+    const html = renderToStaticMarkup(createElement(StoryFinale));
+    assert.equal(html, '<p class="scenario-story-outro" data-story-finale="true">Batmak üzere olan bir şirketten üç şehirlik bir holdinge: kampanya bitti, hikâye senin.</p>');
   });
 
   test('ilerleme senaryo kaydından: kazanılan senaryo kampanyada sayılıyor', () => {
