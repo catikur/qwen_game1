@@ -237,11 +237,95 @@ if (JITTER) {
  * dakikalık sınırına çarptılar. Aynı betiğin N kopyası aynı bölümleri aynı
  * sırayla geziyor; `--claim=DİZİN` verilince bir bölümü, dizinde onun
  * sırasıyla adlandırılmış dosyayı ilk açabilen kopya koşuyor (`'wx'`),
- * öbürleri atlıyor. Boşalan kopya sıradaki bölümü alıyor: ağır bölümler
- * nerede olursa olsun yük kendiliğinden dengeleniyor. Sonuçlar tek süreçle
- * birebir aynı; çıktıyı bölüm sırasıyla `tools/balance.mjs` birleştiriyor.
+ * öbürleri atlıyor. Boşalan kopya sıradaki bölümü alıyor (Tur 107'den beri
+ * ağırdan hafife; aşağıda). Sonuçlar tek süreçle birebir aynı; çıktıyı
+ * bölüm sırasıyla `tools/balance.mjs` birleştiriyor.
  */
 const CLAIM = process.argv.find((arg) => arg.startsWith('--claim='))?.slice('--claim='.length);
+
+/*
+ * MAKİNELERE PAYLAŞIM (Tur 107) — `tools/balance.mjs --shard=K/N`.
+ *
+ * Dört süreç de yetmedi. CI makinesinde bölümler yereldekinin ~2 katı
+ * sürüyor; en ağır iki bölüm (Zorluk değiştiricileri, Şehir türleri) tek
+ * başına ~15 dk. Dört süreçle denge 24,7 dk sürdü, iş 28 dk (sınır 30).
+ * CI dengeyi N makinede koşuyor: her bölüm, sırayla, o ana dek yükü en az
+ * olan makineye düşüyor. Yük `SECTION_SECONDS`'tan (CI'da ölçülen süre;
+ * tabloda olmayan bölüm `DEFAULT_SECTION_SECONDS`). Her kopya aynı sırayı
+ * aynı tabloyla gezdiği için paylaşım belirli; sonuç tek süreçle aynı.
+ *
+ * Süreçler arasında paylaşımda (`--claim`) bölümler önce toplanıyor, sonra
+ * ağırdan hafife koşuyor: dosya sırasında ağır bölüm sona kalınca öbür
+ * kopyalar boşta bekliyordu. Rapor yine bölüm sırasıyla birleşiyor.
+ */
+const SHARD = (() => {
+  const arg = process.argv.find((value) => value.startsWith('--shard='))?.slice('--shard='.length);
+  if (arg === undefined) return null;
+  const match = /^(\d+)\/(\d+)$/.exec(arg);
+  const k = Number(match?.[1]);
+  const n = Number(match?.[2]);
+  if (!match || n < 1 || k < 1 || k > n) throw new Error(`--shard K/N olmalı (1 ≤ K ≤ N): ${arg}`);
+  return { k, n };
+})();
+/** Bölümün CI'daki süresi, saniye (cf91f9b, dört süreç; Tur 107). */
+const SECTION_SECONDS: Readonly<Record<string, number>> = {
+  'Genel denge': 22,
+  'Tedarik zinciri': 76,
+  'Rekabet kolları': 30,
+  'Parsel ihalesi': 19,
+  'Borsa': 8,
+  'Sözleşmeler: dışarıdan gelen hedef': 2,
+  'Dönemler: şehrin makro iklimi': 16,
+  'Düşmanca devralma: oyun kaybedilebiliyor': 1,
+  'Kademeli imar: arazi kıtlığı yenileniyor': 4,
+  'Şehir zamanla gelişiyor': 6,
+  'Rakipler zarar eden şubeyi kapatıyor': 18,
+  'Hedefler, zafer ve zorluk': 271,
+  'Belediye meclisi ve yeni rakipler': 16,
+  'İşgücü ve sendika': 36,
+  'Banka ve kredi': 173,
+  'Sermaye piyasası: halka arz ve kurucu kilidi': 147,
+  'Rakip konsorsiyumu: güçlü ama pasif oyuncu': 52,
+  'Devralma emri: günlük tavan ve savunma': 14,
+  'Büyük şehir (5×5)': 70,
+  'Holding: ikinci şehir': 219,
+  'Rakip koltukları dolu kalıyor': 47,
+  'Senaryolar: kazanılabilir ama bedava değil': 25,
+  'Senaryolar II: konsorsiyum, zincir ve sponsor': 63,
+  'Senaryolar III: fetih ve holding': 180,
+  'Zorluk değiştiricileri': 929,
+  'Tohum Ligi: haftanın kuralı ve günün koşusu': 46,
+  'Lojistik: nakliye terminali ve taşıma sözleşmeleri': 22,
+  'Enerji: santraller, şebeke fiyatı ve enerji krizi': 51,
+  'Gayrimenkul: proje, kira ve kentsel dönüşüm': 70,
+  'Rakipler 2.0: husumet, ittifak ve tepkiler': 100,
+  'Senaryolar IV: nakliye, enerji ve dönüşüm': 96,
+  'Depo: önerinin dolaylı binası': 66,
+  'Ar-Ge ve pazarlama: önerinin dolaylı binaları': 140,
+  'Yollar: zafere farklı yollar': 203,
+  'Şehir türleri: liman, sanayi, başkent': 909,
+  'Turizm: otel ve ziyaretçi': 298,
+  'Sağlık: klinik ve hastane': 79,
+  'Salgın: şehrin sağlığı': 56,
+  'Şehirler arası hat: bir şehrin malı öbüründe': 5,
+  'Ticaretin fiyatı: fark, alım hattı ve rakipler': 87,
+  'Senaryolar V: ticaretle zafer': 124,
+  'Senaryolar VI: turizm': 21,
+  'Senaryolar VII: sağlık': 71,
+  'Hattın kendi etkisi: formun tahmini': 18,
+  'Hava: mevsimin takvimi': 5,};
+const DEFAULT_SECTION_SECONDS = 60;
+const sectionSeconds = (name: string) => SECTION_SECONDS[name] ?? DEFAULT_SECTION_SECONDS;
+const shardLoad: number[] = SHARD ? new Array<number>(SHARD.n).fill(0) : [];
+/** Bölüm bu makinenin mi (`--shard` yoksa hepsi). */
+function inShard(name: string): boolean {
+  if (!SHARD) return true;
+  let pick = 0;
+  for (let k = 1; k < SHARD.n; k++) if (shardLoad[k]! < shardLoad[pick]!) pick = k;
+  shardLoad[pick] = shardLoad[pick]! + sectionSeconds(name);
+  return pick === SHARD.k - 1;
+}
+
 let sectionIndex = 0;
 function claimSection(index: number): boolean {
   if (!CLAIM) return true;
@@ -254,10 +338,17 @@ function claimSection(index: number): boolean {
   }
 }
 const timings: Array<[string, number, number]> = [];
+const pending: Array<{ name: string; index: number; body: () => void }> = [];
 function section(name: string, body: () => void): void {
   const key = name.toLocaleLowerCase('tr');
   if (ONLY.length > 0 && !ONLY.some((filter) => key.includes(filter))) return;
+  if (!inShard(name)) return;
   const index = sectionIndex++;
+  // Paylaşımda bölümler dosyanın sonunda, ağırdan hafife (yukarıda).
+  if (CLAIM) pending.push({ name, index, body });
+  else runSection(name, index, body);
+}
+function runSection(name: string, index: number, body: () => void): void {
   if (!claimSection(index)) return;
   if (CLAIM) console.log(`@@bölüm ${index}`);
   console.log(`\n=== ${name} ===\n`);
@@ -7776,6 +7867,10 @@ section('Hava: mevsimin takvimi', () => {
     `${watched.storms} gün sahilde fırtına, şehirde fırtına`,
   );
 });
+
+// Paylaşımda toplanan bölümler: ağırdan hafife (MAKİNELERE PAYLAŞIM).
+pending.sort((a, b) => sectionSeconds(b.name) - sectionSeconds(a.name) || a.index - b.index);
+for (const { name, index, body } of pending) runSection(name, index, body);
 
 if (CLAIM) {
   // Paylaşımda özet `tools/balance.mjs`'e: bölümlerin sırası, süresi ve

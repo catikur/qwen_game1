@@ -1,5 +1,5 @@
-# Her PR'da ve main'e her girişte: tipler, birim testleri, denge, paket ve
-# tarayıcıda oynanabilirlik. PR'da duman koşusu (~2 dk), main'de tam koşu.
+# Her PR'da ve main'e her girişte: tipler, birim testleri, paket, denge (iki
+# makinede) ve tarayıcıda oynanabilirlik. PR'da duman koşusu (~2 dk), main'de tam koşu.
 name: CI
 
 on:
@@ -17,9 +17,9 @@ permissions:
 
 jobs:
   check:
-    name: Tip · test · denge · paket
+    name: Tip · test · paket
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -32,14 +32,6 @@ jobs:
         run: pnpm typecheck
       - name: Birim testleri
         run: pnpm test
-      # Bölümler iki süreçte (Tur 99): sırayla 20 dakikayı geçmişti, yavaş
-      # bir makinede 30 dakikalık sınıra çarpıyordu. Sonuç tek süreçle aynı.
-      # Dört süreçte (Tur 107): iki süreçle yavaş makinede denge 25 dakikayı
-      # buluyordu (iş 29 dk); mirasın koşularıyla sınır aşıldı. Açık
-      # depoda makine dört çekirdekli; en uzun iki bölüm (~7 dk) ayrı
-      # süreçlerde.
-      - name: Denge simülasyonu
-        run: pnpm balance --workers=4
       - name: Paket
         run: pnpm build
       - name: Paket bütçesi
@@ -49,6 +41,31 @@ jobs:
           name: web-dist
           path: apps/web/dist
           retention-days: 3
+
+  # Denge ayrı işte, iki makinede (Tur 107). Tur 99'da iki süreç: sırayla 20
+  # dakikayı geçmişti. Tur 107'de mirasın koşularıyla iş 30 dakikalık sınırı
+  # aştı; dört süreç de yetmedi (bu makinede bölümler yereldekinin ~2 katı,
+  # en ağır iki bölüm tek başına ~15 dk; denge 24,7 dk, iş 28 dk). Bölümler
+  # CI'daki sürelerine göre iki makineye düşüyor, her makinede ağırdan
+  # hafife (`balance.ts`, MAKİNELERE PAYLAŞIM). Sonuç tek süreçle aynı.
+  balance:
+    name: Denge · ${{ matrix.shard }}/2
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Denge simülasyonu
+        run: pnpm balance --shard=${{ matrix.shard }}/2 --workers=4
 
   playtest:
     name: Tarayıcıda oynanış

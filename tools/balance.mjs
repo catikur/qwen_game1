@@ -1,6 +1,10 @@
 // Denge testini N süreçte koşar (Tur 99).
 //
-// `node tools/balance.mjs [süzgeçler…] [--jitter=N] [--workers=N]`
+// `node tools/balance.mjs [süzgeçler…] [--jitter=N] [--workers=N] [--shard=K/N]`
+//
+// `--shard=K/N` (Tur 107): bölümlerin K. makineye düşen payı; CI dengeyi
+// iki makinede koşuyor. Paylaşım bölümlerin CI'daki süresinden
+// (`balance.ts`, MAKİNELERE PAYLAŞIM); bayrak betiğe olduğu gibi geçiyor.
 //
 // Bölümler birbirinden bağımsız; sırayla koşunca CI'da 20 dakikayı geçti ve
 // yavaş bir makinede işin 30 dakikalık sınırına çarptı. Betik bir kez
