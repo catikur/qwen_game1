@@ -10,6 +10,12 @@
 # AppImage) ve Steam depoları (Tur 70). macOS paketi Apple sırları depoda
 # varsa imzalı ve noter onaylı (Tur 74, tools/apple-signing.sh), yoksa
 # imzasız; yayın listesi docs/YAYIN.md'de, Steam'e yükleme docs/STEAM.md'de.
+#
+# Steam'e yükleme (Tur 112): elle çalıştırırken "Steam'e yükle" işaretliyse
+# üç deponun paketinden sonra SteamPipe (tools/steam-build.mjs, steamcmd).
+# Kimlikler docs/steam/steampipe/kimlik.json'da, yükleme hesabı sırlarda
+# (STEAM_USERNAME, STEAM_CONFIG_VDF); biri eksikse paketler derlenmeden
+# denetim kırmızı. İşaretsizken yükleme yok.
 name: Masaüstü
 
 on:
@@ -21,6 +27,8 @@ on:
       - 'tools/desktop-e2e.mjs'
       - 'tools/steam-depot.mjs'
       - 'tools/steam-library.mjs'
+      - 'tools/steampipe.mjs'
+      - 'tools/steam-build.mjs'
       - 'docs/steam/steampipe/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/desktop.yml'
@@ -33,10 +41,21 @@ on:
       - 'tools/desktop-e2e.mjs'
       - 'tools/steam-depot.mjs'
       - 'tools/steam-library.mjs'
+      - 'tools/steampipe.mjs'
+      - 'tools/steam-build.mjs'
       - 'docs/steam/steampipe/**'
       - 'pnpm-lock.yaml'
       - '.github/workflows/desktop.yml'
   workflow_dispatch:
+    inputs:
+      steam_yukle:
+        description: "Steam'e yükle (SteamPipe; kimlikler ve yükleme hesabı: docs/STEAM.md)"
+        type: boolean
+        default: false
+      steam_dal:
+        description: "Yüklenen derlemeyi bu dala çıkar (boş: hiçbiri; default dalı Steamworks'ten elle)"
+        type: string
+        default: ''
 
 concurrency:
   group: desktop-${{ github.ref }}
@@ -183,8 +202,118 @@ jobs:
             curl -fsSL -o "$RUNNER_TEMP/steam-depot/_CommonRedist/WebView2/MicrosoftEdgeWebview2Setup.exe" \
               "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
           fi
+          # Tur 112: paket tar'la. Paket (zip) çalıştırılabilir izni kaybediyor;
+          # Linux'un ve macOS'un oyunu izinsiz yüklenirse Steam'den açılmıyor.
+          # Göreli yol: Windows'ta "D:" GNU tar'a uzak makine adı gibi geliyor.
+          # COPYFILE_DISABLE: macOS'un tar'ı ._ dosyalarını katmasın.
+          cd "$RUNNER_TEMP/steam-depot" && COPYFILE_DISABLE=1 tar -cf ../steam-depot.tar .
       - uses: actions/upload-artifact@v5
         with:
           name: steam-depot-${{ matrix.name }}
-          path: ${{ runner.temp }}/steam-depot
+          path: ${{ runner.temp }}/steam-depot.tar
           retention-days: 14
+
+  # Steam'e yükleme (Tur 112, docs/STEAM.md): önce denetim. Kimlikler ya da
+  # yükleme hesabının sırları eksikse paketlerin bir saatlik derlemesi
+  # beklenmeden kırmızı; paketler yine derleniyor.
+  steam-check:
+    name: Steam'e yükleme · denetim
+    if: github.event_name == 'workflow_dispatch' && inputs.steam_yukle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Kimlikler ve dal
+        env:
+          STEAM_DAL: ${{ inputs.steam_dal }}
+        run: node tools/steam-build.mjs --denetle --dal "$STEAM_DAL"
+      # Sırların kendisi değil, yalnız var olup olmadıkları.
+      - name: Yükleme hesabı
+        env:
+          HAS_USERNAME: ${{ secrets.STEAM_USERNAME != '' }}
+          HAS_CONFIG: ${{ secrets.STEAM_CONFIG_VDF != '' }}
+        run: |
+          if [ "$HAS_USERNAME" != "true" ] || [ "$HAS_CONFIG" != "true" ]; then
+            echo "::error::Yükleme hesabının sırları yok: STEAM_USERNAME ve STEAM_CONFIG_VDF (docs/STEAM.md, adım 10)"
+            exit 1
+          fi
+
+  # Üç deponun paketi bitince SteamPipe: paketlerdeki tar'lar content/<os>
+  # klasörlerine, betik şablondan (tools/steam-build.mjs içeriği de
+  # denetliyor), steamcmd Valve'ın kendi paketinden. Yükleme hesabının
+  # sırları yalnız son adımda.
+  steam-upload:
+    name: Steam'e yükleme (SteamPipe)
+    needs: [steam-check, bundles]
+    if: github.event_name == 'workflow_dispatch' && inputs.steam_yukle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v5
+        with:
+          pattern: steam-depot-*
+          path: ${{ runner.temp }}/paketler
+      - name: Depoların içeriği ve yükleme betiği
+        env:
+          STEAM_DAL: ${{ inputs.steam_dal }}
+        run: |
+          for os in Windows macOS Linux; do
+            dir="$RUNNER_TEMP/steam/content/$(echo "$os" | tr '[:upper:]' '[:lower:]')"
+            mkdir -p "$dir"
+            tar -xf "$RUNNER_TEMP/paketler/steam-depot-$os/steam-depot.tar" -C "$dir"
+          done
+          node tools/steam-build.mjs "$RUNNER_TEMP/steam/content" "$RUNNER_TEMP/steam" --commit "$GITHUB_SHA" --dal "$STEAM_DAL"
+      # steamcmd: Valve'ın önyükleyici paketi, depodaki özetle denetlenip
+      # açılıyor (paket 2018'den beri aynı; değişirse adım duruyor, özet
+      # docs/STEAM.md'deki komutla yenilenir). İlk açılış kendini Valve'ın
+      # kanalından güncelliyor: steamcmd.sh yeniden başlatmayı (42) kendisi
+      # karşılıyor, güncellemeden sonra 7 dönebiliyor; başka kod durduruyor.
+      - name: steamcmd
+        env:
+          STEAMCMD_SHA256: cebf0046bfd08cf45da6bc094ae47aa39ebf4155e5ede41373b579b8f1071e7c
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lib32gcc-s1
+          mkdir -p "$HOME/Steam"
+          curl -fsSL -o "$RUNNER_TEMP/steamcmd_linux.tar.gz" https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz
+          echo "$STEAMCMD_SHA256  $RUNNER_TEMP/steamcmd_linux.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/steamcmd_linux.tar.gz" -C "$HOME/Steam"
+          status=0
+          "$HOME/Steam/steamcmd.sh" +quit || status=$?
+          if [ "$status" -ne 0 ] && [ "$status" -ne 7 ]; then
+            echo "::error::steamcmd ilk açılışta çıkış kodu $status verdi"
+            exit 1
+          fi
+          test -x "$HOME/Steam/linux32/steamcmd"
+      # config.vdf: yükleme hesabının Steam Guard'dan geçmiş oturumu
+      # (docs/STEAM.md, adım 10); parola yok. Dosya adım bitince siliniyor,
+      # sır dosyaya yazılınca ortamdan çıkıyor. Program steamcmd.sh'sız
+      # (aynı kütüphane yolu ve dosya sınırıyla): steamcmd.sh 42'de kendini
+      # yeniden çalıştırıyor, oturum diskteyken ikinci bir güncelleme
+      # olurdu; burada 42 de dahil sıfır olmayan her kod durduruyor.
+      - name: Yükleme
+        env:
+          STEAM_USERNAME: ${{ secrets.STEAM_USERNAME }}
+          STEAM_CONFIG_VDF: ${{ secrets.STEAM_CONFIG_VDF }}
+        run: |
+          mkdir -p "$HOME/Steam/config"
+          trap 'rm -f "$HOME/Steam/config/config.vdf"' EXIT
+          user="$STEAM_USERNAME"
+          printf '%s' "$STEAM_CONFIG_VDF" | base64 -d > "$HOME/Steam/config/config.vdf"
+          unset STEAM_USERNAME STEAM_CONFIG_VDF
+          ulimit -n 2048
+          export LD_LIBRARY_PATH="$HOME/Steam/linux32${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          status=0
+          "$HOME/Steam/linux32/steamcmd" +login "$user" +run_app_build "$RUNNER_TEMP/steam/app_build.vdf" +quit || status=$?
+          if [ "$status" -ne 0 ]; then
+            cat "$RUNNER_TEMP/steam/output/"*.log 2>/dev/null || true
+            echo "::error::steamcmd çıkış kodu $status verdi (42: güncelleme istedi, yükleme yapılmadı)"
+            exit 1
+          fi

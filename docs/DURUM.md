@@ -4,7 +4,7 @@
 > `pnpm bench` çıktısından; iddialar `pnpm balance` ve `pnpm playtest`
 > tarafından her koşuda doğrulanıyor.
 >
-> Son güncelleme: şema **v11**, 111 tur (Tur 33 denendi ve geri alındı; Tur 34 eski görünüme canlılık ekledi; Tur 35 arayüzü Lite'ın "Cam & Bulut" diline taşıdı; Tur 36 şehre ayrıntı kattı; Tur 37a geç oyuna yönetim yükü, servet vergisi ve kriz dönemleri getirdi; Tur 37b karar kartlarını ve rakip hikâyelerini ekledi; Tur 37c fırsat balonlarını ve aylık görev panosunu getirdi; Tur 37d canlı pazarı, şehir projesi ihalesini ve rakip konsorsiyumunu getirdi; Tur 38 değerlendirme turuydu: geç oyun hızı, gündem ve haber akışı, zorluk eğrisi; Tur 39a senaryo modunu getirdi: Kurtarma ve Krizin ortasında; Tur 39b Konsorsiyuma karşı, Zincir ustası ve Şehrin sponsoru senaryolarını ekledi; Tur 39c Büyük şehir fethi ve Holding: iki şehir ile listeyi yediye tamamladı; Tur 40 cila ve performans; Tur 41 başarımlar ve kariyer; Tur 42 açılışta gölgelendirici derlemesi; Tur 43 oyun içi akıcılık; Tur 44 değerlendirme turuydu: Türkçe sayı biçimi, yardımın kapsamı, haber akışı; Tur 45 dört ek kural getirdi: Fırtınalı yıllar, Aç gözlü rakipler, Sıkı banka, Kıt arsa; Tur 46 açılış paketini böldü: kurulum ekranı telefonda yarı sürede; Tur 47 tek Ayarlar paneli ve erişilebilirlik getirdi: metin boyutu, renk körlüğüne uygun palet, hareket, ses düzeyleri, pencerelerde klavye; Tur 48 oyunu kurulabilir ve çevrimdışı açılır yaptı, yayından sonra "yeni sürüm hazır" diyor; Tur 49 müziği getirdi: gündüz, gece ve kriz, şehirle birlikte dönüyor; Tur 50 Faz 1'i değerlendirdi ve tanıtım paketini hazırladı; Tur 51 Faz 2'yi açtı: Lite'ın lig sunucusu ana oyunun Tohum Ligi koşularını da alıyor, tablo herkese açık; Tur 52'de sunucu her koşuyu gönderimde yeniden oynatıyor, tabloya yalnız doğrulanmış skor giriyor; Tur 53 ligin her haftasına bir ek kural ve 90 günlük günün koşusunu getirdi; Tur 54 liderlerin eğrisini senin koşunun üstüne koydu ve liderin o günlerde ne yaptığını koşu kodundan anlatıyor; Tur 55 davet kodlu arkadaş liglerini getirdi ve Faz 2'yi kapattı; Tur 56 Faz 3'ü açtı: nakliye terminali rakip mağazalarına taşıma sözleşmesiyle taşıyor; Tur 57 enerjiyi getirdi: şebeke fiyatı, santraller, enerji krizi; Tur 58 gayrimenkul geliştiricisini getirdi: konut ve ofis projeleri, kira ve doluluk, kentsel dönüşüm hakkı ve başvurusu; Tur 59 rakiplere hafıza verdi: CEO'nun mizacı, husumet ve ittifak, fiyat savaşı ve lobiyle tepki, uzlaşma; Tur 60 Faz 3'ün sektörleriyle üç senaryo ekledi: Herkesin nakliyecisi, Karanlık kış, Kentsel dönüşüm, her biri bir ek kuralla; Tur 61 Faz 3'ü değerlendirdi ve kapattı: zafere üç gerçek yol var, şirketin yolu kârın kaynağından okunuyor; Tur 62 Faz 4'ü açtı: mevsim ve hava şehirde görünüyor, ağaçlar mevsimin renginde, yağmur ve kar yağıyor; Tur 63 önemli anları getirdi: inşaatın tozu, devralmanın renk dalgası, çatılardan yükselen kâr, zafer gecesinin havai fişekleri; Tur 64 şehir kartını getirdi: koşunun özeti ve şehrin kuşbakışı tek bir görselde, indirilip paylaşılıyor; Tur 65 Faz 4'ü değerlendirdi ve kapattı: telefonda günün JS'i kısaldı, tuvalin yeri her karede okunmuyor; Tur 66 Faz 5'i açtı: masaüstü sürümü, kayıtlar ve ayarlar dosyada, Steam'e hazırlık; Tur 67 içerik paketlerini getirdi: senaryo ve kurallar dosyadan, senaryolar kodla ve bağlantıyla paylaşılıyor; Tur 68 senaryo editörünü getirdi: paket tarayıcıda alan alan kuruluyor, sınırlar formda, taslak kaydetmeden deneniyor; Tur 69 üçüncü dili getirdi: oyunun her metni Almancada, sayı ve para dil başına biçimde; Tur 70 Steam'i getirdi ve Faz 5'i kapattı: 29 rozet Steam başarımı, tek pencere, üç işletim sisteminin Steam deposu, üç dilde mağaza sayfası; Tur 71 Faz 6'yı açtı: masaüstü bir uygulama gibi davranıyor, dar pencerede paneller üst üste binmiyor, Steam Deck'te metin büyük, lig sunucusunun eski simülasyonu canlı denetimde görünüyor; Tur 72 oyunu kumandayla ve yalnız klavyeyle oynanır yaptı: haritada nişangâh, düğme ipuçları, Deck'in ekran klavyesi; Tur 73 Steam Workshop'u ve skor tablolarını getirdi: paketler Workshop'tan rafa, Tohum Ligi'nin puanı Steam'e; Tur 74 sürüm 1.0'ı getirdi: Yenilikler, oyunun içinden hata bildirme, yayın listesi; Tur 75 Faz 6'yı değerlendirdi ve kapattı: hata raporu oyunda açılıyor, kaydın neden açılmadığı oyuncunun dilinde, yeni sürümün otomatik kaydı ezilmiyor; Tur 76 Faz 7'yi açtı: şehrin türü — liman kenti, sanayi kenti ve başkent, her birinin bölgeleri, hammadde fiyatları, rakipleri ve kuralı; sürüm 1.1.0; Tur 77 şehirler arası hattı getirdi: nakliye terminali iki şehri bir malla bağlıyor, bir şehrin fazlası öbürünün havuzuna giriyor, yoldaki mal bilançoda; sürüm 1.2.0; Tur 78 ticaretin fiyatını getirdi: hat malı çıkışın pazarından da alıyor, şehirlerin fiyatları yan yana, fark alımla ve satışla daralıyor, rakipler kârlı yolu kopyalıyor; sürüm 1.3.0; Tur 79 ticaretle zaferi getirdi: hatların kârıyla kazanılan iki senaryo, Kahve yolu ve Başkentin tedarikçisi, zarar eden hat gündemde; sürüm 1.4.0; Tur 80 Faz 7'yi değerlendirdi ve kapattı: hat formu hattın kendi etkisini 30 gün önceden tahmin ediyor, yardımda şehirler arası hattın adımı, kumandada sayı kutusu, açılışın ana parçası 69,7'den 52,7 KB'a; sürüm 1.5.0; Tur 81 Faz 8'i açtı: Lite'ın bugünü — sunucuyla sözleşmesi bozulmamış, adsız hesap da siliniyor, eksikler sunucunun sözleşmesi ve oyuncunun gözü diye iki listede; Tur 82 sunucunun sözleşmesini kapattı: Lite modelinin izi sunucuda ve isteklerde, uyuşmazlıkta açık hata; App Attest anahtarı cihaz başına, kayıt ucunda saatlik sınır, adsız hesap 180 gün, uygulamaya erişemeyen için silme sayfası; Tur 83 Lite'a erişilebilirliği getirdi: yazı boyu, renk körlüğüne uygun palet, hareketi azalt, ses düzeyi; Tur 84 Lite'a Almancayı getirdi: iOS, web ve Android, mağaza metinleri ve site sayfaları üç dilde, sığmayan metin küçülüyor; Tur 85 Faz 8'i değerlendirdi ve kapattı: iki mağazada aynı gizlilik yanıtları, üç dilde başlıklı mağaza görselleri ve sürüm notu, Lite 0.7.0; Tur 86 Faz 9'u açtı: yayının ve canlı işletimin önü ölçüldü, canlı sunucu her gün salt okunur denetleniyor; Tur 87 sunucunun gözünü getirdi: beklenmedik hatalar kişisel verisiz bir sayaçta, haftalık geçiş sağlık ucunda, günlük denetim ikisinde de kırmızı, işletmecinin hazır sorguları ve uygunsuz adın yordamı; Tur 88 oyuncunun sesini getirdi: Lite'ta Sorun bildir, e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor, ilk oyuncular için TestFlight ve Play kapalı test yönergesi; Tur 89 gönderimi tek düğmeye indirdi: Actions → Lite gönderim, iOS TestFlight'a, Android Play'in iç testine, yapı numarası kendiliğinden; Tur 90 Faz 9'u değerlendirdi ve kapattı: yayın listesi Lite'ı da anlatıyor, depo tarafı hazır, kalan adımlar kullanıcının mağaza hesaplarında; Tur 91 Faz 10'u açtı: içeriğin haritası — kârın %91'i perakendeden, mağazaların %43'ü kafe ve restoran, geç oyunda kurulanların %83–100'ü önceden kurulmuş türlerden, yeni sektör turizm ve konaklama; Tur 92 oteli getirdi: Butik ve Büyük Otel, doluluk mevsime, havaya, şehrin türüne ve çekiciliğine bağlı, oda fiyatı, kârın yeni kaynağı turizm; Tur 93 turistin şehrini getirdi: misafir bölgede harcıyor, turizmin takvimi (festival, fuar, kayıp sezon), rakip oteli, meclisin konaklama önergesi; Tur 94 senaryo paketi III'ü getirdi: Liman kentinde yaz ve Başkentte fuar, geceleme hedefi, Otelci ve Kapalı gişe rozetleri; sürüm 1.8.0; Tur 95 Faz 10'u değerlendirdi ve kapattı: turizm gerçek bir yol ama ekonominin toplamında %1, yapı menüsünün önerisi artık imara bakıyor; sürüm 1.8.1; Tur 96 Faz 11'i açtı: hiç kurulmayan on binanın teşhisi — depo, araştırma ve pazarlama kârlı ama önerilmiyor ya da zararlı görünüyor, dokuma ve deri kolunun rafı dar, residence yeniliyor; Tur 97 yapı menüsüne depoyu getirdi: önerisine uyan oyuncu ortalamada %10 erken kazanıyor; sürüm 1.9.0; Tur 98a denge testinin şansa yaslanan denetimlerini ölçülen iddiaya çevirdi ve sarsıntı ayarını (`--jitter`) getirdi; açık bulgu: liman kentinde enerji yolu, Kentsel dönüşümde proje sayısı; Tur 98a ek `main`'in Tur 92'den beri kırmızı olan tam tarayıcı koşusunu onardı; Tur 98b deri zincirini kâra geçirdi: deri 27, ayakkabının rafı 5,5, tabakhane 18 koşunun 9'unda kuruluyor; dokuma, nişasta ve çiftliklerin nedeni ölçüldü; sürüm 1.10.0, lig izi değişti; Tur 99 Ar-Ge ve pazarlamayı dolu mağazada kârlı yaptı: geri çevrilen müşteri primi fiyata taşıyor, yapı menüsü ikisini öneriyor, tahminin yönü 48 ölçümün 44'ünde tutuyor; sürüm 1.11.0, lig izi değişti; Tur 100 rezidansa zengin bölgede lüks kira getirdi ve Faz 11'i kapattı: rezidans 18 koşunun 17'sinde kuruluyor, Lüks Konut'ta geri ödeme 171 → 126 gün, hiç kurulmayan bina yol vekillerinde 10 → 8; şehir türlerinin kıyası ortancayla, sanayi kentinin zafer eşiği 1,06 katı; sürüm 1.12.0, lig izi değişti; Tur 101 Faz 12'yi açtı: sağlık kendi kategorisi, klinik muayene, Hastane tedavi ve iki bölge öteden hasta, sağlık zafer yolu (kârın %10'u), hastane yalnız oyuncunun, raf yalnız taşıyabildiği ürünün boşluğunu görüyor; sekiz senaryo yeni ekonomiye ayarlandı; sürüm 1.13.0, kayıt şeması v11, lig izi değişti; Tur 102 salgını getirdi: sağlık talebi ×1,5, yeme-içme ve perakendenin kaybı bakım görmeyen hasta payıyla derinleşiyor, meclis salgında sağlığa vergi ya da teşvik getiriyor; krizlerin dörtte biri salgın, öbürlerinin takvimi değişmedi; sürüm 1.14.0, lig izi değişti; Tur 103 senaryo paketi IV'ü getirdi: Salgın kapıda ve Mahalle klinikleri, hasta hedefi, Şifa yurdu ve Salgında ayakta rozetleri; sürüm 1.15.0; Tur 104 Faz 12'yi değerlendirip kapattı: yapı menüsünün tahmini açılıştan sonraki fiyatı ve yeni şubenin kendi şubelerine etkisini gösteriyor, rakipler de bu tahminle kuruyor; sürüm 1.16.0, lig izi değişti; Tur 105 Faz 13'ü açtı: kampanya — on altı senaryo beş bölümde, bölüm öncekinin yıldızlarıyla açılıyor, ilerleme senaryo kaydından; sürüm 1.17.0; Tur 106 kampanyaya hikâyeyi getirdi: bölümün girişi, her senaryonun açılışı ve kapanışı, önceki senaryonun sonucuna göre köprü cümlesi, üç dilde; sürüm 1.18.0; Tur 107 taşınan mirası getirdi: kampanyada önceki senaryonun yıldızı başına açılış kasasının %5'i, bedeli en değerli rakibin husumeti, isteğe bağlı; sürüm 1.19.0; Tur 108 kampanyayı bitirdi: final senaryosu Üç şehrin holdingi (başkent, liman ve sanayi kentinde zafer), kampanyanın üç rozeti ve Steam başarımı, şehir kartında kampanya; sürüm 1.20.0; Tur 109 Faz 13'ü değerlendirip kapattı: tavsiyeye uyan oyuncu kampanyanın her bölümünü açıp sonuna varıyor (28/51 yıldız), miras dokuz senaryoda iyileştiriyor dördünde kötüleştiriyor, kampanyanın bitişi tarayıcıda sınanıyor; sürüm aynı; Tur 110 Faz 14'ü açtı: üç kanalın bugünü ölçüldü, Steam'in mağaza metni ve tanıtım paketi bugünkü oyuna yetişti ve sayıları bir testle oyuna bağlandı, 1.0.0'dan beri koşmayan masaüstü paketlemesinin Steam depolarındaki kırık (Rust 1.100'ün klasör düzeni) düzeltildi ve her PR'da sınanıyor; canlı lig sunucusu Tur 101'in izinde, web'deki ana oyunun lig koşuları 18 Aralık'tan beri bekliyor; oyun ve sürüm aynı; Tur 111 web'in vitrinini getirdi: oyunun tanıtım sayfası üç dilde (`/tanitim/`, `/tanitim/en/`, `/tanitim/de/`), kareler, oyna düğmesi sayfanın dilinde, Steam ve mağazalar açılınca bağlantı, üç dilde paylaşım önizlemesi; sayıları ve adları bir testle oyuna bağlı, oyunun önbelleğine girmiyor; oyun ve sürüm aynı). Önümüzdeki işin sırası `docs/YOL-HARITASI.md`'de.
+> Son güncelleme: şema **v11**, 112 tur (Tur 33 denendi ve geri alındı; Tur 34 eski görünüme canlılık ekledi; Tur 35 arayüzü Lite'ın "Cam & Bulut" diline taşıdı; Tur 36 şehre ayrıntı kattı; Tur 37a geç oyuna yönetim yükü, servet vergisi ve kriz dönemleri getirdi; Tur 37b karar kartlarını ve rakip hikâyelerini ekledi; Tur 37c fırsat balonlarını ve aylık görev panosunu getirdi; Tur 37d canlı pazarı, şehir projesi ihalesini ve rakip konsorsiyumunu getirdi; Tur 38 değerlendirme turuydu: geç oyun hızı, gündem ve haber akışı, zorluk eğrisi; Tur 39a senaryo modunu getirdi: Kurtarma ve Krizin ortasında; Tur 39b Konsorsiyuma karşı, Zincir ustası ve Şehrin sponsoru senaryolarını ekledi; Tur 39c Büyük şehir fethi ve Holding: iki şehir ile listeyi yediye tamamladı; Tur 40 cila ve performans; Tur 41 başarımlar ve kariyer; Tur 42 açılışta gölgelendirici derlemesi; Tur 43 oyun içi akıcılık; Tur 44 değerlendirme turuydu: Türkçe sayı biçimi, yardımın kapsamı, haber akışı; Tur 45 dört ek kural getirdi: Fırtınalı yıllar, Aç gözlü rakipler, Sıkı banka, Kıt arsa; Tur 46 açılış paketini böldü: kurulum ekranı telefonda yarı sürede; Tur 47 tek Ayarlar paneli ve erişilebilirlik getirdi: metin boyutu, renk körlüğüne uygun palet, hareket, ses düzeyleri, pencerelerde klavye; Tur 48 oyunu kurulabilir ve çevrimdışı açılır yaptı, yayından sonra "yeni sürüm hazır" diyor; Tur 49 müziği getirdi: gündüz, gece ve kriz, şehirle birlikte dönüyor; Tur 50 Faz 1'i değerlendirdi ve tanıtım paketini hazırladı; Tur 51 Faz 2'yi açtı: Lite'ın lig sunucusu ana oyunun Tohum Ligi koşularını da alıyor, tablo herkese açık; Tur 52'de sunucu her koşuyu gönderimde yeniden oynatıyor, tabloya yalnız doğrulanmış skor giriyor; Tur 53 ligin her haftasına bir ek kural ve 90 günlük günün koşusunu getirdi; Tur 54 liderlerin eğrisini senin koşunun üstüne koydu ve liderin o günlerde ne yaptığını koşu kodundan anlatıyor; Tur 55 davet kodlu arkadaş liglerini getirdi ve Faz 2'yi kapattı; Tur 56 Faz 3'ü açtı: nakliye terminali rakip mağazalarına taşıma sözleşmesiyle taşıyor; Tur 57 enerjiyi getirdi: şebeke fiyatı, santraller, enerji krizi; Tur 58 gayrimenkul geliştiricisini getirdi: konut ve ofis projeleri, kira ve doluluk, kentsel dönüşüm hakkı ve başvurusu; Tur 59 rakiplere hafıza verdi: CEO'nun mizacı, husumet ve ittifak, fiyat savaşı ve lobiyle tepki, uzlaşma; Tur 60 Faz 3'ün sektörleriyle üç senaryo ekledi: Herkesin nakliyecisi, Karanlık kış, Kentsel dönüşüm, her biri bir ek kuralla; Tur 61 Faz 3'ü değerlendirdi ve kapattı: zafere üç gerçek yol var, şirketin yolu kârın kaynağından okunuyor; Tur 62 Faz 4'ü açtı: mevsim ve hava şehirde görünüyor, ağaçlar mevsimin renginde, yağmur ve kar yağıyor; Tur 63 önemli anları getirdi: inşaatın tozu, devralmanın renk dalgası, çatılardan yükselen kâr, zafer gecesinin havai fişekleri; Tur 64 şehir kartını getirdi: koşunun özeti ve şehrin kuşbakışı tek bir görselde, indirilip paylaşılıyor; Tur 65 Faz 4'ü değerlendirdi ve kapattı: telefonda günün JS'i kısaldı, tuvalin yeri her karede okunmuyor; Tur 66 Faz 5'i açtı: masaüstü sürümü, kayıtlar ve ayarlar dosyada, Steam'e hazırlık; Tur 67 içerik paketlerini getirdi: senaryo ve kurallar dosyadan, senaryolar kodla ve bağlantıyla paylaşılıyor; Tur 68 senaryo editörünü getirdi: paket tarayıcıda alan alan kuruluyor, sınırlar formda, taslak kaydetmeden deneniyor; Tur 69 üçüncü dili getirdi: oyunun her metni Almancada, sayı ve para dil başına biçimde; Tur 70 Steam'i getirdi ve Faz 5'i kapattı: 29 rozet Steam başarımı, tek pencere, üç işletim sisteminin Steam deposu, üç dilde mağaza sayfası; Tur 71 Faz 6'yı açtı: masaüstü bir uygulama gibi davranıyor, dar pencerede paneller üst üste binmiyor, Steam Deck'te metin büyük, lig sunucusunun eski simülasyonu canlı denetimde görünüyor; Tur 72 oyunu kumandayla ve yalnız klavyeyle oynanır yaptı: haritada nişangâh, düğme ipuçları, Deck'in ekran klavyesi; Tur 73 Steam Workshop'u ve skor tablolarını getirdi: paketler Workshop'tan rafa, Tohum Ligi'nin puanı Steam'e; Tur 74 sürüm 1.0'ı getirdi: Yenilikler, oyunun içinden hata bildirme, yayın listesi; Tur 75 Faz 6'yı değerlendirdi ve kapattı: hata raporu oyunda açılıyor, kaydın neden açılmadığı oyuncunun dilinde, yeni sürümün otomatik kaydı ezilmiyor; Tur 76 Faz 7'yi açtı: şehrin türü — liman kenti, sanayi kenti ve başkent, her birinin bölgeleri, hammadde fiyatları, rakipleri ve kuralı; sürüm 1.1.0; Tur 77 şehirler arası hattı getirdi: nakliye terminali iki şehri bir malla bağlıyor, bir şehrin fazlası öbürünün havuzuna giriyor, yoldaki mal bilançoda; sürüm 1.2.0; Tur 78 ticaretin fiyatını getirdi: hat malı çıkışın pazarından da alıyor, şehirlerin fiyatları yan yana, fark alımla ve satışla daralıyor, rakipler kârlı yolu kopyalıyor; sürüm 1.3.0; Tur 79 ticaretle zaferi getirdi: hatların kârıyla kazanılan iki senaryo, Kahve yolu ve Başkentin tedarikçisi, zarar eden hat gündemde; sürüm 1.4.0; Tur 80 Faz 7'yi değerlendirdi ve kapattı: hat formu hattın kendi etkisini 30 gün önceden tahmin ediyor, yardımda şehirler arası hattın adımı, kumandada sayı kutusu, açılışın ana parçası 69,7'den 52,7 KB'a; sürüm 1.5.0; Tur 81 Faz 8'i açtı: Lite'ın bugünü — sunucuyla sözleşmesi bozulmamış, adsız hesap da siliniyor, eksikler sunucunun sözleşmesi ve oyuncunun gözü diye iki listede; Tur 82 sunucunun sözleşmesini kapattı: Lite modelinin izi sunucuda ve isteklerde, uyuşmazlıkta açık hata; App Attest anahtarı cihaz başına, kayıt ucunda saatlik sınır, adsız hesap 180 gün, uygulamaya erişemeyen için silme sayfası; Tur 83 Lite'a erişilebilirliği getirdi: yazı boyu, renk körlüğüne uygun palet, hareketi azalt, ses düzeyi; Tur 84 Lite'a Almancayı getirdi: iOS, web ve Android, mağaza metinleri ve site sayfaları üç dilde, sığmayan metin küçülüyor; Tur 85 Faz 8'i değerlendirdi ve kapattı: iki mağazada aynı gizlilik yanıtları, üç dilde başlıklı mağaza görselleri ve sürüm notu, Lite 0.7.0; Tur 86 Faz 9'u açtı: yayının ve canlı işletimin önü ölçüldü, canlı sunucu her gün salt okunur denetleniyor; Tur 87 sunucunun gözünü getirdi: beklenmedik hatalar kişisel verisiz bir sayaçta, haftalık geçiş sağlık ucunda, günlük denetim ikisinde de kırmızı, işletmecinin hazır sorguları ve uygunsuz adın yordamı; Tur 88 oyuncunun sesini getirdi: Lite'ta Sorun bildir, e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor, ilk oyuncular için TestFlight ve Play kapalı test yönergesi; Tur 89 gönderimi tek düğmeye indirdi: Actions → Lite gönderim, iOS TestFlight'a, Android Play'in iç testine, yapı numarası kendiliğinden; Tur 90 Faz 9'u değerlendirdi ve kapattı: yayın listesi Lite'ı da anlatıyor, depo tarafı hazır, kalan adımlar kullanıcının mağaza hesaplarında; Tur 91 Faz 10'u açtı: içeriğin haritası — kârın %91'i perakendeden, mağazaların %43'ü kafe ve restoran, geç oyunda kurulanların %83–100'ü önceden kurulmuş türlerden, yeni sektör turizm ve konaklama; Tur 92 oteli getirdi: Butik ve Büyük Otel, doluluk mevsime, havaya, şehrin türüne ve çekiciliğine bağlı, oda fiyatı, kârın yeni kaynağı turizm; Tur 93 turistin şehrini getirdi: misafir bölgede harcıyor, turizmin takvimi (festival, fuar, kayıp sezon), rakip oteli, meclisin konaklama önergesi; Tur 94 senaryo paketi III'ü getirdi: Liman kentinde yaz ve Başkentte fuar, geceleme hedefi, Otelci ve Kapalı gişe rozetleri; sürüm 1.8.0; Tur 95 Faz 10'u değerlendirdi ve kapattı: turizm gerçek bir yol ama ekonominin toplamında %1, yapı menüsünün önerisi artık imara bakıyor; sürüm 1.8.1; Tur 96 Faz 11'i açtı: hiç kurulmayan on binanın teşhisi — depo, araştırma ve pazarlama kârlı ama önerilmiyor ya da zararlı görünüyor, dokuma ve deri kolunun rafı dar, residence yeniliyor; Tur 97 yapı menüsüne depoyu getirdi: önerisine uyan oyuncu ortalamada %10 erken kazanıyor; sürüm 1.9.0; Tur 98a denge testinin şansa yaslanan denetimlerini ölçülen iddiaya çevirdi ve sarsıntı ayarını (`--jitter`) getirdi; açık bulgu: liman kentinde enerji yolu, Kentsel dönüşümde proje sayısı; Tur 98a ek `main`'in Tur 92'den beri kırmızı olan tam tarayıcı koşusunu onardı; Tur 98b deri zincirini kâra geçirdi: deri 27, ayakkabının rafı 5,5, tabakhane 18 koşunun 9'unda kuruluyor; dokuma, nişasta ve çiftliklerin nedeni ölçüldü; sürüm 1.10.0, lig izi değişti; Tur 99 Ar-Ge ve pazarlamayı dolu mağazada kârlı yaptı: geri çevrilen müşteri primi fiyata taşıyor, yapı menüsü ikisini öneriyor, tahminin yönü 48 ölçümün 44'ünde tutuyor; sürüm 1.11.0, lig izi değişti; Tur 100 rezidansa zengin bölgede lüks kira getirdi ve Faz 11'i kapattı: rezidans 18 koşunun 17'sinde kuruluyor, Lüks Konut'ta geri ödeme 171 → 126 gün, hiç kurulmayan bina yol vekillerinde 10 → 8; şehir türlerinin kıyası ortancayla, sanayi kentinin zafer eşiği 1,06 katı; sürüm 1.12.0, lig izi değişti; Tur 101 Faz 12'yi açtı: sağlık kendi kategorisi, klinik muayene, Hastane tedavi ve iki bölge öteden hasta, sağlık zafer yolu (kârın %10'u), hastane yalnız oyuncunun, raf yalnız taşıyabildiği ürünün boşluğunu görüyor; sekiz senaryo yeni ekonomiye ayarlandı; sürüm 1.13.0, kayıt şeması v11, lig izi değişti; Tur 102 salgını getirdi: sağlık talebi ×1,5, yeme-içme ve perakendenin kaybı bakım görmeyen hasta payıyla derinleşiyor, meclis salgında sağlığa vergi ya da teşvik getiriyor; krizlerin dörtte biri salgın, öbürlerinin takvimi değişmedi; sürüm 1.14.0, lig izi değişti; Tur 103 senaryo paketi IV'ü getirdi: Salgın kapıda ve Mahalle klinikleri, hasta hedefi, Şifa yurdu ve Salgında ayakta rozetleri; sürüm 1.15.0; Tur 104 Faz 12'yi değerlendirip kapattı: yapı menüsünün tahmini açılıştan sonraki fiyatı ve yeni şubenin kendi şubelerine etkisini gösteriyor, rakipler de bu tahminle kuruyor; sürüm 1.16.0, lig izi değişti; Tur 105 Faz 13'ü açtı: kampanya — on altı senaryo beş bölümde, bölüm öncekinin yıldızlarıyla açılıyor, ilerleme senaryo kaydından; sürüm 1.17.0; Tur 106 kampanyaya hikâyeyi getirdi: bölümün girişi, her senaryonun açılışı ve kapanışı, önceki senaryonun sonucuna göre köprü cümlesi, üç dilde; sürüm 1.18.0; Tur 107 taşınan mirası getirdi: kampanyada önceki senaryonun yıldızı başına açılış kasasının %5'i, bedeli en değerli rakibin husumeti, isteğe bağlı; sürüm 1.19.0; Tur 108 kampanyayı bitirdi: final senaryosu Üç şehrin holdingi (başkent, liman ve sanayi kentinde zafer), kampanyanın üç rozeti ve Steam başarımı, şehir kartında kampanya; sürüm 1.20.0; Tur 109 Faz 13'ü değerlendirip kapattı: tavsiyeye uyan oyuncu kampanyanın her bölümünü açıp sonuna varıyor (28/51 yıldız), miras dokuz senaryoda iyileştiriyor dördünde kötüleştiriyor, kampanyanın bitişi tarayıcıda sınanıyor; sürüm aynı; Tur 110 Faz 14'ü açtı: üç kanalın bugünü ölçüldü, Steam'in mağaza metni ve tanıtım paketi bugünkü oyuna yetişti ve sayıları bir testle oyuna bağlandı, 1.0.0'dan beri koşmayan masaüstü paketlemesinin Steam depolarındaki kırık (Rust 1.100'ün klasör düzeni) düzeltildi ve her PR'da sınanıyor; canlı lig sunucusu Tur 101'in izinde, web'deki ana oyunun lig koşuları 18 Aralık'tan beri bekliyor; oyun ve sürüm aynı; Tur 111 web'in vitrinini getirdi: oyunun tanıtım sayfası üç dilde (`/tanitim/`, `/tanitim/en/`, `/tanitim/de/`), kareler, oyna düğmesi sayfanın dilinde, Steam ve mağazalar açılınca bağlantı, üç dilde paylaşım önizlemesi; sayıları ve adları bir testle oyuna bağlı, oyunun önbelleğine girmiyor; oyun ve sürüm aynı; Tur 112 Steam'e hazırladı: tanıtım şehrinde oyuncunun otelleri ve hastaneleri, zaferden sonra liman kentinde holding; ekran kareleri (üç yenisi otel, hastane ve holding), Steam görselleri ve vitrin bu şehirle; tanıtım videosunun klipleri ve taslağı gerçek oyundan kare kare; SteamPipe yüklemesi CI'da tek düğme, kimlikler ve yükleme hesabı gelince; oyun ve sürüm aynı). Önümüzdeki işin sırası `docs/YOL-HARITASI.md`'de.
 
 ---
 
@@ -13398,6 +13398,155 @@ anlatan bir sayfa yoktu, bağlantı paylaşılınca önizleme çıkmıyordu.
 
 **Kalan.** Tur 112 Steam'e hazırlık: yeni kareler hem Steam'e hem
 vitrine (`docs/YOL-HARITASI.md`).
+
+### Tur 112 — Steam'e hazırlık
+
+Faz 14'ün üçüncü turu. Oyun aynı: simülasyon, arayüz ve sürüm (1.20.0)
+değişmedi. Steam'in görselleri ve ekran kareleri Tur 70'ten kalmıştı:
+şehirde otel, hastane, kampanya, şehir türü ve hat yoktu. Tanıtım videosu
+yoktu. Steam'e yükleme elle, kullanıcının kendi hesabıyla yapılacaktı.
+
+**Ne geldi.**
+- *Tanıtım şehri bugünkü oyunla* (`tools/tanitim/sehir.ts`):
+  - denge vekiline otel ve sağlık vekilleri eklendi. Yapı menüsünün
+    tahminiyle kuruyorlar: en çok iki otel, geri ödemesi 400 günden
+    kısa; sağlık binası 300 günden kısa. Temel vekil ikisini de
+    kurmuyordu.
+  - 516. günde 392 bina; oyuncunun 2 oteli, 3 hastanesi, 7 sağlık binası
+    var. Eski şehirde 370 bina vardı, otel ve hastane yoktu.
+  - Şirket 547. günde kazanıyor. Holding liman kentine açılıyor, iki
+    şehre nakliye terminali kuruyor, tüccar vekil hatları yönetiyor.
+    İkinci durum yeni şehrin 200. gününden sonraki ilk açık haftada:
+    140 bina, iki şehir, üç hat.
+  - Göstermesi gerekeni göstermeyen durumda araç duruyor: otel ya da
+    hastane yoksa, 900. güne kadar zafer gelmezse, hat yoksa.
+- *Ekran kareleri:* üç dilde 39 kare, 30'u yenilendi, 9'u yeni. Üç yeni
+  masaüstü karesi var:
+  - 7 otel: kamera oyuncunun otelinin üstünde, parsel seçili;
+  - 8 sağlık: Çarşı'daki hastane;
+  - 9 holding: holding penceresi, iki şehir ve hatlar.
+  Steam'e sıra önerisi `docs/STEAM.md`'de: 2, 9, 4, 7, 3, 5, 8, 6.
+  Kareler 16 MB; Steam ve vitrin görselleriyle depoya ~21 MB ekleniyor
+  (Tur 70'in yenilemesi gibi).
+- *Steam görselleri:* mağazanın dört kapsülü (başlık, ana, küçük,
+  dikey) ve kütüphanenin iki görseli aynı şehirden. Kütüphane
+  kahramanının önünde bir hastane var. Başarım simgeleri ve logo
+  değişmedi.
+- *Vitrin:* `vitrin.mjs` yeni karelerle yeniden koştu. Bir dil 750–765 KB
+  (sınır 900). Şehir karesinin altyazısı "390'dan fazla bina" oldu.
+- *Tanıtım videosunun malzemesi* (`tools/tanitim/video.mjs`):
+  - gerçek oyun kare kare çekiliyor; sayfanın saati Playwright'ın sahte
+    saati. Her kare oyunun 1/30 saniyesi. Trafik, yayalar ve gün saati
+    yazılımsal GPU'da da gerçek hızında, kamera kendi yolunda akıyor;
+  - 1920×1080, 30 kare/sn, H.264;
+  - altı klip: şehir, sokak, zincir, akşam, borsa, liman. Zincir ve
+    borsa arayüzlü ve dil başına; ayrıca bir bitiş kartı (kütüphane
+    kahramanı ve logo);
+  - taslak bunları yarım saniyelik geçişlerle birleştiriyor (~35 sn,
+    sessiz);
+  - video depoda değil; `docs/tanitim/README.md`'deki komutla üretiliyor.
+- *SteamPipe yüklemesi CI'da:*
+  - Uygulamanın ve üç deponun kimliği
+    `docs/steam/steampipe/kimlik.json`'da (bugün boş).
+  - `tools/steam-build.mjs` yükleme betiğini şablondan
+    (`app_build.vdf`) yazıyor: kimlikler, açıklamada sürüm ve iz, içerik
+    ve çıktı yolu, isteğe bağlı dal. Şu durumlarda duruyor: kimlik
+    eksik, geçersiz ya da tekil değil; dal `default` (Steamworks onu
+    betikten canlıya almıyor); şablonda bir yer tutucu kaybolmuş ya da
+    çoğalmış.
+  - Betik depoların içeriğini de denetliyor: her işletim sisteminin
+    gerekli dosyaları ve Linux ile macOS'ta çalıştırma izni.
+  - Masaüstü iş akışına elle çalıştırılan iki iş geldi ("Steam'e
+    yükle" işaretlenince). "Steam denetimi" paketlemeden önce kimlikleri,
+    dalı ve iki sırrın varlığını dakikalar içinde denetliyor. "Steam'e
+    yükleme" üç deponun paketini indirip içeriği denetliyor, steamcmd'yi
+    Valve'ın paketinden kuruyor ve kayıtlı oturumla (`config.vdf`)
+    yüklüyor. Oturum dosyası adım bitince siliniyor; parola CI'da hiç
+    yok.
+  - Deponun paketi artık tek bir tar. GitHub'ın artefaktı çalıştırma
+    iznini düşürüyor, tar koruyor.
+  - Kullanıcının adımları: `docs/STEAM.md` adım 10–11.
+
+**Doğrulama.**
+- *`apps/web/test/steamPipe.test.ts`* (19 test):
+  - şablondan betik: değerler, depo blokları, kalan yer tutucu yok, dal
+    kuralı, kaçış, şablonun kayması;
+  - kimlikler: eksik, geçersiz, tekil değil; depodaki dosyanın şekli;
+  - deponun içeriği: tam, eksik, çalıştırma izni düşmüş, macOS'ta
+    program yok;
+  - iş akışı: yükleme işleri yalnız elle ve "Steam'e yükle" ile; sırlar
+    yalnız beklenen satırlarda; tar ile paketleme ve açma; steamcmd'nin
+    paketi özetle denetlenmeden açılmıyor; yüklemede sır ortamda değil,
+    program yeniden başlatmasız (İnceleme).
+- *Betiğin elle denemeleri:*
+  - kimlikler boşken hata ve çıkış 1;
+  - örnek kimliklerle denetim geçiyor;
+  - boş içerikte sekiz eksik dosyanın listesi;
+  - tam içerikte doğru betik;
+  - `--dal default` hata veriyor.
+  steamcmd'nin adresi canlı; paketi iş akışının denetlediği programı
+  (`linux32/steamcmd`) içeriyor. Gerçek bir hesapla yükleme denenmedi:
+  hesap ve kimlikler kullanıcıda.
+- *Gözle:* kareler, Steam görselleri ve vitrin üç dilde yeniden
+  üretildi, sayfa hatası yok. Yeni karelere, kapsüllere ve videonun her
+  klibine bakıldı.
+- *Video:* kısa deneme (klip başına 1 sn) ve tam İngilizce taslak
+  üretildi. Kısa denemede taslak 6,5 sn: altı klip birer saniye, bitiş
+  3,5 sn, altı geçiş yarımşar saniye. Hesapla aynı. Tam taslak 34,5 sn,
+  60 MB (13,9 Mbps), 1020 kare, yerelde 54 dk (kare başına 2–3 sn).
+  Karelerine saniyede bir bakıldı. Sayfa hatası yok.
+- *Araçların sunucusu:* `kareler.mjs` ve `video.mjs` oyunu yalnız
+  127.0.0.1'de sunuyor. `..` ile paketin dışına çıkan yol 404 dönüyor
+  (eskiden bütün ağ arayüzlerinde dinliyordu). Video kısa denemeyle
+  yeniden koştu.
+- Birim testleri 1286, hepsi geçiyor (1267 → 1286). Tip denetimi temiz;
+  i18n (Almanca) 0 hata; paket bütçesi tamam. Denge testi, census ve lig
+  izi değişmedi: oyunun koduna dokunulmadı (`aec289efca1d7651`).
+- *Tarayıcıda oynanış:* oyunun koduna dokunulmadı, yeni bölüm yok.
+  - Tam koşu yerelde (f314424'ün derlemesi; sonraki commit yalnız
+    belge): 917/917, 0 konsol hatası, 37 dk (2210 sn).
+  - Duman koşusu 147/147.
+
+**İnceleme.** Codex ve Cursor Bugbot ilk turda bulgu bulmadı. CI'ın bütün
+işleri yeşil: tarayıcı, iki denge, tip ve test, Linux derlemesi, Lite.
+- *Bulgu* (Cursor'ın güvenlik ajanı, orta). Yükleme işi steamcmd'nin
+  paketini özet denetimi olmadan indirip borudan açıyordu. İlk açılışın
+  çıkış kodu da yok sayılıyordu (`|| echo`). Yükleme oturumu sonra bu
+  programa veriliyor.
+- *Düzeltme:*
+  - paket dosyaya iniyor ve iş akışındaki SHA-256'yla
+    (`STEAMCMD_SHA256`) denetlenmeden açılmıyor;
+  - ilk açılışta yalnız 0 ya da 7 geçiyor (7 güncellemeden sonra;
+    42'yi `steamcmd.sh` kendisi karşılıyor), başka kod adımı durduruyor.
+- *Denetim:* `steamPipe.test.ts`'e yeni test. Eski iş akışında kırmızı,
+  düzeltmeyle yeşil (18 test). Kapı ayrıca `bash -eo pipefail`'de sahte
+  programla denendi: 0 ve 7 geçiyor, 3 ve 42 duruyor; yanlış özet
+  duruyor.
+- Güvenlik ajanı düzeltmeden sonra bulguyu kapattı, Codex bulgu bulmadı.
+- *İkinci bulgu* (aynı ajan, orta). Oturumu alan program güncellemeden
+  sonraki steamcmd, onun özeti sabit değil. Ayrıca sır yükleme sırasında
+  ortamdaydı. `steamcmd.sh` 42'de kendini yeniden çalıştırdığı için
+  oturum diskteyken ikinci bir güncelleme olabilirdi.
+- *Düzeltme:*
+  - sır dosyaya yazılınca ortamdan çıkıyor (`unset`);
+  - yükleme `steamcmd.sh`'sız, programın kendisiyle (aynı kütüphane yolu
+    ve dosya sınırı); 42 dahil sıfır olmayan her kod durduruyor.
+- *Denetim:* yeni test eski iş akışında kırmızı (19 test). Adım sahte
+  programla koştu: alt süreç sırları görmüyor, oturum dosyası adım
+  bitince siliniyor, 42 ve 7 duruyor.
+- *Kullanıcının kararı:* güncellenen istemciyi depodaki bir izin
+  listesiyle sabitlemek. Valve steamcmd'yi her güncellediğinde yükleme
+  durur, liste incelenen bir değişiklikle yenilenir.
+
+**Sunucu.** Tur 112 sunucuya dokunmadı. Canlı `ff3be80db61eb433`, ana dal
+`aec289efca1d7651`; dağıtım kullanıcının onayıyla.
+
+**Kalan.**
+- Steam'in kimlikleri ve yükleme hesabı kullanıcıda. CI'daki yükleme
+  gerçek bir hesapla ilk kez onlar gelince koşacak.
+- Videonun sesi ve kurgusu: taslak sessiz. Klipler ayrı ayrı duruyor.
+  Türkçe ve Almanca taslak aynı komutla (`en,tr,de`).
+- Tur 113 Lite'ın ilk oyuncuları (`docs/YOL-HARITASI.md`).
 
 ---
 

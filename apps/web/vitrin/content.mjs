@@ -82,7 +82,7 @@ export const TEXT = {
     facts: { buildings: 'bina', goods: 'ürün', categories: 'kategori', rivals: 'rakip şirket', scenarios: 'senaryo', badges: 'rozet' },
     shots: {
       gece: { caption: 'Gece pencereler yanıyor', alt: 'Gece şehir: pencereler yanıyor; üst barda nakit, günlük kâr ve şirket değeri.' },
-      sehir: { caption: 'Şehrin 516. günü: 370\'ten fazla bina', alt: 'Gündüz kalabalık bir şehir; solda yatırımlar listesi, altta şehir haberleri.' },
+      sehir: { caption: 'Şehrin 516. günü: 390\'dan fazla bina', alt: 'Gündüz kalabalık bir şehir; solda yatırımlar listesi, altta şehir haberleri.' },
       zincir: { caption: 'Zincirini kur, darboğazı bul', alt: 'Tedarik zinciri paneli: her ürünün halkaları, darboğazlar ve önerilen hamle.' },
       borsa: { caption: 'Hisse topla, rakibini devral', alt: 'Borsa paneli: kendi hissen, halka arz ve rakip şirketlere devralma emri.' },
       karar: { caption: 'Her karar bir bahis', alt: 'Şehrin üstünde bir karar kartı: iki seçenek ve her birinin bedeli.' },
@@ -156,7 +156,7 @@ export const TEXT = {
     facts: { buildings: 'buildings', goods: 'goods', categories: 'categories', rivals: 'rival companies', scenarios: 'scenarios', badges: 'badges' },
     shots: {
       gece: { caption: 'At night the windows light up', alt: 'The city at night: lit windows; cash, daily profit and company value in the top bar.' },
-      sehir: { caption: 'Day 516: more than 370 buildings', alt: 'A busy city by day; the investments list on the left, city news below.' },
+      sehir: { caption: 'Day 516: more than 390 buildings', alt: 'A busy city by day; the investments list on the left, city news below.' },
       zincir: { caption: 'Build your chain, find the bottleneck', alt: 'The supply chain panel: the links of each product, its bottlenecks and the suggested move.' },
       borsa: { caption: 'Gather shares, take over a rival', alt: 'The stock market panel: your own shares, going public and takeover orders on rival companies.' },
       karar: { caption: 'Every decision is a bet', alt: 'A decision card over the city: two choices and what each one costs.' },
@@ -230,7 +230,7 @@ export const TEXT = {
     facts: { buildings: 'Gebäude', goods: 'Waren', categories: 'Kategorien', rivals: 'Rivalen', scenarios: 'Szenarien', badges: 'Abzeichen' },
     shots: {
       gece: { caption: 'Nachts gehen die Fenster an', alt: 'Die Stadt bei Nacht: erleuchtete Fenster; oben Kasse, Tagesgewinn und Unternehmenswert.' },
-      sehir: { caption: 'Tag 516: mehr als 370 Gebäude', alt: 'Eine belebte Stadt bei Tag; links die Liste der Investitionen, unten die Stadtnachrichten.' },
+      sehir: { caption: 'Tag 516: mehr als 390 Gebäude', alt: 'Eine belebte Stadt bei Tag; links die Liste der Investitionen, unten die Stadtnachrichten.' },
       zincir: { caption: 'Bau deine Kette, finde den Engpass', alt: 'Das Lieferketten-Panel: die Glieder jeder Ware, ihre Engpässe und der empfohlene Zug.' },
       borsa: { caption: 'Sammle Aktien, übernimm einen Rivalen', alt: 'Das Börsen-Panel: deine eigenen Aktien, der Börsengang und Übernahmeaufträge für Rivalen.' },
       karar: { caption: 'Jede Entscheidung ist eine Wette', alt: 'Eine Entscheidungskarte über der Stadt: zwei Möglichkeiten und was jede kostet.' },

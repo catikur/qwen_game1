@@ -45,7 +45,7 @@ girilmediğini iş akışının günlüğü söylüyor.
 |---|---|---|---|
 | Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
 | Lig sunucusu | Ayakta (sağlık ucu `ok`, dün ve bugün hata yok), ama izi `ff3be80db61eb433` (Tur 101). Ana dalın izi `aec289efca1d7651` | Dağıtım tek düğme (§4) | Tur 102 birleşeli (18 Aralık 08.30 UTC) web'deki ana oyunun lig koşuları tabloya girmiyor. Oyun "Lig sunucusu oyunun bu sürümünü henüz tanımıyor; koşun bekliyor" diyor. `main`'in lig işi bu yüzden kırmızı. Lite etkilenmiyor (modelin izi aynı). Çözümü dağıtım |
-| Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli | Mağaza görselleri ve ekran kareleri Tur 70'ten: otel, sağlık, kampanya, şehir türü ve hat yok (Tur 112). SteamPipe yüklemesi elle. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
+| Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
 | Lite · iOS | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Mağaza metni, sürüm notu, gizlilik ve yaş yanıtları üç dilde. Mağaza görselleri CI'da: Tur 110'da ilk kez koştu, 3 dilde 42 görsel (iPhone 6, iPad 4, Android 4). Lite Tur 89'dan beri değişmedi, metin ve görseller güncel | App Store Connect kaydı ve üç sır (§9) |
 | Lite · Android | Mağazada değil | Aynı metin ve görseller. AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
 
@@ -85,12 +85,14 @@ koşusundan alınmalı.
    inceleme birkaç iş günü. Uygulama kimliğini bana söylemen yeter, kodda
    sır değil.
 3. **Steamworks'e girilecekler** (adım 3–9): başarımlar (tablo ve simgeler
-   hazır), mağaza sayfası (metin hazır; görselleri Tur 112'de yeniliyorum,
-   onları ondan sonra yükle), yapay zekâ beyanı, depolar, Steam Input,
-   Workshop.
+   hazır), mağaza sayfası (metin, görseller ve kareler hazır; videonun
+   taslağı `docs/tanitim/README.md` → "Tanıtım videosu"), yapay zekâ
+   beyanı, depolar, Steam Input, Workshop.
 4. **Yükleme hesabı** (adım 10): yalnız yükleme izni olan ayrı bir Steam
-   hesabı. Sırlarını depoya girersen yüklemeyi CI'a eklerim (Tur 112).
-   Girmezsen yükleme kendi hesabınla, elle (adım 11).
+   hesabı. Kimlikleri `kimlik.json`'a, hesabın adını ve `config.vdf`'ini
+   GitHub'ın sırlarına (`STEAM_USERNAME`, `STEAM_CONFIG_VDF`) girince
+   yükleme tek düğme: Actions → Masaüstü → Run workflow → "Steam'e
+   yükle". Girmezsen yükleme kendi hesabınla, elle (adım 11).
 5. **Apple Developer Program** (yıllık 99 $). Hem macOS imzası (§5, altı
    sır) hem Lite'ın iOS'u: App Store Connect'te uygulamanın kaydı ve
    üç sır (`ios-lite/README.md`, "CI'dan tek düğme").
