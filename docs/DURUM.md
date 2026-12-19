@@ -13521,9 +13521,10 @@ işleri yeşil: tarayıcı, iki denge, tip ve test, Linux derlemesi, Lite.
   düzeltmeyle yeşil (18 test). Kapı ayrıca `bash -eo pipefail`'de sahte
   programla denendi: 0 ve 7 geçiyor, 3 ve 42 duruyor; yanlış özet
   duruyor.
-- *Kalan:* steamcmd ilk açılışta kendini Valve'ın kanalından güncelliyor.
-  Güncellenen programın özeti önceden bilinemiyor; bu, steamcmd'yi
-  kullanan her CI'ın kabul ettiği risk. Kararı kullanıcıya bırakıldı.
+- Güvenlik ajanı düzeltmeden sonra bulguyu kapattı, Codex bulgu bulmadı.
+  Kalan risk: steamcmd ilk açılışta kendini Valve'ın kanalından
+  güncelliyor ve güncellenen programın özeti önceden bilinemiyor.
+  steamcmd'yi kullanan her CI bunu kabul ediyor.
 
 **Sunucu.** Tur 112 sunucuya dokunmadı. Canlı `ff3be80db61eb433`, ana dal
 `aec289efca1d7651`; dağıtım kullanıcının onayıyla.
