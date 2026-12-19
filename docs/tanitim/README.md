@@ -5,6 +5,9 @@ burada (Tur 50). Metinler iki dilde; karakter sayıları parantez içinde.
 Steam'in mağaza sayfası (üç dil, Almanca dahil) `docs/steam/MAGAZA.md`de
 (Tur 70); sayılar ve kareler orada da aynı.
 Kareler gerçek oyundan, `tools/tanitim/` ile yeniden üretiliyor (aşağıda).
+Metinler Tur 110'da bugünkü oyunla güncellendi; sayılarını
+`apps/web/test/storeText.test.ts` sınıyor. Kareler Tur 70'ten (Tur 112'de
+yenileniyor).
 
 ## Künye
 
@@ -43,13 +46,14 @@ Boş parseli bul, ilk dükkânını aç, zincirini kendin kur. Rakipler de büy�
 
 ŞEHRİ OKU
 • Merceklerle talebi, fırsatı, arsa değerini ve rekabeti haritada gör.
-• Dokuz mahalle tipi, yedi kategori: market, yeme-içme, perakende, elektronik, hizmet, konut, ofis.
+• Dokuz mahalle tipi, dokuz kategori: market, yeme-içme, perakende, elektronik, hizmet, konut, ofis, konaklama, sağlık.
 • Her yatırımın tahmini önünde: kaça mal olur, ne kazandırır, kaç günde geri döner.
 
 ZİNCİRİNİ KUR
-• 40 bina, 25 ürün. Kahve bahçesinden kafeye, pamuk tarlasından butiğe.
+• 43 bina, 27 ürün. Kahve bahçesinden kafeye, pamuk tarlasından butiğe.
 • Zincir kartı darboğazı gösteriyor: hangi halka sende, hangisini pazardan alıyorsun, marjını en çok ne yükseltir.
 • Ar-Ge, pazarlama ve fiyatla kendi kategorinde öne geç.
+• Oteller şehre gelen ziyaretçiyi, klinik ve hastaneler hastayı karşılıyor; salgında bakılmayan her hasta şehrin düşüşünü derinleştiriyor.
 
 RAKİBİNİ GEÇ
 • Sekiz rakip profili, her birinin CEO'su ve kendi hikâyesi.
@@ -63,9 +67,10 @@ RAKİBİNİ GEÇ
 
 KENDİ YOLUNU SEÇ
 • Serbest şehir: Rahat, Dengeli ya da Acımasız; dört ek kuralla daha da zor.
-• On senaryo: Kurtarma'dan Kentsel dönüşüm'e, üç yıldızla.
+• Holding kur: üç şehri birden yönet, şehirler arası hatla mal taşı.
+• On yedi senaryo, altı bölümlük bir kampanyada: Kurtarma'dan Üç şehrin holdingi'ne, üç yıldızla.
 • Haftalık Tohum Ligi: herkes aynı şehirde, aynı kurallarla.
-• 29 rozetli kariyer: her koşu bir öncekinin üstüne.
+• 36 rozetli kariyer: her koşu bir öncekinin üstüne.
 
 HER YERDE
 • Tarayıcıda açılıyor; telefona ve bilgisayara kurulabiliyor, bağlantı olmadan da oynanıyor.
@@ -100,13 +105,14 @@ Most of the city is already built. You will grow by finding the empty plots — 
 
 READ THE CITY
 • Lenses show demand, opportunity, land value and competition on the map.
-• Nine kinds of district, seven categories: grocery, dining, retail, electronics, services, housing, office.
+• Nine kinds of district, nine categories: grocery, dining, retail, electronics, services, housing, office, lodging, health.
 • Every investment shows its estimate up front: what it costs, what it earns, how many days until it pays back.
 
 BUILD YOUR CHAIN
-• 40 buildings, 25 goods. From coffee plantation to cafe, from cotton field to boutique.
+• 43 buildings, 27 goods. From coffee plantation to cafe, from cotton field to boutique.
 • The chain card shows the bottleneck: which link you own, which you buy from the market, what lifts your margin most.
 • Pull ahead in your category with R&D, marketing and price.
+• Hotels take in the city's visitors, clinics and hospitals its patients; in an epidemic every untreated patient deepens the city's fall.
 
 BEAT YOUR RIVALS
 • Eight rival profiles, each with a CEO and a story of its own.
@@ -120,9 +126,10 @@ A CITY THAT LIVES
 
 CHOOSE YOUR WAY
 • Free city: Relaxed, Balanced or Ruthless; four extra rules make it harder still.
-• Ten scenarios, from Rescue to Urban Renewal, with three stars each.
+• Found a holding: run three cities at once and move goods on trade lines between them.
+• Seventeen scenarios in a campaign of six chapters, from Rescue to Holding of Three Cities, with three stars each.
 • The weekly Seed League: everyone in the same city, under the same rules.
-• A career with 29 badges: every run builds on the last.
+• A career with 36 badges: every run builds on the last.
 
 PLAY ANYWHERE
 • Opens in the browser; installs on phone and computer, and plays without a connection.

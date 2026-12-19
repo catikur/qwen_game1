@@ -48,7 +48,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
-| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110– | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | planlı |
+| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | sürüyor (Tur 110) |
 
 ### Faz 1 · Ürün temeli
 
@@ -892,7 +892,7 @@ Turlar (taslak, Tur 104'ün sonunda; kullanıcı değiştirebilir):
     değişmedi), on yedi senaryo altı bölümde, 36 başarım.
   - Sürüm aynı (1.20.0); simülasyon aynı (lig izi `aec289efca1d7651`).
 
-  — bu PR
+  — bitti (#141)
 
 ### Faz 14 · Yayın
 
@@ -907,6 +907,17 @@ Turlar (taslak, Tur 109'un sonunda; kullanıcı değiştirebilir):
   metinleri ve görselleri bugünkü oyunu (kampanya, sağlık, turizm)
   anlatıyor mu, derleme ve gönderim adımları koşuyor mu, kullanıcının
   hesabında hangi adım hangi sırayla. `YAYIN.md` ve `STEAM.md` güncel.
+  - Mağaza metni geride kalmıştı (yedi kategori, 40 bina, 25 ürün;
+    tanıtımda on senaryo, 29 rozet). Bugünkü oyunla yazıldı ve sayıları
+    bir test oyunun içeriğiyle karşılaştırıyor.
+  - Masaüstü paketlemesi 1.0.0'dan beri koşmamıştı; Steam depoları Rust
+    1.100'ün klasör düzeninde kırıktı. Düzeltildi, Linux'unki her PR'da
+    sınanıyor.
+  - Canlı lig sunucusu Tur 101'in izinde: web'deki ana oyunun lig
+    koşuları 18 Aralık'tan beri bekliyor (dağıtım kullanıcının onayıyla).
+  - Kullanıcının adımları sırasıyla `YAYIN.md` → "Bugün".
+
+  — bu PR
 - **111 · Web'in vitrini.** Oyunun tanıtım sayfası üç dilde: ne
   oynanıyor, kareler, oyna düğmesi, Steam ve mağaza bağlantıları
   (açılınca); paylaşım önizlemesi. Oyunun açılış bütçesine dokunmadan

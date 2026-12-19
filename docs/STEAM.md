@@ -89,6 +89,10 @@
 
 Sırası önemli; ilk ikisi olmadan gerisi açılmıyor.
 
+Bugün (Tur 110): depoda uygulama kimliği yok, yani adım 1–2 bekliyor;
+ondan sonrakiler onlara bağlı. Kanalların hepsinin durumu ve senin
+adımların tek sırada: `docs/YAYIN.md` → "Bugün: kanalların durumu".
+
 1. **Steamworks hesabı** (partner.steamgames.com): Conforcus adına iş
    ortağı hesabı; şirket bilgileri, vergi formu (ABD dışı şirket:
    W-8BEN-E), banka ve kimlik doğrulaması.
@@ -129,6 +133,12 @@ Sırası önemli; ilk ikisi olmadan gerisi açılmıyor.
    Ekran görüntüleri dil başına: İngilizcesi varsayılan, Türkçe ve Almanca
    sayfaya kendi dillerindeki kareler. `1-kurulum` menü ekranı; Steam
    oynanışı gösteren kare istiyor, onu sona koy ya da koyma.
+
+   Görseller ve kareler Tur 70'ten: otel, sağlık, kampanya, şehir türü
+   ve şehirler arası hat onlarda yok. Tur 112'de bugünkü oyunla
+   yenileniyor; mağaza sayfasına o zamankileri yükle. Metin güncel
+   (Tur 110), sayıları oyunun içeriğiyle bir test sınıyor
+   (`apps/web/test/storeText.test.ts`).
 5. **Yapay zekâ beyanı** (Content Survey): önerilen metin
    `docs/steam/MAGAZA.md` → "Yapay zekâ beyanı". Kod, metinler ve çeviriler
    yapay zekâ yardımıyla yazıldı; beyan etmek gerekiyor.
@@ -186,7 +196,10 @@ Sırası önemli; ilk ikisi olmadan gerisi açılmıyor.
 Steam kurulum paketi istemiyor, klasör istiyor. CI'daki "Steam deposu"
 adımı (`.github/workflows/desktop.yml`, elle çalıştırılan paket işinde)
 oyunu `steam` özelliğiyle derleyip klasörü `tools/steam-depot.mjs` ile
-hazırlıyor:
+hazırlıyor. Linux'unki Tur 110'dan beri her PR ve `main` koşusunda da
+(Rust 1.100'de Steamworks kütüphanesinin klasörü değişmişti, adım yalnız
+elle koştuğu için Tur 74'ten Tur 110'a dek kırık kaldı; ayrıntı
+`docs/YAYIN.md` → "Bugün"):
 
 | Depo | İçerik |
 |---|---|
@@ -308,6 +321,14 @@ API adını değiştirme.
   Steamworks'ün sınırlarında; açılan sayfa yalnız Workshop, sözleşme ya da
   öğe; tablo adı yalnız ligin hafta ve gün kimliğinden; net değer tablonun
   puanına kırpılıyor; Steam'siz derlemede Workshop ve tablo yok.
+- `apps/web/test/steamDepot.test.ts` (Tur 110): Steamworks kütüphanesi
+  Cargo'nun iki klasör düzeninde de bulunuyor (Rust 1.97 ve 1.100),
+  Windows ve macOS adıyla, macOS'ta mimarinin klasöründe; birden çok
+  derlemede en yenisi; başka paketin klasörü sayılmıyor.
+- `apps/web/test/storeText.test.ts` (Tur 110): mağaza sayfasının ve tanıtım
+  paketinin sayıları, kategori listesi ve kampanyanın ilk ve son senaryosu
+  oyunun içeriğiyle aynı; karakter sayıları doğru, kısa açıklama 300'ün
+  altında.
 - `tools/desktop-e2e.mjs` → "Steam ve tek pencere": derlenmiş oyunda
   Steam komutları yanıt veriyor (Workshop ve tablo komutları da); ikinci
   kopya açılmıyor, ilk pencere yerinde.
