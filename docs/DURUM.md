@@ -13872,9 +13872,16 @@ Kullanıcıya sorulacaklar:
 - `sidelines.test.ts` (yeni): rakip üreticinin değeri kendi zincirine
   verdiği malı da sayıyor. Eski hesapta (ciro) kırmızı (Codex #147).
 - Birim testleri 1292, hepsi geçiyor (1291 → 1292); tip denetimi temiz.
-  Tam oynanış koşusu PR'ın son hâlinde (aşağıda güncellenecek).
+  Tam oynanış koşusu yerelde (oyunun kodu aynı): 917/917, 0 konsol
+  hatası, 37 dk (2249 sn).
 
 **Sunucu.** 21 Aralık'ta dağıtıldı; canlı `aec289efca1d7651`.
+
+**İnceleme.** Codex bir bulgu verdi: rakip üreticinin cirosu kendi
+zincirine verdiği malı göstermiyor. Değer artık üretilen birim × spot
+fiyat; test eski hesapta kırmızı. Nakliyenin sonucu değişti (yukarıda).
+Cursor'ın güvenlik ajanı onayladı; Bugbot Cursor ekibinin harcama sınırı
+yüzünden duruyor.
 
 **Kalan.** Kullanıcının üç kararı, sonra Tur 116.
 
