@@ -1,8 +1,11 @@
-// CapitalForge: SteamPipe yükleme betiği (Tur 70, docs/STEAM.md).
+// CapitalForge: SteamPipe yükleme betiğinin şablonu (Tur 70, docs/STEAM.md).
 //
-// UYGULAMA ve DEPO kimliklerini Steamworks'teki sayılarla değiştir
-// (Steamworks → SteamPipe → Depots). İçerik `content/` altında, her
-// işletim sisteminin klasörü CI'ın `steam-depot-<OS>` paketinden:
+// CI (Tur 112) bunu `tools/steam-build.mjs` ile dolduruyor: kimlikler
+// `kimlik.json`dan, sürüm ve iz derlemeden. Elle yüklerken UYGULAMA ve DEPO
+// yer tutucularını Steamworks'teki sayılarla değiştir (Steamworks →
+// SteamPipe → Depots) ya da aynı aracı koş. İçerik `content/` altında, her
+// işletim sisteminin klasörü CI'ın `steam-depot-<OS>` paketindeki
+// `steam-depot.tar`ın açılmışı (tar çalıştırılabilir izni koruyor):
 //
 //   content/windows/  capitalforge.exe, steam_api64.dll, installscript_win.vdf,
 //                     _CommonRedist/WebView2/MicrosoftEdgeWebview2Setup.exe
@@ -13,10 +16,11 @@
 "AppBuild"
 {
 	"AppID"		"UYGULAMA"
-	"Desc"		"CapitalForge 0.2.0"
+	"Desc"		"CapitalForge"
 	"ContentRoot"	"../content/"
 	"BuildOutput"	"../output/"
 	// Boş: yükleme bir dala çıkmıyor; Steamworks → Builds'ten elle canlıya.
+	// default dalı betikten canlıya alınamıyor (Steamworks'ün kuralı).
 	"SetLive"	""
 	"Depots"
 	{
