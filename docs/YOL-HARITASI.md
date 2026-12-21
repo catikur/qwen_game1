@@ -980,8 +980,9 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
 - **115 · Teşhis.** Bugünkü simülasyonla ölçüm (`pnpm sidelines`).
   - Santraller %88–95 dolu: boşta kalan gücü şebekeye satmak (§4.10 a)
     enerjiyi taşımaz.
-  - Terminalin menzilindeki rakip üretimi bugünkü ücretten küçük:
-    rakip üretimi taşımak (§4.10 b) şirketi taşımaz.
+  - Terminalin menzilindeki rakip üretiminin mal akışı bugünkü ücretin
+    3–18 katı: rakip üretimi taşımak (§4.10 b) ücretin oranına göre
+    nakliyeyi bir yol yapabilir.
   - "Meridyen kaçıyor" (§4.12) aslında baskın. Kaybedilen üç koşunun
     üçünde rakip oyuncunun hissesinin %22–41'ini topluyor. Geri alınan
     hisse net değere girmediği için savunma değeri %30–40 düşürüyor.
@@ -991,8 +992,9 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
   fiyatıyla girsin (karar 1). Vekilin savunması kontrolü engelleyecek
   kadar. Acımasız ve şehir türleri yeniden ölçülür; lig izi değişir,
   sunucu dağıtılır.
-- **117 · Enerjinin alıcısı.** Şehrin evleri santralden alsın mı
-  (karar 2): önce ölçüm, sonra karar.
+- **117 · Enerjinin ve nakliyenin pazarı.** Şehrin evleri santralden
+  alsın mı (karar 2); terminal rakiplerin üretimini de taşısın mı, hangi
+  oranla (karar 3). Önce ölçüm, sonra karar.
 - **118 · Rakiplerin isabeti.** 116'dan sonra kalan kaçışlar (varsa)
   ve serbest şehrin Acımasız'ı.
 - **119 · Değerlendirme ve Faz 15 raporu.**
@@ -1000,7 +1002,7 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
 Kararlar (Tur 115'te soruldu, varsayılan yazılı):
 1. Geri alınan hisse net değere girsin mi? Varsayılan: evet.
 2. Enerjiye yeni alıcı (şehrin evleri)? Varsayılan: önce ölç.
-3. Nakliye? Varsayılan: olduğu gibi (seçenek c).
+3. Terminal rakiplerin üretimini de taşısın mı? Varsayılan: önce ölç.
 
 ## Her fazda sürecek işler
 

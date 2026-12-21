@@ -13812,15 +13812,18 @@ bakımın %25–40'ı. Enerjiyi bir yol yapacak olan yeni bir alıcı:
 
 **Nakliye (§4.10 b).**
 
-| Şehir | Zafer | Kârda ücret | Terminal | Filo dolu | Menzildeki rakip üretimi | Bugünkü ücret |
+| Şehir | Zafer | Kârda ücret | Terminal | Filo dolu | Menzildeki rakip üretimi (malın değeri) | Bugünkü ücret |
 |---|---|---|---|---|---|---|
-| Dengeli | 576 · 574 · 520 | %4–5 | 5 | %61–69 | 7–16 ünite, günde 2–11 bin | günde 9–17 bin |
-| Liman kenti | 597 · 633 · 566 | %5–7 | 4–5 | %57–70 | 6–15 ünite, günde 2–21 bin | günde 13–19 bin |
+| Dengeli | 576 · 574 · 520 | %4–5 | 5 | %61–69 | 7–16 ünite, günde 94–166 bin | günde 9–17 bin |
+| Liman kenti | 597 · 633 · 566 | %5–7 | 4–5 | %57–70 | 6–15 ünite, günde 50–155 bin | günde 13–19 bin |
 
-Seçenek (b), rakiplerin üretim ünitelerine de taşımak, terminalin
-pazarını en çok ikiye katlar ama şirketi taşımaz: rakiplerin üretimi
-küçük, çoğu malı pazardan alıyor. Şehirler arası hat (Faz 7) bu pazarı
-zaten genişletti.
+Seçenek (b), rakiplerin üretim ünitelerine de taşımak, bugünkü ücretin
+3–18 katı bir mal akışına erişiyor. Terminalin bunun ne kadarını ücret
+olarak alacağı tasarım kararı: %10'luk bir ücret bugünkü geliri kabaca
+ikiye katlar, daha yükseği nakliyeyi bir yol yapabilir. Malın değeri
+üretilen birim × spot fiyatla ölçülüyor. Ünitenin cirosu bunu
+göstermiyor, çünkü kendi zincirine verdiği mal defterlere yazılmıyor
+(Codex #147; ilk ölçüm ciroyla günde 2–21 bin buluyordu).
 
 **Rakibin kaçışı (§4.12).** Bütün koşularda en büyük rakip Meridyen.
 Kaybedilen üç koşu:
@@ -13857,15 +13860,19 @@ Kullanıcıya sorulacaklar:
    değil; baskının bedeli baskıncıda kalır. Simülasyonu değiştiriyor: lig
    izi değişir, sunucu yeniden dağıtılır.
 2. *Enerjiye yeni bir alıcı: şehrin evleri?* Öneri: önce ölç (Tur 117).
-3. *Nakliye:* öneri olduğu gibi (seçenek c). Pazar küçük, hat zaten var.
+3. *Nakliye: rakiplerin üretimini de taşısın mı?* Menzildeki akış
+   bugünkü ücretin 3–18 katı; öneri önce ölç (ücret oranıyla), sonra
+   karar.
 
 **Doğrulama.**
 - Yalnız ölçüm aracı ve belgeler; oyunun koduna dokunulmadı (lig izi
   `aec289efca1d7651`).
 - Savunma denemesi vekilde geçici bir anahtarla yapıldı ve geri alındı;
   depoda yok.
-- Birim testleri 1291, hepsi geçiyor; tip denetimi temiz. Tam oynanış
-  koşusu PR'ın son hâlinde (aşağıda güncellenecek).
+- `sidelines.test.ts` (yeni): rakip üreticinin değeri kendi zincirine
+  verdiği malı da sayıyor. Eski hesapta (ciro) kırmızı (Codex #147).
+- Birim testleri 1292, hepsi geçiyor (1291 → 1292); tip denetimi temiz.
+  Tam oynanış koşusu PR'ın son hâlinde (aşağıda güncellenecek).
 
 **Sunucu.** 21 Aralık'ta dağıtıldı; canlı `aec289efca1d7651`.
 
@@ -14200,9 +14207,10 @@ Seçenekler:
 (c): ölçü (üç gerçek yol) tutuyor.
 
 **Tur 115: ölçüldü.** (a) taşımaz: santraller zaten %88–95 dolu, boşta
-kalan güç kârın %1–2'si. (b) pazarı en çok ikiye katlar: menzildeki
-rakip üretimi günde 2–21 bin, bugünkü ücret 9–19 bin. Enerji için
-yeni alıcı (şehrin evleri) Faz 15'in seçeneği (DURUM, Tur 115).
+kalan güç kârın %1–2'si. (b) büyük bir akışa erişiyor: menzildeki rakip
+üretiminin malı günde 50–166 bin, bugünkü ücret 9–19 bin. Kazancı
+ücretin oranına bağlı. Enerji için yeni alıcı (şehrin evleri) ve
+nakliyenin ücret oranı Faz 15'in seçenekleri (DURUM, Tur 115).
 
 **Tur 71: Faz 7'ye.** (c) bugün de tutuyor; Faz 6 yayına hazırlık ve
 simülasyona dokunmuyor. Kalem Faz 7'ye (ikinci şehir ve ticaret) taşındı.
