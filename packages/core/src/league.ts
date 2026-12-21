@@ -4,7 +4,8 @@ import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
 import { LEAGUE_DAILY_DAYS, LEAGUE_RULES_FROM, LEAGUE_RULE_ROTATION, LEAGUE_SAMPLE_DAYS, leagueBoardKind, leagueLength } from './systems/league';
 import { build, buyTile } from './actions';
-import { isDistrictOpen, isPurchasable } from './systems/city';
+import { isDistrictOpen, isPurchasable, recomputeNetWorth } from './systems/city';
+import { bookValue, buyShares, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
@@ -409,6 +410,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...tourismProbe(clone()));
   parts.push(...healthProbe(clone()));
   parts.push(...relationsProbe(clone()));
+  parts.push(...treasuryProbe(clone()));
   parts.push(...premiumProbe(state));
 
   const seed = state.meta.seed;
@@ -884,6 +886,35 @@ function relationsProbe(world: GameState): string[] {
   const amends = makeAmends(world, foe.id);
   parts.push(`probe-relations-amends:${amends.ok}:${relation(foe.id)}:${me.cash.toFixed(2)}`);
   return parts;
+}
+
+/**
+ * Hazine yoklaması (Tur 116): izin 60 gününde kimse kendi hissesini geri
+ * almıyor; hazinenin net değere bedeliyle girmesi izi değiştirmedi. Kopyada
+ * oyuncu hissesinin %20'sini geri alıyor, sonra bunun yarısını satıyor; bir
+ * rakip de kendi hissesinin %10'unu geri alıyor. Her adımda hazinenin adedi
+ * ve bedeli, defter değeri, fiyat ve net değer izde.
+ */
+function treasuryProbe(world: GameState): string[] {
+  const me = world.companies[world.playerCompanyId]!;
+  const rival = Object.keys(world.companies).sort().find((id) => id !== me.id);
+  const line = (id: string | undefined): string => {
+    const company = id ? world.companies[id] : undefined;
+    if (!id || !company) return '-';
+    return [company.shares[id] ?? 0, (company.treasuryCost ?? 0).toFixed(2), bookValue(world, id).toFixed(2), sharePrice(world, id).toFixed(6), company.netWorth.toFixed(2)].join('/');
+  };
+  me.cash += 10_000_000;
+  if (rival) world.companies[rival]!.cash += 10_000_000;
+  recomputeNetWorth(world);
+  const before = line(me.id);
+  const count = Math.floor(sharesOutstanding(world, me.id) * 0.2);
+  const bought = buyShares(world, me.id, me.id, count).ok;
+  const rivalBought = rival ? buyShares(world, rival, rival, Math.floor(sharesOutstanding(world, rival) * 0.1)).ok : false;
+  recomputeNetWorth(world);
+  const after = line(me.id);
+  const sold = sellShares(world, me.id, me.id, Math.floor(count / 2)).ok;
+  recomputeNetWorth(world);
+  return [`probe-treasury:${bought}:${before}:${after}:${rivalBought}:${line(rival)}`, `probe-treasury-sold:${sold}:${line(me.id)}`];
 }
 
 /**

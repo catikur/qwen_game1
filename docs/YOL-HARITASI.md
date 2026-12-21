@@ -968,7 +968,7 @@ Turlar (taslak, Tur 109'un sonunda; kullanıcı değiştirebilir):
     tetikleyiciye bakmak kullanıcıda, dağıtım onu yeniden yazar.
   - Faz 15'in seçenekleri DURUM'da (Tur 114).
 
-  — bu PR
+  — bitti (#146)
 
 ### Faz 15 · Açık tasarım kalemleri
 
@@ -987,11 +987,25 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
     üçünde rakip oyuncunun hissesinin %22–41'ini topluyor. Geri alınan
     hisse net değere girmediği için savunma değeri %30–40 düşürüyor.
 
+  — bitti (#147)
+- **116 · Savunmanın bedeli.** Geri alınan hisse net değere girsin
+  (karar 1: "Girsin"). Vekilin savunması kontrolü engelleyecek kadar.
+  Acımasız ve şehir türleri yeniden ölçülür; lig izi değişir, sunucu
+  dağıtılır.
+  - Hazinedeki hisse ödenen bedelle sayılıyor: geri alım o gün net
+    değeri, defteri ve fiyatı değiştirmiyor. Piyasa fiyatı denendi,
+    alınmadı: fiyat defterden türediği için hazine şirketin varlığını
+    ikinci kez sayıyor (defterin 1,9 katına kadar), güven yüksekken de
+    savunma yine değer yakıyor.
+  - Vekil kontrol kilitlenince duruyor. Kaybedilen üç baskın koşusunda
+    rakibin önü ×1,90–2,03'ten ×1,40–1,44'e indi; kalanın çoğu
+    baskıncının oyuncudaki payı (Tur 118).
+  - Geri alım artık fiyatı da düşürmüyor: Kurtarma'da yıkmadan yalnız
+    geri alımla savunan devralınıyor, yıkan 262. günde hedefte.
+  - Sürüm 1.21.0; lig izi `aec289efca1d7651` → `9faadea922398f93`; iz
+    hazineyi de işletiyor.
+
   — bu PR
-- **116 · Savunmanın bedeli.** Geri alınan hisse net değere piyasa
-  fiyatıyla girsin (karar 1). Vekilin savunması kontrolü engelleyecek
-  kadar. Acımasız ve şehir türleri yeniden ölçülür; lig izi değişir,
-  sunucu dağıtılır.
 - **117 · Enerjinin ve nakliyenin pazarı.** Şehrin evleri santralden
   alsın mı (karar 2); terminal rakiplerin üretimini de taşısın mı, hangi
   oranla (karar 3). Önce ölçüm, sonra karar.

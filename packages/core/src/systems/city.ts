@@ -10,7 +10,7 @@ import {
 import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
-import { ownerFraction, portfolioValue } from './equity';
+import { ownerFraction, portfolioValue, treasuryBook } from './equity';
 import { staffedJobs } from './labor';
 import { cityLandScale } from './cityType';
 import type { GameState } from '../types';
@@ -228,11 +228,12 @@ export function recomputeNetWorth(state: GameState): void {
 }
 
 /**
- * Net değer formülü: kasa + arsa + bina defteri − borç + portföy, kurucu
- * payıyla. Günlük adım ve `netWorthNow` aynı formülü kullanıyor.
+ * Net değer formülü: kasa + arsa + bina defteri − borç + portföy + hazinedeki
+ * kendi hissesinin bedeli (Tur 116), kurucu payıyla. Günlük adım ve
+ * `netWorthNow` aynı formülü kullanıyor.
  */
 function worthOf(state: GameState, company: GameState['companies'][string], assets: number): number {
-  return (company.cash + assets - company.debt + portfolioValue(state, company.id)) * ownerFraction(company);
+  return (company.cash + assets - company.debt + portfolioValue(state, company.id) + treasuryBook(company)) * ownerFraction(company);
 }
 
 /**

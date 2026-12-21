@@ -324,6 +324,13 @@ export interface CompanyState {
    * yatırımcı payı kalıcı. Devralmada yatırımcı nakde çevriliyor.
    */
   investorShares?: number;
+  /**
+   * Hazinedeki kendi hissesinin defterdeki bedeli (Tur 116): geri alımda
+   * ödenen toplam, hazineden satışta ortalama maliyetle düşüyor. Net değere
+   * ve defter değerine giriyor: geri alım nakdi hisseye çeviriyor, değeri
+   * yakmıyor. Eski kayıtta yok: hazine eskisi gibi sıfır sayılıyor.
+   */
+  treasuryCost?: number;
   /** Son ihracın günü (soğuma) ve ihraç sayısı (ilki halka arz). */
   lastIssueDay?: number;
   issues?: number;

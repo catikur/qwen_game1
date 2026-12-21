@@ -257,6 +257,12 @@ export const SCENARIOS: ScenarioDef[] = [
    * sürmeyen üçü 75. günde devralınıyor; savunup büyüyen 323., yıkan
    * 261., en keskin 244. günde hedefte; 15 günde bir kuran süreyi
    * dolduruyor.
+   *
+   * Tur 116: geri alınan hisse net değere bedeliyle giriyor; savunma artık
+   * oyuncunun fiyatını düşürmüyor, şirket büyüdükçe kilit pahalılaşıyor.
+   * Yıkmadan savunup büyüyen de 75. günde devralınıyor (eskiden 297.
+   * günde hedefte); yıkan 262., en keskin 240. günde hedefte. Halka arzı
+   * da kullanan (baskın %40'ı geçince) yıkmadan 250. günde hedefte.
    */
   {
     id: 'rescue',

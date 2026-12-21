@@ -15,7 +15,7 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.defense.threat': 'hat {percent}\u00a0% deiner Aktien gesammelt — Schwelle {threshold}\u00a0%.',
   'finance.market.defense.buyback': '{count|# Aktie|# Aktien} zurückkaufen',
   'finance.market.defense.capFull': 'Tageslimit erreicht',
-  'finance.market.defense.buybackDone': '{count|# Aktie|# Aktien} in den Eigenbestand übernommen — {cost}.',
+  'finance.market.defense.buybackDone': '{count|# Aktie|# Aktien} in den Eigenbestand übernommen — {cost}. Dein Unternehmenswert bleibt gleich: Eigene Aktien zählen mit dem bezahlten Preis.',
   'finance.market.defense.lockNeed':
     'Dauerhafter Schutz: Nimm noch {count|# Aktie|# Aktien} in den Eigenbestand, dann kann kein Aktionär {threshold}\u00a0% überschreiten, selbst mit allen übrigen Aktien.',
   'finance.market.defense.locked': 'Kontrolle gesichert: {name} kann {threshold}\u00a0% nicht überschreiten, selbst mit allen übrigen Aktien.',

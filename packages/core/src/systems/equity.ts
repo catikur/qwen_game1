@@ -89,7 +89,7 @@ export function bookValue(state: GameState, companyId: string): number {
 
   // Bina indeksi açıksa (net değer adımı, ihale turu) tek tarama paylaşılır.
   const scoped = scopedAssets(state, companyId, BUILDING_BOOK_RATIO);
-  if (scoped !== null) return company.cash + scoped - company.debt;
+  if (scoped !== null) return company.cash + scoped - company.debt + treasuryBook(company);
 
   let assets = 0;
   for (const tile of state.map.tiles) {
@@ -101,7 +101,34 @@ export function bookValue(state: GameState, companyId: string): number {
     if (def) assets += def.cost * BUILDING_BOOK_RATIO;
   }
 
-  return company.cash + assets - company.debt;
+  return company.cash + assets - company.debt + treasuryBook(company);
+}
+
+/**
+ * Hazinedeki kendi hissesinin defterdeki bedeli (Tur 116). Geri alım nakdi
+ * hisseye çeviriyor: şirketin değeri o gün değişmiyor, hissenin fiyatı da
+ * (defter değeri aynı kalıyor). Eskiden hazine hiçbir yerde sayılmıyordu ve
+ * baskına karşı savunma değeri ödenen tutar kadar yakıyordu; Acımasız'da
+ * kaybedilen koşuların nedeni buydu (DURUM, Tur 115). Bedel, piyasa
+ * fiyatıyla değil ödenen tutarla: piyasa fiyatı defter değerinden türüyor ve
+ * hazineyi ona bağlamak düşük güvende yapılan geri alımı değer yaratan bir
+ * işleme çevirirdi.
+ */
+export function treasuryBook(company: CompanyState): number {
+  return (company.shares[company.id] ?? 0) > 0 ? Math.max(0, company.treasuryCost ?? 0) : 0;
+}
+
+/** Hazineye giren hisse: bedeli ekle. */
+function intoTreasury(company: CompanyState, cost: number): void {
+  company.treasuryCost = (company.treasuryCost ?? 0) + cost;
+}
+
+/** Hazineden çıkan hisse: bedelden ortalama maliyetle düş (`held` çıkıştan önceki adet). */
+function outOfTreasury(company: CompanyState, count: number, held: number): void {
+  if (!company.treasuryCost || held <= 0) return;
+  const left = held - count;
+  if (left <= 0) delete company.treasuryCost;
+  else company.treasuryCost = (company.treasuryCost * left) / held;
 }
 
 /**
@@ -236,6 +263,7 @@ export function buyShares(
   }
   buyer.cash -= cost;
   buyer.shares[issuerId] = (buyer.shares[issuerId] ?? 0) + wanted;
+  if (buyerId === issuerId) intoTreasury(buyer, cost);
   return { ok: true };
 }
 
@@ -255,6 +283,7 @@ export function sellShares(
   if (wanted > held) return { ok: false, reason: tc('core.equity.notEnoughHeld', { held }) };
 
   seller.cash += wanted * sharePrice(state, issuerId);
+  if (sellerId === issuerId) outOfTreasury(seller, wanted, held);
   seller.shares[issuerId] = held - wanted;
   if (seller.shares[issuerId] === 0) delete seller.shares[issuerId];
   if (sellerId === state.playerCompanyId && issuerId !== sellerId) {
@@ -285,6 +314,8 @@ export function blockTrade(
 
   buyer.cash -= cost;
   seller.cash += cost;
+  if (sellerId === issuerId) outOfTreasury(seller, wanted, seller.shares[issuerId]!);
+  if (buyerId === issuerId) intoTreasury(buyer, cost);
   buyer.shares[issuerId] = (buyer.shares[issuerId] ?? 0) + wanted;
   seller.shares[issuerId] = seller.shares[issuerId]! - wanted;
   if (seller.shares[issuerId] === 0) delete seller.shares[issuerId];
