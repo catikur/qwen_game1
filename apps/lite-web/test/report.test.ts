@@ -54,6 +54,37 @@ test('Sorun bildir: e-posta üç dilde, bilgiler hazır, hesap kimliğinin yaln�
   }
 });
 
+test('Tur 113: Android uygulamasında yapı numarası da iletide (iOS gibi); web\'de yok', () => {
+  const t = (key: string) => tables.tr![key] ?? assert.fail(`tr: ${key} yok`);
+  // Kapalı testte aynı sürümün birden çok yapısı oluyor (versionCode = build.gradle × 1000 + koşu).
+  const app = reportBody({ version: '0.7.0', build: '2007', platform: platformLabel(ANDROID_UA, true), account: ACCOUNT, lang: 'tr', t });
+  assert.equal(app.split('\n')[4], 'CapitalForge Lite 0.7.0 (2007) · Android 14 · app');
+  const web = reportBody({ version: '0.7.0', build: null, platform: platformLabel(ANDROID_UA, false), account: ACCOUNT, lang: 'tr', t });
+  assert.equal(web.split('\n')[4], 'CapitalForge Lite 0.7.0 · web · Android 14');
+  // Ayarlar'daki satır yapıyı uygulamanın kendisinden alıyor (Capacitor App.getInfo().build).
+  const sheets = read('apps/lite-web/src/sheets.tsx');
+  assert.match(sheets, /build: appBuild,/);
+  assert.match(sheets, /const appBuild = useAppBuild\(\);/);
+  const native = read('apps/lite-web/src/native.ts');
+  assert.match(native, /export async function nativeBuild\(\): Promise<string \| null> \{\n {2}if \(!isNative\) return null;/);
+  assert.match(native, /return \(await App\.getInfo\(\)\)\.build \|\| null;/);
+});
+
+test('Tur 113: oyuncu bildirimi şablonu iletinin satırlarıyla; depo herkese açık, kişisel bilgi alanı yok', () => {
+  const form = read('.github/ISSUE_TEMPLATE/oyuncu-bildirimi.yml');
+  assert.match(form, /\*\*Depo herkese açık\.\*\*/);
+  // İletinin son iki satırının her bilgisi için bir alan (sürüm ve yapı, cihaz, hesabın ilk 8 hanesi,
+  // model) ve sorunun özeti; oyuncunun e-postası, adı ya da şirket adı için alan yok (liste tam bu).
+  const ids = [...form.matchAll(/^ {4}id: ([\w-]+)$/gm)].map((match) => match[1]);
+  assert.deepEqual(ids, ['surum', 'kanal', 'cihaz', 'hesap', 'model', 'ne-oldu', 'adimlar']);
+  // Şablon iletinin her dildeki adlarını anıyor: yöneten hangi dilde gelirse gelsin bulsun.
+  for (const lang of SWIFT_LANGS) {
+    assert.ok(form.includes(`"${tables[lang]!['report.account']}"`), `${lang}: report.account şablonda yok`);
+    assert.ok(form.includes(`"${tables[lang]!['report.noAccount']}"`), `${lang}: report.noAccount şablonda yok`);
+  }
+  assert.ok(form.includes(SUPPORT_EMAIL));
+});
+
 test('Platform: işletim sistemi ve sürümü, telefonun modeli ve tarayıcının kimliği yok', () => {
   assert.equal(platformLabel(ANDROID_UA, true), 'Android 14 · app');
   assert.equal(platformLabel(ANDROID_UA, false), 'web · Android 14');

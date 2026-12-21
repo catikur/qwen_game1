@@ -97,8 +97,9 @@ yapıyor; orası yeşilse Mac'te yalnızca imza kalıyor.
 **İlk oyuncular (dış test, Tur 88):**
 
 1. TestFlight → **Test Information**: geri bildirim e-postası
-   `info@conforcus.com`, gizlilik politikası adresi, "What to Test" için
-   sürüm notu (`store/README.md`, üç dil).
+   `info@conforcus.com`, gizlilik politikası adresi, **Beta App Description**
+   için tanıtım metni. Yapının **What to Test**'i "ne denensin" notu
+   (`store/README.md` → "Test sürümü", üç dil, Tur 113); sürüm notu değil.
 2. **External Testing → +** grup kur (ör. "İlk oyuncular"), yapıyı ekle.
    Bir sürümün ilk dış yapısı Beta App Review'dan geçiyor (çoğunlukla bir
    gün); aynı sürümün sonraki yapıları çoğunlukla beklemeden.
@@ -107,9 +108,11 @@ yapıyor; orası yeşilse Mac'te yalnızca imza kalıyor.
 4. Lig TestFlight yapısında da çalışıyor: App Attest TestFlight'ı kabul
    ediyor, puan lige gidiyor.
 5. Sorunlar iki yoldan geliyor: oyunda **Ayarlar → Sorun bildir** (e-posta
-   sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor;
+   sürüm, yapı, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor;
    `App/Sources/Report.swift`) ya da TestFlight'ın ekran görüntüsüyle geri
-   bildirimi (App Store Connect → TestFlight → **Feedback**).
+   bildirimi (App Store Connect → TestFlight → **Feedback**). Düzeltilecek
+   sorun depoya **Oyuncu bildirimi (Lite)** şablonuyla, kişisel bilgisiz
+   (`docs/YAYIN.md` §9, Tur 113).
 
 Aynı yapı numarasıyla (`CFBundleVersion`, `project.yml`) ikinci kez yükleme
 reddediliyor; her sürümde artıyor.

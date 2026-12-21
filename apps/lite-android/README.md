@@ -55,17 +55,20 @@ pnpm --filter @capital/lite-android open   # Android Studio'da aç, ▶︎
 1. Play Console → **Testing → Closed testing → Create track** (ör. "İlk
    oyuncular"). **Testers**: e-posta listesi ya da bir Google Grubu.
 2. İç testteki sürümü **Promote release** ile bu kanala taşı ya da aynı AAB'yi
-   yükle. İlk kapalı test sürümü Google'ın incelemesinden geçiyor (birkaç
-   saat ile birkaç gün).
+   yükle. Sürüm notunu "ne denensin" notuyla değiştir
+   (`ios-lite/store/README.md` → "Test sürümü", üç dil, Tur 113). İlk kapalı
+   test sürümü Google'ın incelemesinden geçiyor (birkaç saat ile birkaç
+   gün).
 3. Kanalın **katılım bağlantısını** (opt-in URL) oyunculara gönder; katılan
    Play Store'dan kuruyor.
 4. Kişisel geliştirici hesabında üretime çıkmak için Play, kapalı testte en
    az 12 kişinin 14 gün boyunca katılmış kalmasını istiyor (kuruluş
    hesabında bu koşul yok). Sayaç Play Console'un **Dashboard**'unda.
 5. Oyuncular sorunu oyunun içinden bildiriyor: **Ayarlar → Sorun bildir**
-   (e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor;
-   `apps/lite-web/src/report.ts`). Play'in kendi geri bildirimi kanalın
-   **Feedback** bölümünde.
+   (e-posta sürüm, yapı numarası (`versionCode`, Tur 113), cihaz ve hesap
+   kimliğinin ilk 8 hanesiyle hazır açılıyor; `apps/lite-web/src/report.ts`).
+   Play'in kendi geri bildirimi kanalın **Feedback** bölümünde. Düzeltilecek
+   sorun depoya **Oyuncu bildirimi (Lite)** şablonuyla (`docs/YAYIN.md` §9).
 
 **CI'dan tek düğme (Tur 89):** **Actions → Lite gönderim → Run workflow**,
 mağaza olarak Android, iOS ya da ikisi. İş AAB'yi imzalıyor ve iç test
@@ -94,8 +97,10 @@ göndermiyor. Sırlar yoksa adım "atlandı" deyip yeşil bitiyor.
 
 ## Mağaza bilgileri
 
-Metinler iOS ile ortak: `ios-lite/store/README.md` (ad, kısa açıklama için
-alt başlık, tam açıklama, anahtar kelimeler), üç dilde. Play Console →
+Metinler `ios-lite/store/README.md`'de, üç dilde: ad, kısa açıklama için
+alt başlık ve anahtar kelimeler iOS ile ortak; tam açıklama Play'in kendi
+metni ("Google Play: tam açıklama", Tur 113: Game Center ve iPhone satırları
+yerine Android'inkiler). Play Console →
 mağaza girişi: varsayılan dil Türkçe (tr-TR), çeviriler English (United
 States) (en-US) ve Deutsch (de-DE); her dilin görselleri `store-shots.mjs`
 çıktısının `<dil>/` dizininde. Play'e özgü:
