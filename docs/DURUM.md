@@ -13534,9 +13534,11 @@ işleri yeşil: tarayıcı, iki denge, tip ve test, Linux derlemesi, Lite.
 - *Denetim:* yeni test eski iş akışında kırmızı (19 test). Adım sahte
   programla koştu: alt süreç sırları görmüyor, oturum dosyası adım
   bitince siliniyor, 42 ve 7 duruyor.
-- *Kullanıcının kararı:* güncellenen istemciyi depodaki bir izin
-  listesiyle sabitlemek. Valve steamcmd'yi her güncellediğinde yükleme
-  durur, liste incelenen bir değişiklikle yenilenir.
+- *Kullanıcının kararı* (21 Aralık): kalan risk kabul edildi. Öneri,
+  güncellenen istemciyi depodaki bir izin listesiyle sabitlemekti; o
+  durumda Valve steamcmd'yi her güncellediğinde yükleme durur, liste
+  incelenen bir değişiklikle yenilenirdi. steamcmd, steamcmd'yi kullanan
+  her CI'daki gibi Valve'ın kanalından güncelleniyor.
 
 **Sunucu.** Tur 112 sunucuya dokunmadı. Canlı `ff3be80db61eb433`, ana dal
 `aec289efca1d7651`; dağıtım kullanıcının onayıyla.
