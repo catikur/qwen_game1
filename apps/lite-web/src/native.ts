@@ -35,6 +35,17 @@ export async function onAppState(listener: (active: boolean) => void): Promise<v
   await App.addListener('appStateChange', ({ isActive }) => listener(isActive));
 }
 
+/**
+ * Uygulamanın yapı numarası (Android versionCode, Tur 113): Sorun bildir'in
+ * iletisine giriyor, kapalı testte hangi yapı olduğu belli olsun. Tarayıcıda
+ * yok.
+ */
+export async function nativeBuild(): Promise<string | null> {
+  if (!isNative) return null;
+  const { App } = await import('@capacitor/app');
+  return (await App.getInfo()).build || null;
+}
+
 /** Geri tuşu: açık pencereyi kapatır; yoksa uygulamayı arka plana alır (oyun durmuyor, kaydediliyor). */
 export async function onBack(close: () => boolean): Promise<void> {
   const { App } = await import('@capacitor/app');

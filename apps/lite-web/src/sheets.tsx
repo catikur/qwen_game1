@@ -33,7 +33,7 @@ import { duration, money } from './format';
 import { useStore } from './hooks';
 import { chainName, lang, t, upper } from './l10n';
 import type { LeagueRow, StarRow } from './league';
-import { isNative } from './native';
+import { isNative, nativeBuild } from './native';
 import { SUPPORT_EMAIL, platformLabel, reportMail } from './report';
 import { LANGUAGES, type AppearanceChoice, type LanguageChoice, type MotionChoice, type PaletteChoice, type TextSizeChoice, type VolumeChoice } from './settings';
 import { ChainTile, Gloss, Glass, IconTile, Pill, PillPicker, Sheet, Switch } from './ui';
@@ -96,6 +96,17 @@ function usePlatformVersion(): string | undefined {
   return version;
 }
 
+/** Android uygulamasının yapı numarası (Tur 113); tarayıcıda yok. */
+function useAppBuild(): string | null {
+  const [build, setBuild] = useState<string | null>(null);
+  useEffect(() => {
+    nativeBuild()
+      .then(setBuild)
+      .catch(() => undefined);
+  }, []);
+  return build;
+}
+
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const store = useStore();
   const settings = store.settings;
@@ -106,6 +117,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   const site = (globalThis as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.() ? 'https://catikur.github.io/qwen_game1/lite/' : '';
   const canVibrate = typeof navigator !== 'undefined' && 'vibrate' in navigator;
   const platformVersion = usePlatformVersion();
+  const appBuild = useAppBuild();
   return (
     <Sheet title={t('settings.title')} onClose={onClose} done={done()} testId="settings-sheet">
       <Section title={t('settings.appearance')}>
@@ -153,13 +165,14 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: 0 }} />
         <LinkRow title={t('settings.support')} icon={HandHelping} colors={[0x7dd3f0, 0x3b9fd6]} href={`${site}support.html${anchor}`} />
         <hr style={{ border: 0, borderTop: '1px solid var(--line)', margin: 0 }} />
-        {/* Tur 88: e-posta uygulaması hazır bir iletiyle (sürüm, platform, hesap kimliğinin ilk 8 hanesi). */}
+        {/* Tur 88: e-posta uygulaması hazır bir iletiyle (sürüm, Android'de yapı, platform, hesap kimliğinin ilk 8 hanesi). */}
         <LinkRow
           title={t('settings.report')}
           icon={Mail}
           colors={[0xffc46b, 0xf39a2b]}
           href={reportMail({
             version: __APP_VERSION__,
+            build: appBuild,
             platform: platformLabel(navigator.userAgent, isNative, { touchPoints: navigator.maxTouchPoints, platformVersion }),
             account: store.league.account?.id ?? null,
             lang: lang(),

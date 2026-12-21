@@ -1,7 +1,8 @@
 /**
  * Sorun bildir (Tur 88): oyuncunun e-posta uygulaması hazır bir iletiyle
- * açılıyor. İçinde sürüm, platform, dil, hesap kimliğinin ilk 8 hanesi ve
- * Lite modelinin izi; Conforcus hesabı bu kimlikle buluyor. Oyun bir şey
+ * açılıyor. İçinde sürüm (Android uygulamasında yapı numarasıyla, Tur 113),
+ * platform, dil, hesap kimliğinin ilk 8 hanesi ve Lite modelinin izi;
+ * Conforcus hesabı bu kimlikle buluyor. Oyun bir şey
  * göndermiyor: ileti oyuncunun kendi e-posta uygulamasından, oyuncu
  * gönderirse gidiyor. iOS'ta aynı ileti `ios-lite/App/Sources/Report.swift`'te.
  */
@@ -53,6 +54,12 @@ export function platformLabel(userAgent: string, native: boolean, hints: DeviceH
 
 export interface ReportInfo {
   version: string;
+  /**
+   * Uygulamanın yapı numarası (Tur 113): Android'de versionCode. Kapalı testte
+   * aynı sürümün birden çok yapısı oluyor; iOS'ta CFBundleVersion zaten
+   * iletide. Tarayıcıda yok (`null`).
+   */
+  build?: string | null;
   platform: string;
   /** Hesap kimliği; iletiye yalnız ilk 8 hanesi giriyor. */
   account: string | null;
@@ -70,7 +77,7 @@ export function reportBody(info: ReportInfo): string {
     '',
     '',
     '—',
-    `CapitalForge Lite ${info.version} · ${info.platform}`,
+    `CapitalForge Lite ${info.version}${info.build ? ` (${info.build})` : ''} · ${info.platform}`,
     `${t('report.lang')}: ${info.lang} · ${t('report.account')}: ${id} · Model: ${modelId()}`,
   ].join('\n');
 }

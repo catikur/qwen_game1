@@ -101,7 +101,7 @@ Start with a bakery. Build a holding.
 CapitalForge Lite is a business game where you build the supply chain yourself. Every chain has three stages: raw materials, processing and retail. The slowest link slows the whole chain; find the bottleneck, grow it, multiply your profit.
 
 BUILD YOUR CHAINS
-• Bakery, coffee, fashion, leather and tech; then the energy, auto and aviation islands.
+• Bakery, coffee, fashion, leather and tech; then the energy, automotive and aviation islands.
 • Produce your own raw materials, process them and sell them in your own shops: an integrated chain earns the best margin.
 • Milestones double your speed, and buildings rise from shops to towers to landmarks.
 
@@ -214,6 +214,149 @@ karakter) için, üç dilde. Karakter sayıları parantez içinde.
 • Liga: Wenn du die App nicht öffnen kannst, lässt du dein Konto per E-Mail löschen.
 ```
 
+## Test sürümü (TestFlight ve Play kapalı testi)
+
+İlk oyuncular (Tur 113) mağazadan önce TestFlight'ın dış testinde ve Play'in
+kapalı testinde. Onlara giden metin sürüm notu değil, neyi denemelerini
+istediğimiz: TestFlight → yapı → **Test Details → What to Test**, Play →
+kapalı test sürümü → **Release notes** (iç testten taşınan sürümde notu bununla
+değiştir). Play'in 500 karakterine sığıyor; düğme adları oyunun sözlüğünden
+(`apps/lite-web/test/liteStoreText.test.ts` denetliyor).
+
+TestFlight'ın dış testi bir kez şunları da istiyor (Test Information):
+- **Beta App Description**: dilin tanıtım metni (yukarıda).
+- **Feedback Email**: info@conforcus.com.
+- **Beta App Review Information**: inceleme notları (aşağıda) ve iletişim
+  bilgisi; giriş gerekmiyor.
+
+**Türkçe** (394)
+
+```
+CapitalForge Lite'ın ilk test sürümü. Denemeni istediklerimiz:
+• İlk zincirini kur, darboğazı bul, ilk kilometre taşına var.
+• Uygulamayı kapat, bir süre sonra aç: yokken kazancın doğru mu?
+• Haftalık lige katıl; istersen Lig → Başka cihazda oyna ile kaydını taşı.
+Bir şey ters giderse Ayarlar → Sorun bildir: e-posta sürüm, yapı ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor. Teşekkürler!
+```
+
+**English** (448)
+
+```
+The first test build of CapitalForge Lite. Please try:
+• Build your first chain, find the bottleneck, reach your first milestone.
+• Close the app and open it again later: are your away earnings right?
+• Join the weekly league; if you like, move your save with League → Play on another device.
+If anything goes wrong, use Settings → Report a problem: the email opens with your version, build and the first 8 characters of your account ID. Thank you!
+```
+
+**Deutsch** (486)
+
+```
+Der erste Testbuild von CapitalForge Lite. Bitte probier aus:
+• Bau deine erste Kette, finde den Engpass, erreiche deinen ersten Meilenstein.
+• Schließ die App und öffne sie später wieder: Stimmen deine Einnahmen in der Abwesenheit?
+• Tritt der Wochenliga bei; wenn du magst, nimm deinen Spielstand mit Liga → Auf anderem Gerät spielen mit.
+Wenn etwas schiefgeht: Einstellungen → Problem melden. Die E-Mail öffnet sich mit Version, Build und den ersten 8 Zeichen deiner Konto-ID. Danke!
+```
+
+## Google Play: tam açıklama
+
+Play'in tam açıklaması (en çok 4000) App Store'unkiyle aynı, iki satır
+dışında: Android'de Game Center yok, cihazlar iPhone ve iPad değil. Ad ve kısa
+açıklama (alt başlık) aynı. Test iki metnin yalnız bu satırlarda ayrıldığını
+ve Play metninde başka bir mağazanın ya da platformun adının geçmediğini
+denetliyor.
+
+**Türkçe** (1375)
+
+```
+Bir fırınla başla, bir holding kur.
+
+CapitalForge Lite, tedarik zincirini kendin kurduğun bir işletme oyunu. Her zincirin üç kademesi var: ham madde, işleme ve satış. En yavaş halka bütün zinciri yavaşlatıyor; darboğazı bul, büyüt, kârını katla.
+
+ZİNCİRLERİNİ KUR
+• Fırın, kahve, moda, deri ve teknoloji; sonra enerji, otomotiv ve havacılık adaları.
+• Hammaddeyi kendin üret, işle, kendi dükkânında sat: entegre zincir en yüksek marjı veriyor.
+• Kilometre taşlarında hız ikiye katlanıyor, binalar dükkândan kuleye, simge yapıya yükseliyor.
+
+RAKİBİNİ GEÇ
+• Rakip senin satışını kovalıyor; pazar payın düşerse gelirin de düşüyor.
+• Kampanya aç, şehir olaylarını ve meclis kararlarını lehine çevir.
+• Şehirde ara sıra beliren fırsat balonlarına dokun: toplu sipariş, ünlü müşteri, yatırımcı.
+
+HOLDİNGİNİ BÜYÜT
+• Şirketi halka arz et, hissenin borsada yükselişini izle.
+• Şehri sat: her satış kalıcı yıldız ve yeni şehirde ticaret yolu bırakıyor.
+• Sahil, dağ, çöl ve karlı şehirler; holding haritasında satılan her şehir.
+
+YARIŞ
+• Haftalık ligde 30 kişilik grupta yarış: ilk beş üst bölüme çıkıyor.
+• Arkadaşlarınla davet kodlu özel lig kur.
+• Kaydını tek kullanımlık bir kodla başka bir cihaza taşı: telefon, tablet ya da tarayıcı.
+
+Sen yokken de kazanç sürüyor; Genel Müdür tutarsan daha uzun. Reklam yok, izleme yok. Android telefonda ve tablette, gündüz ve gece görünümüyle.
+```
+
+**English** (1478)
+
+```
+Start with a bakery. Build a holding.
+
+CapitalForge Lite is a business game where you build the supply chain yourself. Every chain has three stages: raw materials, processing and retail. The slowest link slows the whole chain; find the bottleneck, grow it, multiply your profit.
+
+BUILD YOUR CHAINS
+• Bakery, coffee, fashion, leather and tech; then the energy, automotive and aviation islands.
+• Produce your own raw materials, process them and sell them in your own shops: an integrated chain earns the best margin.
+• Milestones double your speed, and buildings rise from shops to towers to landmarks.
+
+OUTSELL YOUR RIVAL
+• Your rival chases your sales; lose market share and your income drops.
+• Run campaigns and turn city events and council decisions in your favour.
+• Tap the deal bubbles that pop up over the city: bulk orders, celebrity customers, investors.
+
+GROW YOUR HOLDING
+• Take your company public and watch the share price climb.
+• Sell the city: every sale leaves permanent stars and a trade route in the next city.
+• Coastal, mountain, desert and snowy cities; every city you've sold on the holding map.
+
+COMPETE
+• Race in a group of 30 in the weekly league: the top five move up.
+• Start a private league with friends using an invite code.
+• Move your save to another device with a one-time code: phone, tablet or browser.
+
+You keep earning while you're away, longer with a General Manager. No ads, no tracking. On Android phones and tablets, in light and dark.
+```
+
+**Deutsch** (1648)
+
+```
+Fang mit einer Bäckerei an. Bau eine Holding auf.
+
+CapitalForge Lite ist ein Wirtschaftsspiel, in dem du die Lieferkette selbst aufbaust. Jede Kette hat drei Stufen: Rohstoff, Fertigung und Verkauf. Das langsamste Glied bremst die ganze Kette; finde den Engpass, bau ihn aus, vervielfache deinen Gewinn.
+
+BAU DEINE KETTEN
+• Bäckerei, Kaffee, Mode, Leder und Technik; dann die Inseln für Energie, Automobil und Luftfahrt.
+• Erzeuge deine Rohstoffe selbst, verarbeite sie und verkauf sie in deinen eigenen Läden: Eine integrierte Kette bringt die beste Marge.
+• Meilensteine verdoppeln dein Tempo, und Gebäude wachsen vom Laden zum Turm zum Wahrzeichen.
+
+ÜBERHOL DEINEN RIVALEN
+• Dein Rivale jagt deinen Umsatz; sinkt dein Marktanteil, sinken deine Einnahmen.
+• Starte Kampagnen und dreh Stadtereignisse und Ratsbeschlüsse zu deinen Gunsten.
+• Tipp auf die Gelegenheitsblasen über der Stadt: Großaufträge, Promi-Kunden, Investoren.
+
+BAU DEINE HOLDING AUS
+• Bring deine Firma an die Börse und sieh zu, wie der Aktienkurs steigt.
+• Verkauf die Stadt: Jeder Verkauf hinterlässt dauerhafte Sterne und eine Handelsroute in der nächsten Stadt.
+• Küsten-, Gebirgs-, Wüsten- und Schneestädte; jede verkaufte Stadt auf der Holding-Karte.
+
+TRITT AN
+• Spiel in der Wochenliga in einer Gruppe von 30: Die besten fünf steigen auf.
+• Gründe mit Freunden eine private Liga per Einladungscode.
+• Nimm deinen Spielstand mit einem Einmalcode auf ein anderes Gerät mit: Handy, Tablet oder Browser.
+
+Du verdienst weiter, während du weg bist, mit einem Geschäftsführer länger. Keine Werbung, kein Tracking. Auf Android-Handys und -Tablets, im hellen und im dunklen Modus.
+```
+
 ## Yaş derecelendirmesi (Age Rating)
 
 App Store Connect'in soruları ve yanıtları:
@@ -258,8 +401,8 @@ ve `apps/lite-android/README.md`'deki Play yanıtları bununla aynı):
 - Silme: uygulamada Lig → Hesabı sil; uygulamaya erişemeyen için
   `delete-account.html`. Adsız hesap 180 gün girilmezse siliniyor.
 - Sorun bildir (Tur 88): Ayarlar'daki satır oyuncunun e-posta uygulamasını
-  hazır bir iletiyle açıyor (sürüm, cihaz türü ve sistem sürümü, dil, hesap
-  kimliğinin ilk 8 hanesi). Uygulama bunları kendisi göndermiyor; ileti
+  hazır bir iletiyle açıyor (sürüm ve yapı numarası, cihaz türü ve sistem
+  sürümü, dil, hesap kimliğinin ilk 8 hanesi, Lite modelinin izi). Uygulama bunları kendisi göndermiyor; ileti
   oyuncunun kendi uygulamasından, oyuncu gönderirse gidiyor. Bu yüzden yeni
   bir sınıf eklenmedi (Contact Info, Diagnostics yok). Gizlilik politikası
   bunu üç dilde söylüyor.

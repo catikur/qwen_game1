@@ -54,6 +54,42 @@ test('Sorun bildir: e-posta üç dilde, bilgiler hazır, hesap kimliğinin yaln�
   }
 });
 
+test('Tur 113: Android uygulamasında yapı numarası da iletide (iOS gibi); web\'de yok', () => {
+  const t = (key: string) => tables.tr![key] ?? assert.fail(`tr: ${key} yok`);
+  // Kapalı testte aynı sürümün birden çok yapısı oluyor (versionCode = build.gradle × 1000 + koşu).
+  const app = reportBody({ version: '0.7.0', build: '2007', platform: platformLabel(ANDROID_UA, true), account: ACCOUNT, lang: 'tr', t });
+  assert.equal(app.split('\n')[4], 'CapitalForge Lite 0.7.0 (2007) · Android 14 · app');
+  const web = reportBody({ version: '0.7.0', build: null, platform: platformLabel(ANDROID_UA, false), account: ACCOUNT, lang: 'tr', t });
+  assert.equal(web.split('\n')[4], 'CapitalForge Lite 0.7.0 · web · Android 14');
+  // Ayarlar'daki satır yapıyı uygulamanın kendisinden alıyor (Capacitor App.getInfo().build).
+  const sheets = read('apps/lite-web/src/sheets.tsx');
+  assert.match(sheets, /build: appBuild,/);
+  assert.match(sheets, /const appBuild = useAppBuild\(\);/);
+  const native = read('apps/lite-web/src/native.ts');
+  assert.match(native, /export async function nativeBuild\(\): Promise<string \| null> \{\n {2}if \(!isNative\) return null;/);
+  assert.match(native, /return \(await App\.getInfo\(\)\)\.build \|\| null;/);
+});
+
+test('Tur 113: oyuncu bildirimi şablonu iletinin satırlarıyla; depo herkese açık, kişisel bilgi ve hesap kimliği yok', () => {
+  const form = read('.github/ISSUE_TEMPLATE/oyuncu-bildirimi.yml');
+  assert.match(form, /\*\*Depo herkese açık\.\*\*/);
+  // Alanlar: sürüm ve yapı, kanal, cihaz, model ve sorunun özeti. Oyuncunun e-postası, adı, şirket adı
+  // ve hesap kimliği için alan yok (liste tam bu).
+  const ids = [...form.matchAll(/^ {4}id: ([\w-]+)$/gm)].map((match) => match[1]);
+  assert.deepEqual(ids, ['surum', 'kanal', 'cihaz', 'model', 'ne-oldu', 'adimlar']);
+  // Cursor (#145): hesap kimliğinin ilk 8 hanesi e-postayla silmede sahipliğin kanıtı
+  // (ios-lite/README.md). Şablon iletinin "Hesap" satırını her dildeki adıyla anıp yazılmamasını
+  // söylüyor; örnek bir kimlik de içermiyor.
+  for (const lang of SWIFT_LANGS) {
+    assert.ok(form.includes(`"${tables[lang]!['report.account']}"`), `${lang}: report.account şablonda yok`);
+  }
+  assert.match(form, /satırını yazma/);
+  assert.doesNotMatch(form, /\b[0-9a-f]{8}\b/, 'şablonda kimliğe benzeyen örnek');
+  assert.ok(form.includes(SUPPORT_EMAIL));
+  // Silme yordamı herkese açık yerde görünen kimliği kanıt saymıyor.
+  assert.match(read('ios-lite/README.md'), /Kimlik herkese açık bir yerde göründüyse \(issue, forum, ekran görüntüsü\) kanıt sayılmaz/);
+});
+
 test('Platform: işletim sistemi ve sürümü, telefonun modeli ve tarayıcının kimliği yok', () => {
   assert.equal(platformLabel(ANDROID_UA, true), 'Android 14 · app');
   assert.equal(platformLabel(ANDROID_UA, false), 'web · Android 14');

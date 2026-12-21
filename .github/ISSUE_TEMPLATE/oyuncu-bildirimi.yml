@@ -1,0 +1,56 @@
+# Tur 113: Lite'ın "Sorun bildir" iletisinden (info@conforcus.com) gelen bir
+# sorunu depoya taşıyan şablon. Alanlar iletinin son iki satırı
+# (apps/lite-web/src/report.ts, ios-lite/App/Sources/Report.swift); depo
+# herkese açık, oyuncunun kişisel bilgisi için alan yok. Hesap kimliği de
+# yok (Cursor #145): ilk 8 hanesi e-postayla silmede sahipliğin kanıtı.
+name: Oyuncu bildirimi (Lite)
+description: Oyuncunun "Sorun bildir" iletisiyle gelen bir Lite sorunu. Depo herkese açık; kişisel bilgi yazılmaz.
+title: "[Lite] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Depo herkese açık.** Oyuncunun e-posta adresini, adını, şirket ya da lig adını ve iletinin tamamını buraya yazma. Yalnız aşağıdaki alanlar ve sorunun kendi cümlelerinle özeti.
+        İletideki "Hesap" ("Account", "Konto") satırını yazma: hesap kimliğinin ilk 8 hanesi e-postayla hesap silmede sahipliğin kanıtı (`ios-lite/README.md`). Hesapla eşleştirme e-posta kutusunda kalıyor; oyuncuya yanıt e-postayla, info@conforcus.com'dan.
+  - type: input
+    id: surum
+    attributes:
+      label: Sürüm ve yapı
+      description: İletideki "CapitalForge Lite …" satırının sürümü ve parantezdeki yapı (iOS'ta ve Android uygulamasında var, web'de yok).
+      placeholder: 0.7.0 (2007)
+    validations:
+      required: true
+  - type: dropdown
+    id: kanal
+    attributes:
+      label: Kanal
+      options:
+        - iOS · TestFlight
+        - iOS · App Store
+        - Android · Play kapalı test
+        - Android · Play
+        - Web
+    validations:
+      required: true
+  - type: input
+    id: cihaz
+    attributes:
+      label: Cihaz
+      description: Aynı satırın sonu (ör. "iPhone · iOS 18.2", "Android 14 · app", "web · iOS 17.4"). Telefonun modeli iletide yok.
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      description: İletideki "Model" (Lite modelinin izi; sunucunun tanıyıp tanımadığını gösteriyor).
+  - type: textarea
+    id: ne-oldu
+    attributes:
+      label: Ne oldu
+      description: Kendi cümlelerinle; oyuncunun iletisini olduğu gibi yapıştırma.
+    validations:
+      required: true
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Nasıl tekrar edilir
+      description: Biliniyorsa adımlar. Ekran görüntüsü yalnız kişisel bilgi görünmüyorsa.

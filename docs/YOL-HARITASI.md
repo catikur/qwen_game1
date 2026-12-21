@@ -48,7 +48,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
-| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | sürüyor (Tur 112) |
+| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | sürüyor (Tur 113) |
 
 ### Faz 1 · Ürün temeli
 
@@ -946,10 +946,18 @@ Turlar (taslak, Tur 109'un sonunda; kullanıcı değiştirebilir):
     yüklemeden önce duruyor; depoların içeriği yüklemeden önce
     denetleniyor.
 
-  — bu PR
+  — bitti (#144)
 - **113 · Lite'ın ilk oyuncuları.** TestFlight ve Play kapalı testinin
   sürümü, mağaza kayıtlarının metni ve görselleri, ilk geri bildirimin
   yolu (Sorun bildir, Tur 88).
+  - İlk oyunculara giden not sürüm notu değil, "ne denensin": üç dilde,
+    TestFlight'a ve Play'in 500 karakterine sığıyor.
+  - Play'in kendi tam açıklaması: Game Center ve iPhone satırları yerine
+    Android'inkiler. Açıklamanın iddiaları Lite modeline testle bağlı.
+  - Android'in Sorun bildir iletisi yapı numarasıyla. Bildirim depoya bir
+    şablonla, kişisel bilgisiz giriyor.
+
+  — bu PR
 - **114 · Değerlendirme ve Faz 14 raporu.**
 
 ## Her fazda sürecek işler

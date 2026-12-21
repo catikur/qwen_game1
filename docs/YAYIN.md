@@ -46,8 +46,8 @@ girilmediğini iş akışının günlüğü söylüyor.
 | Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
 | Lig sunucusu | Ayakta (sağlık ucu `ok`, dün ve bugün hata yok), ama izi `ff3be80db61eb433` (Tur 101). Ana dalın izi `aec289efca1d7651` | Dağıtım tek düğme (§4) | Tur 102 birleşeli (18 Aralık 08.30 UTC) web'deki ana oyunun lig koşuları tabloya girmiyor. Oyun "Lig sunucusu oyunun bu sürümünü henüz tanımıyor; koşun bekliyor" diyor. `main`'in lig işi bu yüzden kırmızı. Lite etkilenmiyor (modelin izi aynı). Çözümü dağıtım |
 | Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
-| Lite · iOS | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Mağaza metni, sürüm notu, gizlilik ve yaş yanıtları üç dilde. Mağaza görselleri CI'da: Tur 110'da ilk kez koştu, 3 dilde 42 görsel (iPhone 6, iPad 4, Android 4). Lite Tur 89'dan beri değişmedi, metin ve görseller güncel | App Store Connect kaydı ve üç sır (§9) |
-| Lite · Android | Mağazada değil | Aynı metin ve görseller. AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
+| Lite · iOS | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Mağaza metni, sürüm notu, gizlilik ve yaş yanıtları üç dilde. Mağaza görselleri CI'da: Tur 110'da ilk kez koştu, 3 dilde 42 görsel (iPhone 6, iPad 4, Android 4). Tur 113'ten beri: açıklamanın iddiaları Lite modeline testle bağlı; TestFlight dış testinin notu ("What to Test") üç dilde; oyuncu bildirimi şablonu | App Store Connect kaydı ve üç sır (§9) |
+| Lite · Android | Mağazada değil | Aynı görseller; Play'in kendi tam açıklaması (Game Center ve iPhone satırları olmadan, Tur 113). Kapalı testin notu üç dilde. Sorun bildir iletisi yapı numarasını da yazıyor (Tur 113). AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
 
 **Tur 110'un masaüstü koşusu** (Actions → Masaüstü, `main`, 1.20.0):
 kurulum paketleri üç işletim sisteminde çıktı (macOS imzasız), üç Steam
@@ -344,8 +344,24 @@ iOS, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor.
    tek düğme". Her sır yalnız onu kullanan adımda; iOS koşusunun açtığı
    Development sertifikaları iş bitince geri alınıyor.
 4. İlk oyuncular: TestFlight dış testi ve Play kapalı testi (aynı
-   README'ler). Oyuncu sorunu oyundan bildiriyor: Ayarlar → Sorun bildir
-   (e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır,
-   Tur 88).
-5. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
+   README'ler). Onlara giden not "ne denensin", sürüm notu değil:
+   `ios-lite/store/README.md` → "Test sürümü", üç dilde, Play'in 500
+   karakterine sığıyor (Tur 113). Play'in tam açıklaması ayrı (aynı dosya,
+   "Google Play: tam açıklama").
+5. Geri bildirimin yolu (Tur 88, 113):
+   - Oyuncu sorunu oyundan bildiriyor: **Ayarlar → Sorun bildir**. E-posta
+     sürüm ve yapı numarası, cihaz, dil, hesap kimliğinin ilk 8 hanesi ve
+     modelin iziyle hazır açılıyor; info@conforcus.com'a geliyor.
+     TestFlight'ın ve Play'in kendi geri bildirimi de var (README'ler).
+   - Yanıt oyuncuya e-postayla. Düzeltilecek sorun depoya
+     **Issues → New issue → Oyuncu bildirimi (Lite)** şablonuyla giriyor.
+     Depo herkese açık. Şablonda sürüm ve yapı, kanal, cihaz, model ve
+     sorunun özeti var. E-posta adresi, ad, iletinin tamamı ve hesap
+     kimliği yazılmıyor: kimliğin ilk 8 hanesi e-postayla silmede
+     sahipliğin kanıtı (Cursor #145).
+   - Hesabı bulmak gerekirse iletideki ilk 8 haneyle, e-posta kutusunda
+     kalarak: `ios-lite/README.md` → "E-postayla hesap silme isteği"ndeki
+     salt okunur sorgu. Silme isteği uygulamadaki Lig → Hesabı sil ya da
+     `delete-account.html`'in yolu.
+6. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
    web ve Android, en son iOS.
