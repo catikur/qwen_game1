@@ -13585,13 +13585,13 @@ vardı. Ölçünce ilk oyuncuların yolunda dört eksik çıktı:
   oyun kurallarının sürümü (modelin izi) eksikti; üç dilde.
 - *Oyuncu bildirimi şablonu* (`.github/ISSUE_TEMPLATE/oyuncu-bildirimi.yml`).
   Alanları iletinin son iki satırından geliyor: sürüm ve yapı, kanal, cihaz,
-  hesabın ilk 8 hanesi, model. Bir de sorunun kendi cümleyle özeti var.
-  Oyuncunun e-postası, adı ya da şirket adı için alan yok. Şablonun başı
-  "Depo herkese açık" diye uyarıyor.
+  model. Bir de sorunun kendi cümleyle özeti var. Oyuncunun e-postası, adı,
+  şirket adı ve hesap kimliği için alan yok. Şablonun başı "Depo herkese
+  açık" diye uyarıyor (aşağıda, "İnceleme").
 - *Geri bildirimin yolu* (`docs/YAYIN.md` §9, madde 5): ileti
   info@conforcus.com'a geliyor, yanıt e-postayla gidiyor, düzeltilecek
-  sorun şablonla depoya giriyor. Hesap ilk 8 haneyle salt okunur bir D1
-  sorgusuyla bulunuyor.
+  sorun şablonla depoya giriyor. Hesapla eşleştirme e-posta kutusunda
+  kalıyor.
 
 **Doğrulama.**
 - *`apps/lite-web/test/liteStoreText.test.ts`* (3 test, yeni). Açıklamanın
@@ -13616,6 +13616,22 @@ vardı. Ölçünce ilk oyuncuların yolunda dört eksik çıktı:
   eşitleme, lig, cihaz taşıma, kareler).
 - *Tarayıcıda oynanış:* ana oyunun koduna dokunulmadı. Tam koşu yerelde
   (bu PR'ın derlemesi): 917/917, 0 konsol hatası, 37 dk (2233 sn).
+
+**İnceleme.**
+- *Bulgu* (Cursor'ın güvenlik ajanı, yüksek). Şablon ve YAYIN §9, hesap
+  kimliğinin ilk 8 hanesini ve kanalı herkese açık issue'ya yazdırıyordu.
+  Oysa e-postayla hesap silmede (Tur 82) sahipliğin kanıtı tam olarak bu:
+  ilk 8 hane ve cihazın eşleşmesi. Adsız bir web ya da Android hesabını,
+  issue'yu okuyan herkes sildirebilirdi.
+- *Düzeltme:*
+  - şablonda hesap alanı yok, iletinin "Hesap" satırının yazılmaması
+    üç dildeki adıyla söyleniyor;
+  - YAYIN §9 kimliği issue'ya değil e-posta kutusuna bırakıyor;
+  - silme yordamı herkese açık yerde görünen kimliği kanıt saymıyor.
+    O durumda tam kimlik ya da uygulamadan silme isteniyor
+    (`ios-lite/README.md`).
+- *Denetim:* `report.test.ts`'in şablon testi eski şablonda kırmızı
+  (`hesap` alanı vardı), düzeltmeyle yeşil. Codex bulgu vermedi.
 
 **Sunucu.** Tur 113 sunucuya ve modele dokunmadı. Canlı
 `ff3be80db61eb433`, ana dal `aec289efca1d7651`; dağıtım kullanıcının

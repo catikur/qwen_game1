@@ -523,6 +523,10 @@ bağlantısı kuralı, sayfası `apps/lite-web/public/delete-account.html`).
 Conforcus elle yürütüyor, en geç 30 günde yanıt. Sahipliğin kanıtı hesap
 kimliğinin ilk 8 hanesi: uygulama onu Lig penceresinde, hesabın satırında
 gösteriyor. Şirket adı herkese açık, tek başına kanıt değil (Codex #112).
+Kimlik herkese açık bir yerde göründüyse (issue, forum, ekran görüntüsü) kanıt sayılmaz:
+silmeden önce oyuncudan uygulamanın gösterdiği tam kimliği ya da silmenin
+uygulamadan yapılmasını iste (Cursor #145). Kimlik bu yüzden depoya,
+oyuncu bildirimine de yazılmıyor.
 
 1. D1 konsolunda (**Storage & Databases → D1 → capitalforge-lite-league →
    Console**) hesabı e-postadaki kimlikle bul:

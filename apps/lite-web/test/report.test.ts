@@ -70,19 +70,24 @@ test('Tur 113: Android uygulamasında yapı numarası da iletide (iOS gibi); web
   assert.match(native, /return \(await App\.getInfo\(\)\)\.build \|\| null;/);
 });
 
-test('Tur 113: oyuncu bildirimi şablonu iletinin satırlarıyla; depo herkese açık, kişisel bilgi alanı yok', () => {
+test('Tur 113: oyuncu bildirimi şablonu iletinin satırlarıyla; depo herkese açık, kişisel bilgi ve hesap kimliği yok', () => {
   const form = read('.github/ISSUE_TEMPLATE/oyuncu-bildirimi.yml');
   assert.match(form, /\*\*Depo herkese açık\.\*\*/);
-  // İletinin son iki satırının her bilgisi için bir alan (sürüm ve yapı, cihaz, hesabın ilk 8 hanesi,
-  // model) ve sorunun özeti; oyuncunun e-postası, adı ya da şirket adı için alan yok (liste tam bu).
+  // Alanlar: sürüm ve yapı, kanal, cihaz, model ve sorunun özeti. Oyuncunun e-postası, adı, şirket adı
+  // ve hesap kimliği için alan yok (liste tam bu).
   const ids = [...form.matchAll(/^ {4}id: ([\w-]+)$/gm)].map((match) => match[1]);
-  assert.deepEqual(ids, ['surum', 'kanal', 'cihaz', 'hesap', 'model', 'ne-oldu', 'adimlar']);
-  // Şablon iletinin her dildeki adlarını anıyor: yöneten hangi dilde gelirse gelsin bulsun.
+  assert.deepEqual(ids, ['surum', 'kanal', 'cihaz', 'model', 'ne-oldu', 'adimlar']);
+  // Cursor (#145): hesap kimliğinin ilk 8 hanesi e-postayla silmede sahipliğin kanıtı
+  // (ios-lite/README.md). Şablon iletinin "Hesap" satırını her dildeki adıyla anıp yazılmamasını
+  // söylüyor; örnek bir kimlik de içermiyor.
   for (const lang of SWIFT_LANGS) {
     assert.ok(form.includes(`"${tables[lang]!['report.account']}"`), `${lang}: report.account şablonda yok`);
-    assert.ok(form.includes(`"${tables[lang]!['report.noAccount']}"`), `${lang}: report.noAccount şablonda yok`);
   }
+  assert.match(form, /satırını yazma/);
+  assert.doesNotMatch(form, /\b[0-9a-f]{8}\b/, 'şablonda kimliğe benzeyen örnek');
   assert.ok(form.includes(SUPPORT_EMAIL));
+  // Silme yordamı herkese açık yerde görünen kimliği kanıt saymıyor.
+  assert.match(read('ios-lite/README.md'), /Kimlik herkese açık bir yerde göründüyse \(issue, forum, ekran görüntüsü\) kanıt sayılmaz/);
 });
 
 test('Platform: işletim sistemi ve sürümü, telefonun modeli ve tarayıcının kimliği yok', () => {

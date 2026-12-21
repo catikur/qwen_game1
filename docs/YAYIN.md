@@ -355,11 +355,13 @@ iOS, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor.
      TestFlight'ın ve Play'in kendi geri bildirimi de var (README'ler).
    - Yanıt oyuncuya e-postayla. Düzeltilecek sorun depoya
      **Issues → New issue → Oyuncu bildirimi (Lite)** şablonuyla giriyor.
-     Depo herkese açık: şablonda yalnız iletinin son iki satırı ve sorunun
-     özeti var; e-posta adresi, ad ve iletinin tamamı yazılmıyor.
-   - Hesabı bulmak (salt okuma): `npx wrangler d1 execute
-     capitalforge-lite-league --remote --command "SELECT id, division,
-     created_at FROM players WHERE id LIKE '0f3c9a1b%'"`. Silme isteği
-     uygulamadaki Lig → Hesabı sil ya da `delete-account.html`'in yolu.
+     Depo herkese açık. Şablonda sürüm ve yapı, kanal, cihaz, model ve
+     sorunun özeti var. E-posta adresi, ad, iletinin tamamı ve hesap
+     kimliği yazılmıyor: kimliğin ilk 8 hanesi e-postayla silmede
+     sahipliğin kanıtı (Cursor #145).
+   - Hesabı bulmak gerekirse iletideki ilk 8 haneyle, e-posta kutusunda
+     kalarak: `ios-lite/README.md` → "E-postayla hesap silme isteği"ndeki
+     salt okunur sorgu. Silme isteği uygulamadaki Lig → Hesabı sil ya da
+     `delete-account.html`'in yolu.
 6. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
    web ve Android, en son iOS.
