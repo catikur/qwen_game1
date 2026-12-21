@@ -49,7 +49,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | **bitti**, depo tarafı (Tur 114); yayın kullanıcının hesaplarında |
-| **15 · ?** | Sıra kullanıcının | 115– | Faz 14'ün raporundaki seçeneklerden biri (A yayın günü, B yeni sektör, C Lite'ın yetişmesi, D açık tasarım kalemleri, E teknik sağlık) | seçim bekliyor |
+| **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | sürüyor (Tur 115) |
 
 ### Faz 1 · Ürün temeli
 
@@ -970,24 +970,37 @@ Turlar (taslak, Tur 109'un sonunda; kullanıcı değiştirebilir):
 
   — bu PR
 
-### Faz 15 · ?
+### Faz 15 · Açık tasarım kalemleri
 
-Sıra kullanıcının. Faz 14'ün raporundaki seçenekler (`docs/DURUM.md`,
-Tur 114):
-- **A · Yayın günü:** hesaplar gelince ilk Steam yüklemesi, TestFlight ve
-  Play kapalı testi, ilk geri bildirimlerin turu.
-- **B · Ana oyunda yeni bir sektör** (Faz 10 ve 12'nin yöntemiyle): ör.
-  eğitim ya da finans.
-- **C · Lite'ın yetişmesi:** turizm, sağlık ve kampanyaya benzer hedefler;
-  Lite 1.0.
-- **D · Açık tasarım kalemleri:** nakliye ve ticaretin tek başına
-  taşımaması, Meridyen'in isabeti ve serbest şehrin Acımasız'ı, liman
-  kentinin enerji yolu.
-- **E · Teknik sağlık:** ana parçanın bütçesi, tarayıcı testinin süresi,
-  sunucunun cron alarmı.
+Kullanıcı Faz 14'ün raporundan sonra "Dağıt devam et" dedi; faz
+varsayılan öneriyle (D) açıldı. Kalemler DURUM §4.10 ve §4.12'de.
 
-Varsayılan öneri: hesaplar gelene kadar D ya da B; hesaplar gelince A
-araya girer. Turlar seçimden sonra yazılacak.
+Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
+
+- **115 · Teşhis.** Bugünkü simülasyonla ölçüm (`pnpm sidelines`).
+  - Santraller %88–95 dolu: boşta kalan gücü şebekeye satmak (§4.10 a)
+    enerjiyi taşımaz.
+  - Terminalin menzilindeki rakip üretimi bugünkü ücretten küçük:
+    rakip üretimi taşımak (§4.10 b) şirketi taşımaz.
+  - "Meridyen kaçıyor" (§4.12) aslında baskın. Kaybedilen üç koşunun
+    üçünde rakip oyuncunun hissesinin %22–41'ini topluyor. Geri alınan
+    hisse net değere girmediği için savunma değeri %30–40 düşürüyor.
+
+  — bu PR
+- **116 · Savunmanın bedeli.** Geri alınan hisse net değere piyasa
+  fiyatıyla girsin (karar 1). Vekilin savunması kontrolü engelleyecek
+  kadar. Acımasız ve şehir türleri yeniden ölçülür; lig izi değişir,
+  sunucu dağıtılır.
+- **117 · Enerjinin alıcısı.** Şehrin evleri santralden alsın mı
+  (karar 2): önce ölçüm, sonra karar.
+- **118 · Rakiplerin isabeti.** 116'dan sonra kalan kaçışlar (varsa)
+  ve serbest şehrin Acımasız'ı.
+- **119 · Değerlendirme ve Faz 15 raporu.**
+
+Kararlar (Tur 115'te soruldu, varsayılan yazılı):
+1. Geri alınan hisse net değere girsin mi? Varsayılan: evet.
+2. Enerjiye yeni alıcı (şehrin evleri)? Varsayılan: önce ölç.
+3. Nakliye? Varsayılan: olduğu gibi (seçenek c).
 
 ## Her fazda sürecek işler
 
