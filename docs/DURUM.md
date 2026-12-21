@@ -13987,7 +13987,13 @@ ve hiç kurulmayan yedi bina aynı.
   rakip %10'unu; test eski kodda kırmızı.
 - Birim testleri 1297, hepsi geçiyor (1292 → 1297); tip denetimi temiz;
   i18n (de) 0 hata; paket bütçesi tamam.
-  PLAYTEST_TODO
+- Tam oynanış koşusu yerelde: 917/917, 0 konsol hatası, 48 dk (2868
+  sn). İlk koşu 829. kontrolden sonra durdu: kampanyanın sonuç ekranında
+  "Sıradaki: Konsorsiyuma karşı" tıklaması 30 sn'de dönmedi (makinede
+  başka yük yokken). Tıklamanın işleyicisi sıradaki senaryoyu eş zamanlı
+  kuruyor; Konsorsiyuma karşı'nın kurulumu dalda ve ana dalda aynı sürede
+  (node'da 630 ms). Aynı kodla ikinci koşuda adım geçti; nedeni
+  bulunamadı, açık not.
 
 **Sunucu.** Lig izi değişti: sunucu dağıtılmadan web'deki koşular
 "sürüm farkı" ile bekler. Dağıtım kullanıcının onayıyla, birleşmeden
