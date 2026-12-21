@@ -35,17 +35,17 @@ miras); 1.20.0 (Tur 108: kampanyanın finali, üç şehrin holdingi, 36
 başarım). Tur 105–108'de simülasyon aynı: lig sunucusunun dağıtılması
 gerekmedi.
 
-## Bugün: kanalların durumu (Tur 110)
+## Bugün: kanalların durumu (Tur 110, Tur 114'te yeniden ölçüldü)
 
-19 Aralık 2026'da ölçüldü: iş akışlarının son koşuları, canlı adresler,
-depodaki malzemenin tarihi. Sırlar GitHub'da okunamıyor; girilip
+19 Aralık 2026'da ölçüldü, 21 Aralık'ta (Tur 114) yeniden: iş akışlarının
+son koşuları, canlı adresler, depodaki malzemenin tarihi. Sırlar GitHub'da okunamıyor; girilip
 girilmediğini iş akışının günlüğü söylüyor.
 
 | Kanal | Bugün | Depoda hazır | Eksik |
 |---|---|---|---|
 | Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
-| Lig sunucusu | Ayakta (sağlık ucu `ok`, dün ve bugün hata yok), ama izi `ff3be80db61eb433` (Tur 101). Ana dalın izi `aec289efca1d7651` | Dağıtım tek düğme (§4) | Tur 102 birleşeli (18 Aralık 08.30 UTC) web'deki ana oyunun lig koşuları tabloya girmiyor. Oyun "Lig sunucusu oyunun bu sürümünü henüz tanımıyor; koşun bekliyor" diyor. `main`'in lig işi bu yüzden kırmızı. Lite etkilenmiyor (modelin izi aynı). Çözümü dağıtım |
-| Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
+| Lig sunucusu | Ayakta (sağlık ucu `ok`, dün ve bugün hata yok), ama izi `ff3be80db61eb433` (Tur 101). Ana dalın izi `aec289efca1d7651` | Dağıtım tek düğme (§4) | Tur 102 birleşeli (18 Aralık 08.30 UTC) web'deki ana oyunun lig koşuları tabloya girmiyor. Oyun "Lig sunucusu oyunun bu sürümünü henüz tanımıyor; koşun bekliyor" diyor. `main`'in lig işi bu yüzden kırmızı. Lite etkilenmiyor (modelin izi aynı). Çözümü dağıtım. Ayrıca 21 Aralık pazartesinin haftalık geçişi yapılmamış: zamanlanmış görev çalışmamış görünüyor (aşağıda, adım 1). Veri doğru kalıyor, geçiş ilk kimlikli istekte yapılıyor |
+| Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). Tur 114'te yeniden koştu: üç depo tar'la, yükleme işinin içerik denetimi temiz, ~12 dk. 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
 | Lite · iOS | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Mağaza metni, sürüm notu, gizlilik ve yaş yanıtları üç dilde. Mağaza görselleri CI'da: Tur 110'da ilk kez koştu, 3 dilde 42 görsel (iPhone 6, iPad 4, Android 4). Tur 113'ten beri: açıklamanın iddiaları Lite modeline testle bağlı; TestFlight dış testinin notu ("What to Test") üç dilde; oyuncu bildirimi şablonu | App Store Connect kaydı ve üç sır (§9) |
 | Lite · Android | Mağazada değil | Aynı görseller; Play'in kendi tam açıklaması (Game Center ve iPhone satırları olmadan, Tur 113). Kapalı testin notu üç dilde. Sorun bildir iletisi yapı numarasını da yazıyor (Tur 113). AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
 
@@ -78,7 +78,11 @@ koşusundan alınmalı.
 
 1. **Lig sunucusunu dağıtmaya onay.** Ücretsiz, birkaç dakika. Bana
    "dağıt" demen yeter, ya da Actions → Lite lig sunucusu → Run workflow.
-   Web'de bekleyen koşular sürümler eşleşince tabloya giriyor.
+   Web'de bekleyen koşular sürümler eşleşince tabloya giriyor. Bir de
+   Cloudflare → Workers → capitalforge-lite-league → Settings → Trigger
+   events'te `5 0 * * 1` var mı bak (Tur 114). Dağıtım tetikleyiciyi
+   `wrangler.toml`'dan yeniden yazıyor; ondan sonraki ilk pazartesinin
+   denetimi çalıştığını söyler.
 2. **Steamworks hesabı ve uygulama kimliği** (`docs/STEAM.md` adım 1–2;
    oyun başına 100 $, geri dönmüyor). Takvimi en uzun adım bu: mağaza
    sayfası en az iki hafta "Coming Soon" kalmadan oyun yayımlanamıyor,
@@ -100,7 +104,8 @@ koşusundan alınmalı.
    numarası). Lite'ın kaydı, yükleme anahtarı, ilk paketin elle
    yüklenmesi ve sırlar (`apps/lite-android/README.md`).
 7. Sırlar girince **Actions → Lite gönderim** (ya da bana söyle):
-   TestFlight ve Play'in iç test kanalı. İlk oyuncular Tur 113'te.
+   TestFlight ve Play'in iç test kanalı. İlk oyunculara giden not ve
+   geri bildirimin yolu §9'da (Tur 113).
 
 ## 1. Sürüm numarası
 
