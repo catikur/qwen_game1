@@ -48,7 +48,8 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **11 · Zincirin ölü kolları** | Var olan her bina bir işe yarasın | 96–100 | Hiç kurulmayan on binanın her biri bir yolda kuruluyor, öneri onları gösteriyor | **bitti** (Tur 100) |
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
-| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | sürüyor (Tur 113) |
+| **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | **bitti**, depo tarafı (Tur 114); yayın kullanıcının hesaplarında |
+| **15 · ?** | Sıra kullanıcının | 115– | Faz 14'ün raporundaki seçeneklerden biri (A yayın günü, B yeni sektör, C Lite'ın yetişmesi, D açık tasarım kalemleri, E teknik sağlık) | seçim bekliyor |
 
 ### Faz 1 · Ürün temeli
 
@@ -957,8 +958,36 @@ Turlar (taslak, Tur 109'un sonunda; kullanıcı değiştirebilir):
   - Android'in Sorun bildir iletisi yapı numarasıyla. Bildirim depoya bir
     şablonla, kişisel bilgisiz giriyor.
 
-  — bu PR
+  — bitti (#145)
 - **114 · Değerlendirme ve Faz 14 raporu.**
+  - Üç kanal yeniden ölçüldü. Web'in vitrini yayında; Steam ve Lite'ın
+    depo tarafı hazır, hesaplar kullanıcıda. Tur 112'nin paketleme adımı
+    CI'da ilk kez koştu.
+  - Yeni bulgu: lig sunucusunun haftalık cron'u bu pazartesi çalışmamış
+    görünüyor. Veri doğru (geçiş ilk istekte); Cloudflare'daki
+    tetikleyiciye bakmak kullanıcıda, dağıtım onu yeniden yazar.
+  - Faz 15'in seçenekleri DURUM'da (Tur 114).
+
+  — bu PR
+
+### Faz 15 · ?
+
+Sıra kullanıcının. Faz 14'ün raporundaki seçenekler (`docs/DURUM.md`,
+Tur 114):
+- **A · Yayın günü:** hesaplar gelince ilk Steam yüklemesi, TestFlight ve
+  Play kapalı testi, ilk geri bildirimlerin turu.
+- **B · Ana oyunda yeni bir sektör** (Faz 10 ve 12'nin yöntemiyle): ör.
+  eğitim ya da finans.
+- **C · Lite'ın yetişmesi:** turizm, sağlık ve kampanyaya benzer hedefler;
+  Lite 1.0.
+- **D · Açık tasarım kalemleri:** nakliye ve ticaretin tek başına
+  taşımaması, Meridyen'in isabeti ve serbest şehrin Acımasız'ı, liman
+  kentinin enerji yolu.
+- **E · Teknik sağlık:** ana parçanın bütçesi, tarayıcı testinin süresi,
+  sunucunun cron alarmı.
+
+Varsayılan öneri: hesaplar gelene kadar D ya da B; hesaplar gelince A
+araya girer. Turlar seçimden sonra yazılacak.
 
 ## Her fazda sürecek işler
 
