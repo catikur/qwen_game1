@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.21.0',
+    date: '2026-12-21',
+    notes: {
+      tr: [
+        'Geri alım artık değeri yakmıyor: hazineye çektiğin hisse şirket değerine ve hissenin fiyatına ödediğin bedelle giriyor. Baskına karşı savunma nakde mal oluyor, şirketin değerine değil; hazineden satınca bedel ortalama maliyetle düşüyor.',
+        'Aynı kural rakipler için de geçerli: kendini savunan rakibin değeri de düşmüyor. Eski bir kayıtta önceden geri alınmış hisseler eskisi gibi sıfır sayılıyor; yeni geri alımlar bedeliyle giriyor.',
+        'Geri alım artık hissenin fiyatını da düşürmüyor: şirket büyüdükçe kilit pahalılaşıyor. Kurtarma\'da boşa çalışan binaları yıkmadan yalnız geri alımla savunan yetişemiyor; önce yık, baskın büyürse halka arzla yatırımcı getir.',
+      ],
+      en: [
+        'Buybacks no longer burn value: shares you move into treasury count toward company value and the share price at what you paid. Defending against a raid now costs cash, not company value; when you sell from treasury, the cost goes down at the average price.',
+        'The same rule applies to rivals: a rival that defends itself no longer loses value either. In an older save, shares bought back earlier still count as zero; new buybacks count at their cost.',
+        'Buybacks also no longer push your share price down, so locking control gets more expensive as the company grows. In Rescue, defending with buybacks alone without demolishing the idle buildings is no longer enough; demolish first, and bring in investors with a share issue if the raid grows.',
+      ],
+      de: [
+        'Rückkäufe vernichten keinen Wert mehr: Aktien im Eigenbestand zählen mit dem bezahlten Preis zum Unternehmenswert und zum Aktienkurs. Die Abwehr eines Angriffs kostet jetzt Bargeld, nicht Unternehmenswert; verkaufst du aus dem Eigenbestand, sinkt der Buchwert zum Durchschnittspreis.',
+        'Dieselbe Regel gilt für Rivalen: Ein Rivale, der sich verteidigt, verliert ebenfalls keinen Wert mehr. In einem älteren Spielstand zählen früher zurückgekaufte Aktien weiterhin als null; neue Rückkäufe zählen mit ihrem Preis.',
+        'Rückkäufe drücken auch den Aktienkurs nicht mehr: Je größer das Unternehmen, desto teurer die Sperre. In Rettung reicht die Abwehr nur mit Rückkäufen nicht mehr, wenn die ungenutzten Gebäude stehen bleiben; reiß sie zuerst ab und hol bei einem wachsenden Angriff mit einer Kapitalerhöhung Investoren herein.',
+      ],
+    },
+  },
+  {
     version: '1.20.0',
     date: '2026-12-19',
     notes: {

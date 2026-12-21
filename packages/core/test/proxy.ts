@@ -16,6 +16,7 @@ import { BUILDINGS, BUILDING_BY_ID, CRISIS_BY_ID, ENERGY, GOOD_BY_ID, NPC_PROFIL
 import {
   GameEngine,
   buildOptions,
+  buybackToLock,
   capRemaining,
   chainCards,
   districtOpportunity,
@@ -384,8 +385,12 @@ export function defendAgainstRaids(engine: GameEngine): void {
   if (threat / sharesOutstanding(state, player.id) < 0.2) return;
   const price = sharePrice(state, player.id);
   if (price <= 0) return;
+  // Kilitlenince dur (Tur 116): panelin "Kalıcı kalkan" satırına uyan
+  // oyuncu, rakiplerin savunmasıyla aynı kural.
+  const need = buybackToLock(state, player.id);
+  if (need <= 0) return;
   // Günlük tavan (Tur 20): rakibin geri alımıyla aynı kural.
-  const count = Math.min(capRemaining(state, player.id, player.id), freeFloat(state, player.id), Math.floor((player.cash * 0.4) / price));
+  const count = Math.min(need, capRemaining(state, player.id, player.id), freeFloat(state, player.id), Math.floor((player.cash * 0.4) / price));
   if (count > 0) engine.dispatch({ type: 'BUY_SHARES', companyId: player.id, count });
 }
 

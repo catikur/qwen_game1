@@ -713,6 +713,35 @@ describe('taşıma sözleşmeli lig koşusu (Tur 56)', () => {
   });
 });
 
+describe('hazine izde (Tur 116)', () => {
+  test('iz geri alımı işletiyor: hazine bedeliyle defterde, net değer ve fiyat geri alımda da satışta da aynı', () => {
+    const parts = simFingerprintParts();
+    const probe = parts.find((part) => part.startsWith('probe-treasury:'));
+    const sold = parts.find((part) => part.startsWith('probe-treasury-sold:'));
+    assert.ok(probe && sold, 'hazine yoklaması yok');
+    // probe-treasury:<alındı>:<önce>:<sonra>:<rakip aldı>:<rakip>; her biri adet/bedel/defter/fiyat/net değer
+    const [, bought, before, after, rivalBought, rival] = probe.split(':');
+    assert.equal(bought, 'true');
+    assert.equal(rivalBought, 'true');
+    const [held0, cost0, book0, price0, worth0] = before!.split('/').map(Number);
+    const [held1, cost1, book1, price1, worth1] = after!.split('/').map(Number);
+    assert.equal(held0, 0);
+    assert.equal(cost0, 0);
+    assert.equal(held1, 2000, 'oyuncu hissesinin %20si hazinede');
+    assert.ok(Math.abs(cost1! - 2000 * price0!) < 0.01, `bedel ödenen tutar: ${cost1} ≠ ${2000 * price0!}`);
+    assert.equal(book1, book0, 'defter değeri geri alımda değişmiyor');
+    assert.equal(price1, price0, 'fiyat geri alımda değişmiyor');
+    assert.equal(worth1, worth0, 'net değer geri alımda değişmiyor');
+    assert.ok(Number(rival!.split('/')[1]) > 0, `rakibin hazinesi de bedeliyle: ${rival}`);
+    const [ok, after2] = sold.slice('probe-treasury-sold:'.length).split(':');
+    const [held2, cost2, , , worth2] = after2!.split('/').map(Number);
+    assert.equal(ok, 'true');
+    assert.equal(held2, 1000);
+    assert.ok(Math.abs(cost2! - cost1! / 2) < 0.01, 'satışta bedel ortalama maliyetle düşüyor');
+    assert.equal(worth2, worth0, 'aynı fiyattan satış net değeri değiştirmiyor');
+  });
+});
+
 describe('dolu mağazanın primi izde (Tur 99)', () => {
   test('iz Ar-Ge primini dolu mağazada işletiyor: primli fiyat primsizden yüksek, geri çevrilen müşteri kayıtlı', () => {
     const parts = simFingerprintParts().filter((part) => part.startsWith('probe-premium:'));

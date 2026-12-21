@@ -15,7 +15,7 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.defense.threat': 'has collected {percent}% of your shares — threshold {threshold}%.',
   'finance.market.defense.buyback': 'Buy back {count|# share|# shares}',
   'finance.market.defense.capFull': "Today's cap is used up",
-  'finance.market.defense.buybackDone': '{count|# share|# shares} moved to treasury — {cost}.',
+  'finance.market.defense.buybackDone': '{count|# share|# shares} moved to treasury — {cost}. Your company value is unchanged: treasury shares count at what you paid.',
   'finance.market.defense.lockNeed':
     'Permanent shield: move {count} more shares into treasury and no holder can pass {threshold}% even with every remaining share.',
   'finance.market.defense.locked': 'Control locked: {name} cannot pass {threshold}% even with every remaining share.',

@@ -33,7 +33,9 @@ kendi şubelerine etkisi, şema aynı); 1.17.0 (Tur 105: kampanya, şema
 aynı); 1.18.0 (Tur 106: kampanyanın hikâyesi); 1.19.0 (Tur 107: taşınan
 miras); 1.20.0 (Tur 108: kampanyanın finali, üç şehrin holdingi, 36
 başarım). Tur 105–108'de simülasyon aynı: lig sunucusunun dağıtılması
-gerekmedi.
+gerekmedi. 1.21.0 (Tur 116: hazinedeki hisse net değere ödenen bedelle
+giriyor, şema aynı); simülasyon değişti, lig izi `9faadea922398f93`:
+sunucu dağıtılmadan web'in lig koşuları bekler.
 
 ## Bugün: kanalların durumu (Tur 110, Tur 114'te yeniden ölçüldü)
 
@@ -44,7 +46,7 @@ girilmediğini iş akışının günlüğü söylüyor.
 | Kanal | Bugün | Depoda hazır | Eksik |
 |---|---|---|---|
 | Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
-| Lig sunucusu | Ayakta, 21 Aralık'ta dağıtıldı: simülasyon izi ana dalla aynı (`aec289efca1d7651`), Lite modeli aynı, hata yok | Dağıtım tek düğme (§4) | Haftalık cron'un çalıştığını 28 Aralık pazartesinin denetimi söyleyecek (21 Aralık'ta çalışmamış görünüyordu; geçiş ilk kimlikli istekte yapılıyor, veri doğru). Kırmızıysa Cloudflare'daki tetikleyiciye bak (adım 1) |
+| Lig sunucusu | Ayakta, 21 Aralık'ta dağıtıldı (`aec289efca1d7651`), Lite modeli aynı, hata yok. Tur 116 lig izini değiştiriyor (`9faadea922398f93`): birleşmeden sonra dağıtılmalı | Dağıtım tek düğme (§4) | Haftalık cron'un çalıştığını 28 Aralık pazartesinin denetimi söyleyecek (21 Aralık'ta çalışmamış görünüyordu; geçiş ilk kimlikli istekte yapılıyor, veri doğru). Kırmızıysa Cloudflare'daki tetikleyiciye bak (adım 1) |
 | Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). Tur 114'te yeniden koştu: üç depo tar'la, yükleme işinin içerik denetimi temiz, ~12 dk. 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
 | Lite · iOS | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Mağaza metni, sürüm notu, gizlilik ve yaş yanıtları üç dilde. Mağaza görselleri CI'da: Tur 110'da ilk kez koştu, 3 dilde 42 görsel (iPhone 6, iPad 4, Android 4). Tur 113'ten beri: açıklamanın iddiaları Lite modeline testle bağlı; TestFlight dış testinin notu ("What to Test") üç dilde; oyuncu bildirimi şablonu | App Store Connect kaydı ve üç sır (§9) |
 | Lite · Android | Mağazada değil | Aynı görseller; Play'in kendi tam açıklaması (Game Center ve iPhone satırları olmadan, Tur 113). Kapalı testin notu üç dilde. Sorun bildir iletisi yapı numarasını da yazıyor (Tur 113). AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |

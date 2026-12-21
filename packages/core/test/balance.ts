@@ -4822,11 +4822,15 @@ section('Senaryolar: kazanılabilir ama bedava değil', () => {
     [r.passive, r.defend, r.grow].every((result) => result.taken),
     [r.passive, r.defend, r.grow].map(show).join(' | '),
   );
-  expect('Kurtarma: savunup büyüyen hedefe ulaşıyor', r.informed.won, show(r.informed));
+  // Tur 116: geri alım değeri yakmıyor, ama oyuncunun fiyatını da artık
+  // düşürmüyor; şirket büyüdükçe kilit pahalılaşıyor. Nakdinin %40'ıyla
+  // savunup boşa çalışan binaları yıkmayan kilide yetişemiyor (eskiden 297.
+  // günde hedefteydi). Senaryonun ilk tavsiyesi "yık".
+  expect('Kurtarma: savunup büyüyen ama boşa çalışan binaları yıkmayan devralınıyor', r.informed.taken, show(r.informed));
   expect(
-    'Kurtarma: boşa çalışan binaları da yıkan daha erken (en az iki yıldız)',
-    r.prune.won && r.prune.stars >= 2 && r.prune.day < r.informed.day,
-    `${show(r.prune)} < ${r.informed.day}`,
+    'Kurtarma: boşa çalışan binaları da yıkan hedefe ulaşıyor (en az iki yıldız)',
+    r.prune.won && r.prune.stars >= 2,
+    show(r.prune),
   );
   expect(
     'Kurtarma: üç yıldız vekilin en keskin oyunundan iyisini istiyor',

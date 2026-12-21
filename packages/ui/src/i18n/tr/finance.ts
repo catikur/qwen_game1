@@ -13,7 +13,7 @@ export const finance = {
   'finance.market.defense.threat': "payının %{percent}'ini topladı — eşik %{threshold}.",
   'finance.market.defense.buyback': '{count} hisse geri al',
   'finance.market.defense.capFull': 'Bugünkü tavan doldu',
-  'finance.market.defense.buybackDone': '{count} hisse hazineye çekildi — {cost}.',
+  'finance.market.defense.buybackDone': '{count} hisse hazineye çekildi — {cost}. Şirket değerin aynı: hazinedeki hisse ödediğin bedelle sayılıyor.',
   'finance.market.defense.lockNeed':
     "Kalıcı kalkan: hazineye {count} hisse daha çekersen hiçbir hissedar kalan hisselerin hepsiyle de %{threshold}'yi geçemez.",
   'finance.market.defense.locked': "Kontrol kilitli: {name} kalan bütün hisseyi alsa da %{threshold}'yi geçemez.",
