@@ -940,7 +940,7 @@ export const contentEn: Record<string, string> = {
     "A gas supply squeeze is expected: in a month the grid price will double and the crisis will last all winter. The company has eight stores but thin cash, and the bank is cautious. Your rivals' buildings are on the grid: every rival building within your plant's range pays its bill to you during the crisis.",
   'content.scenario.blackout.goalText': 'Within {days|# day|# days}, sell a total of {target} worth of power to rivals from your plants.',
   'content.scenario.blackout.facts.0':
-    "A plant powers its owner's buildings first and sells what is left to rival buildings in range; rivals pay 5% below the grid price.",
+    "A plant powers its owner's buildings first and sells what is left to rival buildings in range; rivals pay 5% below the grid price. Homes take the rest, but sales to homes do not count toward the goal.",
   'content.scenario.blackout.facts.1':
     'The Gas Power Plant unlocks at ₺2.5M company value and is built in the industrial zone and the port. Lock in its fuel and the crisis price turns into plant profit.',
   'content.scenario.blackout.facts.2': "Your own buildings take a plant's power first: build plants among your rivals' buildings.",

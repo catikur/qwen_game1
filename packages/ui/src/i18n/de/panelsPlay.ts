@@ -34,7 +34,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
 
   // estimate line on the investment card (EstimateLine)
   'panels.estimate.indirectHint.logistics': 'Senkt die Vertriebskosten deiner Läden in Reichweite.',
-  'panels.estimate.indirectHint.energy': 'Versorgt Gebäude in Reichweite mit Strom: Deine eigenen zahlen keine Rechnung mehr, überschüssiger Strom wird an Rivalen verkauft.',
+  'panels.estimate.indirectHint.energy': 'Versorgt Gebäude in Reichweite mit Strom: Deine eigenen zahlen keine Rechnung mehr, überschüssiger Strom wird an Rivalen und Haushalte verkauft.',
   'panels.estimate.indirectHint.research': 'Hebt die Qualität in einer Kategorie; zahlt sich über Preis oder Anteil aus.',
   'panels.estimate.indirectHint.marketing': 'Stärkt die Marke in einer Kategorie; zahlt sich über Preis oder Anteil aus.',
   'panels.estimate.indirectHint.default': 'Indirekter Nutzen.',
@@ -52,7 +52,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.estimate.cannibalized': ' · nimmt deinen eigenen Filialen {amount}/Tag weg (abgezogen)',
   'panels.estimate.project': ' · ab Eröffnung bei {occupancy} Belegung; Amortisation inklusive {days|# Tag|# Tagen} Bau und Erstvermietung',
   'panels.estimate.freight': ' · {count|# rivalisierender Laden|# rivalisierende Läden} in Reichweite: Transport bis zu ~{fee} pro Tag',
-  'panels.estimate.energy': ' · {own|# eigenes Gebäude|# eigene Gebäude}, {rival|# rivalisierendes Gebäude|# rivalisierende Gebäude}: Ersparnis {saved}, Verkauf {sold}, Brennstoff {fuel} (zum heutigen Preis)',
+  'panels.estimate.energy': ' · {own|# eigenes Gebäude|# eigene Gebäude}, {rival|# rivalisierendes Gebäude|# rivalisierende Gebäude}: Ersparnis {saved}, an Rivalen {sold}, an Haushalte {homes}, Brennstoff {fuel} (zum heutigen Preis)',
 
   // 120-day projection (ProjectionBox)
   'panels.projection.atDay': 'Am {days}. Tag ≈',
@@ -110,6 +110,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.building.ledger.profitTrend': '30-Tage-Schnitt',
   'panels.building.ledger.freight': 'Transportgebühren',
   'panels.building.ledger.powerSales': 'Stromverkauf an Rivalen',
+  'panels.building.ledger.homesSales': 'Stromverkauf an Haushalte',
   'panels.building.ledger.fuel': 'Brennstoff',
   'panels.building.powerOwn': 'Strom von deinem Kraftwerk ({plant}): keine Rechnung, heute {saved} gespart.',
   'panels.building.powerClient': '{owner} bezieht den Strom dieses Gebäudes von deinem Kraftwerk ({plant}): heute {bill} bezahlt.',
@@ -151,12 +152,13 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.power.noFuel': 'keiner',
   'panels.power.own': 'Deine Gebäude: {mwh} MWh, heute {saved} gespart (keine Rechnungen)',
   'panels.power.rival': 'Gebäude von Rivalen: {mwh} MWh, heute {sold} verkauft',
-  'panels.power.idle': 'Kein Gebäude in Reichweite zu versorgen.',
-  'panels.power.totals': 'Seit der Eröffnung: {sold} verkauft, {saved} gespart, {fuel} Brennstoff.',
+  'panels.power.homes': 'Haushalte: {mwh} MWh, heute {sold} verkauft',
+  'panels.power.idle': 'Keine Gebäude oder Haushalte in Reichweite zu versorgen.',
+  'panels.power.totals': 'Seit der Eröffnung: {sold} an Rivalen, {homes} an Haushalte, {saved} gespart, {fuel} Brennstoff.',
   'panels.power.locked': 'Brennstoffpreis gesichert: {price} pro MWh, noch {days|# Tag|# Tage}.',
   'panels.power.lock': 'Brennstoffpreis sichern: {price} pro MWh für {days|# Tag|# Tage}',
   'panels.power.note':
-    'Strom geht zuerst an deine eigenen Gebäude, dann an Rivalen, die nächsten zuerst. Rivalen zahlen {discount} unter dem Netzpreis. Die Sicherung kostet {premium} Aufschlag auf den heutigen Preis: Sicherst du vor einer Energiekrise, gewinnst du; fallen die Preise, zahlst du drauf.',
+    'Strom geht zuerst an deine eigenen Gebäude, dann an Rivalen, die nächsten zuerst. Den Rest kaufen Haushalte in Reichweite; ihr Bedarf ist durch die Einwohnerzahl begrenzt, und zwei Kraftwerke teilen sich dieselben Haushalte. Rivalen und Haushalte zahlen {discount} unter dem Netzpreis. Die Sicherung kostet {premium} Aufschlag auf den heutigen Preis: Sicherst du vor einer Energiekrise, gewinnst du; fallen die Preise, zahlst du drauf.',
   'panels.building.freightClient': 'Dein Terminal übernimmt den Vertrieb für diesen Laden von {owner}: heute {fee} an Gebühren.',
   'panels.freight.title': 'Transport',
   'panels.freight.fleet': 'Flotte',

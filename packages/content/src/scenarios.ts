@@ -631,7 +631,7 @@ export const SCENARIOS: ScenarioDef[] = [
       'Doğalgaz arzında tıkanma bekleniyor: bir ay sonra şebeke fiyatı ikiye katlanacak ve kriz kış boyu sürecek. Şirketin sekiz mağazası var ama kasası ince ve banka temkinli. Rakiplerin binaları şebekeye bağlı: santralinin menzilindeki her rakip binası krizde faturasını sana öder.',
     goalText: '{days} gün içinde santrallerinden rakiplere toplam {target} değerinde elektrik sat.',
     facts: [
-      'Santral önce kendi binalarına, artan gücü menzilindeki rakip binalarına veriyor; rakip şebeke fiyatının %5 altından ödüyor.',
+      'Santral önce kendi binalarına, artan gücü menzilindeki rakip binalarına veriyor; rakip şebeke fiyatının %5 altından ödüyor. Kalanı evler alıyor, ama evlere satış hedefe sayılmıyor.',
       'Doğalgaz Santrali 2,5 M ₺ şirket değeriyle açılıyor, sanayi bölgesine ve limana kuruluyor. Yakıtını sabitlersen kriz fiyatı santralinin kârına döner.',
       'Kendi binaların santralin gücünü önce alır: santrali rakiplerin binalarının arasına kur.',
       'Sıkı banka: kredi ve kredili hesap faizi 4 puan yüksek, kredi limitleri %40 düşük.',

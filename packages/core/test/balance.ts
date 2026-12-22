@@ -5543,7 +5543,7 @@ section('Enerji: santraller, şebeke fiyatı ve enerji krizi', () => {
       engine.runDay();
     }
     const plants = powerPlants(state).filter((plant) => plant.companyId === state.playerCompanyId);
-    const sum = (key: 'sold' | 'saved' | 'fuel') => plants.reduce((total, plant) => total + (plant.energyTotals?.[key] ?? 0), 0);
+    const sum = (key: 'sold' | 'saved' | 'fuel' | 'homes') => plants.reduce((total, plant) => total + (plant.energyTotals?.[key] ?? 0), 0);
     return {
       net: getPlayer(state).netWorth,
       plants: plants.length,
@@ -5551,16 +5551,17 @@ section('Enerji: santraller, şebeke fiyatı ve enerji krizi', () => {
       sold: sum('sold'),
       saved: sum('saved'),
       fuel: sum('fuel'),
+      homes: sum('homes'),
       cost: plants.reduce((total, plant) => total + (BUILDING_BY_ID[plant.defId]?.cost ?? 0), 0),
     };
   };
   const runs = [1, 7, 42].map((seed) => ({ seed, base: play(seed, false), energy: play(seed, true) }));
   const pct = (v: number) => `${v >= 0 ? '+' : ''}${Math.round(v * 100)}%`;
   const gain = (r: (typeof runs)[number]) => r.energy.net / r.base.net - 1;
-  const returned = (r: (typeof runs)[number]) => r.energy.sold + r.energy.saved - r.energy.fuel;
+  const returned = (r: (typeof runs)[number]) => r.energy.sold + r.energy.homes + r.energy.saved - r.energy.fuel;
   for (const r of runs) {
     console.log(
-      `  seed ${r.seed}: temel ${m(r.base.net)} · enerjici ${m(r.energy.net)} (${pct(gain(r))}; ${r.energy.plants} santral, ${r.energy.solar} güneş) · satış ${m(r.energy.sold)}, kazanç ${m(r.energy.saved)}, yakıt ${m(r.energy.fuel)}, bedel ${m(r.energy.cost)}`,
+      `  seed ${r.seed}: temel ${m(r.base.net)} · enerjici ${m(r.energy.net)} (${pct(gain(r))}; ${r.energy.plants} santral, ${r.energy.solar} güneş) · satış ${m(r.energy.sold)}, evlere ${m(r.energy.homes)}, kazanç ${m(r.energy.saved)}, yakıt ${m(r.energy.fuel)}, bedel ${m(r.energy.cost)}`,
     );
   }
   const average = runs.reduce((sum, r) => sum + gain(r), 0) / runs.length;

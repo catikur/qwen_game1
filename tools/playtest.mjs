@@ -6486,7 +6486,8 @@ async function finish(browser, consoleErrors) {
       const own = served.find((b) => b.companyId === state.playerCompanyId);
       const rival = served.find((b) => b.companyId !== state.playerCompanyId);
       return {
-        used: (plant.last.plant?.ownMwh ?? 0) + (plant.last.plant?.rivalMwh ?? 0),
+        used: (plant.last.plant?.ownMwh ?? 0) + (plant.last.plant?.rivalMwh ?? 0) + (plant.last.plant?.homesMwh ?? 0),
+        homes: Math.round(plant.last.plant?.homesSold ?? -1),
         buildings: plant.last.plant?.buildings ?? 0,
         sold: plant.last.revenue,
         fuel: plant.last.cogs,
@@ -6498,8 +6499,11 @@ async function finish(browser, consoleErrors) {
     await ep.waitForTimeout(300);
     const used = await ep.locator('[data-power-used]').getAttribute('data-power-used').catch(() => null);
     check('Santralin masası gücü yazıyor', used !== null && Number(used.split('/')[0]) > 0, used ?? 'masa yok');
+    // Evler (Tur 117): binalardan artan güç; masada ve defterde rakiplerden ayrı.
+    const homes = Number(await ep.locator('[data-power-homes]').getAttribute('data-power-homes').catch(() => NaN));
+    check('Santralin masası evlere satışı ayrı yazıyor', homes === day.homes && homes > 0, `${homes} ₺ (durum ${day.homes} ₺)`);
     const ledger = (await ep.locator('.building .ledger').first().textContent().catch(() => '')) ?? '';
-    check('Santralin defteri rakiplere satışı ve yakıtı yazıyor', ledger.includes('Rakiplere enerji satışı') && ledger.includes('Yakıt'), ledger.slice(0, 90));
+    check('Santralin defteri rakiplere ve evlere satışı ve yakıtı yazıyor', ledger.includes('Rakiplere enerji satışı') && ledger.includes('Evlere enerji satışı') && ledger.includes('Yakıt'), ledger.slice(0, 120));
     await ep.screenshot({ path: `${OUT}/energy-desk.png` });
 
     if (day.own) {

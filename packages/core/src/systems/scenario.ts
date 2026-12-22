@@ -295,12 +295,12 @@ export function freightGoalStatus(state: GameState, rivals: number, outlets: num
   return { rivals: list, served, outlets: total, met: served >= rivals && total >= outlets };
 }
 
-/** Karanlık kış (Tur 60): oyuncunun santrallerinin bugün rakiplere sattığı elektrik. */
+/** Karanlık kış (Tur 60): oyuncunun santrallerinin bugün rakiplere sattığı elektrik. Evlere satış (Tur 117) hedefe sayılmıyor. */
 function powerSoldToday(state: GameState): number {
   let sold = 0;
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== state.playerCompanyId) continue;
-    if (BUILDING_BY_ID[building.defId]?.role === 'energy') sold += building.last.revenue;
+    if (BUILDING_BY_ID[building.defId]?.role === 'energy') sold += building.last.revenue - (building.last.plant?.homesSold ?? 0);
   }
   return sold;
 }

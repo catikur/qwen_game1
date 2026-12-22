@@ -9,7 +9,7 @@ import './i18n/playTr';
  * Santralin masası (Tur 57): güç, kimlere verdiği, şebeke fiyatı, yakıt.
  *
  * Sahibinin binalarına verdiği enerji o binaların bakımından düşüyor;
- * santralin defterinde yalnız rakiplere satış ve yakıt var. Masa ikisini
+ * santralin defterinde yalnız rakiplere ve evlere (Tur 117) satış ve yakıt var. Masa ikisini
  * yan yana söylüyor, yoksa santral "zararda" görünürdü. Doğalgazda yakıtı
  * sabitleme düğmesi burada; gündemdeki çip enerji krizi uyarısında buraya
  * getiriyor.
@@ -22,7 +22,10 @@ export function PowerDesk({ buildingId }: { buildingId: string }): ReactElement 
   if (!plant || !def || def.role !== 'energy') return null;
 
   const today = plant.last.plant;
-  const used = today ? today.ownMwh + today.rivalMwh : 0;
+  const homesMwh = today?.homesMwh ?? 0;
+  const homesSold = today?.homesSold ?? 0;
+  const rivalSold = plant.last.revenue - homesSold;
+  const used = today ? today.ownMwh + today.rivalMwh + homesMwh : 0;
   const capacity = today?.capacity ?? def.power ?? 0;
   const price = energyPrice(state);
   const lock = def.fuel ? fuelLock(state, plant.companyId) : null;
@@ -53,13 +56,16 @@ export function PowerDesk({ buildingId }: { buildingId: string }): ReactElement 
         </div>
       </div>
 
-      {today && today.buildings > 0 ? (
+      {today && (today.buildings > 0 || homesMwh > 0) ? (
         <ul className="power-customers">
           <li data-power-own={Math.round(today.saved)}>
             {t('panels.power.own', { mwh: mwh(today.ownMwh), saved: formatMoney(today.saved) })}
           </li>
-          <li data-power-sold={Math.round(plant.last.revenue)}>
-            {t('panels.power.rival', { mwh: mwh(today.rivalMwh), sold: formatMoney(plant.last.revenue) })}
+          <li data-power-sold={Math.round(rivalSold)}>
+            {t('panels.power.rival', { mwh: mwh(today.rivalMwh), sold: formatMoney(rivalSold) })}
+          </li>
+          <li data-power-homes={Math.round(homesSold)}>
+            {t('panels.power.homes', { mwh: mwh(homesMwh), sold: formatMoney(homesSold) })}
           </li>
         </ul>
       ) : (
@@ -69,8 +75,8 @@ export function PowerDesk({ buildingId }: { buildingId: string }): ReactElement 
       )}
 
       {totals && (
-        <p className="muted" data-energy-totals={Math.round(totals.sold + totals.saved - totals.fuel)}>
-          {t('panels.power.totals', { sold: formatMoney(totals.sold), saved: formatMoney(totals.saved), fuel: formatMoney(totals.fuel) })}
+        <p className="muted" data-energy-totals={Math.round(totals.sold + (totals.homes ?? 0) + totals.saved - totals.fuel)}>
+          {t('panels.power.totals', { sold: formatMoney(totals.sold), homes: formatMoney(totals.homes ?? 0), saved: formatMoney(totals.saved), fuel: formatMoney(totals.fuel) })}
         </p>
       )}
 

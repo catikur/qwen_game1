@@ -940,7 +940,7 @@ export const contentDe: Record<string, string> = {
     'Ein Engpass bei der Gasversorgung wird erwartet: In einem Monat verdoppelt sich der Netzpreis, und die Krise hält den ganzen Winter an. Das Unternehmen hat acht Läden, aber wenig Bargeld, und die Bank ist vorsichtig. Die Gebäude deiner Rivalen hängen am Netz: Jedes Rivalengebäude in Reichweite deines Kraftwerks zahlt seine Rechnung während der Krise an dich.',
   'content.scenario.blackout.goalText': 'Verkaufe innerhalb von {days|# Tag|# Tagen} aus deinen Kraftwerken Strom im Wert von insgesamt {target} an Rivalen.',
   'content.scenario.blackout.facts.0':
-    'Ein Kraftwerk versorgt zuerst die Gebäude seines Besitzers und verkauft den Rest an Rivalengebäude in Reichweite; Rivalen zahlen 5\u00a0% unter dem Netzpreis.',
+    'Ein Kraftwerk versorgt zuerst die Gebäude seines Besitzers und verkauft den Rest an Rivalengebäude in Reichweite; Rivalen zahlen 5\u00a0% unter dem Netzpreis. Den Rest kaufen Haushalte, doch Verkäufe an Haushalte zählen nicht zum Ziel.',
   'content.scenario.blackout.facts.1':
     'Das Gaskraftwerk wird ab 2,5 Mio. ₺ Unternehmenswert freigeschaltet und im Industriegebiet und am Hafen gebaut. Sicherst du seinen Brennstoffpreis, wird der Krisenpreis zum Kraftwerksgewinn.',
   'content.scenario.blackout.facts.2': 'Deine eigenen Gebäude bekommen den Strom eines Kraftwerks zuerst: Bau Kraftwerke zwischen die Gebäude deiner Rivalen.',

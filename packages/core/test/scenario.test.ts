@@ -741,12 +741,16 @@ describe('senaryo paketi II (Tur 60)', () => {
     assert.ok(built.ok, built.ok ? '' : built.reason);
     const plant = state.buildings[state.map.tiles[tile.id]!.buildingId!]!;
     let sold = 0;
+    let homes = 0;
     for (let day = 0; day < 40; day++) {
       engine.runDay();
-      sold = Math.round(sold + plant.last.revenue);
+      // Evlere satış (Tur 117) ciroda ama hedefte değil: hedef rakiplere satmak.
+      sold = Math.round(sold + plant.last.revenue - plant.last.plant!.homesSold!);
+      homes += plant.last.plant!.homesSold!;
       assert.equal(run.powerSold, sold, `gün ${day}`);
     }
     assert.ok(sold > 0, 'santral rakiplere satıyor');
+    assert.ok(homes > 0, 'evlere de satıyor (sayılmadığı görülsün)');
     assert.ok((plant.last.plant?.rivalMwh ?? 0) > 0);
     assert.match(scenarioProgress(state)!.detail, /rakiplere .* \/ 4,00 M ₺ elektrik/);
     // Hedef: satış eşiği geçen gün kazanıyor; skor gün sayısı.

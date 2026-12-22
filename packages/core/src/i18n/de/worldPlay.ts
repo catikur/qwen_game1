@@ -123,7 +123,7 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   // indirect.ts — why the effect is zero in an indirect building estimate
   'core.indirect.noUncovered': 'Keine Läden ohne Lagerhaus in Reichweite.',
   'core.indirect.zonedPlant': 'Kraftwerke dürfen nur in Industrie- und Hafenvierteln gebaut werden.',
-  'core.indirect.noPowerCustomers': 'Keine Gebäude in Reichweite, die versorgt werden könnten.',
+  'core.indirect.noPowerCustomers': 'Keine Gebäude oder Haushalte in Reichweite, die versorgt werden könnten.',
   'core.indirect.noOutlets': 'Du hast noch keine Läden.',
   'core.indirect.noFocus': 'Keine Kategorie, auf die es wirken kann.',
   'core.indirect.noSales': 'Du hast noch keine Läden — es gibt keine Umsätze, auf die es wirken kann.',

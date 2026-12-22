@@ -123,7 +123,7 @@ export const worldPlay = {
   // indirect.ts — dolaylı bina tahmininde etkinin neden sıfır olduğu
   'core.indirect.noUncovered': 'Menzilde deposuz mağazan yok.',
   'core.indirect.zonedPlant': 'Santral yalnız sanayi bölgesine ve limana kurulur.',
-  'core.indirect.noPowerCustomers': 'Menzilde enerji alacak bina yok.',
+  'core.indirect.noPowerCustomers': 'Menzilde enerji alacak bina ya da ev yok.',
   'core.indirect.noOutlets': 'Henüz mağazan yok.',
   'core.indirect.noFocus': 'Çalışacağı kategori yok.',
   'core.indirect.noSales': 'Henüz mağazan yok — çalışacağı satış yok.',

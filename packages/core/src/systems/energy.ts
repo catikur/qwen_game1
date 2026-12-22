@@ -25,6 +25,9 @@ import { seasonOf } from './living';
  *     Kazanç binanın defterinde (daha düşük bakım), depodaki gibi.
  *   - Rakibin binası şebeke fiyatının %5 altından santrale ödüyor:
  *     rakibin bakımında, santralin cirosunda. Para el değiştiriyor.
+ *   - Binalardan artan gücü menzildeki evler alıyor (Tur 117), aynı
+ *     tarifeyle. Talep bölgenin nüfusundan; menzilleri örtüşen iki
+ *     santral aynı evleri paylaşıyor, pazar büyümüyor.
  * Doğalgaz yakıtını şebeke fiyatıyla alıyor (%45'i); güneş tarlasında
  * yakıt yok, üretimi mevsime bağlı.
  *
@@ -93,6 +96,65 @@ export interface PowerGrid {
   served: Map<string, PowerSupply>;
   /** Santral → bugünkü gücü (MWh). */
   capacity: Map<string, number>;
+  /** Santral → evlere verdiği (MWh; Tur 117). */
+  homes: Map<string, number>;
+  /** Kare → evlerinin santrallerden aldığı (MWh). */
+  homesTaken: Map<number, number>;
+}
+
+/** Bölge başına kare sayısı; bölgelerin sınırı koşu boyunca aynı. */
+const districtSizes = new WeakMap<GameState['map']['tiles'], number[]>();
+
+function districtSize(state: GameState): readonly number[] {
+  const { tiles } = state.map;
+  let sizes = districtSizes.get(tiles);
+  if (!sizes) {
+    sizes = state.districts.map(() => 0);
+    for (const tile of tiles) if (sizes[tile.districtId] !== undefined) sizes[tile.districtId]! += 1;
+    districtSizes.set(tiles, sizes);
+  }
+  return sizes;
+}
+
+/**
+ * Evler santralin artan gücünü alıyor (Tur 117), yakından uzağa. Bölgenin
+ * nüfusu karelerine eşit dağılmış sayılıyor; bir karenin evleri tek kez
+ * satılıyor (`taken`, kare → alınan MWh), örtüşen iki santral aynı evleri
+ * paylaşıyor. Karenin türüne bakmıyor: proje parseli kamu alanına çeviriyor.
+ */
+function supplyHomes(state: GameState, tileId: number, radius: number, power: number, taken: Map<number, number>): number {
+  const { tiles, width, height } = state.map;
+  const at = tiles[tileId];
+  if (!at || power <= 0) return 0;
+  const sizes = districtSize(state);
+  let given = 0;
+  const visit = (x: number, y: number): void => {
+    if (given >= power || x < 0 || y < 0 || x >= width || y >= height) return;
+    const tile = tiles[y * width + x];
+    const district = tile && state.districts[tile.districtId];
+    if (!district) return;
+    const need = (district.population * ENERGY.homesMwh) / sizes[tile.districtId]!;
+    const already = taken.get(tile.id) ?? 0;
+    const mwh = Math.min(power - given, need - already);
+    if (mwh <= 0) return;
+    given += mwh;
+    taken.set(tile.id, already + mwh);
+  };
+  visit(at.x, at.y);
+  for (let d = 1; d <= radius && given < power; d++) {
+    // Uzaklığı d olan kareler: elmasın kenarı.
+    for (let dx = -d; dx <= d; dx++) {
+      const dy = d - Math.abs(dx);
+      visit(at.x + dx, at.y - dy);
+      if (dy > 0) visit(at.x + dx, at.y + dy);
+    }
+  }
+  return given;
+}
+
+/** Santralin tarifesi (₺/MWh): rakip bina ve evler, şebeke fiyatının altından. */
+function tariff(price: number): number {
+  return ENERGY.unitPrice * price * (1 - ENERGY.rivalDiscount);
 }
 
 /**
@@ -161,6 +223,8 @@ export function powerGrid(
   if (plants.length === 0) return null;
   const served = new Map<string, PowerSupply>();
   const capacity = new Map<string, number>();
+  const homes = new Map<string, number>();
+  const homesTaken = new Map<number, number>();
   for (const plant of plants) {
     const def = BUILDING_BY_ID[plant.defId]!;
     const tile = state.map.tiles[plant.tileId];
@@ -174,8 +238,9 @@ export function powerGrid(
       left -= mwh;
       served.set(candidate.building.id, { plant, def, own: candidate.own, mwh });
     }
+    homes.set(plant.id, supplyHomes(state, plant.tileId, def.radius, left, homesTaken));
   }
-  return { served, capacity };
+  return { served, capacity, homes, homesTaken };
 }
 
 /**
@@ -233,8 +298,8 @@ export function prospectiveUpkeep(
 }
 
 /**
- * Santrallerin günlük defteri: rakiplerin faturası ciro, yakıt mal
- * maliyeti, sahibine kazandırdığı ayrı. Müşteri binaların defteri
+ * Santrallerin günlük defteri: rakiplerin ve evlerin faturası ciro, yakıt
+ * mal maliyeti, sahibine kazandırdığı ayrı. Müşteri binaların defteri
  * yazıldıktan SONRA (faturaları `last.power`da).
  */
 export function settlePlants(state: GameState, grid: PowerGrid, price: number): void {
@@ -259,20 +324,24 @@ export function settlePlants(state: GameState, grid: PowerGrid, price: number): 
     const def = plant ? BUILDING_BY_ID[plant.defId] : undefined;
     if (!plant || !def) continue;
     const entry = totals.get(plantId) ?? { ownMwh: 0, rivalMwh: 0, buildings: 0, saved: 0, sold: 0 };
-    const fuel = (entry.ownMwh + entry.rivalMwh) * fuelCost(state, plant, def, price);
-    plant.last.revenue += entry.sold;
+    const homesMwh = grid.homes.get(plantId) ?? 0;
+    const homesSold = homesMwh * tariff(price);
+    const revenue = entry.sold + homesSold;
+    const fuel = (entry.ownMwh + entry.rivalMwh + homesMwh) * fuelCost(state, plant, def, price);
+    plant.last.revenue += revenue;
     plant.last.cogs += fuel;
-    plant.last.profit += entry.sold - fuel;
-    plant.last.plant = { capacity, ownMwh: entry.ownMwh, rivalMwh: entry.rivalMwh, buildings: entry.buildings, saved: entry.saved };
+    plant.last.profit += revenue - fuel;
+    plant.last.plant = { capacity, ownMwh: entry.ownMwh, rivalMwh: entry.rivalMwh, buildings: entry.buildings, saved: entry.saved, homesMwh, homesSold };
     const company = state.companies[plant.companyId];
     if (company) {
-      company.today.revenue += entry.sold;
+      company.today.revenue += revenue;
       company.today.cogs += fuel;
     }
     const sum = (plant.energyTotals ??= { sold: 0, saved: 0, fuel: 0 });
     sum.sold += entry.sold;
     sum.saved += entry.saved;
     sum.fuel += fuel;
+    sum.homes = (sum.homes ?? 0) + homesSold;
   }
 }
 
@@ -290,11 +359,14 @@ export interface EnergyPotential {
   saved: number;
   sold: number;
   fuel: number;
+  /** Artan güçten menzildeki evlere (Tur 117): MWh ve satış. */
+  homesMwh: number;
+  homesSold: number;
 }
 
 /**
  * Bu parsele kurulacak santralin bugünkü fiyatla günlük hesabı. Mevcut
- * santrallerin aldığı binalar dışarıda: yeni santral en yenisi, en son
+ * santrallerin aldığı binalar ve evler dışarıda: yeni santral en yenisi, en son
  * seçiyor. Yapı menüsü ve oyuncunun kararı için; simülasyon kullanmıyor.
  */
 export function energyPotential(
@@ -312,7 +384,7 @@ export function energyPotential(
   const capacity = plantCapacity(state, def);
   const lock = def.fuel ? fuelLock(state, companyId) : null;
   const fuelPerMwh = ENERGY.unitPrice * (def.fuel ?? 0) * (lock?.price ?? price);
-  const result: EnergyPotential = { capacity, own: 0, ownMwh: 0, rival: 0, rivalMwh: 0, saved: 0, sold: 0, fuel: 0 };
+  const result: EnergyPotential = { capacity, own: 0, ownMwh: 0, rival: 0, rivalMwh: 0, saved: 0, sold: 0, fuel: 0, homesMwh: 0, homesSold: 0 };
   let left = capacity;
   for (const candidate of candidates(state, companyId, tile.x, tile.y, def.radius, grid?.served ?? new Map(), tile.buildingId ?? undefined)) {
     const upkeep = upkeepOf(candidate.building);
@@ -330,7 +402,9 @@ export function energyPotential(
       result.sold += gridBill * (1 - ENERGY.rivalDiscount);
     }
   }
-  result.fuel = (result.ownMwh + result.rivalMwh) * fuelPerMwh;
+  result.homesMwh = supplyHomes(state, tileId, def.radius, left, new Map(grid?.homesTaken));
+  result.homesSold = result.homesMwh * tariff(price);
+  result.fuel = (result.ownMwh + result.rivalMwh + result.homesMwh) * fuelPerMwh;
   return result;
 }
 

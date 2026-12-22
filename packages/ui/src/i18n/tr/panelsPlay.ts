@@ -36,7 +36,7 @@ export const panelsPlay = {
 
   // yatırım kartındaki tahmin satırı (EstimateLine)
   'panels.estimate.indirectHint.logistics': 'Menzilindeki mağazalarının dağıtım maliyetini düşürür.',
-  'panels.estimate.indirectHint.energy': 'Menzilindeki binalara enerji verir: kendi binalarının faturası kalkar, artanı rakiplere satar.',
+  'panels.estimate.indirectHint.energy': 'Menzilindeki binalara enerji verir: kendi binalarının faturası kalkar, artanı rakiplere ve evlere satar.',
   'panels.estimate.indirectHint.research': 'Bir kategoride kaliteyi yükseltir; fiyat ya da pay olarak döner.',
   'panels.estimate.indirectHint.marketing': 'Bir kategoride markayı büyütür; fiyat ya da pay olarak döner.',
   'panels.estimate.indirectHint.default': 'Dolaylı fayda.',
@@ -54,7 +54,7 @@ export const panelsPlay = {
   'panels.estimate.cannibalized': ' · kendi şubelerinden {amount}/gün alıyor (düşüldü)',
   'panels.estimate.project': ' · açılıp {occupancy} dolunca; geri ödemeye {days} günlük inşaat ve doluş dahil',
   'panels.estimate.freight': ' · menzilde {count} rakip mağazası: taşımadan günde en çok ~{fee}',
-  'panels.estimate.energy': ' · kendi {own} binan, {rival} rakip binası: kazanç {saved}, satış {sold}, yakıt {fuel} (bugünkü fiyatla)',
+  'panels.estimate.energy': ' · kendi {own} binan, {rival} rakip binası: kazanç {saved}, rakiplere {sold}, evlere {homes}, yakıt {fuel} (bugünkü fiyatla)',
 
   // 120 günlük projeksiyon (ProjectionBox)
   'panels.projection.atDay': '{days}. günde ≈',
@@ -111,6 +111,7 @@ export const panelsPlay = {
   'panels.building.ledger.profitTrend': '30 günlük ortalama',
   'panels.building.ledger.freight': 'Taşıma ücreti',
   'panels.building.ledger.powerSales': 'Rakiplere enerji satışı',
+  'panels.building.ledger.homesSales': 'Evlere enerji satışı',
   'panels.building.ledger.fuel': 'Yakıt',
   'panels.building.powerOwn': 'Enerjisini {plant} veriyor: faturası yok, bugün {saved} kazanç.',
   'panels.building.powerClient': '{owner} bu binanın enerjisini senin santralinden alıyor ({plant}): bugün {bill} ödedi.',
@@ -152,12 +153,13 @@ export const panelsPlay = {
   'panels.power.noFuel': 'yok',
   'panels.power.own': 'Kendi binalarına {mwh} MWh: bugün {saved} kazanç (faturaları yok)',
   'panels.power.rival': 'Rakip binalarına {mwh} MWh: bugün {sold} satış',
-  'panels.power.idle': 'Menzilde enerji alacak bina yok.',
-  'panels.power.totals': 'Kurulduğundan beri: satış {sold}, kazanç {saved}, yakıt {fuel}.',
+  'panels.power.homes': 'Evlere {mwh} MWh: bugün {sold} satış',
+  'panels.power.idle': 'Menzilde enerji alacak bina ya da ev yok.',
+  'panels.power.totals': 'Kurulduğundan beri: rakiplere {sold}, evlere {homes}, kazanç {saved}, yakıt {fuel}.',
   'panels.power.locked': 'Yakıt sabit: MWh başına {price}, {days} gün daha.',
   'panels.power.lock': 'Yakıtı sabitle: {days} gün MWh başına {price}',
   'panels.power.note':
-    'Güç önce kendi binalarına, sonra rakiplere gidiyor; yakından uzağa. Rakipler şebeke fiyatının {discount} altından öder. Sabitleme bugünkü fiyatın {premium} fazlası: enerji krizinden önce sabitleyen kazanır, fiyat düşerse fazla öder.',
+    'Güç önce kendi binalarına, sonra rakiplere gidiyor; yakından uzağa. Artanını menzildeki evler alıyor; talepleri nüfusla sınırlı, iki santral aynı evleri paylaşıyor. Rakipler ve evler şebeke fiyatının {discount} altından öder. Sabitleme bugünkü fiyatın {premium} fazlası: enerji krizinden önce sabitleyen kazanır, fiyat düşerse fazla öder.',
   'panels.building.freightClient': '{owner} mağazasının dağıtımını senin terminalin yapıyor: bugün {fee} ücret.',
   'panels.freight.title': 'Taşıma',
   'panels.freight.fleet': 'Filo',
