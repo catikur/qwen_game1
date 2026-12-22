@@ -96,7 +96,7 @@ export function play(path: PathProxy, city: CityTypeId, seed: number, difficulty
       const plant = building.last.plant;
       if (plant) {
         capacity += plant.capacity;
-        used += plant.ownMwh + plant.rivalMwh;
+        used += plant.ownMwh + plant.rivalMwh + (plant.homesMwh ?? 0);
       }
       if (building.defId === 'freight_terminal') {
         fleetDays += FLEET;

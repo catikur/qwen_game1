@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.22.0',
+    date: '2026-12-22',
+    notes: {
+      tr: [
+        'Santrallerin yeni müşterisi: şehrin evleri. Kendi binalarından ve rakiplerden artan gücü menzildeki evler alıyor, şebeke fiyatının %5 altından. Enerjiyle büyüyen şirket artık perakendeyle büyüyene yakın hızda kazanıyor.',
+        'Evlerin talebi nüfusla sınırlı ve menzilleri örtüşen santraller aynı evleri paylaşıyor: yan yana santral dizmek pazarı büyütmüyor, yeni bir mahalleye ulaşmak büyütüyor. Yapı menüsünün tahmini, santralin paneli ve defteri evlere satışı ayrı yazıyor.',
+        'Karanlık kış\'ın hedefi aynı: rakiplere satmak. Evlere satış kasana giriyor ama hedefe sayılmıyor.',
+      ],
+      en: [
+        'A new customer for power plants: the city\'s homes. Homes in range buy the power your own buildings and rivals leave over, at 5% below the grid price. A company that grows on energy now wins at close to the pace of one that grows on retail.',
+        'Homes\' demand is limited by population, and plants with overlapping ranges share the same homes: lining plants up side by side does not grow the market, reaching a new neighborhood does. The build menu\'s estimate, the plant\'s panel and its ledger list sales to homes separately.',
+        'The goal of Dark Winter is the same: sell to rivals. Sales to homes go into your cash but do not count toward the goal.',
+      ],
+      de: [
+        'Neue Kunden für Kraftwerke: die Haushalte der Stadt. Haushalte in Reichweite kaufen den Strom, den deine eigenen Gebäude und die Rivalen übrig lassen, 5\u00a0% unter dem Netzpreis. Ein Unternehmen, das mit Energie wächst, gewinnt jetzt fast so schnell wie eines, das mit Einzelhandel wächst.',
+        'Der Bedarf der Haushalte ist durch die Einwohnerzahl begrenzt, und Kraftwerke mit überlappender Reichweite teilen sich dieselben Haushalte: Kraftwerke nebeneinander vergrößern den Markt nicht, ein neues Viertel schon. Die Schätzung im Baumenü, das Panel des Kraftwerks und seine Bilanz führen den Verkauf an Haushalte getrennt auf.',
+        'Das Ziel von Dunkler Winter bleibt gleich: an Rivalen verkaufen. Verkäufe an Haushalte fließen in deine Kasse, zählen aber nicht zum Ziel.',
+      ],
+    },
+  },
+  {
     version: '1.21.0',
     date: '2026-12-21',
     notes: {

@@ -50,7 +50,7 @@ export const contentEn: Record<string, string> = {
   'content.building.freight_terminal.name': 'Freight Terminal',
   'content.building.freight_terminal.description': 'A truck fleet: cheaper distribution than a warehouse for your own stores in range, and haulage contracts for rival stores.',
   'content.building.gas_plant.name': 'Gas Power Plant',
-  'content.building.gas_plant.description': 'Power for buildings in range: your own buildings stop paying the bill, spare power is sold to rivals. Fuel is bought at market price.',
+  'content.building.gas_plant.description': 'Power for buildings in range: your own buildings stop paying the bill, spare power is sold to rivals and homes. Fuel is bought at market price.',
   'content.building.solar_farm.name': 'Solar Farm',
   'content.building.solar_farm.description': 'Fuel-free power: expensive and small, output follows the season, but the bill holds steady through a price shock.',
   'content.building.research_center.name': 'R&D Center',
@@ -940,7 +940,7 @@ export const contentEn: Record<string, string> = {
     "A gas supply squeeze is expected: in a month the grid price will double and the crisis will last all winter. The company has eight stores but thin cash, and the bank is cautious. Your rivals' buildings are on the grid: every rival building within your plant's range pays its bill to you during the crisis.",
   'content.scenario.blackout.goalText': 'Within {days|# day|# days}, sell a total of {target} worth of power to rivals from your plants.',
   'content.scenario.blackout.facts.0':
-    "A plant powers its owner's buildings first and sells what is left to rival buildings in range; rivals pay 5% below the grid price.",
+    "A plant powers its owner's buildings first and sells what is left to rival buildings in range; rivals pay 5% below the grid price. Homes take the rest, but sales to homes do not count toward the goal.",
   'content.scenario.blackout.facts.1':
     'The Gas Power Plant unlocks at ₺2.5M company value and is built in the industrial zone and the port. Lock in its fuel and the crisis price turns into plant profit.',
   'content.scenario.blackout.facts.2': "Your own buildings take a plant's power first: build plants among your rivals' buildings.",

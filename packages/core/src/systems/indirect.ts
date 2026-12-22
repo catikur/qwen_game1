@@ -191,7 +191,7 @@ function withFreight(
 
 /**
  * Santralin tahmini (Tur 57): kendi binalarına kazandıracağı şebeke
- * faturası, rakiplere satış, eksi yakıt; bugünkü fiyatla. Karşı-olgusal
+ * faturası, rakiplere ve evlere satış, eksi yakıt; bugünkü fiyatla. Karşı-olgusal
  * gün gerekmiyor: santral pazarı değil faturayı değiştiriyor ve hesap
  * simülasyonun kendi kuralı (`energyPotential`).
  */
@@ -212,7 +212,7 @@ function energyEstimate(
   const energy = energyPotential(state, companyId, def.id, at, (building) => buildingUpkeep(state, building));
   if (!energy) return null;
   const fixedCosts = estimateInvestment(state, districtId, def.id, companyId)?.fixedCosts ?? 0;
-  const gain = energy.saved + energy.sold - energy.fuel;
+  const gain = energy.saved + energy.sold + energy.homesSold - energy.fuel;
   const dailyProfit = gain - fixedCosts;
   const covered = energy.own + energy.rival;
   return {
@@ -222,7 +222,7 @@ function energyEstimate(
     rampDays: 0,
     covered,
     energy,
-    ...(covered === 0 ? { none: tc('core.indirect.noPowerCustomers') } : {}),
+    ...(covered === 0 && energy.homesMwh <= 0 ? { none: tc('core.indirect.noPowerCustomers') } : {}),
   };
 }
 

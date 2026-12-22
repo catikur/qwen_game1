@@ -131,9 +131,11 @@ export interface BuildingLedger {
   /**
    * Santral (Tur 57): bugünkü gücü (MWh), sahibinin ve rakiplerin
    * binalarına verdiği, sahibinin binalarına şebeke fiyatıyla kazandırdığı.
-   * Rakiplere satış cirosunda, yakıt mal maliyetinde.
+   * Rakiplere satış cirosunda, yakıt mal maliyetinde. `homesMwh` ve
+   * `homesSold` (Tur 117): menzildeki evlere verdiği ve o satışın cirodaki
+   * tutarı; eski kayıttaki günde yok.
    */
-  plant?: { capacity: number; ownMwh: number; rivalMwh: number; buildings: number; saved: number };
+  plant?: { capacity: number; ownMwh: number; rivalMwh: number; buildings: number; saved: number; homesMwh?: number; homesSold?: number };
   /** Üretim ünitesi (Tur 77): bugün şehirler arası hatta yüklenen birim (fazladan, cirosu fazla fiyatıyla). */
   exported?: number;
   /**
@@ -199,8 +201,8 @@ export interface BuildingInstance {
    * görmüyor, filonun dolu kısmını buradan okuyor (`fleetUsed`).
    */
   lineTrucks?: number;
-  /** Santral (Tur 57): kurulduğundan beri rakiplere satış, kendi binalarına kazanç, yakıt. */
-  energyTotals?: { sold: number; saved: number; fuel: number };
+  /** Santral (Tur 57): kurulduğundan beri rakiplere satış, kendi binalarına kazanç, yakıt; evlere satış (Tur 117) ayrı. */
+  energyTotals?: { sold: number; saved: number; fuel: number; homes?: number };
   /**
    * Kiralık (Tur 58): kira seviyesi, piyasa kirasının katı. Yokluğu 1
    * (piyasa); yalnız oyuncu ayarlıyor.

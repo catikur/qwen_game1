@@ -49,7 +49,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | **bitti**, depo tarafı (Tur 114); yayın kullanıcının hesaplarında |
-| **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | sürüyor (Tur 115) |
+| **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | sürüyor (Tur 117) |
 
 ### Faz 1 · Ürün temeli
 
@@ -1005,18 +1005,27 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
   - Sürüm 1.21.0; lig izi `aec289efca1d7651` → `9faadea922398f93`; iz
     hazineyi de işletiyor.
 
+  — bitti (#148)
+- **117 · Enerjinin ve nakliyenin pazarı.** Önce ölçüm, sonra karar;
+  kullanıcı iki öneriyi de kabul etti ("Önerilerle devam et").
+  - Karar 2, evet: şehrin evleri santralin artan gücünü alıyor. Talep
+    nüfusla sınırlı, örtüşen santraller aynı evleri paylaşıyor. Enerji
+    yolu perakendeden 20 gün yavaşken onunla aynı hızda (−6±9).
+  - Karar 3, hayır: nakliye yolu bugün zaten 16 koşunun 16'sını
+    kazanıyor ve perakendeden 54 gün hızlı. Rakip üretiminden ücret onu
+    yalnız daha öne geçiriyor (%10 ücretle 11, %20 ile 25 gün).
+  - Karanlık kış'ın hedefi aynı: evlere satış sayılmıyor.
+  - Sürüm 1.22.0; lig izi `9faadea922398f93` → `40aa1c17a47b417d`.
+
   — bu PR
-- **117 · Enerjinin ve nakliyenin pazarı.** Şehrin evleri santralden
-  alsın mı (karar 2); terminal rakiplerin üretimini de taşısın mı, hangi
-  oranla (karar 3). Önce ölçüm, sonra karar.
 - **118 · Rakiplerin isabeti.** 116'dan sonra kalan kaçışlar (varsa)
   ve serbest şehrin Acımasız'ı.
 - **119 · Değerlendirme ve Faz 15 raporu.**
 
-Kararlar (Tur 115'te soruldu, varsayılan yazılı):
-1. Geri alınan hisse net değere girsin mi? Varsayılan: evet.
-2. Enerjiye yeni alıcı (şehrin evleri)? Varsayılan: önce ölç.
-3. Terminal rakiplerin üretimini de taşısın mı? Varsayılan: önce ölç.
+Kararlar (Tur 115'te soruldu):
+1. Geri alınan hisse net değere girsin mi? Evet ("Girsin", Tur 116).
+2. Enerjiye yeni alıcı (şehrin evleri)? Evet, sınırlı pazarla (Tur 117).
+3. Terminal rakiplerin üretimini de taşısın mı? Hayır (Tur 117).
 
 ## Her fazda sürecek işler
 

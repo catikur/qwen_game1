@@ -519,10 +519,12 @@ describe('haftanın kuralı ve günün koşusu (Tur 53)', () => {
     const shock = parts.find((part) => part.startsWith('probe-energy-shock:'))!;
     assert.ok(shock.startsWith('probe-energy-shock:true:2.000000:'), `kriz yoklaması: ${shock.slice(0, 60)}`);
     const gas = BUILDING_BY_ID.gas_plant as { power: number };
-    const energy = ENERGY as { rivalDiscount: number };
+    // Evler (Tur 117): yoklamanın santrali evlere de satıyor.
+    assert.match(probe, /"homesMwh":\d+\.\d+,"homesSold":\d+\.\d+/, `santral evlere satmadı: ${probe.slice(0, 200)}`);
+    const energy = ENERGY as { rivalDiscount: number; homesMwh: number };
     const crisis = CRISES.find((def) => (def.effects.energyPrice ?? 1) > 1)!;
     const { power } = gas;
-    const { rivalDiscount } = energy;
+    const { rivalDiscount, homesMwh } = energy;
     const { weight } = crisis;
     try {
       gas.power = power + 1;
@@ -531,11 +533,15 @@ describe('haftanın kuralı ve günün koşusu (Tur 53)', () => {
       energy.rivalDiscount = rivalDiscount + 0.01;
       assert.notEqual(computeSimFingerprint(), base, 'rakip tarifesi izi değiştirmiyor');
       energy.rivalDiscount = rivalDiscount;
+      energy.homesMwh = homesMwh * 1.1;
+      assert.notEqual(computeSimFingerprint(), base, 'evlerin ihtiyacı izi değiştirmiyor');
+      energy.homesMwh = homesMwh;
       crisis.weight = weight + 1;
       assert.notEqual(computeSimFingerprint(), base, 'kriz tablosu izi değiştirmiyor');
     } finally {
       gas.power = power;
       energy.rivalDiscount = rivalDiscount;
+      energy.homesMwh = homesMwh;
       crisis.weight = weight;
     }
     assert.equal(computeSimFingerprint(), base);

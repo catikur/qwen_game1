@@ -1250,7 +1250,7 @@ export class CityRenderer {
       }
       // Doğalgaz santrali (Tur 57): dün enerji verdiyse bacası tütüyor.
       const power = building.last.plant;
-      if (def.role === 'energy' && def.fuel && growth >= 1 && power && power.ownMwh + power.rivalMwh > 0 && footprint.stack) {
+      if (def.role === 'energy' && def.fuel && growth >= 1 && power && power.ownMwh + power.rivalMwh + (power.homesMwh ?? 0) > 0 && footprint.stack) {
         producing.push(smokeFrom(footprint.stack));
       }
     }

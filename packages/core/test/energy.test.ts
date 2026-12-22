@@ -6,7 +6,7 @@ import { createNewGame } from '../src/worldgen';
 import { build, buyTile } from '../src/actions';
 import { agenda } from '../src/agenda';
 import { isPurchasable } from '../src/systems/city';
-import { energyPrice, energyShare, fuelLock, plantCapacity, runEnergyTick } from '../src/systems/energy';
+import { energyPotential, energyPrice, energyShare, fuelLock, plantCapacity, runEnergyTick } from '../src/systems/energy';
 import { indirectEstimate } from '../src/systems/indirect';
 import { estimateInvestment } from '../src/systems/market';
 import { buildingUpkeep, resetDailyLedgers } from '../src/systems/supply';
@@ -180,12 +180,16 @@ describe('enerji: şebeke fiyatı ve santraller (Tur 57)', () => {
       }
     }
     assert.ok(own > 0 && rival > 0, `kendi ${own}, rakip ${rival}`);
-    assert.ok(Math.abs(plant.last.revenue - sold) < 1e-6);
-    assert.ok(Math.abs(plant.last.cogs - mwh * ENERGY.unitPrice * def.fuel! * price) < 1e-6);
-    assert.ok(Math.abs(plant.last.profit - (sold - plant.last.cogs - plant.last.upkeep - plant.last.wages)) < 1e-6);
+    // Evler (Tur 117): artan güç, rakiplerle aynı tarifeyle; ciroda ve yakıtta, ama ayrı yazılıyor.
+    const { homesMwh, homesSold } = plant.last.plant!;
+    assert.ok(Math.abs(homesSold! - homesMwh! * ENERGY.unitPrice * price * (1 - ENERGY.rivalDiscount)) < 1e-9);
+    const revenue = sold + homesSold!;
+    assert.ok(Math.abs(plant.last.revenue - revenue) < 1e-6);
+    assert.ok(Math.abs(plant.last.cogs - (mwh + homesMwh!) * ENERGY.unitPrice * def.fuel! * price) < 1e-6);
+    assert.ok(Math.abs(plant.last.profit - (revenue - plant.last.cogs - plant.last.upkeep - plant.last.wages)) < 1e-6);
     // Şirketin günü: santralin satışı ciroda, yakıtı maliyette.
     const me = state.companies[state.playerCompanyId]!;
-    assert.ok(Math.abs(me.today.revenue - sold) < 1e-6);
+    assert.ok(Math.abs(me.today.revenue - revenue) < 1e-6);
     assert.ok(Math.abs(me.today.cogs - plant.last.cogs) < 1e-6);
     assert.ok(plant.energyTotals!.sold > 0 && plant.energyTotals!.saved > 0 && plant.energyTotals!.fuel > 0);
   });
@@ -312,7 +316,9 @@ describe('enerji: şebeke fiyatı ve santraller (Tur 57)', () => {
     assert.ok(estimate.energy, 'tahminde enerji yok');
     nextDay(probe);
     const ledger = probe.buildings[plant.id]!.last;
-    assert.ok(Math.abs(estimate.energy.sold - ledger.revenue) < 1e-6, `satış ${estimate.energy.sold} ≠ ${ledger.revenue}`);
+    assert.ok(Math.abs(estimate.energy.homesSold - ledger.plant!.homesSold!) < 1e-6, `evlere ${estimate.energy.homesSold} ≠ ${ledger.plant!.homesSold}`);
+    assert.ok(Math.abs(estimate.energy.homesMwh - ledger.plant!.homesMwh!) < 1e-9);
+    assert.ok(Math.abs(estimate.energy.sold + estimate.energy.homesSold - ledger.revenue) < 1e-6, `satış ${estimate.energy.sold} ≠ ${ledger.revenue}`);
     assert.ok(Math.abs(estimate.energy.fuel - ledger.cogs) < 1e-6);
     assert.ok(Math.abs(estimate.energy.saved - ledger.plant!.saved) < 1e-6);
     assert.equal(estimate.covered, ledger.plant!.buildings);
@@ -374,5 +380,98 @@ describe('enerji: şebeke fiyatı ve santraller (Tur 57)', () => {
     const legacy = new GameEngine(old);
     legacy.runDay();
     assert.equal(legacy.getState().energy, undefined);
+  });
+});
+
+describe('evler santralden alıyor (Tur 117)', () => {
+  const calm = (): GameState => {
+    const state = fresh();
+    state.activeEvents = [];
+    state.era = undefined;
+    state.crisis = undefined;
+    return state;
+  };
+  const plants = (state: GameState) => Object.values(state.buildings).filter((b) => b.last.plant);
+
+  test('binalardan artan gücü alıyor: binaların payı değişmiyor, toplam gücü aşmıyor', () => {
+    const state = calm();
+    placePlant(state);
+    // İkinci santral aynı yerde: binaların çoğu ilkinden alıyor, gücü evlere kalıyor.
+    const second = placePlant(state);
+    const without = JSON.parse(JSON.stringify(state)) as GameState;
+    for (const district of without.districts) district.population = 0;
+    nextDay(state);
+    nextDay(without);
+    const day = second.last.plant!;
+    assert.ok(day.homesMwh! > 10, `evlere ${day.homesMwh} MWh`);
+    assert.ok(day.ownMwh + day.rivalMwh + day.homesMwh! <= day.capacity + 1e-9);
+    for (const plant of plants(without)) {
+      const same = state.buildings[plant.id]!.last.plant!;
+      assert.equal(plant.last.plant!.homesMwh, 0, 'nüfus yokken ev de yok');
+      assert.equal(same.ownMwh, plant.last.plant!.ownMwh, 'evler sahibinin binasından almıyor');
+      assert.equal(same.rivalMwh, plant.last.plant!.rivalMwh, 'evler rakibin binasından almıyor');
+    }
+  });
+
+  test('pazar sınırlı: menzilleri örtüşen santraller aynı evleri paylaşıyor, menzildeki ihtiyaç aşılmıyor', () => {
+    const state = calm();
+    // Küçük pazar: tek santralin artan gücü menzilindeki evleri doyuruyor.
+    for (const district of state.districts) district.population = 300;
+    placePlant(state);
+    const trio = [placePlant(state), placePlant(state), placePlant(state)];
+    nextDay(state);
+    // Ölçü, uygulamadan bağımsız: santrallerin menziline giren karelerin nüfusu (her kare bir kez).
+    const size = state.districts.map((d) => state.map.tiles.filter((t) => t.districtId === d.id).length);
+    const reached = (list: BuildingInstance[]) =>
+      state.map.tiles
+        .filter((t) => list.some((plant) => {
+          const at = state.map.tiles[plant.tileId]!;
+          return Math.abs(at.x - t.x) + Math.abs(at.y - t.y) <= BUILDING_BY_ID[plant.defId]!.radius;
+        }))
+        .reduce((sum, t) => sum + (state.districts[t.districtId]?.population ?? 0) * ENERGY.homesMwh / (size[t.districtId] ?? Infinity), 0);
+    const all = plants(state);
+    const given = (list: BuildingInstance[]) => list.reduce((sum, plant) => sum + plant.last.plant!.homesMwh!, 0);
+    const separately = trio.reduce((sum, plant) => sum + reached([plant]), 0);
+    assert.ok(reached(all) < separately * 0.9, 'menziller örtüşüyor (test anlamlı)');
+    assert.ok(given(all) > 0 && given(all) <= reached(all) + 1e-9, `${given(all)} MWh satıldı, menzilde ${reached(all)} var`);
+    // İlk santral binalarla dolabiliyor; sonraki üçünün gücü artıyor, onların menzilindeki her ev alıyor.
+    for (const plant of trio) assert.ok(plant.last.plant!.ownMwh + plant.last.plant!.rivalMwh + plant.last.plant!.homesMwh! < plant.last.plant!.capacity - 1e-6);
+    assert.ok(given(all) >= reached(trio) - 1e-6, `${given(all)} MWh satıldı, üçünün menzilinde ${reached(trio)} var`);
+    // Yapı menüsü de aynı pazarı görüyor: doymuş evler yeni santrale yeniden satılmıyor.
+    const tile = state.map.tiles.find((t) => isPurchasable(t) && !t.structureId && !t.buildingId && !t.ownerId)!;
+    const estimate = energyPotential(state, state.playerCompanyId, GAS, tile.id, (b) => buildingUpkeep(state, b))!;
+    const next = { ...trio[0]!, tileId: tile.id, defId: GAS };
+    const market = reached([...all, next]);
+    assert.ok(estimate.homesMwh > 0 && given(all) + estimate.homesMwh <= market + 1e-6, `satılan ${given(all)} + tahmin ${estimate.homesMwh} > pazar ${market}`);
+  });
+
+  test('evlere satış şebeke fiyatıyla: enerji krizinde iki katı', () => {
+    const state = calm();
+    placePlant(state);
+    const plant = placePlant(state);
+    const shock = JSON.parse(JSON.stringify(state)) as GameState;
+    setCrisis(shock, SHOCK.id, 'active');
+    nextDay(state);
+    nextDay(shock);
+    const [a, b] = [plant.last.plant!, shock.buildings[plant.id]!.last.plant!];
+    assert.equal(b.homesMwh, a.homesMwh);
+    assert.ok(Math.abs(b.homesSold! - 2 * a.homesSold!) < 1e-6);
+  });
+
+  test('eski kayıt: evleri yazmayan defter ve toplam ertesi gün devam ediyor', () => {
+    const state = calm();
+    placePlant(state);
+    const plant = placePlant(state);
+    nextDay(state);
+    const old = JSON.parse(JSON.stringify(state)) as GameState;
+    const saved = old.buildings[plant.id]!;
+    delete saved.last.plant!.homesMwh;
+    delete saved.last.plant!.homesSold;
+    delete saved.energyTotals!.homes;
+    const before = saved.energyTotals!.sold;
+    nextDay(old);
+    assert.ok(saved.last.plant!.homesSold! > 0);
+    assert.equal(saved.energyTotals!.homes, saved.last.plant!.homesSold);
+    assert.ok(Math.abs(saved.energyTotals!.sold - before - (saved.last.revenue - saved.last.plant!.homesSold!)) < 1e-6, 'rakiplere satışın toplamı evlerle karışmıyor');
   });
 });

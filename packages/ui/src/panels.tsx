@@ -281,17 +281,18 @@ const INDIRECT_HINT: Record<string, MessageKey> = {
   marketing: 'panels.estimate.indirectHint.marketing',
 };
 
-/** Santralin tahmini (Tur 57): kendi binalarına kazanç, rakiplere satış, yakıt; bugünkü fiyatla. */
+/** Santralin tahmini (Tur 57): kendi binalarına kazanç, rakiplere ve evlere satış, yakıt; bugünkü fiyatla. */
 function EnergyPotentialLine({ indirect }: { indirect: IndirectEstimate }): ReactElement | null {
   const energy = indirect.energy;
-  if (!energy || energy.own + energy.rival === 0) return null;
+  if (!energy || (energy.own + energy.rival === 0 && energy.homesMwh <= 0)) return null;
   return (
-    <span className="freight-potential" data-energy-potential={energy.own + energy.rival}>
+    <span className="freight-potential" data-energy-potential={energy.own + energy.rival} data-energy-homes={Math.round(energy.homesSold)}>
       {t('panels.estimate.energy', {
         own: energy.own,
         rival: energy.rival,
         saved: formatMoney(energy.saved),
         sold: formatMoney(energy.sold),
+        homes: formatMoney(energy.homesSold),
         fuel: formatMoney(energy.fuel),
       })}
     </span>
@@ -754,10 +755,11 @@ function BuildingDetail({ buildingId }: { buildingId: string }): ReactElement | 
       */}
       {support ? (
         <>
-          {/* Santral (Tur 57): rakiplere satış ve yakıt; kendi binalarına verdiği masada. */}
+          {/* Santral (Tur 57): rakiplere ve evlere (Tur 117) satış, yakıt; kendi binalarına verdiği masada. */}
           {def.role === 'energy' ? (
             <div className="ledger">
-              <LedgerRow label={t('panels.building.ledger.powerSales')} value={ledger.revenue} />
+              <LedgerRow label={t('panels.building.ledger.powerSales')} value={ledger.revenue - (ledger.plant?.homesSold ?? 0)} />
+              <LedgerRow label={t('panels.building.ledger.homesSales')} value={ledger.plant?.homesSold ?? 0} />
               <LedgerRow label={t('panels.building.ledger.fuel')} value={-ledger.cogs} />
               <LedgerRow label={t('panels.building.ledger.upkeep')} value={-ledger.upkeep} />
               <LedgerRow label={t('panels.building.ledger.wages')} value={-ledger.wages} />
