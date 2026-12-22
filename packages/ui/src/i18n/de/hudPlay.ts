@@ -95,6 +95,8 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.agenda.league': 'Liga',
   'hud.agenda.ghostGap': '{amount} vs. Geist',
   'hud.agenda.goalTitle': 'Zielleiter',
+  'hud.agenda.chase': 'Sieg',
+  'hud.agenda.chaseTitle': 'Es fehlt nur noch Platz eins. Mit ungenutztem Bargeld kannst du Aktien des Unternehmens vor dir kaufen: Börse',
   'hud.agenda.goal': 'Ziel',
   'hud.agenda.collapse': 'Einklappen',
   'hud.modifiers.line': 'Zusatzregeln: {list} · Schwierigkeit ×{value}',
@@ -104,6 +106,14 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.agenda.scenarioTitle': 'Ziel und Restzeit des Szenarios — öffnet das Zielpanel',
 
   // Goal ladder
+  'hud.goals.chase.title': 'Es fehlt nur noch: Platz eins',
+  'hud.goals.chase.body': 'Dein Wert liegt über dem Ziel, aber {name} liegt {gap} vorn. Für den Sieg musst du das wertvollste Unternehmen der Stadt sein.',
+  'hud.goals.chase.buy':
+    'Dein Bargeld liegt ungenutzt und reicht für etwa {percent} der Aktien dieses Unternehmens. Ein Anteil beteiligt dich an Gewinn und Wachstum; über der Hälfte gehört dir das Unternehmen. Gibt es zur Abwehr neue Aktien aus, sinkt sein Wert.',
+  'hud.goals.chase.locked': 'Seine Aktien kommen in {days|# Tag|# Tagen} auf den Markt; wachse bis dahin weiter.',
+  'hud.goals.chase.none': 'Im Moment kannst du nichts kaufen: Es sind keine Aktien mehr am Markt oder dein Bargeld reicht nicht. Wachse weiter.',
+  'hud.goals.chase.stake': 'Dein Anteil heute: {percent}.',
+  'hud.goals.chase.go': 'An der Börse öffnen',
   'hud.goals.summary':
     'Schwierigkeit {difficulty} · {done} / {total} Stufen. Sieg: {target} Unternehmenswert und Platz 1 — oder alle Rivalen übernehmen.',
   'hud.goals.completedDay': 'Tag {day}',

@@ -96,6 +96,8 @@ export const hudPlay = {
   'hud.agenda.league': 'Lig',
   'hud.agenda.ghostGap': '{amount} hayalete',
   'hud.agenda.goalTitle': 'Hedef merdiveni',
+  'hud.agenda.chase': 'Zafer',
+  'hud.agenda.chaseTitle': 'Tek eksik birincilik. Boştaki nakitle önündeki şirketin hissesini alabilirsin: Borsa',
   'hud.agenda.goal': 'Hedef',
   'hud.agenda.collapse': 'Daralt',
   'hud.modifiers.line': 'Ek kurallar: {list} · zorluk ×{value}',
@@ -105,6 +107,14 @@ export const hudPlay = {
   'hud.agenda.scenarioTitle': 'Senaryonun hedefi ve kalan süre — hedef panelini açar',
 
   // Hedef merdiveni
+  'hud.goals.chase.title': 'Tek eksik: birincilik',
+  'hud.goals.chase.body': 'Değerin hedefi geçti, ama {name} {gap} önde. Zafer için şehrin en değerli şirketi olman gerekiyor.',
+  'hud.goals.chase.buy':
+    'Kasandaki para boşta duruyor ve bu şirketin hisselerinin {percent} kadarına yetiyor. Payın onun kârına ve büyümesine ortak eder; yarıyı geçersen şirket senin olur. Savunmak için yeni hisse çıkarırsa değeri düşer.',
+  'hud.goals.chase.locked': 'Hissesi {days} gün sonra piyasaya çıkıyor; o zamana kadar büyümeye devam et.',
+  'hud.goals.chase.none': 'Şu an alabileceğin hissesi yok: piyasada kalmadı ya da nakdin yetmiyor. Büyümeye devam et.',
+  'hud.goals.chase.stake': 'Bugün payın {percent}.',
+  'hud.goals.chase.go': 'Borsada aç',
   'hud.goals.summary':
     '{difficulty} şehir · {done} / {total} basamak. Zafer: {target} şirket değeri ve bir numara — ya da bütün rakipleri devralmak.',
   'hud.goals.completedDay': '{day}. gün',

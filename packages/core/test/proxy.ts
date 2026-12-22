@@ -54,6 +54,7 @@ import {
   lineMargins,
   priceBoard,
   tradeLines,
+  victoryChase,
 } from '../src/index';
 import type { ChainMove, RankedBuildOption } from '../src/index';
 import type { GameState } from '../src/types';
@@ -838,6 +839,25 @@ export function healthStrategy(engine: GameEngine, options: { maxPayback?: numbe
 export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'health' | 'energy' | 'freight';
 
 /**
+ * Gündem'in "önündeki rakip" kalemine uyan oyuncu (Tur 118): zafer eşiğini
+ * geçip birinci olamayınca boştaki nakitle liderin hissesini alıyor (günlük
+ * tavan, piyasadaki hisse, nakdin %90'ı). Bu durumda değilse hiçbir şey
+ * yapmıyor: eşiği birinci geçen koşular eskisiyle günü gününe aynı.
+ */
+export function chaseLeader(engine: GameEngine): void {
+  const state = engine.getState();
+  const chase = victoryChase(state);
+  if (!chase || chase.affordable <= 0) return;
+  const player = getPlayer(state);
+  const count = Math.min(
+    capRemaining(state, player.id, chase.leaderId),
+    freeFloat(state, chase.leaderId),
+    Math.floor((player.cash * 0.9) / sharePrice(state, chase.leaderId)),
+  );
+  if (count > 0) engine.dispatch({ type: 'BUY_SHARES', companyId: chase.leaderId, count });
+}
+
+/**
  * Yol vekilleri (Tur 61): her yol için ayrı bir oyuncu, her gün çağrılıyor.
  * Hepsi baskın uyarısını okuyor (üç günde bir savunma). Tur 56–58'in
  * vekilleri temel vekilin üstüne bir iş kolu ekliyordu; yol vekili iş
@@ -857,6 +877,8 @@ export type PathProxy = 'retail' | 'takeover' | 'realestate' | 'tourism' | 'heal
  *   - nakliye: nakliyeci beş günde bir, terminal sınırı yok, her teklifi
  *     kabul ediyor, kinli rakiple uzlaşıyor (kinli rakip teklif getirmiyor);
  *     temel vekil beş günde bir.
+ * Hepsi, eşiği geçip birinci olamayınca beş günde bir liderin hissesini
+ * alıyor (`chaseLeader`, Tur 118).
  * Yalnızca komutla oynuyor: lig koşusunda da tekrar tutuyor.
  */
 export function pathStrategy(engine: GameEngine, path: PathProxy): void {
@@ -897,4 +919,5 @@ export function pathStrategy(engine: GameEngine, path: PathProxy): void {
       break;
   }
   if (every(3)) defendAgainstRaids(engine);
+  if (every(5)) chaseLeader(engine);
 }

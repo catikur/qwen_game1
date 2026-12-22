@@ -53,7 +53,7 @@ export const worldPlay = {
   'core.goals.stakeDetail': 'en büyük payın %{percent}',
   'core.goals.acquisitionsDetail': '{count} / {target} devralma',
   'core.goals.victory': 'zafer',
-  'core.goals.victoryNotFirst': '{value} / {target} · henüz bir numara değilsin',
+  'core.goals.victoryNotFirst': '{value} / {target} · {name} {gap} önde',
   'core.goals.completed': 'tamamlandı',
   'core.goals.doneTitle': 'Hedef tamam: {title}',
   'core.goals.doneNext': 'Sıradaki basamak: {title} — {hint}',

@@ -62,18 +62,6 @@ export function mostlyWon(days: Array<number | null>): boolean {
 }
 
 /**
- * Bir yolun vekili şehrin tohumlarının çoğunda kazanıyor ve kazanamadığı
- * her koşuda zafer eşiğini geçiyor: yol işliyor, zaferi önündeki rakip
- * alıyor (Tur 104). Rakipler de yapı menüsünün dürüst tahminiyle yatırınca
- * Meridyen şehir türlerinde liman kentinin enerji yolundan (Tur 98a'nın açık
- * bulgusu) başka yolları da geçiyor. Eşiğe varmayan ya da şirketini
- * kaybeden koşu yolu çürütüyor.
- */
-export function pathHolds(runs: Array<{ day: number | null; reachedDay: number | null; lost: boolean }>): boolean {
-  return mostlyWon(runs.map((run) => run.day)) && runs.every((run) => run.day !== null || (!run.lost && run.reachedDay !== null));
-}
-
-/**
  * Ortanca (Tur 100). Boş dizide NaN. Kaotik koşularda tek bir başa baş yarış
  * (liman kentinde turizm, sarsıntı 2: 575 yerine 1.327. gün) ortalamayı
  * %12 kaydırıyordu; ortanca kaydırmıyor.

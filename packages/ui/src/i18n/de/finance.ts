@@ -48,6 +48,7 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.listing.stake': 'dein Anteil',
   'finance.market.listing.stakeControlled': ' · du hast die Kontrolle',
   'finance.market.listing.stakeToControl': ' · noch {count|# Aktie|# Aktien} bis zur Kontrolle ({cost})',
+  'finance.market.listing.chase': 'Dieses Unternehmen musst du für den Sieg überholen',
   'finance.market.listing.holding': 'Du hältst {count|# Aktie|# Aktien} · Wert {value}',
 
   'finance.market.order.block.controlled': 'Du hast die Kontrolle.',

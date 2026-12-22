@@ -49,7 +49,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | **bitti**, depo tarafı (Tur 114); yayın kullanıcının hesaplarında |
-| **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | sürüyor (Tur 117) |
+| **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | sürüyor (Tur 118) |
 
 ### Faz 1 · Ürün temeli
 
@@ -1017,9 +1017,20 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
   - Karanlık kış'ın hedefi aynı: evlere satış sayılmıyor.
   - Sürüm 1.22.0; lig izi `9faadea922398f93` → `40aa1c17a47b417d`.
 
+  — bitti (#149)
+- **118 · Rakiplerin isabeti.** Kalan kaçışlar ve serbest şehrin
+  Acımasız'ı. Önce ölçüm, sonra karar (kullanıcı: "Önerdiğin gibi
+  ilerle").
+  - Düzeltme: baskın kaybın nedeni değil sonucu. Eşiği geçen oyuncunun
+    önünde Meridyen zaten var, oyuncunun değerinin dörtte üçü boş nakit.
+  - Boştaki nakitle liderin hissesini alan oyuncu kazanılamayan yedi
+    koşunun yedisini kazanıyor. Yol oyunda vardı, oyun söylemiyordu:
+    Gündem, Hedefler ve Borsa artık gösteriyor.
+  - Kural değişmedi: baskına karşı halka arz farkı açıyor; rakibin
+    oyuncudaki payını saymamak baskını ödüle çeviriyor.
+  - Sürüm 1.23.0; lig izi aynı (`40aa1c17a47b417d`).
+
   — bu PR
-- **118 · Rakiplerin isabeti.** 116'dan sonra kalan kaçışlar (varsa)
-  ve serbest şehrin Acımasız'ı.
 - **119 · Değerlendirme ve Faz 15 raporu.**
 
 Kararlar (Tur 115'te soruldu):

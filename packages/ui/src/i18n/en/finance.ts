@@ -48,6 +48,7 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.listing.stake': 'your stake',
   'finance.market.listing.stakeControlled': ' · you have control',
   'finance.market.listing.stakeToControl': ' · {count} more shares for control ({cost})',
+  'finance.market.listing.chase': 'The company you have to pass to win',
   'finance.market.listing.holding': 'You hold {count|# share|# shares} · worth {value}',
 
   'finance.market.order.block.controlled': 'You have control.',

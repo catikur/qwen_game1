@@ -393,7 +393,7 @@ export const panelsPlay = {
     ' Serbest şehirde kurulumda ek kural seçebilirsin: Fırtınalı yıllar, Aç gözlü rakipler, Sıkı banka, Kıt arsa. Her biri kademenin üstüne eklenir ve etkisi kurulumda yazar; zorluk çarpanı Hedefler panelinde, zafer ekranında ve kariyerde görünür. Tohum Ligi\'nde haftanın kuralı herkese aynı; senaryo kendi kuralıyla gelir ve onda zorluk çarpanı yok.',
   'panels.help.step.paths.title': 'Zafere birden çok yol var.',
   'panels.help.step.paths.body':
-    ' Mağaza ve zincirle büyüyebilir, rakipleri borsadan devralabilir ya da kiralık projelere yaslanabilirsin; santral ve terminal de yanına bir iş kolu olur. Hedefler panelindeki "Şirketin yolu" kârının nereden geldiğini gösterir; zafer ekranı ve kariyer zaferin hangi yoldan geldiğini yazar.',
+    ' Mağaza ve zincirle büyüyebilir, rakipleri borsadan devralabilir ya da kiralık projelere yaslanabilirsin; santral ve terminal de yanına bir iş kolu olur. Hedefler panelindeki "Şirketin yolu" kârının nereden geldiğini gösterir; zafer ekranı ve kariyer zaferin hangi yoldan geldiğini yazar. Değerin hedefi geçtiği hâlde biri önünde kalırsa Gündem onu ve farkı gösterir: boştaki nakitle hissesini almak arayı kapatır.',
   'panels.help.step.career.title': 'Koşuların ötesine bak.',
   'panels.help.step.career.body':
     ' Hedefler panelindeki Kariyer sayfası ve kurulum ekranı rozetlerini ve koşu geçmişini tutar: devralma, kriz, konsorsiyum, meclis, holding, senaryo, lig. Rozet ödül vermez, oyunun her köşesini gösterir. Bu cihazda saklanır.',

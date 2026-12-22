@@ -135,7 +135,7 @@ import {
   tradeTerminals,
 } from './proxy';
 import type { PathProxy, TradeOptions } from './proxy';
-import { median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, pathHolds, rivalsLeftAt, wonMedian } from './claims';
+import { median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, rivalsLeftAt, wonMedian } from './claims';
 import { stanceOf, temperamentOf } from '../src/systems/relations';
 
 // Oyuncu vekili ve aktif rakip listesi tek kopya: `./proxy`.
@@ -6467,8 +6467,8 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
    * tohumun ikisinde (4, 6) bugün de hiç kazanamıyor: Meridyen 260–330 M ₺'ye
    * kaçıyor. Denetimin üç tohumu buna denk gelmiyordu; deri fiyatı tohum
    * 7'yi de çevirdi (açık bulgu, DURUM 4.12). Artık:
-   *   - "her yol her türde kazanıyor"; limanın enerji yolu tohumlarının
-   *     çoğunda (açık bulgu), zafer sayısı NOT satırında;
+   *   - "her yol her türde kazanıyor"; limanın enerji yolunun zafer sayısı
+   *     NOT satırında (Tur 118'e kadar tohumlarının çoğunda);
    *   - hız kıyasları zafer günüyle ve yalnız kıyaslanan bütün koşuların
    *     kazandığı tohumlardan (claims.ts): kaybı düşen yol ya da şehir başka
    *     tohumlarla kıyaslanmıyor (Cursor Bugbot #128);
@@ -6516,14 +6516,18 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
    * başına 63 koşunun 0–3'ü (ana dalda gayrimenkul ve başkentin enerjisi
    * 623. ve 635. günde kazanıyor). Vekil eşiği geçiyor ama Meridyen önde
    * ve kaçıyor (1.400. günde 350–620 M ₺, vekil 170–300 M ₺): liman
-   * kentinin enerji yolunun açık bulgusuyla aynı desen. İddia: her yol her
-   * türde tohumlarının çoğunda kazanıyor, kazanamadığı koşuda eşiği
-   * geçiyor (`pathHolds`).
+   * kentinin enerji yolunun açık bulgusuyla aynı desen.
+   *
+   * Tur 118: açık bulgu kapandı. O koşularda vekilin değerinin dörtte üçü
+   * boş nakitti; Gündem'in "önündeki rakip" kalemine uyup liderin hissesini
+   * alınca (`chaseLeader`) hepsi kazanıyor: sarsıntısız 63, sarsıntı 2 ve
+   * 3'te 126 koşunun 126'sı, eşikten en çok 54 gün sonra. İddia: her yol
+   * her türde her tohumda kazanıyor.
    */
   const shown = (r: PathRun) => (r.day !== null ? `${r.day}` : r.reachedDay !== null ? `—(eşik ${r.reachedDay})` : '—');
   expect(
-    'Her türde her yolun vekili tohumlarının çoğunda kazanıyor; kazanamadığı koşuda zafer eşiğini geçiyor, zaferi önündeki rakip alıyor (açık bulgu)',
-    typed.every(({ runs }) => runs.every(({ results }) => pathHolds(results))),
+    'Her türde her yolun vekili her tohumda kazanıyor (eşiği geçip birinci olamayan, liderin hissesini alıyor; Tur 118)',
+    typed.every(({ runs }) => runs.every(({ results }) => results.every((r) => r.day !== null))),
     typed.map(({ type, runs }) => `${type}: ${runs.map(({ path, results }) => `${path} ${results.map(shown).join('/')}`).join(', ')}`).join(' · '),
   );
   expect(
@@ -6551,7 +6555,7 @@ section('Şehir türleri: liman, sanayi, başkent', () => {
   );
   const portEnergy = wide('energy', 'port');
   const wins = (runs: PathRun[]) => days(runs).filter((day) => day !== null).length;
-  console.log(`  NOT: liman kentinde enerji vekili ${WIDE_SEEDS.length} tohumun ${wins(portEnergy)}'inde kazanıyor (${portEnergy.map((r) => r.day ?? '—').join(' / ')}); kazanamadığında bir rakip kaçıyor (açık bulgu)`);
+  console.log(`  NOT: liman kentinde enerji vekili ${WIDE_SEEDS.length} tohumun ${wins(portEnergy)}'inde kazanıyor (${portEnergy.map((r) => r.day ?? '—').join(' / ')})`);
   // Her şehirde koşuların çoğunda zafer; hız ikisinin de kazandığı tohumlardan.
   const energy = { balanced: wide('energy'), port: portEnergy, industrial: wide('energy', 'industrial') };
   // Tur 101: enerji vekilinin türdeki / dengelideki oranı türünkiyle aynı
@@ -6682,12 +6686,11 @@ section('Turizm: otel ve ziyaretçi', () => {
   }
   const city = (label: string) => cities.find((c) => c.label === label)!.runs;
   const touristy = cities.filter((c) => c.label !== 'sanayi');
-  // Tur 104: sarsıntı 5'te başkentin tohum 7'si kazanılmıyor: vekil eşiği
-  // geçiyor, Meridyen önde ve kaçıyor (Şehir türleri bölümündeki desen;
-  // `pathHolds`). Turizmin payı o koşuda da eşiğin üstünde (%13).
+  // Tur 104'te sarsıntı 5'te başkentin tohum 7'si kazanılmıyordu (Meridyen
+  // önde); Tur 118'den beri vekil liderin hissesini alıyor (Şehir türleri).
   expect(
-    `Turizm vekili dengeli şehirde, limanda ve başkentte tohumlarının çoğunda turizmle kazanıyor, kazanamadığı koşuda zafer eşiğini geçiyor; turizm kârın en az ${pc(share)}'i`,
-    touristy.every(({ runs }) => pathHolds(runs) && runs.every((r) => (r.day === null || r.frozen === 'tourism') && r.shares.tourism >= share)),
+    `Turizm vekili dengeli şehirde, limanda ve başkentte her tohumda turizmle kazanıyor; turizm kârın en az ${pc(share)}'i`,
+    touristy.every(({ runs }) => runs.every((r) => r.day !== null && r.frozen === 'tourism' && r.shares.tourism >= share)),
     touristy
       .map(({ label, runs }) => `${label} ${runs.map((r) => `${r.day ?? (r.reachedDay !== null ? `—(eşik ${r.reachedDay})` : '—')}/${r.frozen}/${pc(r.shares.tourism)}`).join(' ')}`)
       .join(' · '),

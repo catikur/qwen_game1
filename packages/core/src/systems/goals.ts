@@ -4,8 +4,8 @@ import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
 import { formatMoney } from '../selectors';
-import { sharesOutstanding } from './equity';
-import type { GameState, VictoryKind } from '../types';
+import { founderLockFor, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './equity';
+import type { CompanyState, GameState, VictoryKind } from '../types';
 import { difficultyOf } from './rules';
 import { companyPath } from './paths';
 import { cityVictoryScale } from './cityType';
@@ -43,14 +43,19 @@ function countRoles(state: GameState, roles: string[]): number {
   return count;
 }
 
-/** En güçlü rakibin net değeri; rakip kalmadıysa 0. */
-function leaderRivalWorth(state: GameState): number {
-  let best = 0;
+/** En güçlü rakip; rakip kalmadıysa null. */
+function leaderRival(state: GameState): CompanyState | null {
+  let best: CompanyState | null = null;
   for (const company of Object.values(state.companies)) {
     if (company.isPlayer) continue;
-    best = Math.max(best, company.netWorth);
+    if (!best || company.netWorth > best.netWorth) best = company;
   }
   return best;
+}
+
+/** En güçlü rakibin net değeri; rakip kalmadıysa 0. */
+function leaderRivalWorth(state: GameState): number {
+  return Math.max(0, leaderRival(state)?.netWorth ?? 0);
 }
 
 function rivalCount(state: GameState): number {
@@ -83,6 +88,61 @@ export function victoryNetWorth(state: GameState): number {
  */
 function createdValue(state: GameState): number {
   return playerOf(state).netWorth - (state.importedCapital ?? 0);
+}
+
+/** Zaferin tek eksiği birincilik (Tur 118): önündeki rakip ve onu geçmenin borsadaki yolu. */
+export interface VictoryChase {
+  leaderId: string;
+  name: string;
+  /** Liderin değeri eksi oyuncununki (₺). */
+  gap: number;
+  /** Oyuncunun değeri / liderinki (0..1). */
+  progress: number;
+  /** Oyuncunun liderdeki payı (0..1). */
+  stake: number;
+  /** Bugünkü nakdin yettiği ve piyasada olan pay (0..1); kilitliyse ya da satan yoksa 0. */
+  affordable: number;
+  /** Liderin hissesi kaç gün daha piyasada değil (kurucu kilidi). */
+  lockedDays: number;
+}
+
+/**
+ * Zafer eşiğini geçip birinci olamayan oyuncu (Tur 118).
+ *
+ * Denge testinin kazanılamayan yedi koşusunun yedisi buydu: eşik geçilmiş,
+ * Meridyen birkaç milyon önde, oyuncunun değerinin dörtte üçü kasada boş
+ * nakit. Baskın bunun sonucu (lider, belirgin geride kalanı hedef alıyor),
+ * nedeni değil. Boştaki nakitle liderin hissesini alan yedisini de kazandı:
+ * pay liderin büyümesine ve temettüsüne ortak ediyor, yarıyı geçince şirket
+ * oyuncunun oluyor, savunmak için hisse çıkaran liderin değeri düşüyor
+ * (DURUM, Tur 118). Kural aynı; bu işlev yalnız okuyor, Gündem ve Hedefler
+ * paneli gösteriyor. Senaryonun hedefi zafer değilse null: orada tavsiye
+ * oyuncuyu hedefinden saptırırdı.
+ */
+export function victoryChase(state: GameState): VictoryChase | null {
+  if (state.gameOver || state.victory) return null;
+  const run = state.scenario;
+  if (run && run.finishedDay === undefined) {
+    const kind = scenarioDefFor(run)?.goal.kind;
+    if (kind !== 'victory' && kind !== 'holding' && kind !== 'monopoly') return null;
+  }
+  const player = playerOf(state);
+  const leader = leaderRival(state);
+  if (!leader || createdValue(state) < victoryNetWorth(state) || player.netWorth > leader.netWorth) return null;
+  const lock = founderLockFor(state, leader, player.id);
+  const lockedDays = lock === undefined ? 0 : Math.max(0, lock - state.time.day);
+  const outstanding = sharesOutstanding(state, leader.id);
+  const price = sharePrice(state, leader.id);
+  const count = lockedDays > 0 || price <= 0 ? 0 : Math.min(freeFloat(state, leader.id), Math.floor(Math.max(0, player.cash) / price));
+  return {
+    leaderId: leader.id,
+    name: leader.name,
+    gap: leader.netWorth - player.netWorth,
+    progress: Math.max(0, Math.min(1, player.netWorth / Math.max(1, leader.netWorth))),
+    stake: sharesHeld(state, player.id, leader.id) / outstanding,
+    affordable: count / outstanding,
+    lockedDays,
+  };
 }
 
 /** Zafer koşulu sağlanıyor mu, sağlanıyorsa hangi yoldan. */
@@ -143,15 +203,17 @@ function measure(state: GameState, def: GoalDef): { progress: number; detail: st
       if (victoryReached(state)) return { progress: 1, detail: tc('core.goals.victory') };
       const value = createdValue(state);
       const worth = clamp(value / target);
-      const leader = leaderRivalWorth(state);
-      const rank = player.netWorth > leader ? 1 : clamp(player.netWorth / Math.max(1, leader));
+      const leader = leaderRival(state);
+      const leaderWorth = Math.max(0, leader?.netWorth ?? 0);
+      const rank = player.netWorth > leaderWorth ? 1 : clamp(player.netWorth / Math.max(1, leaderWorth));
+      const money = { value: formatMoney(Math.max(0, value)), target: formatMoney(target) };
       // İki koşulun zayıf olanı — ikisi de gerekli.
       return {
         progress: Math.min(worth, rank),
-        detail: tc(rank < 1 ? 'core.goals.victoryNotFirst' : 'core.goals.moneyDetail', {
-          value: formatMoney(Math.max(0, value)),
-          target: formatMoney(target),
-        }),
+        detail:
+          rank < 1 && leader
+            ? tc('core.goals.victoryNotFirst', { ...money, name: leader.name, gap: formatMoney(leaderWorth - player.netWorth) })
+            : tc('core.goals.moneyDetail', money),
       };
     }
   }

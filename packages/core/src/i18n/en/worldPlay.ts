@@ -51,7 +51,7 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.goals.stakeDetail': 'largest stake: {percent}%',
   'core.goals.acquisitionsDetail': '{count} / {target} takeovers',
   'core.goals.victory': 'victory',
-  'core.goals.victoryNotFirst': "{value} / {target} · you're not number one yet",
+  'core.goals.victoryNotFirst': '{value} / {target} · {name} is {gap} ahead',
   'core.goals.completed': 'completed',
   'core.goals.doneTitle': 'Goal complete: {title}',
   'core.goals.doneNext': 'Next step: {title} — {hint}',

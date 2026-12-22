@@ -16,9 +16,10 @@ import {
   questsEnabled,
   scenarioDefOf,
   scenarioResultPending,
+  victoryChase,
   victoryNetWorth,
 } from '@capital/core';
-import type { GameState, QuestBoard, QuestState } from '@capital/core';
+import type { GameState, QuestBoard, QuestState, VictoryChase } from '@capital/core';
 import { useGame, useGameState } from './useGame';
 import { t } from './i18n';
 import { ScenarioGoalSection } from './ScenarioScreens';
@@ -141,6 +142,34 @@ function QuestBoardView(): ReactElement | null {
 }
 
 /**
+ * Zaferin tek eksiği birincilik (Tur 118): önündeki rakip, fark ve onu
+ * geçmenin yolu. Eskiden panel yalnız "henüz bir numara değilsin" diyordu;
+ * eşiği geçip kasasında boş nakitle bekleyen oyuncu 800 gün aynı yerde
+ * kalabiliyordu.
+ */
+function ChaseHint({ chase }: { chase: VictoryChase }): ReactElement {
+  const { setView } = useGame();
+  const percent = (value: number): string => formatPercent(Math.floor(value * 100));
+  return (
+    <div className="chase-hint" data-chase={chase.leaderId}>
+      <strong>{t('hud.goals.chase.title')}</strong>
+      <p>{t('hud.goals.chase.body', { name: chase.name, gap: formatMoney(chase.gap) })}</p>
+      <p>
+        {chase.lockedDays > 0
+          ? t('hud.goals.chase.locked', { days: chase.lockedDays })
+          : chase.affordable < 0.01
+            ? t('hud.goals.chase.none')
+            : t('hud.goals.chase.buy', { percent: percent(chase.affordable) })}
+        {chase.stake >= 0.01 ? ` ${t('hud.goals.chase.stake', { percent: percent(chase.stake) })}` : ''}
+      </p>
+      <button type="button" className="primary" data-chase-go onClick={() => setView({ openPanel: 'bourse', focusCompanyId: chase.leaderId })}>
+        {t('hud.goals.chase.go')}
+      </button>
+    </div>
+  );
+}
+
+/**
  * Hedef merdiveni paneli.
  *
  * Basamaklar sırayla diziliyor; tamamlanan basamak gününü, sıradaki
@@ -154,6 +183,7 @@ export function GoalsPanel(): ReactElement {
   const canExpand = openCityQuote(state).ok;
   const ladder = goalLadder(state);
   const next = nextGoal(state);
+  const chase = victoryChase(state);
   const difficulty = getDifficulty(state.difficulty);
   const done = ladder.filter((goal) => goal.completedDay !== null).length;
   useCareerRevision();
@@ -216,6 +246,7 @@ export function GoalsPanel(): ReactElement {
                     {goal.detail}
                     {isNext ? ` — ${goal.def.hint}` : ''}
                   </p>
+                  {chase && goal.def.kind === 'victory' && <ChaseHint chase={chase} />}
                 </>
               )}
             </li>

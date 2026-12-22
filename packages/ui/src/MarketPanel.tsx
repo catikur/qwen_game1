@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { ISSUANCE, formatPercent, formatDecimal, numberLocale, withCurrency } from '@capital/content';
 import {
@@ -22,6 +22,7 @@ import {
   sharePrice,
   sharesHeld,
   sharesOutstanding,
+  victoryChase,
 } from '@capital/core';
 import type { CompanyState, GameState } from '@capital/core';
 import { t } from './i18n';
@@ -51,6 +52,8 @@ export function MarketPanel(): ReactElement {
   }
 
   const portfolio = portfolioValue(state, player.id);
+  // Zafer için geçilmesi gereken rakip (Tur 118): satırı işaretli.
+  const chaseId = victoryChase(state)?.leaderId;
 
   return (
     <div className="bourse">
@@ -71,7 +74,7 @@ export function MarketPanel(): ReactElement {
         {others
           .sort((a, b) => marketCap(state, b.id) - marketCap(state, a.id))
           .map((company) => (
-            <Listing key={company.id} company={company} state={state} />
+            <Listing key={company.id} company={company} state={state} chase={company.id === chaseId} />
           ))}
       </div>
     </div>
@@ -268,8 +271,16 @@ function Issuance({ state }: { state: GameState }): ReactElement | null {
   );
 }
 
-function Listing({ company, state }: { company: CompanyState; state: GameState }): ReactElement {
-  const { run, toast } = useGame();
+function Listing({ company, state, chase }: { company: CompanyState; state: GameState; chase: boolean }): ReactElement {
+  const { run, toast, view, setView } = useGame();
+  // Gündem ya da Hedefler bu şirkete gönderdiyse satır görünür olsun; istek bir kez.
+  const row = useRef<HTMLElement>(null);
+  const asked = view.focusCompanyId === company.id;
+  useEffect(() => {
+    if (!asked) return;
+    row.current?.scrollIntoView({ block: 'center' });
+    setView({ focusCompanyId: null });
+  }, [asked, setView]);
   const [amount, setAmount] = useState<string>('');
 
   const player = getPlayer(state);
@@ -334,7 +345,8 @@ function Listing({ company, state }: { company: CompanyState; state: GameState }
 
   return (
     <section
-      className="bourse-row"
+      ref={row}
+      className={chase ? 'bourse-row bourse-chase' : 'bourse-row'}
       aria-label={t('finance.market.listing.ariaLabel', { name: company.name })}
       data-company={company.id}
       data-order={order ? 'active' : undefined}
@@ -353,6 +365,11 @@ function Listing({ company, state }: { company: CompanyState; state: GameState }
           </span>
         </span>
       </header>
+      {chase && (
+        <p className="bourse-chase-note" data-chase-row>
+          {t('finance.market.listing.chase')}
+        </p>
+      )}
 
       <div className="bourse-meta">
         <span>{t('finance.market.listing.value', { value: formatMoney(marketCap(state, company.id)) })}</span>
