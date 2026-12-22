@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import { BUILDING_BY_ID, GOOD_BY_ID } from '@capital/content';
 import { createNewGame } from '../src/index';
 import type { BuildingInstance } from '../src/types';
-import { producerValue } from './sidelinesRun';
+import { producerValue, topRival } from './sidelinesRun';
 
 describe('yan iş kollarının ölçümü (Tur 115)', () => {
   test('rakip üreticinin değeri kendi zincirine verdiği malı da sayıyor (Codex #147)', () => {
@@ -31,5 +31,19 @@ describe('yan iş kollarının ölçümü (Tur 115)', () => {
     // Üretmeyen bina (mağaza) sayılmıyor.
     const outlet = building('cafe', 0);
     assert.equal(producerValue(state, outlet), 0);
+  });
+
+  test('en büyük rakip zaferin ölçüsüyle, net değerle seçiliyor ve oranlanıyor (Tur 119)', () => {
+    const state = createNewGame({ seed: 1, companyName: 'Ölçüm AŞ' });
+    const player = state.companies[state.playerCompanyId]!;
+    const [leader, issuer] = Object.values(state.companies).filter((company) => !company.isPlayer);
+    for (const company of Object.values(state.companies)) company.netWorth = 1;
+    player.netWorth = 100;
+    leader!.netWorth = 90;
+    // Savunmada hisse çıkaran rakip: şirket değeri 160, kurucunun payı 80.
+    issuer!.netWorth = 80;
+    issuer!.shareCount = 2000;
+    issuer!.investorShares = 1000;
+    assert.deepEqual(topRival(state), { name: leader!.name, ratio: 0.9 });
   });
 });

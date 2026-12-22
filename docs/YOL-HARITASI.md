@@ -49,7 +49,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **12 · Sağlık** | Şehrin sağlığı bir sektör | 101–104 | Hastane ve salgın oynanıyor, sağlık kârın kaynağı ya da bir yol | **bitti** (Tur 104) |
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | **bitti**, depo tarafı (Tur 114); yayın kullanıcının hesaplarında |
-| **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | sürüyor (Tur 118) |
+| **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | **bitti** (Tur 119) |
 
 ### Faz 1 · Ürün temeli
 
@@ -1030,8 +1030,18 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
     oyuncudaki payını saymamak baskını ödüle çeviriyor.
   - Sürüm 1.23.0; lig izi aynı (`40aa1c17a47b417d`).
 
-  — bu PR
+  — bitti (#150)
 - **119 · Değerlendirme ve Faz 15 raporu.**
+  - İki kalem de kapandı. Yolların ortalama zaferi 586,6 → 581,1 gün,
+    enerji yolu perakendenin hızında, şehir türlerinde 63 koşunun 63'ü
+    zafer.
+  - Serbest şehrin Acımasız'ı ayar istemedi: Gündem'i dinleyen vekil
+    denenen 11 tohumun 11'ini kazanıyor (ortalama 867. gün).
+  - Ölçüm aracı rakibi yanlış ölçüyle kıyaslıyordu (şirket değeri yerine
+    net değer); eski tablolar etkilenmemiş.
+  - Faz 16'nın seçenekleri DURUM'da (Tur 119).
+
+  — bu PR
 
 Kararlar (Tur 115'te soruldu):
 1. Geri alınan hisse net değere girsin mi? Evet ("Girsin", Tur 116).
@@ -1070,12 +1080,13 @@ yazılan.
 | **Lite'ın erişilebilirlik varsayılanları** | Tur 83 | **önceki gibi:** yazı boyu iOS'ta cihazın Dynamic Type'ı (xxxLarge'da sınırlı), web'de normal; palet standart; hareket cihazın ayarı; ses Yüksek. Seçenekler Ayarlar'da. Kullanıcı değiştirebilir |
 | **Lite'ın gizlilik yanıtları iki mağazada** | Tur 85 | **aynı sınıflar** (varsayılan): hesap kimliği User ID / Kullanıcı kimlikleri; şirket ve lig adları Other User Content / Diğer kullanıcı içeriği; oyun kaydı Gameplay Content / Uygulama etkileşimleri. IP'nin saatlik özeti iki mağazada aynı yanıtla (kullanıcı karar verir) |
 | **Faz 10: Faz 9'dan sonra ne?** | sıra | **Ana oyuna yeni içerik** (kullanıcı, Faz 9'un sonunda). Öbür seçenekler: ilk oyuncular (mağaza sırları gelince), Lite'a yeni içerik, ana oyunun Steam yayını |
-| **Rakipler de dürüst tahminle mi kursun? (Tur 104)** | zorluk | **evet** (varsayılan): yapı menüsünün tahmini tek; rakiplerin eski iyimser tahmini kötü yatırım demekti. Meridyen daha isabetli: Acımasız'da sekiz tohumun 6'sı yerine 5'i kazanılıyor, şehir türlerinde sarsıntıya göre 63 koşunun 0–3'ünde vekil eşiği geçip Meridyen'in arkasında kalıyor. Kullanıcı zorluğun yeniden ayarını isteyebilir. Tur 109: kampanyanın eğrisi ayar istemedi (tavsiyeye uyan her bölümü açıyor); serbest şehrin Acımasız'ı açık |
+| **Rakipler de dürüst tahminle mi kursun? (Tur 104)** | zorluk | **evet** (varsayılan): yapı menüsünün tahmini tek; rakiplerin eski iyimser tahmini kötü yatırım demekti. Meridyen daha isabetli: Acımasız'da sekiz tohumun 6'sı yerine 5'i kazanılıyor, şehir türlerinde sarsıntıya göre 63 koşunun 0–3'ünde vekil eşiği geçip Meridyen'in arkasında kalıyor. Kullanıcı zorluğun yeniden ayarını isteyebilir. Tur 109: kampanyanın eğrisi ayar istemedi (tavsiyeye uyan her bölümü açıyor). Tur 118–119: önündeki rakibin hissesini alan vekil şehir türlerinde ve Acımasız'da her tohumda kazanıyor; ayar gerekmedi |
 | **Sağlık Kliniği nereye? (Tur 101)** | Faz 12 | **yeni sağlık kategorisine** (kullanıcı: "Dağıt ve varsayılanla"): hizmetin talebi küçüldü, eski kayıtta klinik sağlığa taşınıyor |
 | **Sağlık bir zafer yolu mu? (Tur 101)** | Faz 12 | **evet, eşikle** (kullanıcı: "Dağıt ve varsayılanla"): kârın en az %10'u klinik ve hastaneden |
 | **Rakip hastane kursun mu? (Tur 101)** | Tur 101 | **hayır, hastane oyuncunun** (varsayılan, ölçümle: rakip hastanesi oyun başına 3–5, rakiplerin geç oyunu +%8–41); Tur 102'de sınırlı olarak yeniden ele alınabilir |
 | **Rezidans (Tur 100)** | Tur 100 | **zengin bölgede lüks kira** (kullanıcı: "Dağıt ve A ile devam"): kiracının primi gelir düzeyiyle, zengin kiracı bölge başına sınırlı |
 | **Araştırma ve pazarlama (Tur 99)** | Tur 99 | **dolu mağaza primi kendi geri çevirdiği müşteriden alıyor** (kullanıcı: "A ile devam") |
+| **Faz 16: Faz 15'ten sonra ne?** | sıra | **D · geç oyunun çeşitliliği** (öneri, Tur 119; kullanıcı seçecek): son üçte birde kurulanların %90–98'i eski türden, mağazaların yarısı yeme-içme. Öbür seçenekler: A yayın günü (hesaplar gelince öne alınır), B yeni sektör, C Lite'ın yetişmesi, E teknik sağlık |
 | **Faz 14'ün turları** | Faz 14 | **110 yayının bugünü · 111 web'in vitrini · 112 Steam'e hazırlık · 113 Lite'ın ilk oyuncuları · 114 değerlendirme** (taslak, Tur 109; kullanıcı Tur 110'dan önce değiştirebilir). Hesap açan, ücret ödeyen ve mağazaya gönderen adımlar kullanıcıda |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |
