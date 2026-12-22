@@ -95,6 +95,8 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.agenda.league': 'League',
   'hud.agenda.ghostGap': '{amount} vs ghost',
   'hud.agenda.goalTitle': 'Goal ladder',
+  'hud.agenda.chase': 'Victory',
+  'hud.agenda.chaseTitle': 'All that is missing is first place. You can buy shares of the company ahead of you with idle cash: Stock market',
   'hud.agenda.goal': 'Goal',
   'hud.agenda.collapse': 'Collapse',
   'hud.modifiers.line': 'Extra rules: {list} · difficulty ×{value}',
@@ -104,6 +106,14 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.agenda.scenarioTitle': "The scenario's goal and time left — opens the goals panel",
 
   // Goal ladder
+  'hud.goals.chase.title': 'All that is missing: first place',
+  'hud.goals.chase.body': 'Your value is past the target, but {name} is {gap} ahead. Victory needs you to be the most valuable company in the city.',
+  'hud.goals.chase.buy':
+    'Your cash is sitting idle and covers about {percent} of this company’s shares. A stake gives you part of its profit and growth; pass half and the company is yours. If it issues new shares to defend itself, its value drops.',
+  'hud.goals.chase.locked': 'Its shares reach the market in {days|# day|# days}; keep growing until then.',
+  'hud.goals.chase.none': 'There is nothing you can buy right now: no shares are left on the market or you are short of cash. Keep growing.',
+  'hud.goals.chase.stake': 'Your stake today: {percent}.',
+  'hud.goals.chase.go': 'Open on the stock market',
   'hud.goals.summary':
     '{difficulty} city · {done} / {total} steps. Victory: {target} company value and the #1 spot — or take over every rival.',
   'hud.goals.completedDay': 'Day {day}',

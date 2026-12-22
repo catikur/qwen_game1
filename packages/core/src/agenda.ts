@@ -1,5 +1,5 @@
 import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
-import { nextGoal } from './systems/goals';
+import { nextGoal, victoryChase } from './systems/goals';
 import { leagueBoardKind } from './systems/leagueWeek';
 import { OFFER_LIFETIME_DAYS, contractProgress } from './systems/contracts';
 import { FREIGHT, freightStanding } from './systems/freight';
@@ -63,6 +63,7 @@ export type AgendaKind =
   | 'quests'
   | 'fad'
   | 'project'
+  | 'chase'
   | 'goal';
 
 export interface AgendaItem {
@@ -80,6 +81,8 @@ export interface AgendaItem {
   tileId?: number;
   /** 0..1; ilerlemesi olan kalemlerde. */
   progress?: number;
+  /** Kalemin şirketi — tıklanınca Borsa onun satırında açılır (Tur 118). */
+  companyId?: string;
 }
 
 /** İmar duyurusunun gündeme girdiği süre (gün) — haberle aynı pencere. */
@@ -581,8 +584,24 @@ export function agenda(state: GameState): AgendaItem[] {
     });
   }
 
+  // Zaferin tek eksiği birincilik (Tur 118): önündeki rakip. Sıradaki hedef
+  // de zaferse onun çipi yerine bu; aynı şeyi iki çip söylemesin.
+  const chase = victoryChase(state);
+  if (chase) {
+    items.push({
+      kind: 'chase',
+      key: `chase:${chase.leaderId}`,
+      urgency: 2,
+      daysLeft: null,
+      label: tc('core.agenda.chase', { name: chase.name, gap: formatMoney(chase.gap) }),
+      tone: 'neutral',
+      progress: chase.progress,
+      companyId: chase.leaderId,
+    });
+  }
+
   const goal = state.gameOver ? null : nextGoal(state);
-  if (goal) {
+  if (goal && !(chase && goal.def.kind === 'victory')) {
     items.push({
       kind: 'goal',
       key: `goal:${goal.def.id}`,

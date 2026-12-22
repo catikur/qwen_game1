@@ -46,6 +46,7 @@ export const finance = {
   'finance.market.listing.stake': 'payın',
   'finance.market.listing.stakeControlled': ' · kontrol sende',
   'finance.market.listing.stakeToControl': ' · kontrol için {count} hisse daha ({cost})',
+  'finance.market.listing.chase': 'Zafer için geçmen gereken şirket',
   'finance.market.listing.holding': 'Elinde {count} hisse · {value} değerinde',
 
   'finance.market.order.block.controlled': 'Kontrol sende.',

@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.23.0',
+    date: '2026-12-22',
+    notes: {
+      tr: [
+        'Zafere tek adım kala yol gösteriyor: değerin hedefi geçtiği hâlde biri önündeyse Gündem onu ve farkı yazıyor. Dokununca Borsa o şirketin satırında açılıyor.',
+        'Hedefler paneli ne yapabileceğini de söylüyor: kasanda boşta duran para bu şirketin hisselerinin ne kadarına yetiyor, payın ne getirir. Önündekinin hissesini almak arayı kapatır; yarıyı geçersen şirket senin olur.',
+        'Kurallar aynı: bu yol önceden de vardı, oyun söylemiyordu.',
+      ],
+      en: [
+        'Guidance when victory is one step away: if your value is past the target but someone is still ahead of you, the agenda shows who and by how much. Tap it and the stock market opens at that company.',
+        'The Goals panel also tells you what you can do: how much of that company\'s shares your idle cash covers and what a stake brings. Buying shares of the company ahead of you closes the gap; pass half and the company is yours.',
+        'The rules are the same: this path was always there, the game just did not mention it.',
+      ],
+      de: [
+        'Hilfe, wenn zum Sieg nur ein Schritt fehlt: Liegt dein Wert über dem Ziel, aber jemand ist noch vor dir, zeigt die Agenda, wer es ist und wie groß der Abstand ist. Ein Tipp darauf öffnet die Börse bei diesem Unternehmen.',
+        'Das Fenster „Ziele“ sagt auch, was du tun kannst: für welchen Teil der Aktien dieses Unternehmens dein ungenutztes Bargeld reicht und was ein Anteil bringt. Aktien des Unternehmens vor dir zu kaufen schließt die Lücke; über der Hälfte gehört es dir.',
+        'Die Regeln sind gleich: Diesen Weg gab es schon immer, das Spiel hat ihn nur nicht erwähnt.',
+      ],
+    },
+  },
+  {
     version: '1.22.0',
     date: '2026-12-22',
     notes: {

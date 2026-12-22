@@ -13,9 +13,9 @@
  *     üretim ünitelerinin günlük cirosu (seçenek b'nin pazarı);
  *   - sonda en büyük rakip ve değerinin oyuncununkine oranı (§4.12);
  *   - baskın: en büyük baskıncının oyuncunun hissesindeki payı ve
- *     oyuncunun geri alıp hazinede tuttuğu hisse. Hazinedeki hisse net
- *     değere girmiyor (`portfolioValue` şirketin kendi hissesini atlıyor):
- *     her geri alım değeri ödenen kadar düşürüyor.
+ *     oyuncunun geri alıp hazinede tuttuğu hisse. Hazinedeki hisse Tur
+ *     116'dan beri net değere bedeliyle giriyor (`treasuryBook`). Baskın
+ *     kaybın nedeni değil sonucu (Tur 118).
  *
  * Ayrıca serbest şehrin Acımasız'ı: perakende vekili sekiz tohumda.
  */

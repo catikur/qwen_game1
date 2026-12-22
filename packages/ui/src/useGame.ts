@@ -37,6 +37,11 @@ export interface ViewState {
     | 'cities'
     | 'career'
     | 'settings';
+  /**
+   * Borsa bu şirketin satırında açılsın (Tur 118): Gündem'in ve Hedefler'in
+   * "önündeki rakip" bağlantısı. Satır görünür olunca panel siliyor.
+   */
+  focusCompanyId?: string | null;
 }
 
 export interface ToastMessage {

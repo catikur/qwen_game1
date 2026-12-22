@@ -902,6 +902,78 @@ async function finish(browser, consoleErrors) {
     });
   }
 
+  // Önündeki rakip (Tur 118): değeri zafer eşiğini geçip birinci olamayan
+  // oyuncuya Gündem ve Hedefler lideri, farkı ve Borsa'nın yolunu gösteriyor.
+  // Oyun duruyor (yukarıda): durum elle kuruluyor, sonunda geri alınıyor.
+  const chaseProbe = await page.evaluate(() => {
+    const api = window.__capital;
+    const s = api.getState();
+    const me = s.companies[s.playerCompanyId];
+    // En ucuz rakip: Borsa'da en altta, satıra götürme gerçekten sınansın.
+    const rival = Object.values(s.companies).filter((c) => !c.isPlayer).sort((a, b) => a.netWorth - b.netWorth)[0];
+    api.chaseProbe = { id: rival.id, me: me.netWorth, rival: rival.netWorth, lock: rival.lockedUntilDay, playerLock: rival.playerLockedUntilDay };
+    // Eşiğin (Dengeli 100 M) hemen üstü: daha büyüğü servet rozetlerini açıp
+    // sonraki bölümlerin kariyerini kirletiyordu.
+    me.netWorth = 101_000_000;
+    rival.netWorth = 106_000_000;
+    delete rival.lockedUntilDay;
+    delete rival.playerLockedUntilDay;
+    api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    return { id: rival.id, name: rival.name };
+  });
+  const chaseChip = page.locator('.agenda [data-agenda="chase"] button');
+  await chaseChip.waitFor({ timeout: 5000 }).catch(() => {});
+  const chaseText = ((await chaseChip.textContent().catch(() => '')) ?? '').trim();
+  check('Eşiği geçen ikinciye gündem önündekini ve farkı söylüyor', chaseText.includes(chaseProbe.name) && chaseText.includes('5,00 M ₺ önde'), chaseText || 'çip yok');
+  /** Borsa açık mı, rakibin satırı işaretli ve panelin görünen kısmında mı. */
+  const chaseRow = () =>
+    page.evaluate((id) => {
+      const row = document.querySelector(`.bourse-row[data-company="${id}"]`);
+      if (!row) return { open: false };
+      const box = row.getBoundingClientRect();
+      const mid = box.top + box.height / 2;
+      const hit = document.elementFromPoint(box.left + box.width / 2, mid);
+      return { open: true, marked: row.querySelector('[data-chase-row]') !== null, visible: mid > 0 && mid < innerHeight && row.contains(hit), others: document.querySelectorAll('[data-chase-row]').length };
+    }, chaseProbe.id);
+  await chaseChip.click().catch(() => {});
+  await page.waitForTimeout(300);
+  const fromChip = await chaseRow();
+  check('Çip Borsa’yı o rakibin satırında açıyor: satır işaretli ve görünür', fromChip.open && fromChip.marked && fromChip.visible && fromChip.others === 1, JSON.stringify(fromChip));
+  await page.screenshot({ path: `${OUT}/chase-bourse.png` });
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  await page.locator('.topbar-actions [data-panel="bourse"]').click();
+  await page.waitForTimeout(250);
+  const plain = await chaseRow();
+  check('Borsa sonra elle açılınca başından açılıyor: eski istek yinelenmiyor', plain.open && !plain.visible, JSON.stringify(plain));
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(150);
+  await page.evaluate(() => document.querySelector('.agenda [data-agenda="goal"] button')?.click());
+  const hint = page.locator(`[data-chase="${chaseProbe.id}"]`);
+  await hint.waitFor({ timeout: 5000 }).catch(() => {});
+  const hintText = ((await hint.textContent().catch(() => '')) ?? '').trim();
+  check('Hedefler ne yapılacağını söylüyor: lider, fark, nakdin yettiği pay', hintText.includes(chaseProbe.name) && /%\d+ kadarına yetiyor/.test(hintText), hintText.slice(0, 160) || 'kutu yok');
+  await hint.scrollIntoViewIfNeeded().catch(() => {});
+  await page.screenshot({ path: `${OUT}/chase-goals.png` });
+  await page.locator('[data-chase-go]').click().catch(() => {});
+  await page.waitForTimeout(300);
+  const fromGoals = await chaseRow();
+  check('Hedefler’in düğmesi de aynı satıra götürüyor', fromGoals.open && fromGoals.visible, JSON.stringify(fromGoals));
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const api = window.__capital;
+    const s = api.getState();
+    const probe = api.chaseProbe;
+    const rival = s.companies[probe.id];
+    s.companies[s.playerCompanyId].netWorth = probe.me;
+    rival.netWorth = probe.rival;
+    if (probe.lock !== undefined) rival.lockedUntilDay = probe.lock;
+    if (probe.playerLock !== undefined) rival.playerLockedUntilDay = probe.playerLock;
+    api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  await page.waitForTimeout(150);
+  check('Durum geçince gündem susuyor', (await page.locator('.agenda [data-agenda="chase"]').count()) === 0);
+
   // Olay yerine git: yeri olan haber bir dokunuşla oraya götürür.
   const newsProbe = await page.evaluate(() => {
     const s = window.__capital.getState();

@@ -156,6 +156,7 @@ export const commands: Record<keyof typeof trCommands, string> = {
 
   // agenda.ts — agenda labels
   'core.agenda.raid': '{name} holds {percent}% of your shares',
+  'core.agenda.chase': '{name} is {gap} ahead',
   'core.agenda.consortiumWarning': '{leader} and {count|# partner|# partners}: buying in',
   'core.agenda.consortiumBuying': '{leader} consortium holds {percent}% of your shares',
   'core.agenda.order': '{name} {percent}%',

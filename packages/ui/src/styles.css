@@ -5742,6 +5742,35 @@ button.icon {
   vertical-align: middle;
 }
 
+/* --- zaferin tek eksiği birincilik (Tur 118) --- */
+.chase-hint {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius);
+  background: var(--tint-1);
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  font-size: calc(12.5px * var(--text-scale));
+  line-height: 1.45;
+}
+
+.chase-hint p {
+  margin: 0;
+}
+
+.chase-chip,
+.bourse-chase {
+  border-color: var(--brass);
+}
+
+.bourse-chase-note {
+  margin: 0;
+  font-size: calc(12.5px * var(--text-scale));
+  font-weight: 700;
+}
+
 .goals-holding {
   margin: 0;
   font-size: calc(12.5px * var(--text-scale));

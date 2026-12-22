@@ -1028,6 +1028,23 @@ export function ActiveEvents(): ReactElement | null {
           </button>
         );
         break;
+      case 'chase':
+        // Zaferin tek eksiği birincilik (Tur 118): Borsa önündeki rakibin satırında açılıyor.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip chase-chip urgency-${item.urgency}`}
+            onClick={() => setView({ openPanel: 'bourse', focusCompanyId: item.companyId ?? null })}
+            title={t('hud.agenda.chaseTitle')}
+          >
+            <span className="agenda-label">{t('hud.agenda.chase')}</span>
+            {item.label}
+            <span className="goal-chip-bar" aria-hidden="true">
+              <span style={{ width: `${Math.round((item.progress ?? 0) * 100)}%` }} />
+            </span>
+          </button>
+        );
+        break;
       case 'order':
         chip = (
           <button
