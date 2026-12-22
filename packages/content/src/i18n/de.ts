@@ -50,7 +50,7 @@ export const contentDe: Record<string, string> = {
   'content.building.freight_terminal.name': 'Frachtterminal',
   'content.building.freight_terminal.description': 'Eine Lkw-Flotte: günstigerer Vertrieb als ein Lagerhaus für deine eigenen Läden in Reichweite und Transportverträge für Läden der Rivalen.',
   'content.building.gas_plant.name': 'Gaskraftwerk',
-  'content.building.gas_plant.description': 'Strom für Gebäude in Reichweite: Deine eigenen Gebäude zahlen keine Stromrechnung mehr, überschüssiger Strom wird an Rivalen verkauft. Der Brennstoff wird zum Marktpreis gekauft.',
+  'content.building.gas_plant.description': 'Strom für Gebäude in Reichweite: Deine eigenen Gebäude zahlen keine Stromrechnung mehr, überschüssiger Strom wird an Rivalen und Haushalte verkauft. Der Brennstoff wird zum Marktpreis gekauft.',
   'content.building.solar_farm.name': 'Solarpark',
   'content.building.solar_farm.description': 'Strom ohne Brennstoff: teuer und klein, die Leistung folgt der Jahreszeit, aber die Rechnung bleibt bei einem Preisschock stabil.',
   'content.building.research_center.name': 'F&E-Zentrum',

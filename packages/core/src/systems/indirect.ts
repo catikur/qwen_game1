@@ -191,7 +191,7 @@ function withFreight(
 
 /**
  * Santralin tahmini (Tur 57): kendi binalarına kazandıracağı şebeke
- * faturası, rakiplere satış, eksi yakıt; bugünkü fiyatla. Karşı-olgusal
+ * faturası, rakiplere ve evlere satış, eksi yakıt; bugünkü fiyatla. Karşı-olgusal
  * gün gerekmiyor: santral pazarı değil faturayı değiştiriyor ve hesap
  * simülasyonun kendi kuralı (`energyPotential`).
  */

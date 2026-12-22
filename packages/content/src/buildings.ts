@@ -405,8 +405,8 @@ export const BUILDINGS: BuildingDef[] = [
   // ---- Enerji (Tur 57) ----
   //
   // Santral menzilindeki binalara enerji veriyor: önce sahibinin binaları,
-  // güç artarsa rakiplerinkiler. Kendi binasının faturası kalkıyor (yerine
-  // santralin yakıtı), rakibinki santralin cirosu. Doğalgaz yakıtını
+  // güç artarsa rakiplerinkiler, sonra evler (Tur 117). Kendi binasının
+  // faturası kalkıyor (yerine santralin yakıtı), öbürleri santralin cirosu. Doğalgaz yakıtını
   // piyasadan alıyor, kârı fiyatla büyüyor; güneş tarlası pahalı ve küçük
   // ama yakıtsız, mevsimle üretiyor: enerji krizine karşı tam sigorta.
   {
@@ -426,7 +426,7 @@ export const BUILDINGS: BuildingDef[] = [
     color: '#8a6d5b',
     height: 1.4,
     unlockNetWorth: 2_500_000,
-    description: 'Menzilindeki binalara enerji: kendi binalarının faturası kalkıyor, artan gücü rakiplere satıyor. Yakıtı piyasadan.',
+    description: 'Menzilindeki binalara enerji: kendi binalarının faturası kalkıyor, artan gücü rakiplere ve evlere satıyor. Yakıtı piyasadan.',
     zones: ['industrial', 'port'],
   },
   {

@@ -14068,9 +14068,20 @@ Evler hızı eşitliyor, kaybı çözmüyor: 12 → 13 gürültü içinde. Kaybe
 bozunca yeşil kaldığı için görüldü. Hesap kare düzeyine indi, test
 menzildeki nüfusu uygulamadan bağımsız sayıyor.
 
-**Denge.** Sonuç bu PR'ın son commit'inde.
+**Denge** (CI, iki makine). 496 kontrolün 496'sı ilk koşuda geçti.
+- Yolların ortalama zafer günü (dengeli): devralma 544, turizm 554,
+  nakliye 557, enerji 594, sağlık 596, gayrimenkul 604, perakende 619.
+  Hiçbiri baskın değil. Enerji en yavaş yoldu (629), ortaya geldi;
+  öbürleri aynı.
+- Liman kentinin enerji vekili kendi türünün hızında (×0,99).
+- Karanlık kış aynı ayırt ediyor: sekiz santralli 177. günde (önce 172),
+  en keskinler 165 ve 168 (169 ve 170); santral kurmayan, dört santralle
+  yetinen ve 15 günde bir oynayan süreyi dolduruyor.
 
-**Census.** Sonuç bu PR'ın son commit'inde.
+**Census** (21 koşu). Öbür altı yol günü gününe aynı: santral yokken kural
+hiçbir şeye dokunmuyor. Enerji 615 · 641 · 631 → 592 · 638 · 552. Kârın
+kaynağında enerji %1 → %2. Doğalgaz santrali 23 → 59, güneş tarlası 14 → 8:
+artan güç evlere gidince büyük santral daha sık dolu.
 
 **Doğrulama.**
 - `energy.test.ts` +4: evler artan gücü alıyor, binaların payı aynı;
@@ -14081,7 +14092,13 @@ menzildeki nüfusu uygulamadan bağımsız sayıyor.
   ihtiyacı değişince iz değişiyor.
 - Birim testleri 1301, hepsi geçiyor (1297 → 1301); tip denetimi temiz;
   i18n (de) 0 hata.
-- Tam oynanış koşusu: sonuç bu PR'ın son commit'inde.
+- Tam oynanış koşusu yerelde: 918/918, 0 konsol hatası, 47 dk (2791
+  sn); masanın evler satırı yeni kontrol. Tur 116'da bir kez takılan
+  "Sıradaki" tıklaması bu koşuda geçti.
+- Koşunun karesine bakınca iki eski cümle görüldü (defterin altındaki
+  açıklama ve doğalgaz santralinin tanıtımı yalnız rakipleri anıyordu);
+  üç dilde düzeltildi. Koşudan sonra değişen yalnız bu metinler ve üç
+  kod yorumu.
 
 **Sunucu.** Lig izi değişti; birleşmeden sonra dağıtılması gerekiyor
 (kullanıcının onayıyla).

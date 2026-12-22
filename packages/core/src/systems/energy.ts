@@ -355,7 +355,7 @@ export interface EnergyPotential {
   ownMwh: number;
   rival: number;
   rivalMwh: number;
-  /** Bugünkü fiyatla: kendi binalarına kazanç, rakiplere satış, yakıt. */
+  /** Bugünkü fiyatla: kendi binalarına kazanç, rakiplere satış, yakıt (evlerinki dahil). */
   saved: number;
   sold: number;
   fuel: number;

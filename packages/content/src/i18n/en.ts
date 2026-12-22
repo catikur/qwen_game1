@@ -50,7 +50,7 @@ export const contentEn: Record<string, string> = {
   'content.building.freight_terminal.name': 'Freight Terminal',
   'content.building.freight_terminal.description': 'A truck fleet: cheaper distribution than a warehouse for your own stores in range, and haulage contracts for rival stores.',
   'content.building.gas_plant.name': 'Gas Power Plant',
-  'content.building.gas_plant.description': 'Power for buildings in range: your own buildings stop paying the bill, spare power is sold to rivals. Fuel is bought at market price.',
+  'content.building.gas_plant.description': 'Power for buildings in range: your own buildings stop paying the bill, spare power is sold to rivals and homes. Fuel is bought at market price.',
   'content.building.solar_farm.name': 'Solar Farm',
   'content.building.solar_farm.description': 'Fuel-free power: expensive and small, output follows the season, but the bill holds steady through a price shock.',
   'content.building.research_center.name': 'R&D Center',

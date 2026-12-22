@@ -185,7 +185,7 @@ export const panelsPlay = {
   'panels.building.supportNote.focus':
     'Bu bina satış yapmaz. Karşılığı, atandığı kategorideki mağazalarının kalitesinde ve markasında görünür — Rekabet panelinde ölçebilirsin.',
   'panels.building.supportNote.energy':
-    'Kendi binalarına verdiği enerji onların bakımından düşüyor (masada "kazanç"); bu defterde rakiplere satış ve yakıt var.',
+    'Kendi binalarına verdiği enerji onların bakımından düşüyor (masada "kazanç"); bu defterde rakiplere ve evlere satış ile yakıt var.',
   'panels.building.supportNote.terminal':
     'Kendi mağazalarına indirimi onların satış maliyetinde görünür; rakip mağazalarına taşımanın ücreti bu defterde.',
   'panels.building.stat.utilization': 'Doluluk',

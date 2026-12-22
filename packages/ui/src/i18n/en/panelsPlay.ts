@@ -184,7 +184,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.building.supportNote.focus':
     "This building doesn't sell anything. Its payoff shows up in the quality and brand of your stores in its assigned category — you can measure it in the Rivalry panel.",
   'panels.building.supportNote.energy':
-    'Power for your own buildings comes off their upkeep ("saved" on the desk); this ledger shows sales to rivals and fuel.',
+    'Power for your own buildings comes off their upkeep ("saved" on the desk); this ledger shows sales to rivals and homes, and fuel.',
   'panels.building.supportNote.terminal':
     "Its discount for your own stores shows in their cost of sales; the fees for hauling to rival stores land in this ledger.",
   'panels.building.stat.utilization': 'Utilization',

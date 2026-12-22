@@ -184,7 +184,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.building.supportNote.focus':
     'Dieses Gebäude verkauft nichts. Sein Nutzen zeigt sich in Qualität und Marke deiner Läden in der zugewiesenen Kategorie — messen kannst du ihn im Fenster „Wettbewerb“.',
   'panels.building.supportNote.energy':
-    'Strom für deine eigenen Gebäude wird von deren Unterhalt abgezogen („gespart“ im Bereich Strom); diese Abrechnung zeigt Verkäufe an Rivalen und Brennstoff.',
+    'Strom für deine eigenen Gebäude wird von deren Unterhalt abgezogen („gespart“ im Bereich Strom); diese Abrechnung zeigt Verkäufe an Rivalen und Haushalte sowie Brennstoff.',
   'panels.building.supportNote.terminal':
     'Der Rabatt für deine eigenen Läden zeigt sich in deren Vertriebskosten; die Gebühren für Transporte zu rivalisierenden Läden landen in dieser Abrechnung.',
   'panels.building.stat.utilization': 'Auslastung',
