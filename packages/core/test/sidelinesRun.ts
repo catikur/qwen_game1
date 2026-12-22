@@ -10,8 +10,8 @@
  *   - santraller: gücün ne kadarı kullanılıyor (kendi ve rakip binaları),
  *     boşta kalan MWh ve taban fiyatla değeri (seçenek a'nın pazarı);
  *   - terminaller: filonun doluluğu, toplanan ücret ve menzildeki rakip
- *     üretim ünitelerinin günlük cirosu (seçenek b'nin pazarı);
- *   - sonda en büyük rakip ve değerinin oyuncununkine oranı (§4.12);
+ *     üretim ünitelerinin günlük malının değeri (seçenek b'nin pazarı);
+ *   - sonda en büyük rakip ve net değerinin oyuncununkine oranı (§4.12);
  *   - baskın: en büyük baskıncının oyuncunun hissesindeki payı ve
  *     oyuncunun geri alıp hazinede tuttuğu hisse. Hazinedeki hisse Tur
  *     116'dan beri net değere bedeliyle giriyor (`treasuryBook`). Baskın
@@ -21,7 +21,7 @@
  */
 import { BUILDING_BY_ID, ENERGY, GOOD_BY_ID, type CityTypeId } from '@capital/content';
 import { GameEngine, createNewGame } from '../src/index';
-import { companyValue, sharesHeld, sharesOutstanding } from '../src/systems/equity';
+import { sharesHeld, sharesOutstanding } from '../src/systems/equity';
 import { fleetUsed } from '../src/systems/freight';
 import type { BuildingInstance, GameState } from '../src/types';
 import { pathStrategy, type PathProxy } from './proxy';
@@ -80,6 +80,20 @@ export function producerValue(state: GameState, building: BuildingInstance): num
   return (building.last.producedUnits ?? 0) * spot;
 }
 
+/**
+ * En büyük rakip ve oyuncuya oranı, zaferin ölçüsüyle: net değer (Tur 119).
+ * Şirket değeri (`companyValue`) hisse çıkaran rakipte şişiyor: net değer
+ * kurucunun payı, şirket değeri hisselerin tamamı. Vekil liderin hissesini
+ * almaya başlayınca (Tur 118) kazanılan koşu ×1,95 görünüyordu.
+ */
+export function topRival(state: GameState): { name: string; ratio: number } | null {
+  const mine = state.companies[state.playerCompanyId]!;
+  const top = Object.values(state.companies)
+    .filter((company) => company.id !== mine.id)
+    .sort((a, b) => b.netWorth - a.netWorth)[0];
+  return top ? { name: top.name, ratio: top.netWorth / mine.netWorth } : null;
+}
+
 export function play(path: PathProxy, city: CityTypeId, seed: number, difficulty?: 'hard'): Run {
   const engine = new GameEngine(createNewGame({ seed, companyName: 'Ölçüm AŞ', cityType: city, ...(difficulty ? { difficulty } : {}) }));
   const state = engine.getState();
@@ -124,7 +138,7 @@ export function play(path: PathProxy, city: CityTypeId, seed: number, difficulty
   }
   const mine = state.companies[me]!;
   const rivals = Object.values(state.companies).filter((company) => company.id !== me);
-  const top = rivals.sort((a, b) => companyValue(b) - companyValue(a))[0];
+  const top = topRival(state);
   return {
     path,
     city,
@@ -142,7 +156,7 @@ export function play(path: PathProxy, city: CityTypeId, seed: number, difficulty
     rivalProducerValue,
     feeToday: terminals.reduce((sum, terminal) => sum + terminal.last.revenue, 0),
     rival: top?.name ?? '—',
-    rivalRatio: top ? companyValue(top) / companyValue(mine) : 0,
+    rivalRatio: top?.ratio ?? 0,
     raider: Math.max(0, ...rivals.map((company) => sharesHeld(state, company.id, me))) / sharesOutstanding(state, me),
     treasury: (mine.shares[me] ?? 0) / sharesOutstanding(state, me),
   };
