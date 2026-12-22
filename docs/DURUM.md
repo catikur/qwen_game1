@@ -14171,8 +14171,31 @@ Eşiği birinci geçen koşular günü gününe aynı.
 (açık bulgu)" iddiası sıkılaştı: her tohumda. Şansa yaslanmasın diye iki
 sarsıntıda da sınandı (berber −500 ₺, spor salonu +500 ₺): 126 koşunun
 126'sı zafer, eşikten en çok 54 gün sonra. Turizmin iddiası da öyle.
-Gevşek iddianın yardımcısı (`pathHolds`) ve testi kalktı. Tam denge CI'da;
-sonuç bu PR'ın son commit'inde.
+Gevşek iddianın yardımcısı (`pathHolds`) ve testi kalktı.
+
+*CI'ın bulduğu.* "Limanda enerji yolu şehrin genel hızına göre yavaş
+değil" kırmızıya döndü (×1,072, sınır ×1,046). Nedeni ölçüldü:
+
+| Limanda enerji / dengeli (altı tohum) | Zafer günü | Eşiği geçme günü |
+|---|---|---|
+| Sarsıntısız | ×1,072 | ×1,039 |
+| Sarsıntı 2 | ×1,054 | ×1,040 |
+| Sarsıntı 3 | ×1,032 | ×1,019 |
+
+Kıyas yalnız kazanılan koşulardandı: limanın yavaş iki tohumu (3 ve 42)
+kazanılamadığı için hesaba girmiyor, oran olduğundan iyi görünüyordu
+(×0,992, dört tohum). Ayrıca altı tohumun oranının standart hatası ±%3,3:
+%1'lik pay ayırt edilemiyordu, eşik günüyle de sarsıntı 2'de düşüyor
+(×1,040, sınır ×1,030). İddia ikiye ayrıldı:
+- *Arazi, doğrudan:* enerji vekilinin kârında enerjinin payı limanda ve
+  sanayide dengelidekinden en az %15 fazla.
+- *Hız:* vekil zafer eşiğine, türün genel hızına göre en çok %5 geç
+  varıyor (altı tohumun altısı). Pay %1'den %5'e gevşedi, karşılığında
+  dışarıda kalan tohum yok.
+
+Bölümün tamamı iki sarsıntıda da yeşil. Enerjinin payı limanda
+×1,67 / ×1,62, sanayide ×1,41 / ×1,38; hız limanda ×1,040 / ×1,019,
+sanayide ×1,029 / ×1,008.
 
 **Doğrulama.**
 - `chase.test.ts` (yeni, 5 test): hesap; susması gereken yerler (eşikten
@@ -14184,7 +14207,8 @@ sonuç bu PR'ın son commit'inde.
 - Birim testleri 1305, hepsi geçiyor (1301 → 1305: beş yeni, `pathHolds`'unki
   kalktı); tip denetimi temiz;
   i18n (de) 0 hata.
-- Tam oynanış koşusu: sonuç bu PR'ın son commit'inde.
+- Tam oynanış koşusu 924/924, konsol hatası yok (sonraki düzeltme yalnız
+  denge testinde ve belgelerde). Tam denge CI'da.
 
 **Kalan.** Tur 119: Faz 15'in değerlendirmesi ve raporu.
 
