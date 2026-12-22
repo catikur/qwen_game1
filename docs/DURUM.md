@@ -14333,7 +14333,9 @@ Varsayılan öneri: D; hesaplar gelince A araya girer.
 - `pnpm census` (21 koşu) ve `pnpm sidelines` (26 koşu) bu dalda koştu;
   ikincisinin oranı düzeltmeden sonra yeniden okundu.
 - Birim testleri 1306, hepsi geçiyor (1305 → 1306); tip denetimi temiz.
-- Tam oynanış koşusu yerelde, bu dalın derlemesiyle: sürüyor.
+- Tam oynanış koşusu yerelde, bu dalın derlemesiyle: 924/924, 0 konsol
+  hatası, 45 dk (2710 sn).
+- Denge CI'da 497/497. Codex ve Cursor'ın güvenlik ajanı bulgu vermedi.
 
 **Sunucu.** Dağıtım gerekmiyor: simülasyon aynı.
 
