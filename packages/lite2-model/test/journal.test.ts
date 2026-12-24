@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JOURNAL, replay, result, validMove, validSetup, type Move } from '../src/index';
-import { randomGame, setup } from './play';
+import { FULL, randomGame, setup } from './play';
 import { playCity } from './robots';
 
 /** 64 bitlik FNV benzeri özet (`packages/lite-model/test/fingerprint.ts`'teki ile aynı). */
@@ -18,7 +18,7 @@ function fnv(text: string): string {
 
 test('200 rastgele oyun: hamlelerden oynatılan durum oynananla birebir aynı, JSON\'dan geçse de', () => {
   for (let seed = 0; seed < 200; seed++) {
-    const options = setup(seed, { no: 1 + (seed % 5), masters: seed % 2 ? ['architect', 'journalist'] : [], fixedHands: seed % 3 === 0 });
+    const options = setup(seed, { no: 1 + (seed % 5), masters: seed % 2 ? ['architect', 'journalist'] : [], fixedHands: seed % 3 === 0, ...(seed % 4 < 2 ? { pool: FULL } : {}) });
     const { game, moves } = randomGame(options, 7);
     const wire = JSON.parse(JSON.stringify({ options, moves })) as { options: typeof options; moves: unknown[] };
     assert.ok(validSetup(wire.options));
@@ -109,6 +109,6 @@ test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor',
     randomGame(setup(seed + 50, { fixedHands: true }), 9).game,
     playCity(setup(seed + 100), 'planner').game,
   ]).flat();
-  // Şehrin türü (Tur 123) özete girmiyor: kasabanın kuralları onsuz da aynı kaldı.
-  assert.equal(fnv(JSON.stringify(games, (key, value: unknown) => (key === 'kind' ? undefined : value))), GOLDEN);
+  // Şehrin türü (Tur 123) ve hediye kartın hakkı (Tur 124) özete girmiyor: o destelerle kurallar onsuz da aynı kaldı.
+  assert.equal(fnv(JSON.stringify(games, (key, value: unknown) => (key === 'kind' || key === 'gift' ? undefined : value))), GOLDEN);
 });

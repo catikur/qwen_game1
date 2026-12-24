@@ -4,9 +4,10 @@
  * okuduğu metin ekranın işi. Denge sayılarının hepsi burada: ayar yalnız bu
  * dosyayı değiştirir, sonucu `pnpm lite2:balance` ölçer.
  */
-export const FAMILY_IDS = ['bread', 'coffee', 'fashion', 'leather'] as const;
+/** Sıra kayıtlı şehirleri tutuyor: yenisi sona ekleniyor. */
+export const FAMILY_IDS = ['bread', 'coffee', 'fashion', 'leather', 'tech', 'energy', 'auto', 'aviation'] as const;
 export type FamilyId = (typeof FAMILY_IDS)[number];
-export const SPECIAL_IDS = ['house', 'park', 'turbine', 'market'] as const;
+export const SPECIAL_IDS = ['house', 'park', 'turbine', 'market', 'depot', 'billboard', 'harbor', 'cityhall'] as const;
 export type SpecialId = (typeof SPECIAL_IDS)[number];
 
 /** Ailenin zinciri: ham → işleme → dükkân. */
@@ -15,6 +16,10 @@ export const CHAINS = {
   coffee: ['coffeefarm', 'roast', 'cafe'],
   fashion: ['cotton', 'textile', 'boutique'],
   leather: ['ranch', 'tannery', 'shoe'],
+  tech: ['silicon', 'chipfab', 'electronics'],
+  energy: ['solar', 'grid', 'powershop'],
+  auto: ['mine', 'parts', 'dealer'],
+  aviation: ['alloy', 'assembly', 'airline'],
 } as const satisfies Record<FamilyId, readonly [string, string, string]>;
 export type ChainBuildingId = (typeof CHAINS)[FamilyId][number];
 export type BuildingId = ChainBuildingId | SpecialId;
@@ -41,12 +46,37 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   ranch: { family: 'leather', role: 'raw', base: 12, price: 60 },
   tannery: { family: 'leather', role: 'process', base: 15, price: 75 },
   shoe: { family: 'leather', role: 'shop', base: 90, price: 95 },
+  silicon: { family: 'tech', role: 'raw', base: 12, price: 60 },
+  chipfab: { family: 'tech', role: 'process', base: 16, price: 80 },
+  electronics: { family: 'tech', role: 'shop', base: 100, price: 110 },
+  solar: { family: 'energy', role: 'raw', base: 12, price: 60 },
+  grid: { family: 'energy', role: 'process', base: 16, price: 80 },
+  powershop: { family: 'energy', role: 'shop', base: 124, price: 105 },
+  mine: { family: 'auto', role: 'raw', base: 12, price: 60 },
+  parts: { family: 'auto', role: 'process', base: 16, price: 80 },
+  dealer: { family: 'auto', role: 'shop', base: 95, price: 110 },
+  alloy: { family: 'aviation', role: 'raw', base: 14, price: 70 },
+  assembly: { family: 'aviation', role: 'process', base: 20, price: 95 },
+  airline: { family: 'aviation', role: 'shop', base: 125, price: 175 },
   house: { family: null, role: 'special', base: 24, price: 70 },
   park: { family: null, role: 'special', base: 0, price: 60 },
   turbine: { family: null, role: 'special', base: 15, price: 85 },
   market: { family: null, role: 'special', base: 30, price: 85 },
+  depot: { family: null, role: 'special', base: 15, price: 70 },
+  billboard: { family: null, role: 'special', base: 0, price: 75 },
+  harbor: { family: null, role: 'special', base: 20, price: 95 },
+  cityhall: { family: null, role: 'special', base: 30, price: 90 },
 };
 export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
+/** Şehirde bir tane olabilenler. */
+export const UNIQUE: readonly BuildingId[] = ['airline', 'cityhall'];
+/** Başka ailenin malından da kazanan dükkânlar; mal yanındaki binadan geliyor. (Kafenin unu: `EFFECT.cafeFlour`.) */
+export const GOODS: Partial<Record<BuildingId, readonly BuildingId[]>> = {
+  dealer: ['textile', 'tannery', 'chipfab'],
+  airline: ['chipfab', 'roast'],
+  cafe: ['airline'],
+  boutique: ['airline'],
+};
 
 export type Level = 1 | 2 | 3;
 export const MAX_LEVEL = 3;
@@ -73,6 +103,20 @@ export const EFFECT = {
   cafeOtherShop: 0.3,
   /** Un: değirmenin yanındaki kafenin pastası. */
   cafeFlour: 0.2,
+  /** Komşu ailenin malı (`GOODS`). */
+  goods: 0.2,
+  /** Malı deponun üstünden gelen dükkân. */
+  depot: 0.15,
+  /** Şebekenin `powerReach` karo içindeki başka işlemeler ve onlardan mal alan dükkân. */
+  power: 0.25,
+  powerReach: 2,
+  /** Aynı sıradaki ya da sütundaki dükkân. */
+  billboard: 0.2,
+  /** Şehirdeki bütün dükkânlar. */
+  harbor: 0.1,
+  /** Oto bayi: şehirdeki her başka işleme türü. Havayolu: her başka dükkân türü. */
+  dealerKinds: 0.2,
+  airlineKinds: 0.35,
   shore: 0.4,
   plaza: 0.6,
   road: 0.35,
@@ -92,7 +136,7 @@ export const WHOLESALE = [1, 1.25, 1.5, 1.75] as const;
 // ------------------------------------------------------------------ arazi
 export type LandId = 'water' | 'plaza' | 'fertile' | 'hill' | 'grove' | 'road';
 /** Ham maddenin sevdiği toprak. */
-export const SOIL: Partial<Record<BuildingId, LandId>> = { wheat: 'fertile', cotton: 'fertile', coffeefarm: 'hill', ranch: 'grove' };
+export const SOIL: Partial<Record<BuildingId, LandId>> = { wheat: 'fertile', cotton: 'fertile', coffeefarm: 'hill', ranch: 'grove', silicon: 'hill', solar: 'fertile', mine: 'hill', alloy: 'road' };
 /** Bu toprakta etkisi iki kat olan özel binalar. */
 export const SUPPORT_LAND: Partial<Record<BuildingId, LandId>> = { turbine: 'hill', park: 'grove' };
 
@@ -154,7 +198,7 @@ export const LAST_NIGHT_PLANS: readonly PlanId[] = ['shift', 'guard'];
 export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7 } as const;
 
 // ------------------------------------------------------------------ gazete
-export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch'] as const;
+export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch', 'launch', 'heatwave', 'autoshow', 'holiday'] as const;
 export type NewsId = (typeof NEWS_IDS)[number];
 export interface NewsDef {
   /** Destede bunlardan biri yoksa haber çıkmıyor. */
@@ -179,7 +223,16 @@ export const NEWS: Record<NewsId, NewsDef> = {
   strike: { needs: [], times: [1, 1.25] },
   // Rakip o gece kuramıyor; hazırlıklıysan binaları yarı fiyatına.
   crunch: { needs: [], times: [1, 0.5] },
+  launch: { needs: ['electronics'], times: [2, 3] },
+  heatwave: { needs: ['powershop'], times: [2, 3] },
+  // O akşamki toplu satışın katı.
+  autoshow: { needs: ['dealer'], times: [2, 3] },
+  holiday: { needs: ['airline'], times: [2, 3] },
 };
+/** Yalnız bir dükkânı ilgilendiren haberler; stoklayanlarınki (`STOCK_NEWS`) satarken sayılıyor. */
+export const SHOP_NEWS: Partial<Record<NewsId, BuildingId>> = { cold: 'cafe', fashionweek: 'boutique', launch: 'electronics', heatwave: 'powershop', holiday: 'airline' };
+/** Kazandığı kasaya değil stoğa giren dükkânlar ve malın değerini artıran haber. Ayakkabı istenince, oto bayi her akşam satıyor. */
+export const STOCK_NEWS: Partial<Record<BuildingId, NewsId>> = { shoe: 'school', dealer: 'autoshow' };
 /** Üç başlığın doğru çıkma olasılığı. */
 export const NEWS_ODDS = [0.5, 0.3, 0.2] as const;
 

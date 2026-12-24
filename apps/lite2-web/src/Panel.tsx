@@ -2,25 +2,27 @@
 import type { PointerEvent, ReactNode } from 'react';
 import {
   BUILDINGS,
-  PART_HOURS,
   buyoutCost,
   canPlace,
   cardPrice,
-  cityIncome,
   extraCost,
   fits,
   freshCost,
   own,
   preview,
   rivalRate,
+  silence,
+  stepGain,
   stockWorth,
   tileIncome,
   WHOLESALE,
+  type BuildingId,
   type Card,
   type Game,
   type Move,
   type Reason,
 } from '@capital/lite2-model';
+import { joined } from './why';
 import { Icon, Shape } from './icons';
 import { NOTHING, type Pick } from './pick';
 import { FAMILY_COLOR } from './scene/buildings';
@@ -48,18 +50,27 @@ function Face({ card, faces }: { card: Card | 'rival'; faces: Map<string, string
   );
 }
 
-/** Kartın en ucuz yeri: büyütme varsa çoğunlukla o pahalı, boş arsa ucuz. */
-const cheapest = (g: Game, card: Card): number => Math.min(...g.tiles.flatMap((tile, i) => (canPlace(g, card.k, i) ? [cardPrice(g, card.k, own(tile)?.l ?? 0)] : [])));
+/** Kartın en ucuz yeri: büyütme varsa çoğunlukla o pahalı, boş arsa ucuz. Hiç yeri kalmadıysa null (kıyının son arsası dolan Liman). */
+function cheapest(g: Game, card: Card): number | null {
+  const prices = g.tiles.flatMap((tile, i) => (canPlace(g, card.k, i) ? [cardPrice(g, card.k, own(tile)?.l ?? 0)] : []));
+  return prices.length ? Math.min(...prices) : null;
+}
 const grows = (g: Game, card: Card): boolean => g.tiles.some((tile, i) => own(tile) && canPlace(g, card.k, i));
 const bad = ({ code, how, value }: Reason): boolean => code === 'marginBought' || code === 'strike' || code === 'denizBoard' || (how === 'times' ? value < 1 : value < 0);
 
 function Why({ reasons, children }: { reasons: Reason[]; children?: ReactNode }) {
   return (
     <ul className="why">
-      {reasons.map((r, n) => <li key={n} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
+      {joined(reasons).map((r, n) => <li key={n} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
       {children}
     </ul>
   );
+}
+
+/** Şebekenin yanındaki Evler: söz verilen müşteri neden gelmiyor. */
+function Silent({ g, k, at }: { g: Game; k: BuildingId; at: number }) {
+  const who = silence(g, k, at);
+  return who && <li className="bad">{tr.silence[who]}</li>;
 }
 
 function Hand({ g, pick, faces, setPick, play, onCard, onGrab }: PanelProps) {
@@ -72,7 +83,7 @@ function Hand({ g, pick, faces, setPick, play, onCard, onGrab }: PanelProps) {
       <div className={plain || card ? 'ask' : 'ask two'}>
         <p>
           <strong>{card ? tr.building[card.k].name : tr.pickCard}</strong>
-          {card && <span className="note">{tr.building[card.k].note}</span>}
+          {card && <span className="note">{card.up ? tr.giftNote : tr.building[card.k].note}</span>}
           {card && <span className="go">{tr.tapLot}</span>}
         </p>
         {!plain && !card && (
@@ -86,15 +97,16 @@ function Hand({ g, pick, faces, setPick, play, onCard, onGrab }: PanelProps) {
       <div className={g.hand.length > 3 ? 'hand many' : 'hand'}>
         {g.hand.map((c, n) => {
           const price = cheapest(g, c);
-          const tag = grows(g, c) ? tr.grows : fits(g, c.k) ? tr.fits : '';
+          const cost = price === null ? tr.noLot : money(price);
+          const tag = c.up ? tr.gift : grows(g, c) ? tr.grows : fits(g, c.k) ? tr.fits : '';
           return (
-            <button key={n} className="card" data-card={c.k} aria-pressed={pick.card === n} data-poor={price > g.cash || undefined} aria-label={tr.cardLabel(tr.building[c.k].name, money(price), tr.building[c.k].note)} onClick={() => onCard(n)} onPointerDown={(e) => onGrab(e, n)}>
+            <button key={n} className="card" data-card={c.k} aria-pressed={pick.card === n} data-poor={price === null || price > g.cash || undefined} data-gift={c.up || undefined} aria-label={tr.cardLabel(tr.building[c.k].name, cost, c.up ? tr.giftNote : tr.building[c.k].note)} onClick={() => onCard(n)} onPointerDown={(e) => onGrab(e, n)}>
               <Face card={c} faces={faces} />
               {tag && <span className="tag">{tag}</span>}
               {c.color !== undefined && <span className="tone"><Shape color={c.color} /></span>}
               <strong>{tr.building[c.k].name}</strong>
               <span className="note">{tr.building[c.k].note}</span>
-              <span className="price">{money(price)}</span>
+              <span className="price">{cost}</span>
             </button>
           );
         })}
@@ -108,27 +120,28 @@ function Preview({ g, pick, faces, setPick, play }: PanelProps) {
   const card = g.hand[pick.card!]!;
   const seen = preview(g, pick.card!, tile);
   if (!seen) return null;
-  const level = (own(g.tiles[tile])?.l ?? 0) + 1;
   const poor = seen.cost > g.cash;
+  const earns = BUILDINGS[card.k].base > 0;
   const others = seen.others.filter(({ delta }) => Math.abs(delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   return (
     <>
       <div className="about">
         <Face card={card} faces={faces} />
-        <h2>{tr.building[card.k].name}{level > 1 && <small> · {tr.level(level)}</small>}</h2>
+        <h2>{tr.building[card.k].name}{seen.level > 1 && <small> · {tr.level(seen.level)}</small>}</h2>
         <p className={seen.delta < 0 ? 'big minus' : 'big'} data-delta={Math.round(seen.delta)}>{tr.perHourGain(seen.delta)}</p>
         <p className="soft">{tr.price(seen.cost)}</p>
       </div>
-      <Why reasons={BUILDINGS[card.k].base ? seen.own.reasons : []}>
-        {!BUILDINGS[card.k].base && <li className="plain">{tr.noIncome}</li>}
+      <Why reasons={earns ? seen.own.reasons : []}>
+        {!earns && <li className="plain">{tr.noIncome}</li>}
         {Math.abs(seen.today.delta - seen.delta) >= 0.5 && <li className="plain" data-today={Math.round(seen.today.delta)}>{tr.todayGain(seen.today.delta)}</li>}
-        {BUILDINGS[card.k].base && Math.abs(seen.today.delta - seen.delta) >= 0.5 && seen.today.reasons.map((r, n) => <li key={`bugün ${n}`} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
+        {earns && Math.abs(seen.today.delta - seen.delta) >= 0.5 && seen.today.reasons.map((r, n) => <li key={`bugün ${n}`} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
         {others.map(({ tile: i, delta }) => <li key={i} className={delta < 0 ? 'bad' : ''}>{tr.building[own(g.tiles[i])!.k].name} {signed(delta)}</li>)}
+        <Silent g={g} k={card.k} at={tile} />
         {g.rival.next === tile && !g.tiles[tile] && <li className="flagged"><Icon name="flag" />{tr.grabFlag}</li>}
       </Why>
       <div className="buttons">
         <button onClick={() => setPick({ ...NOTHING, card: pick.card })}>{tr.cancel}</button>
-        <button className="main" disabled={poor} onClick={() => play(['place', pick.card!, tile])}>{poor ? tr.poor : level > 1 ? tr.grow : tr.build}</button>
+        <button className="main" disabled={poor} onClick={() => play(['place', pick.card!, tile])}>{poor ? tr.poor : own(g.tiles[tile]) ? tr.grow : tr.build}</button>
       </div>
     </>
   );
@@ -156,13 +169,15 @@ function Info({ g, pick, faces, setPick, play }: PanelProps) {
         </div>
         <Why reasons={BUILDINGS[mine.k].base ? reasons : []}>
           {!reasons.length && ground}
-          {stocked && worth > 0 && <li className="plain">{tr.stock(money(worth), WHOLESALE[waited]!)}</li>}
-          {stocked && worth > 0 && g.day < g.city.days && <li className="plain">{WHOLESALE[waited + 1] ? tr.stockWait(WHOLESALE[waited + 1]!) : tr.stockFull}</li>}
+          <Silent g={g} k={mine.k} at={i} />
+          {mine.k !== 'dealer' && stocked && worth > 0 && <li className="plain">{tr.stock(money(worth), WHOLESALE[waited]!)}</li>}
+          {mine.k !== 'dealer' && stocked && worth > 0 && g.day < g.city.days && <li className="plain">{WHOLESALE[waited + 1] ? tr.stockWait(WHOLESALE[waited + 1]!) : tr.stockFull}</li>}
+          {mine.k === 'dealer' && worth > 0 && <li className="plain">{tr.evening(money(worth))}</li>}
         </Why>
         <div className="buttons">
           {close}
           {playing && <button disabled={g.moves < 1} onClick={() => setPick({ ...NOTHING, moving: i })}>{tr.move}<small>{tr.moveNote(g.moves)}</small></button>}
-          {stocked && worth > 0 && <button className="main" onClick={() => play(['sell', i])}>{tr.sell}<small>{money(worth)}</small></button>}
+          {mine.k === 'shoe' && worth > 0 && <button className="main" onClick={() => play(['sell', i])}>{tr.sell}<small>{money(worth)}</small></button>}
         </div>
       </>
     );
@@ -200,11 +215,12 @@ function Info({ g, pick, faces, setPick, play }: PanelProps) {
 
 function Done({ g, play }: PanelProps) {
   const cost = extraCost(g);
+  const gain = stepGain(g);
   const plain = g.city.kind === 'first' && g.day === 1;
   return (
     <div className="buttons">
       {!plain && <button disabled={cost > g.cash} onClick={() => play(['extra'])}>{tr.extra}<small>{tr.extraNote(money(cost))}</small></button>}
-      <button className="main" onClick={() => play(['next'])}>{[tr.toNoon, tr.toEvening, tr.toNight][g.part]}<small>{tr.hoursGain(PART_HOURS, cityIncome(g).cash * PART_HOURS)}</small></button>
+      <button className="main" onClick={() => play(['next'])}>{[tr.toNoon, tr.toEvening, tr.toNight][g.part]}<small>{tr.hoursGain(gain.hours, gain.total)}</small></button>
     </div>
   );
 }

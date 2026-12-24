@@ -3,7 +3,7 @@
  * hesaplamıyor, hamleden önceki ve sonraki durumu karşılaştırıyor; böylece
  * ekranda görünen ile kasaya giren her zaman aynı.
  */
-import { BUILDINGS, CITY_PLAN, PART_HOURS, PLAN_EFFECT, cityIncome, nightHours, own, stockWorth, supplyOf, type FamilyId, type Game, type Move, type NewsId } from '@capital/lite2-model';
+import { BUILDINGS, CITY_PLAN, haulsOf, own, stepGain, supplyOf, type FamilyId, type Game, type Move, type NewsId } from '@capital/lite2-model';
 
 export type Light = 'morning' | 'noon' | 'evening' | 'night';
 export type Cue =
@@ -26,15 +26,11 @@ export function lightOf(g: Game): Light {
 /** Rakibin bu gece kuracağı arsa. Oyuncu orayı kaptıysa bayrak kalkıyor; model niyeti geceye kadar saklıyor. */
 export const flagOf = (g: Game): number | null => (g.phase === 'end' || g.rival.next === null || g.tiles[g.rival.next] ? null : g.rival.next);
 
-/** Aracın gideceği komşular: tarladan işlemeye, işlemeden dükkâna. */
+/** Aracın gideceği komşular: tarladan işlemeye, işlemeden dükkâna; arada depo varsa ona uğruyor. */
 export function links(g: Game): { from: number; to: number; family: FamilyId }[] {
   const out = new Map<string, { from: number; to: number; family: FamilyId }>();
   g.tiles.forEach((tile, shop) => {
-    const [process, raw] = supplyOf(g, shop);
-    if (process === undefined) return;
-    const family = BUILDINGS[own(tile)!.k].family!;
-    out.set(`${process}-${shop}`, { from: process, to: shop, family });
-    if (raw !== undefined) out.set(`${raw}-${process}`, { from: raw, to: process, family });
+    for (const [from, to] of haulsOf(g, shop)) out.set(`${from}-${to}`, { from, to, family: BUILDINGS[own(tile)!.k].family! });
   });
   return [...out.values()];
 }
@@ -50,22 +46,8 @@ function linked(before: Game, after: Game, was: (shop: number) => number): Cue[]
 /** Kasaya giren para, onu kazanan binalara bölünmüş. */
 function earned(before: Game, move: Move, after: Game): Cue {
   const night = move[0] === 'sleep';
-  const hours = night ? nightHours(before) : PART_HOURS;
-  const total = after.cash - before.cash;
-  const { rates } = cityIncome(before);
-  const times = night && before.plans[move[1] as number] === 'shift' ? PLAN_EFFECT.shift : 1;
-  const tiles: [number, number][] = [];
-  rates.forEach((rate, i) => {
-    if (rate > 0 && own(before.tiles[i])!.k !== 'shoe') tiles.push([i, rate * hours * times]);
-  });
-  // Son gece ayakkabıcının deposu da satılıyor: kalan para onun.
-  const rest = total - tiles.reduce((sum, [, x]) => sum + x, 0);
-  if (rest > 1e-6) {
-    const stores = rates.flatMap((rate, i) => (own(before.tiles[i])?.k === 'shoe' ? [[i, stockWorth(before, i) + rate * hours] as [number, number]] : []));
-    const worth = stores.reduce((sum, [, x]) => sum + x, 0);
-    for (const [i, x] of stores) if (x > 0) tiles.push([i, (rest * x) / worth]);
-  }
-  return { t: 'earn', night, hours, total, tiles };
+  const { hours, tiles } = stepGain(before, night ? (before.plans[move[1] as number] ?? null) : null);
+  return { t: 'earn', night, hours, total: after.cash - before.cash, tiles };
 }
 
 export function cues(before: Game, move: Move, after: Game): Cue[] {

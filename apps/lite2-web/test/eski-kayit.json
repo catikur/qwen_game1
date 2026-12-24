@@ -1,0 +1,24 @@
+{
+ "save": {
+  "v": 1,
+  "root": 7,
+  "setup": { "kind": "town", "seed": 1, "no": 2, "pool": { "families": [ "bread", "coffee", "fashion", "leather" ], "specials": [ "house", "park", "turbine", "market" ] }, "masters": [], "rules": 1, "fixedHands": false
+  },
+  "moves": [ [ "ready", 0 ], [ "place", 0, 7 ], [ "next" ], [ "place", 2, 7 ], [ "next" ], [ "place", 2, 2 ], [ "next" ], [ "sleep", 0 ], [ "ready", 0 ], [ "place", 1, 1 ], [ "next" ], [ "place", 1, 6 ], [ "next" ], [ "place", 1, 12 ], [ "next" ], [ "sleep", 0 ], [ "ready", 0 ], [ "place", 0, 7 ], [ "next" ], [ "place", 1, 11 ], [ "next" ], [ "place", 1, 6 ], [ "next" ], [ "sleep", 0 ], [ "ready", 0 ], [ "place", 1, 11 ], [ "next" ], [ "place", 2, 5 ], [ "next" ], [ "place", 0, 10 ], [ "next" ], [ "sleep", 0 ], [ "ready", 0 ], [ "place", 1, 6 ], [ "next" ]
+  ],
+  "sold": [ { "no": 1, "name": 0, "value": 5000, "rival": 3000, "stars": 2 }
+  ],
+  "settings": { "sound": 2, "text": 0, "calm": false
+  }
+ },
+ "game": {
+  "day": 5,
+  "part": 1,
+  "cash": 48693.83,
+  "hand": [ { "k": "tannery" }, { "k": "wheat" }, { "k": "bakery" }, { "k": "market" }, { "k": "park" }
+  ],
+  "tiles": [ null, { "k": "wheat", "l": 1 }, { "k": "mill", "l": 1 }, null, null, { "k": "boutique", "l": 1, "color": 0 }, { "k": "market", "l": 3 }, { "k": "bakery", "l": 3 }, { "rival": true, "copy": null, "rate": 66.24000000000001 }, null, { "k": "textile", "l": 1 }, { "k": "cotton", "l": 2 }, { "k": "turbine", "l": 1 }, null, null, null, null, null, null, { "rival": true, "copy": null, "rate": 99.36000000000001 }, { "rival": true, "copy": null, "rate": 73.60000000000001 }, null, { "rival": true, "copy": null, "rate": 73.60000000000001 }, null, null
+  ],
+  "moves": 1
+ }
+}

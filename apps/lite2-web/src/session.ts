@@ -43,8 +43,14 @@ export interface Settings {
   /** Hareketi azalt (cihazın ayarı ayrıca geçerli). */
   calm: boolean;
 }
+/**
+ * Kaydın sürümü. Eski sürüm, tanımadığı bir destenin kaydını bozuk sanıp
+ * üstüne yazar; sürümü kendisininkinden büyükse dokunmuyor. Deste, haber, usta
+ * ya da kural eklenen her turda bir artıyor. 1: Tur 123, dört aile.
+ */
+const VERSION = 2;
 interface Save {
-  v: 1;
+  v: typeof VERSION;
   /** Oyuncunun kendi tohumu: şehir adayları bundan. */
   root: number;
   /** null: sıradaki şehir seçiliyor. */
@@ -90,14 +96,14 @@ function parse(text: string | null, root: () => number): { save: Save; newer: bo
   } catch {
     /* okunamıyor: baştan */
   }
-  const newer = typeof found.v === 'number' && found.v > 1;
-  if (found.v !== 1) found = {};
+  const newer = typeof found.v === 'number' && found.v > VERSION;
+  if (!int(found.v, 1, VERSION)) found = {};
   const sold = readSold(found.sold);
   const whole = found.setup === null || validSetup(found.setup);
   return {
     newer,
     save: {
-      v: 1,
+      v: VERSION,
       root: int(found.root, 0, 0xffffffff) ? found.root : root(),
       setup: whole ? (found.setup as Setup | null) : sold.length ? null : FIRST_CITY,
       moves: whole && Array.isArray(found.moves) ? (found.moves as Move[]) : [],

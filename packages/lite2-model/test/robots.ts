@@ -14,11 +14,13 @@ import {
   SALE_HOURS,
   apply,
   buyoutCost,
+  canMove,
   canPlace,
   cardPrice,
   cityIncome,
   extraCost,
   freshCost,
+  levelAfter,
   neighbours,
   newGame,
   own,
@@ -28,14 +30,13 @@ import {
   type BuildingId,
   type FamilyId,
   type Game,
-  type Level,
   type Move,
   type PlanId,
   type Rng,
   type Setup,
 } from '../src/index';
 
-export type RobotName = 'novice' | 'average' | 'planner' | 'buyer' | 'guard' | 'blocker' | 'bread' | 'coffee' | 'fashion' | 'leather' | 'neighbour';
+export type RobotName = 'novice' | 'average' | 'planner' | 'buyer' | 'guard' | 'blocker' | 'neighbour' | FamilyId;
 export interface Played {
   game: Game;
   stars: 1 | 2 | 3;
@@ -71,7 +72,7 @@ function options(g: Game): Option[] {
 /** Kart konunca sakin gelirin yenisi. */
 function incomeWith(g: Game, o: Option): number {
   const tiles = [...g.tiles];
-  tiles[o.tile] = { k: o.k, l: ((own(tiles[o.tile])?.l ?? 0) + 1) as Level };
+  tiles[o.tile] = { k: o.k, l: levelAfter(g.hand[o.card]!, own(tiles[o.tile])?.l ?? 0) };
   return cityIncome({ ...g, tiles }, 'calm').total;
 }
 
@@ -139,7 +140,7 @@ function decide(g: Game, robot: RobotName, rng: Rng): Move {
     return ['ready', worth.indexOf(Math.max(...worth))];
   }
   // Ayakkabı: herkes haberinde satıyor. İlk üç günün parası kartlara gerek; sonrası bekletiliyor.
-  const stocked = g.tiles.findIndex((_, i) => stockWorth(g, i) > 0);
+  const stocked = g.tiles.findIndex((tile, i) => own(tile)?.k === 'shoe' && stockWorth(g, i) > 0);
   if (stocked >= 0 && (g.live?.id === 'school' || (smart ? g.day <= 3 : rng.next() < 0.5))) return ['sell', stocked];
   if (g.phase === 'night') {
     if (!g.plans.length) return ['sleep', 0];
@@ -193,7 +194,7 @@ function blockerMove(g: Game): number | null {
   let best: number | null = null;
   let bestIncome = income * 0.99;
   g.tiles.forEach((tile, i) => {
-    if (!own(tile)) return;
+    if (!own(tile) || !canMove(g, i, flag)) return;
     const tiles = [...g.tiles];
     tiles[flag] = tile;
     tiles[i] = null;

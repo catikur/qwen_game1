@@ -4,7 +4,7 @@ import {
   BUILDINGS, FIRST_CITY, NEWS, RIVAL, apply, buyoutCost, canPlace, cardPrice, cityIncome, extraCost, fits, freshCost, newGame, own, preview, result, rivalRate, stockWorth,
   type BuildingId, type Game, type Move, type OwnTile, type Tile,
 } from '../src/index';
-import { idleDay, randomGame, run, setup } from './play';
+import { FULL, POOL, idleDay, randomGame, run, setup } from './play';
 
 const refused = (game: Game, move: Move): string => {
   const r = apply(game, move);
@@ -20,6 +20,9 @@ const deepFreeze = <T>(x: T): T => {
   if (x && typeof x === 'object') for (const value of Object.values(Object.freeze(x))) deepFreeze(value);
   return x;
 };
+
+/** Genel kurallar iki desteyle de denetleniyor: Tur 123'ünki ve hepsi açık. */
+const mixed = (seed: number): typeof POOL => (seed % 2 ? FULL : POOL);
 
 /** Kart oynamadan bir hamle ileri. */
 const step = (game: Game): Game => run(game, game.phase === 'paper' ? ['ready', 0] : game.phase === 'card' ? ['pass'] : game.phase === 'night' ? ['sleep', 0] : ['next']);
@@ -49,7 +52,7 @@ test('kart oynamadan altı gün: 50 tohumda sona varıyor, rakip geçiyor', () =
 
 test('ilk el: bir dükkân, onun tedarikçisi ve bir özel bina', () => {
   for (let seed = 0; seed < 100; seed++) for (const fixedHands of [false, true]) {
-    const { hand, city } = run(newGame(setup(seed, { fixedHands })), ['ready', 0]);
+    const { hand, city } = run(newGame(setup(seed, { fixedHands, pool: mixed(seed) })), ['ready', 0]);
     const roles = hand.map((card) => BUILDINGS[card.k].role).sort();
     assert.deepEqual(roles, ['process', 'shop', 'special']);
     const families = hand.flatMap((card) => BUILDINGS[card.k].family ?? []);
@@ -59,7 +62,7 @@ test('ilk el: bir dükkân, onun tedarikçisi ve bir özel bina', () => {
 
 test('holdingde el kilitlenmiyor: kart varsa biri uyar, biri alınır', () => {
   let hands = 0;
-  for (let seed = 0; seed < 200; seed++) randomGame(setup(seed), 1, (game) => {
+  for (let seed = 0; seed < 200; seed++) randomGame(setup(seed, { pool: mixed(seed) }), 1, (game) => {
     if (game.phase !== 'card') return;
     const cheapest = (k: BuildingId): number => Math.min(...game.tiles.map((tile, i) => (canPlace(game, k, i) ? cardPrice(game, k, own(tile)?.l ?? 0) : Infinity)));
     const placeable = game.city.deck.filter((k) => cheapest(k) < Infinity);
@@ -73,7 +76,7 @@ test('holdingde el kilitlenmiyor: kart varsa biri uyar, biri alınır', () => {
   // El dağıtıldığı an: alınabilen bir bina varsa elde de alınabilen var.
   for (let seed = 0; seed < 200; seed++) {
     let last = '';
-    randomGame(setup(seed), 2, (game) => {
+    randomGame(setup(seed, { pool: mixed(seed) }), 2, (game) => {
       const key = `${game.day}.${game.part}.${game.deals}`;
       if (game.phase !== 'card' || key === last) return;
       last = key;
@@ -87,10 +90,10 @@ test('haftanın şehri: iki ayrı oyuncu her an aynı eli, haberi ve gece planla
   for (let seed = 0; seed < 200; seed++) {
     const seen = [1, 2].map((player) => {
       const log: string[] = [];
-      randomGame(setup(seed, { fixedHands: true, rules: 2 }), player, (game) => {
+      randomGame(setup(seed, { fixedHands: true, rules: 2, pool: mixed(seed) }), player, (game) => {
         if (game.phase === 'paper') log.push(`${game.day} gazete ${game.paper.ids} ${game.paper.truth}`);
-        // Keşif planını seçen fazladan iki kart görüyor; ilk üçü yine herkesinki.
-        if (game.phase === 'card' && game.deals === 0) log.push(`${game.day}.${game.part} el ${JSON.stringify(game.hand.slice(0, 3))}`);
+        // Keşif planını seçen fazladan iki kart görüyor; ilk üçü yine herkesinki. Hediyenin işareti elektronikçisi olanda.
+        if (game.phase === 'card' && game.deals === 0) log.push(`${game.day}.${game.part} el ${JSON.stringify(game.hand.slice(0, 3).map(({ k, color }) => ({ k, color })))}`);
         if (game.phase === 'night') log.push(`${game.day} plan ${game.plans}`);
       });
       return [...new Set(log)];
@@ -126,7 +129,7 @@ test('ilk yenileme bedava, sonrakiler giderek pahalı; ek kart da', () => {
 
 test('önizleme: gelirin farkı koyduktan sonraki farka eşit, girdi değişmiyor', () => {
   let checked = 0;
-  for (let seed = 0; seed < 60; seed++) randomGame(setup(seed, { masters: ['architect'] }), 3, (game) => {
+  for (let seed = 0; seed < 60; seed++) randomGame(setup(seed, { masters: ['architect'], pool: mixed(seed) }), 3, (game) => {
     if (game.phase !== 'card') return;
     deepFreeze(game);
     const tile = game.tiles.findIndex((_, i) => canPlace(game, game.hand[0]!.k, i));
@@ -240,7 +243,7 @@ test('kasa yetmeyince hamle olmuyor, durum aynı kalıyor', () => {
 });
 
 test('500 rastgele oyunda kasa hiç eksiye inmiyor, sayılar sonlu', () => {
-  for (let seed = 0; seed < 500; seed++) randomGame(setup(seed, { no: 1 + (seed % 8), rules: 2, masters: ['estate', 'accountant', 'journalist'] }), 5, (game) => {
+  for (let seed = 0; seed < 500; seed++) randomGame(setup(seed, { no: 1 + (seed % 8), rules: 2, masters: ['estate', 'accountant', 'journalist'], pool: mixed(seed) }), 5, (game) => {
     assert.ok(game.cash >= 0 && Number.isFinite(game.cash) && Number.isFinite(game.rival.cash), `kasa ${game.cash}, tohum ${seed}`);
   });
 });
@@ -405,7 +408,7 @@ test('arsa fiyatı: 1. gün 1, sabahki gelirle artıyor, gün içinde sabit, hi�
   let rises = 0;
   for (let seed = 0; seed < 60; seed++) {
     let last = { day: 1, price: 1 };
-    randomGame(setup(seed), 6, (game) => {
+    randomGame(setup(seed, { pool: mixed(seed) }), 6, (game) => {
       if (game.day === last.day) assert.equal(game.landPrice, last.price);
       else if (game.landPrice > last.price) rises += 1;
       assert.ok(game.landPrice >= last.price);

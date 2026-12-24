@@ -43,15 +43,31 @@ const building: Record<BuildingId, { name: string; note: string }> = {
   park: { name: 'Park', note: `Yanındaki dükkânlar ${add(EFFECT.parkShop)}, Evler ${add(EFFECT.parkHouse)}.` },
   turbine: { name: 'Rüzgâr Türbini', note: `Yanındaki her bina ${add(EFFECT.turbine)}. Tepede iki kat.` },
   market: { name: 'Pazar Yeri', note: 'Yanındaki her dükkân çeşidinden kazanır.' },
+  silicon: { name: 'Silisyum Ocağı', note: `Çip Fabrikası’na silisyum. Tepede ${times(EFFECT.soil)}.` },
+  chipfab: { name: 'Çip Fabrikası', note: 'Yanındaki Elektronikçi’ye çip verir.' },
+  electronics: { name: 'Elektronikçi', note: 'Her gün bir kartın iki seviye birden kurulur.' },
+  solar: { name: 'Güneş Tarlası', note: `Şebekeye güç. Bereketli toprakta ${times(EFFECT.soil)}.` },
+  grid: { name: 'Şebeke', note: `İki karoya kadar işlemeye ${add(EFFECT.power)}. Evler istemez.` },
+  powershop: { name: 'Enerji Satışı', note: 'Elektriği yanındaki Şebeke’den alır.' },
+  mine: { name: 'Maden', note: `Parça Fabrikası’na metal. Tepede ${times(EFFECT.soil)}.` },
+  parts: { name: 'Parça Fabrikası', note: 'Yanındaki Oto Bayi’ye parça verir.' },
+  dealer: { name: 'Oto Bayi', note: `Akşam toplu satar. Her başka işleme ${add(EFFECT.dealerKinds)}.` },
+  alloy: { name: 'Alaşım Tesisi', note: `Montaj Hattı’na alaşım. Anayolda ${times(EFFECT.soil)}.` },
+  assembly: { name: 'Montaj Hattı', note: 'Yanındaki Havayolu’na uçak verir.' },
+  airline: { name: 'Havayolu', note: `Şehirde tek. Her dükkân çeşidi ${add(EFFECT.airlineKinds)}.` },
+  depot: { name: 'Depo', note: 'Ona değen binalar zincirde komşu sayılır.' },
+  billboard: { name: 'Reklam Panosu', note: `Aynı sıra ve sütundaki dükkânlara ${add(EFFECT.billboard)}.` },
+  harbor: { name: 'Liman', note: `Yalnız kıyıya. Bütün dükkânlara ${add(EFFECT.harbor)}.` },
+  cityhall: { name: 'Belediye', note: 'Şehirde tek. Günde bir taşıma hakkı daha.' },
 };
 
 const land: Record<LandId, { name: string; note: string }> = {
   water: { name: 'Kıyı', note: `Buraya bina kurulmaz. Yanındaki Kafe ve Evler ${add(EFFECT.shore)} kazanır.` },
   plaza: { name: 'Meydan', note: `Buraya kurulan dükkân ${add(EFFECT.plaza)} kazanır.` },
-  fertile: { name: 'Bereketli toprak', note: `Buğday ve Pamuk Tarlası burada ${times(EFFECT.soil)} kazanır.` },
-  hill: { name: 'Tepe', note: `Kahve Bahçesi burada ${times(EFFECT.soil)} kazanır. Rüzgâr Türbini iki kat etkili olur.` },
+  fertile: { name: 'Bereketli toprak', note: `Buğday, Pamuk ve Güneş Tarlası burada ${times(EFFECT.soil)} kazanır.` },
+  hill: { name: 'Tepe', note: `Kahve Bahçesi, Maden ve Silisyum Ocağı burada ${times(EFFECT.soil)} kazanır. Rüzgâr Türbini iki kat etkili olur.` },
   grove: { name: 'Koru', note: `Besi Çiftliği burada ${times(EFFECT.soil)} kazanır. Park iki kat etkili olur.` },
-  road: { name: 'Anayol', note: `Buraya kurulan dükkân ${add(EFFECT.road)} kazanır.` },
+  road: { name: 'Anayol', note: `Buraya kurulan dükkân ${add(EFFECT.road)}, Alaşım Tesisi ${times(EFFECT.soil)} kazanır.` },
 };
 
 const rule: Record<RuleId, { name: string; note: string }> = {
@@ -82,6 +98,10 @@ const newsText: Record<NewsId, { name: string; plain: string; ready: string }> =
   subsidy: { name: 'Belediye teşvik veriyor', plain: 'Gün sonuna kadar kartlar yarı fiyatına', ready: `Gün sonuna kadar kartlar ${pct(1 - NEWS.subsidy.times![1])} ucuz` },
   strike: { name: 'Kamyoncular grevde', plain: `Mal gitmiyor: her dükkân pazardan alıyor (marj ${pct(MARGIN.bought)})`, ready: `Etkilenmiyorsun, dükkânların ${add(NEWS.strike.times![1] - 1)}` },
   crunch: { name: 'Rakibin kasası sıkıştı', plain: 'Rakip bu gece kuramıyor', ready: 'Rakip bu gece kuramıyor, binaları yarı fiyatına' },
+  launch: { name: 'Yeni telefon çıktı', plain: `Elektronikçiler ${news('launch', 0)}`, ready: `Elektronikçiler ${news('launch', 1)}` },
+  heatwave: { name: 'Sıcak dalgası, klimalar açık', plain: `Enerji Satışı ${news('heatwave', 0)}`, ready: `Enerji Satışı ${news('heatwave', 1)}` },
+  autoshow: { name: 'Otomobil fuarı açılıyor', plain: `Oto Bayi bu akşam ${news('autoshow', 0)} satar`, ready: `Oto Bayi bu akşam ${news('autoshow', 1)} satar` },
+  holiday: { name: 'Bayram tatili, uçaklar dolu', plain: `Havayolu ${news('holiday', 0)}`, ready: `Havayolu ${news('holiday', 1)}` },
 };
 
 const plan: Record<PlanId, { name: string; note: string }> = {
@@ -108,6 +128,13 @@ function reason({ code, value }: Reason): string {
     case 'turbine': return `Rüzgâr Türbini ${add(value)}`;
     case 'otherShop': return `Komşu dükkân ${add(value)}`;
     case 'flour': return `Değirmenin unu ${add(value)}`;
+    case 'goods': return `Komşu ailenin malı ${add(value)}`;
+    case 'depot': return `Depodan gelen mal ${add(value)}`;
+    case 'power': return `Şebekenin elektriği ${add(value)}`;
+    case 'billboard': return `Reklam Panosu ${add(value)}`;
+    case 'harbor': return `Liman ${add(value)}`;
+    case 'processKinds': return `Şehirdeki başka işlemeler ${add(value)}`;
+    case 'shopKinds': return `Şehirdeki başka dükkânlar ${add(value)}`;
     case 'color': return value >= 1 ? `Günün rengi ${times(value)}` : `Bugün başka renk moda ${times(value)}`;
     case 'crowd': return `Müşteri bölünüyor ${add(value - 1)}`;
     case 'guild': return `Esnaf odası ${add(value)}`;
@@ -119,7 +146,7 @@ function reason({ code, value }: Reason): string {
   }
 }
 
-const family: Record<FamilyId, string> = { bread: 'Ekmek', coffee: 'Kahve', fashion: 'Moda', leather: 'Deri' };
+const family: Record<FamilyId, string> = { bread: 'Ekmek', coffee: 'Kahve', fashion: 'Moda', leather: 'Deri', tech: 'Teknoloji', energy: 'Enerji', auto: 'Otomotiv', aviation: 'Havacılık' };
 
 export const tr = {
   building,
@@ -164,6 +191,9 @@ export const tr = {
   chooseSpot: (name: string) => `${name} nereye taşınsın?`,
   grows: 'Büyütür',
   fits: 'Uyar',
+  /** Elektronikçinin hediyesi. */
+  gift: '2 seviye',
+  giftNote: 'Elektronikçi’nin hediyesi: iki seviye birden, tek seviyenin fiyatına.',
   free: 'bugün bedava',
   fresh: 'Kartları değiştir',
   pass: 'Bu turu geç',
@@ -186,6 +216,7 @@ export const tr = {
   build: 'Buraya kur',
   grow: 'Büyüt',
   poor: 'Paran yetmiyor',
+  noLot: 'Yeri yok',
   cancel: 'Vazgeç',
   close: 'Kapat',
   grabFlag: 'Rakibin istediği arsa',
@@ -197,14 +228,21 @@ export const tr = {
   buyout: 'Satın al ve yık',
   buyoutNote: (cost: string) => `${cost} · arsa boşalır`,
   move: 'Taşı',
-  moveNote: (left: number) => (left > 0 ? 'bugün bedava' : 'bugün taşıdın'),
+  moveNote: (left: number) => (left > 1 ? `bugün ${left} kez bedava` : left ? 'bugün bedava' : 'bugün taşıdın'),
   rivalEarns: (rate: string) => `Geliri ${rate}.`,
   stockHour: (x: number) => `saatte ${money(x)} mal`,
   stock: (worth: string, rate: number) => `Depoda ${worth} değerinde ayakkabı${rate > 1 ? ` (${times(rate)})` : ''}`,
   stockWait: (rate: number) => `Yarına kadar beklersen ${times(rate)}`,
   stockFull: 'Fiyat en yüksek yerinde',
   sell: 'Toptan sat',
-  noIncome: 'Kendisi kazanmaz, yanındakileri büyütür.',
+  evening: (worth: string) => `Biriken ${worth}, akşam satılır`,
+  /** Şebekenin yanındaki Evler: evin, şebekenin ve dükkânın yanında. */
+  silence: {
+    house: 'Yanında Şebeke var: müşteri göndermez',
+    grid: 'Yanındaki Evler müşteri göndermez',
+    shop: 'Yanındaki Evler Şebeke yüzünden müşteri göndermiyor',
+  },
+  noIncome: 'Kendisi para kazanmaz.',
 
   paper: (city: string) => `${city} Postası`,
   dayNo: (day: number) => `${day}. gün`,
@@ -265,7 +303,7 @@ export const tr = {
     full: (shop: string) => `Zincir tamam! ${shop} tarlasından tezgâhına senin`,
     claimed: 'Rakibin istediği arsayı kaptın',
     bought: 'Rakibin binası yıkıldı, arsa boş',
-    noPlace: 'Buraya olmaz',
+    refused: { cash: 'Paran yetmiyor', tile: 'Buraya olmaz', shore: 'Yalnız kıyıya kurulur', only: 'Şehirde bir tane olur: kurulu olanı büyüt' },
     news: (name: string, effect: string) => `${name}! ${effect}`,
   },
 

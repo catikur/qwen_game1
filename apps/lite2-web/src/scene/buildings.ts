@@ -6,41 +6,16 @@
 import { CylinderGeometry, Group } from 'three';
 import type { BuildingId, Color, FamilyId, Level } from '@capital/lite2-model';
 import { bake } from './bake';
-import { GOLD, LAMP, STEEL, awning, box, crate, cyl, door, gable, glass, group, lamp, person, put, ring, sack, slab, sph, tree, windows, type Coat } from './shapes';
+import { INDUSTRY } from './industry';
+import { GOLD, LAMP, STEEL, box, crate, crowd, cyl, door, field, gable, glass, group, lamp, person, put, ring, sack, shop, slab, sph, tree, windows, type Coat } from './shapes';
 
-export const FAMILY_COLOR: Record<FamilyId | 'special', string> = { bread: '#f0a020', coffee: '#1f8f86', fashion: '#e8618c', leather: '#a5602e', special: '#3e8bff' };
+export const FAMILY_COLOR: Record<FamilyId | 'special', string> = { bread: '#f0a020', coffee: '#1f8f86', fashion: '#e8618c', leather: '#a5602e', tech: '#6a5cf0', energy: '#a8c400', auto: '#4a5a78', aviation: '#6fc3f2', special: '#3e8bff' };
 /** Butik’in renkleri (0 kırmızı, 1 mavi, 2 sarı); her birinin tabelası ayrı şekil. */
 export const FASHION_COLOR = ['#e8453c', '#2f7df0', '#f5b81c'] as const;
 export const RIVAL_COLOR = '#e2342e';
 
 const WHITE = '#fffaf0';
 const WOOD = '#8a5f3c';
-
-/** Dükkânın gövdesi: duvar, saçak, vitrin, kapı, tente. Çatının yüksekliğini veriyor. */
-function shop(g: Group, l: Level, wall: string, trim: string): number {
-  const [w, d] = [[0, 0.46, 0.6, 0.62][l]!, [0, 0.4, 0.5, 0.52][l]!];
-  const [x, z] = [-0.03, -0.06];
-  const h = [0, 0.25, 0.33, 0.33][l]!;
-  const front = z + d / 2;
-  const side = x + w / 2;
-  box(g, wall, w, h, d, x, 0, z, 0.035);
-  box(g, trim, w + 0.05, 0.05, d + 0.05, x, h, z, 0.02);
-  door(g, trim, x + w * 0.27, front + 0.006);
-  box(g, glass(0), w * 0.42, 0.14, 0.02, x - w * 0.2, 0.06, front + 0.004, 0.008);
-  box(g, glass(3), 0.02, 0.14, d * 0.5, side + 0.004, 0.06, z, 0.008);
-  awning(g, trim, w * 0.94, x, h * 0.72, front + 0.05);
-  if (l > 1) awning(g, trim, d * 0.88, side + 0.05, h * 0.72, z, true);
-  if (l < 3) return h + 0.05;
-  box(g, wall, w * 0.9, 0.3, d * 0.88, x, h + 0.05, z, 0.03);
-  windows(g, w * 0.9, d * 0.88, x, z, h + 0.09, 0.22, 1, 3);
-  box(g, GOLD, w * 0.97, 0.035, d * 0.96, x, h + 0.34, z, 0.014);
-  return h + 0.375;
-}
-const crowd = (g: Group, l: Level, colors: readonly string[]): void => {
-  const spots: [number, number][] = [[0.3, 0.33], [-0.32, 0.36], [0.2, 0.4], [0.4, 0.12]];
-  spots.slice(0, l + 1).forEach(([x, z], i) => person(g, x, z, colors[i % colors.length]!));
-};
-const field = (g: Group, soil: string): void => void box(g, soil, 0.88, 0.035, 0.88, 0, 0, 0, 0.03);
 
 function croissant(g: Group, scale: number, x: number, y: number, z: number): void {
   const c = group(g, x, y, z, scale);
@@ -134,6 +109,7 @@ function stall(g: Group, x: number, z: number, coat: string, goods: string): voi
 }
 
 const MODEL: Record<BuildingId, (g: Group, l: Level, color: Color) => void> = {
+  ...INDUSTRY,
   wheat(g, l) {
     field(g, '#b98a4a');
     const rows = [0, 4, 6, 6][l]!;

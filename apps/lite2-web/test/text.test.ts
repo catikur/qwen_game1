@@ -1,7 +1,8 @@
 /** Metinler: her içeriğin adı ve notu var, notlardaki sayılar modelden geliyor, sayılar kısa ve doğru yazılıyor. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, FAMILY_IDS, FIRST_CITY, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, apply, newGame, type Game, type Move, type Setup } from '@capital/lite2-model';
+import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, FAMILY_IDS, FIRST_CITY, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, apply, newGame, type Game, type Move, type Setup, type Reason } from '@capital/lite2-model';
+import { joined } from '../src/why';
 import { money, percent, signed, times } from '../src/text/format';
 import { tr } from '../src/text/tr';
 
@@ -61,7 +62,7 @@ describe('içerik', () => {
   });
 
   test('haberlerin notu modelin katını söylüyor', () => {
-    for (const id of ['cold', 'school', 'fashionweek', 'harvest', 'festival', 'tourists', 'storm', 'critic'] as const) {
+    for (const id of ['cold', 'school', 'fashionweek', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'launch', 'heatwave', 'autoshow', 'holiday'] as const) {
       const [bare, ready] = NEWS[id].times!;
       assert.ok(tr.news[id].plain.includes(times(bare)), id);
       assert.ok(tr.news[id].ready.includes(times(ready)), id);
@@ -96,4 +97,16 @@ test('pazar araştırması modeldeki gibi anlatılıyor: ertesi gün her el beş
   }
   assert.deepEqual(hands, [5, 5, 5]);
   assert.match(tr.plan.scout.note, /^Yarın her elde üç yerine beş kart\.$/);
+});
+
+test('aynı nedenin iki kaynağı tek etikette toplanıyor, çarpanlar ve sıra duruyor', () => {
+  const list: Reason[] = [
+    { code: 'marginFull', how: 'margin', value: 0.85 },
+    { code: 'harbor', how: 'add', value: 0.1 },
+    { code: 'crowd', how: 'times', value: 0.87 },
+    { code: 'house', how: 'add', value: 0.2 },
+    { code: 'harbor', how: 'add', value: 0.15 },
+  ];
+  assert.deepEqual(joined(list).map((r) => [r.code, Math.round(r.value * 100)]), [['marginFull', 85], ['harbor', 25], ['crowd', 87], ['house', 20]]);
+  assert.equal(list[1]!.value, 0.1, 'modelin listesi değişmiyor');
 });

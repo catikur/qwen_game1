@@ -1,7 +1,7 @@
 /** Gösteri sırası: hamleden önceki ve sonraki durumun farkı; kural yeniden hesaplanmıyor. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FAMILY_IDS, FIRST_CITY, SPECIAL_IDS, newGame, apply, own, type Game, type Move, type Setup } from '@capital/lite2-model';
+import { FAMILY_IDS, FIRST_CITY, SPECIAL_IDS, WHOLESALE, newGame, apply, own, tileIncome, type Game, type Move, type Setup } from '@capital/lite2-model';
 import { randomGame } from '../../../packages/lite2-model/test/play';
 import { cues, links, type Cue, flagOf } from '../src/cues';
 
@@ -56,6 +56,18 @@ test('zincir: işleme bağlanınca, tarlası da bağlanınca; aynı zincir ikinc
   assert.deepEqual([kinds(taller.list), taller.list[0]], ['tile', { t: 'tile', i: 8, how: 'grow' }]);
   assert.deepEqual(links(field.after), [{ from: 8, to: 7, family: 'bread' }, { from: 3, to: 8, family: 'bread' }]);
   assert.deepEqual(links(shop.after), []);
+});
+
+test('depodan geçen mal iki yol gidiyor: her aracın yolu iki komşu arsa arasında', () => {
+  const at = (list: Record<number, string>): Game => with_(base, { tiles: base.tiles.map((_, i) => (list[i] ? { k: list[i], l: 1, on: 1 } : null)) as Game['tiles'] });
+  // 6 fırın, 7 depo, 12 değirmen (fırına çapraz), 11 tarla (değirmene komşu)
+  assert.deepEqual(links(at({ 6: 'bakery', 7: 'depot', 12: 'mill', 11: 'wheat' })), [
+    { from: 12, to: 7, family: 'bread' }, { from: 7, to: 6, family: 'bread' }, { from: 11, to: 12, family: 'bread' },
+  ]);
+  // Depo tarlayı da taşıyor: 8 tarla, 7 depo, 2 değirmen, 1 fırın
+  assert.deepEqual(links(at({ 1: 'bakery', 2: 'mill', 7: 'depot', 8: 'wheat' })), [
+    { from: 2, to: 1, family: 'bread' }, { from: 8, to: 7, family: 'bread' }, { from: 7, to: 2, family: 'bread' },
+  ]);
 });
 
 test('zamanın sırası: önce kazanç, sonra ışık, sonra haber; gece rakip, sonra sabah', () => {
@@ -115,4 +127,23 @@ test('kapılan arsada bayrak yok: gösteri bitince de geri gelmiyor', () => {
   assert.equal(after.rival.next, 7, 'model rakibin niyetini geceye kadar saklıyor');
   assert.equal(flagOf(after), null);
   assert.equal(flagOf(with_(g, { phase: 'end' })), null);
+});
+
+test('oto bayi: gün içinde parası uçmuyor, akşam bitince toplu geliyor; son gece kalan da', () => {
+  const dealer = { k: 'dealer', l: 1 } as const;
+  const at = (over: Partial<Game>): Game => with_(base, { phase: 'done', tiles: base.tiles.map((tile, i) => (i === 6 ? dealer : i === 7 ? { k: 'bakery', l: 1 } : tile)), ...over });
+  const paid = (g: Game, move: Move): number[] => only(step(g, move).list, 'earn')[0]!.tiles.map(([i]) => i).sort((a, b) => a - b);
+  assert.deepEqual(paid(at({ part: 1 }), ['next']), [7]);
+  const evening = step(at({ part: 2 }), ['next']);
+  const [cash] = only(evening.list, 'earn');
+  assert.deepEqual(cash!.tiles.map(([i]) => i).sort((a, b) => a - b), [6, 7]);
+  assert.ok(Math.abs(cash!.tiles.reduce((sum, [, x]) => sum + x, 0) - cash!.total) < 1e-6);
+  const last = with_(evening.after, { day: 6, plans: ['shift'] });
+  assert.deepEqual(paid(last, ['sleep', 0]), [6, 7]);
+  // Her dükkânın üstünde kendi parası: ayakkabı beklemiş ve haberi var, bayininki düz.
+  const both = with_(last, { live: { id: 'school', ready: true, tile: -1 }, tiles: last.tiles.map((tile, i) => (i === 8 ? { k: 'shoe', l: 1, stock: 100, since: 4 } : tile)) });
+  const [night] = only(step(both, ['sleep', 0]).list, 'earn');
+  const alone = (i: number): number => new Map(night!.tiles).get(i)!;
+  assert.ok(Math.abs(alone(6) - tileIncome(both, 6).rate * 12 * 1.5) < 1e-6);
+  assert.ok(Math.abs(alone(8) - (100 + tileIncome(both, 8).rate * 12 * 1.5) * WHOLESALE[2]! * 3) < 1e-6);
 });
