@@ -97,6 +97,8 @@ export class Session {
   /** Diskte en son gördüğümüz yazı: başka sekme yazdıysa ayrışıyor. */
   #seen: string | null = null;
   #listeners = new Set<() => void>();
+  /** Her değişiklikte artıyor: ekran neyin değiştiğini bununla anlıyor. */
+  stamp = 0;
 
   constructor(
     private readonly disk: Disk,
@@ -215,6 +217,7 @@ export class Session {
   }
 
   #tell(): void {
+    this.stamp += 1;
     for (const fn of [...this.#listeners]) fn();
   }
 }
