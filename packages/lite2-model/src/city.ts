@@ -1,0 +1,105 @@
+/** Tohumdan şehir: arazi, deste, belediye kuralı, rakip (docs/LITE-2-TASARIMI.md §4.2). */
+import {
+  CHAINS,
+  CITY_NAMES,
+  DAYS,
+  FAMILY_IDS,
+  RIVAL_IDS,
+  RULE_IDS,
+  SIZE,
+  SOIL,
+  SPECIAL_IDS,
+  SUPPORT_LAND,
+  type BuildingId,
+  type FamilyId,
+  type LandId,
+  type RivalId,
+  type RuleId,
+  type SpecialId,
+} from './content';
+import { stream } from './rng';
+
+/** Oyuncunun açtıkları: desteler bunlardan kuruluyor. */
+export interface Pool {
+  families: FamilyId[];
+  specials: SpecialId[];
+}
+
+export interface City {
+  seed: number;
+  /** Şehir adının sırası (adlar ekranda). */
+  name: number;
+  size: number;
+  days: number;
+  land: (LandId | null)[];
+  families: FamilyId[];
+  /** Destede öne çıkan ve seyrek kalan aile. */
+  common: FamilyId;
+  rare: FamilyId;
+  specials: SpecialId[];
+  deck: BuildingId[];
+  rules: RuleId[];
+  rival: RivalId;
+}
+
+export function neighbours(i: number, size: number): number[] {
+  const x = i % size;
+  const out: number[] = [];
+  if (i >= size) out.push(i - size);
+  if (x < size - 1) out.push(i + 1);
+  if (i < size * (size - 1)) out.push(i + size);
+  if (x > 0) out.push(i - 1);
+  return out;
+}
+
+function drawLand(seed: number, deck: readonly BuildingId[]): (LandId | null)[] {
+  const rng = stream(seed, 'land');
+  const land: (LandId | null)[] = Array(SIZE * SIZE).fill(null);
+  // Kıyı: bir kenar boyunca bitişik 2–4 karo.
+  const length = 2 + rng.int(3);
+  const edge = rng.int(4);
+  const start = rng.int(SIZE - length + 1);
+  for (let t = start; t < start + length; t++) land[[t, t * SIZE + SIZE - 1, SIZE * (SIZE - 1) + t, t * SIZE][edge]!] = 'water';
+  const open = rng.shuffle(land.flatMap((value, i) => (value ? [] : [i])));
+  // Yalnız destenin işine yarayan toprak: ölü karo olmasın.
+  const kinds: LandId[] = ['plaza', 'road'];
+  for (const k of deck) {
+    const wanted = SOIL[k] ?? SUPPORT_LAND[k];
+    if (wanted && !kinds.includes(wanted)) kinds.push(wanted);
+  }
+  for (const kind of kinds) for (let n = 1 + rng.int(2); n > 0; n--) land[open.pop()!] = kind;
+  return land;
+}
+
+export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1): City {
+  const rng = stream(seed, 'deck');
+  // Açılış sırası karışmasın: aynı tohum ve aynı açılanlar her zaman aynı şehir.
+  const families = rng.shuffle(FAMILY_IDS.filter((id) => pool.families.includes(id))).slice(0, 3);
+  const specials = rng.shuffle(SPECIAL_IDS.filter((id) => pool.specials.includes(id))).slice(0, 3);
+  const deck: BuildingId[] = [...families.flatMap((f) => [...CHAINS[f]]), ...specials];
+  return {
+    seed,
+    name: rng.int(CITY_NAMES),
+    size: SIZE,
+    days: DAYS,
+    land: drawLand(seed, deck),
+    families,
+    common: families[0]!,
+    rare: families[families.length - 1]!,
+    specials,
+    deck,
+    rival: rng.pick(RIVAL_IDS),
+    rules: rng.shuffle(RULE_IDS).slice(0, ruleCount),
+  };
+}
+
+/** Üç aday: rakibi, kuralı ve adı farklı. */
+export function cityOffers(seed: number, pool: Pool, ruleCount: 1 | 2 = 1): City[] {
+  const rng = stream(seed, 'offers');
+  const out: City[] = [];
+  while (out.length < 3) {
+    const city = describeCity(rng.int(0x7fffffff), pool, ruleCount);
+    if (out.every((o) => o.rival !== city.rival && o.name !== city.name && o.rules[0] !== city.rules[0])) out.push(city);
+  }
+  return out;
+}
