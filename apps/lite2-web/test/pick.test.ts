@@ -1,0 +1,83 @@
+/** Seçim: karta, arsaya ve binaya dokununca ne oluyor; arsaların işaretleri. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { FIRST_CITY, apply, newGame, own, type Game, type Move } from '@capital/lite2-model';
+import { NOTHING, marks, tapCard, tapTile, type Mark } from '../src/pick';
+
+const run = (g: Game, ...moves: Move[]): Game => moves.reduce((game, move) => {
+  const out = apply(game, move);
+  assert.ok(out.ok, JSON.stringify(move));
+  return out.game;
+}, g);
+const start = newGame(FIRST_CITY); // el: Fırın, Değirmen, Evler · 7 meydan · 14, 19, 24 kıyı
+const of = (list: [number, Mark][], mark: Mark): number[] => list.filter(([, m]) => m === mark).map(([i]) => i);
+
+test('karta dokunmak seçiyor, aynı karta yeniden dokunmak bırakıyor', () => {
+  const one = tapCard(start, NOTHING, 1);
+  assert.deepEqual(one, { ...NOTHING, card: 1 });
+  assert.deepEqual(tapCard(start, one, 1), NOTHING);
+  assert.deepEqual(tapCard(start, { ...one, tile: 7 }, 0), { ...NOTHING, card: 0 }, 'başka kart arsayı bırakıyor');
+  assert.deepEqual(tapCard(start, NOTHING, 9), NOTHING, 'olmayan kart');
+});
+
+test('kart seçiliyken arsa önce önizleniyor, aynı arsaya ikinci dokunuş kuruyor', () => {
+  const card = tapCard(start, NOTHING, 0);
+  const first = tapTile(start, card, 7);
+  assert.deepEqual(first, { pick: { ...NOTHING, card: 0, tile: 7 } });
+  assert.deepEqual(tapTile(start, first.pick, 7), { pick: NOTHING, move: ['place', 0, 7] });
+  assert.deepEqual(tapTile(start, first.pick, 8).pick.tile, 8, 'başka arsa yalnız önizlemeyi taşıyor');
+});
+
+test('kıyıya kurulmuyor; parası yetmeyen kart önizleniyor ama kurulmuyor', () => {
+  const card = tapCard(start, NOTHING, 0);
+  assert.deepEqual(tapTile(start, card, 14), { pick: { ...NOTHING, info: 14 } }, 'kıyı kendini anlatıyor');
+  const poor: Game = { ...start, cash: 10 };
+  const seen = tapTile(poor, card, 7);
+  assert.equal(seen.pick.tile, 7);
+  assert.deepEqual(tapTile(poor, seen.pick, 7), { pick: seen.pick, refused: 'cash' });
+});
+
+test('kart seçili değilken arsa, bina ve rakip kendini anlatıyor; boşa dokunmak kapatıyor', () => {
+  const g = run(start, ['place', 0, 7]);
+  assert.deepEqual(tapTile(g, NOTHING, 7).pick, { ...NOTHING, info: 7 });
+  assert.deepEqual(tapTile(g, { ...NOTHING, info: 7 }, 7).pick, NOTHING);
+  assert.deepEqual(tapTile(g, { ...NOTHING, info: 7 }, null).pick, NOTHING);
+  assert.deepEqual(tapTile(start, tapCard(start, NOTHING, 0), null).pick, { ...NOTHING, card: 0 }, 'kart seçili kalıyor');
+});
+
+test('kart seçiliyken başka binaya dokunmak onu anlatıyor; büyütülebilen binada önizleme', () => {
+  let g = run(start, ['place', 0, 7], ['next']);
+  g = { ...g, hand: [{ k: 'mill' }, { k: 'bakery' }] };
+  assert.deepEqual(tapTile(g, { ...NOTHING, card: 0 }, 7).pick, { ...NOTHING, info: 7 });
+  assert.deepEqual(tapTile(g, { ...NOTHING, card: 1 }, 7).pick, { ...NOTHING, card: 1, tile: 7 });
+});
+
+test('taşıma: hedef boş arsa; dolu arsa ve kıyı olmuyor, vazgeçilebiliyor', () => {
+  const g = run(start, ['place', 0, 7]);
+  const moving = { ...NOTHING, moving: 7 };
+  assert.deepEqual(tapTile(g, moving, 3), { pick: NOTHING, move: ['move', 7, 3] });
+  assert.deepEqual(tapTile(g, moving, 14), { pick: moving, refused: 'tile' });
+  assert.deepEqual(tapTile(g, moving, 7), { pick: NOTHING });
+  assert.deepEqual(of(marks(g, moving), 'open').length, 25 - 3 - 1);
+});
+
+test('işaretler: kurulabilen arsalar, büyütülebilen bina, seçilen ve etkilenen', () => {
+  assert.deepEqual(marks(start, NOTHING), []);
+  const g: Game = { ...run(start, ['place', 0, 7], ['next']), hand: [{ k: 'mill' }, { k: 'bakery' }] };
+  const mill = marks(g, { ...NOTHING, card: 0 });
+  assert.equal(of(mill, 'open').length, 25 - 3 - 1);
+  assert.deepEqual(of(marks(g, { ...NOTHING, card: 1 }), 'grow'), [7]);
+  const beside = marks(g, { ...NOTHING, card: 0, tile: 8 });
+  assert.deepEqual([of(beside, 'chosen'), of(beside, 'helps')], [[8], [7]]);
+  // Aynısından ikinci dükkân: eskisinin müşterisi bölünüyor.
+  const second = marks(g, { ...NOTHING, card: 1, tile: 20 });
+  assert.deepEqual([of(second, 'chosen'), of(second, 'hurts')], [[20], [7]]);
+});
+
+test('hiçbir boş arsa öbürlerinden farklı işaretlenmiyor: en iyisini oyuncu buluyor', () => {
+  for (const card of [0, 1, 2]) {
+    const list = marks(start, { ...NOTHING, card });
+    assert.deepEqual(new Set(list.map(([, mark]) => mark)), new Set(['open']));
+    assert.ok(list.every(([i]) => !own(start.tiles[i])));
+  }
+});

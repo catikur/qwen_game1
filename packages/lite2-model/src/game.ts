@@ -317,7 +317,7 @@ export function rivalRate(g: Game): number {
   return rivalGrown(g, g.day) * g.tiles.reduce((sum, tile) => sum + (tile && 'rival' in tile ? tile.rate : 0), 0);
 }
 
-const nightHours = (g: Game): number => NIGHT_HOURS * (g.city.rules.includes('nightlife') ? RULE_EFFECT.nightlife : 1);
+export const nightHours = (g: Game): number => NIGHT_HOURS * (g.city.rules.includes('nightlife') ? RULE_EFFECT.nightlife : 1);
 
 /**
  * Rakibin binasını satın alıp yıkmanın bedeli: binanın ona şehrin sonuna kadar
@@ -522,8 +522,8 @@ function turnOut(g: Game): void {
   g.live = { id, ready: g.paper.ready === id, tile };
 }
 
-/** Kartı koymadan önce: bedeli, gelirin farkı ve kimleri etkilediği. Koyulamıyorsa null. */
-export function preview(g: Game, card: number, i: number): { cost: number; delta: number; own: TileIncome; others: number[] } | null {
+/** Kartı koymadan önce: bedeli, gelirin farkı ve hangi binanın saatlik gelirini ne kadar değiştirdiği. Koyulamıyorsa null. */
+export function preview(g: Game, card: number, i: number): { cost: number; delta: number; own: TileIncome; others: { tile: number; delta: number }[] } | null {
   const picked = g.hand[card];
   if (g.phase !== 'card' || !picked || !canPlace(g, picked.k, i)) return null;
   const old = own(g.tiles[i]);
@@ -532,7 +532,7 @@ export function preview(g: Game, card: number, i: number): { cost: number; delta
   const next: Board = { ...g, tiles };
   const before = cityIncome(g, 'calm');
   const after = cityIncome(next, 'calm');
-  const others = after.rates.flatMap((rate, j) => (j !== i && Math.abs(rate - before.rates[j]!) > 1e-9 ? [j] : []));
+  const others = after.rates.flatMap((rate, j) => (j !== i && Math.abs(rate - before.rates[j]!) > 1e-9 ? [{ tile: j, delta: rate - before.rates[j]! }] : []));
   return { cost: cardPrice(g, picked.k, old?.l ?? 0), delta: after.total - before.total, own: tileIncome(next, i, 'calm'), others };
 }
 
