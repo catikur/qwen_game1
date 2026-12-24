@@ -31,10 +31,11 @@ import {
   RIVAL,
   RULE_EFFECT,
   SALE_HOURS,
+  SPECS,
+  SPEC_EFFECT,
   START_CASH,
   STOCK_NEWS,
   UNIQUE,
-  WHOLESALE,
   rivalBuilds,
   rivalGrowth,
   CHAINS,
@@ -45,9 +46,11 @@ import {
   type MasterId,
   type NewsId,
   type PlanId,
+  type ShopId,
+  type SpecId,
 } from './content';
 import { canStand, describeCity, neighbours, type City, type Pool } from './city';
-import { cityIncome, own, tileIncome, type Board, type Color, type OwnTile, type Reason, type RivalTile, type Tile, type TileIncome } from './income';
+import { cityIncome, own, stocks, tileIncome, wholesaleOf, type Board, type Color, type OwnTile, type Reason, type RivalTile, type Tile, type TileIncome } from './income';
 import { stream } from './rng';
 
 export interface Setup {
@@ -121,6 +124,7 @@ export type Move =
   | ['buyout', number]
   | ['deal']
   | ['sell', number]
+  | ['spec', number, number]
   | ['next']
   | ['sleep', number];
 /** `phase` sırası değil · `cash` para yetmiyor · `tile` o karoya olmaz · `card` öyle bir seçenek yok · `limit` hakkı bitti · `empty` satılacak mal ya da teklif yok. */
@@ -243,8 +247,11 @@ function dealHand(g: Game): void {
   giveGift(g);
 }
 
-/** Bugün kaç hediye kart oynanabilir: elektronikçi varsa her gün bir, eğitimden sonraki gün bir. */
-const giftsToday = (g: Game): number => (has(g, 'electronics') ? 1 : 0) + (g.boost === 'training' ? 1 : 0);
+/** Bugün kaç hediye kart oynanabilir: elektronikçi varsa bir (laboratuvarsa iki), eğitimden sonraki gün bir tane daha. */
+function giftsToday(g: Game): number {
+  const lab = g.tiles.some((tile) => own(tile)?.spec === 'lab');
+  return (lab ? SPEC_EFFECT.lab : has(g, 'electronics') ? 1 : 0) + (g.boost === 'training' ? 1 : 0);
+}
 
 /** Hediye hakkı varken elde bir kart hediyeli: iki seviyeye yeri olanlardan biri. */
 function giveGift(g: Game): void {
@@ -343,10 +350,10 @@ export function newGame(setup: Setup): Game {
 export function stockWorth(g: Game, i: number): number {
   const tile = own(g.tiles[i]);
   if (!tile?.stock) return 0;
-  // Bekledikçe değerlenen yalnız ayakkabı; oto bayi zaten her akşam satıyor.
-  const waited = tile.k === 'shoe' ? Math.min(WHOLESALE.length - 1, g.day - (tile.since ?? g.day)) : 0;
+  const steps = wholesaleOf(tile);
+  const waited = Math.min(steps.length - 1, g.day - (tile.since ?? g.day));
   const news = g.live?.id === STOCK_NEWS[tile.k] ? NEWS[g.live!.id].times![g.live!.ready ? 1 : 0] : 1;
-  return tile.stock * WHOLESALE[waited]! * news;
+  return tile.stock * steps[waited]! * news;
 }
 
 /**
@@ -362,10 +369,10 @@ export function stepGain(g: Game, plan: PlanId | null = null): { hours: number; 
   earn(after, hours, times);
   const { rates } = cityIncome(g);
   const tiles = g.tiles.flatMap((tile, i): [number, number][] => {
-    const k = own(tile)?.k;
-    if (!k) return [];
-    const sold = night ? g.day >= g.city.days : g.part === 2 && k === 'dealer';
-    const gain = !STOCK_NEWS[k] ? rates[i]! * hours * times : sold ? stockWorth(after, i) : 0;
+    const t = own(tile);
+    if (!t) return [];
+    const sold = night ? g.day >= g.city.days : g.part === 2 && t.k === 'dealer';
+    const gain = (stocks(t) ? 0 : rates[i]! * hours * times) + (sold ? stockWorth(after, i) : 0);
     return gain > 0 ? [[i, gain]] : [];
   });
   const poached = night && plan === 'poach' ? poach(g) : 0;
@@ -383,7 +390,7 @@ function earn(g: Game, hours: number, times = 1): void {
   g.cash += cash * hours * times;
   g.tiles.forEach((tile, i) => {
     const t = own(tile);
-    if (t && STOCK_NEWS[t.k]) g.tiles[i] = { ...t, stock: (t.stock ?? 0) + rates[i]! * hours * times, since: t.stock ? t.since! : g.day };
+    if (t && stocks(t)) g.tiles[i] = { ...t, stock: (t.stock ?? 0) + rates[i]! * hours * times, since: t.stock ? t.since! : g.day };
   });
 }
 
@@ -621,6 +628,15 @@ export function apply(game: Game, move: Move): Outcome {
       g.rival = { ...g.rival, offer: null };
       return done;
     }
+    case 'spec': {
+      if (!playing && g.phase !== 'night') return refuse('phase');
+      const [, i, n] = move;
+      if (!specReady(g, i)) return refuse('tile');
+      const spec = specsOf(g, i)[n];
+      if (!spec) return refuse('card');
+      g.tiles[i] = { ...own(g.tiles[i])!, spec };
+      return done;
+    }
     case 'sell':
       if (!playing && g.phase !== 'night') return refuse('phase');
       if (own(g.tiles[move[1]])?.k === 'dealer') return refuse('tile');
@@ -676,6 +692,21 @@ function turnOut(g: Game): void {
     });
   }
   g.live = { id, ready: g.paper.ready === id, tile };
+}
+
+/** Binanın seçebileceği iki uzmanlık; dükkân değilse boş. */
+export const specsOf = (g: Game, i: number): readonly SpecId[] => SPECS[own(g.tiles[i])?.k as ShopId] ?? [];
+
+/** Bu dükkân uzmanlığını şimdi seçebilir: üçüncü seviyede ve daha seçmemiş. */
+export function specReady(g: Game, i: number): boolean {
+  const mine = own(g.tiles[i]);
+  return EDITIONS[editionOf(g.setup)].specs && !!mine && mine.l === MAX_LEVEL && !mine.spec && specsOf(g, i).length > 0;
+}
+
+/** Uzmanlık seçilince şehrin saatlik geliri ne kadar değişir: sakin günde ve bugün. */
+export function specPreview(g: Game, i: number, n: 0 | 1): { delta: number; today: number } {
+  const next: Board = { ...g, tiles: g.tiles.map((tile, j) => (j === i ? { ...own(tile)!, spec: specsOf(g, i)[n]! } : tile)) };
+  return { delta: cityIncome(next, 'calm').total - cityIncome(g, 'calm').total, today: cityIncome(next).total - cityIncome(g).total };
 }
 
 export interface Preview {

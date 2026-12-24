@@ -10,9 +10,9 @@
  * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125.
  */
 export type Edition = 1 | 2;
-export const EDITIONS: Record<Edition, { rivals: number; rules: number; news: number; plans: number }> = {
-  1: { rivals: 3, rules: 6, news: 16, plans: 5 },
-  2: { rivals: 6, rules: 12, news: 24, plans: 8 },
+export const EDITIONS: Record<Edition, { rivals: number; rules: number; news: number; plans: number; specs: boolean }> = {
+  1: { rivals: 3, rules: 6, news: 16, plans: 5, specs: false },
+  2: { rivals: 6, rules: 12, news: 24, plans: 8, specs: true },
 };
 
 /** Sıra kayıtlı şehirleri tutuyor: yenisi sona ekleniyor. */
@@ -33,6 +33,7 @@ export const CHAINS = {
   aviation: ['alloy', 'assembly', 'airline'],
 } as const satisfies Record<FamilyId, readonly [string, string, string]>;
 export type ChainBuildingId = (typeof CHAINS)[FamilyId][number];
+export type ShopId = (typeof CHAINS)[FamilyId][2];
 export type BuildingId = ChainBuildingId | SpecialId;
 
 export interface BuildingDef {
@@ -141,11 +142,57 @@ export const EFFECT = {
   seaside: 0.4,
   terrace: 0.1,
 } as const;
+/**
+ * Üçüncü seviyeye çıkan dükkân iki yoldan birini seçiyor: bir kez, bedava, geri
+ * dönüşü yok. Birincisi çoğunlukla dükkânın kendi kazancı, ikincisi yeri ve
+ * komşuları; hangisinin iyi olduğu şehre bağlı (`pnpm lite2:balance` ölçüyor).
+ */
+export const SPECS = {
+  bakery: ['palace', 'local'],
+  cafe: ['library', 'takeaway'],
+  boutique: ['couture', 'basics'],
+  shoe: ['bespoke', 'sport'],
+  electronics: ['lab', 'online'],
+  powershop: ['greenpower', 'charger'],
+  dealer: ['gallery', 'fleet'],
+  airline: ['hub', 'charter'],
+} as const satisfies Record<ShopId, readonly [string, string]>;
+export type SpecId = (typeof SPECS)[ShopId][number];
+export const SPEC_EFFECT = {
+  /** Tam zincirken katı. */
+  palace: 1.4,
+  /** Yanındaki her başka dükkâna. */
+  local: 0.3,
+  /** Her komşu dükkândan, kafenin kendi payına ek. */
+  library: 0.3,
+  /** İki karoya kadar her başka dükkâna. */
+  takeaway: 0.12,
+  takeawayReach: 2,
+  /** Moda gününün katı; her günün katı. İkisi de satış değerine girmiyor: o renge bakmıyor. */
+  couture: 3.2,
+  basics: 1.5,
+  sport: 0.15,
+  /** Günde kaç hediye kart. */
+  lab: 2,
+  online: 0.5,
+  /** Şehirdeki her Güneş Tarlası ve Türbin'den. */
+  greenpower: 0.15,
+  /** Yanındaki her binana. */
+  charger: 0.25,
+  gallery: 0.35,
+  fleet: 0.2,
+  /** Şehirdeki her başka dükkâna. */
+  hub: 0.12,
+  charter: 0.55,
+} as const;
+
 /** Butik: kartın rengi günün rengiyse / değilse. */
 export const FASHION = { match: 2.2, miss: 0.8 } as const;
 export const COLORS = 3;
 /** Ayakkabıcı: bekleyen günlere göre toptan fiyatın katı (en çok üç gün). */
 export const WHOLESALE = [1, 1.25, 1.5, 1.75] as const;
+/** Ismarlama ayakkabı: beş güne kadar. */
+export const WHOLESALE_LONG = [...WHOLESALE, 2.1, 2.5] as const;
 
 // ------------------------------------------------------------------ arazi
 export type LandId = 'water' | 'plaza' | 'fertile' | 'hill' | 'grove' | 'road';
