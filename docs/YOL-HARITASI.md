@@ -1082,12 +1082,16 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
     şehrin seçimi, menü; ilk şehrin dersi.
   - Tarayıcı testi üç ekran boyunda bir şehri dokunarak baştan sona oynuyor.
   - Aramalara kapalı; bugünkü Lite yerinde duruyor.
-- **Tur 124 · Lite 2'nin kalan dört ailesi** — bu PR.
+- **Tur 124 · Lite 2'nin kalan dört ailesi** — #156.
   - Teknoloji, Enerji, Otomotiv, Havacılık; Depo, Reklam Panosu, Liman, Belediye.
-  - Sekiz ailenin her biri, destede olduğu şehirlerin %22–42'sinde kazandıran plan.
+  - Sekiz ailenin her biri, destede olduğu şehirlerin %22–43'ünde kazandıran plan.
   - Tur 123'te başlanmış şehir kaldığı yerden sürüyor.
+- **Tur 125 · Lite 2'nin çeşidi** — bu PR.
+  - Altı rakip, 24 haber, 12 belediye kuralı, 16 uzmanlık, sekiz gece planı.
+  - Rakibin teklifi, iki bayraklı geceler, taşımadan önce gelirin farkı, titreşim.
+  - Başlanmış şehir kendi içeriğiyle sürüyor (içeriğin baskısı).
 - Sırada (belgenin §9'u):
-  - 125 rakip, haber, kural, uzmanlık · 126 holding;
+  - 126 holding;
   - **127 oyuncu denemesi: devam kararı kullanıcının**;
   - 128 haftanın şehri ve sunucu · 129 iPhone ve Android paketi, üç dil ·
     130 geçiş ve Faz 16 raporu.
