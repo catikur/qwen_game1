@@ -22,6 +22,7 @@ import {
   type Move,
   type Reason,
 } from '@capital/lite2-model';
+import { joined } from './why';
 import { Icon, Shape } from './icons';
 import { NOTHING, type Pick } from './pick';
 import { FAMILY_COLOR } from './scene/buildings';
@@ -57,7 +58,7 @@ const bad = ({ code, how, value }: Reason): boolean => code === 'marginBought' |
 function Why({ reasons, children }: { reasons: Reason[]; children?: ReactNode }) {
   return (
     <ul className="why">
-      {reasons.map((r, n) => <li key={n} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
+      {joined(reasons).map((r, n) => <li key={n} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
       {children}
     </ul>
   );

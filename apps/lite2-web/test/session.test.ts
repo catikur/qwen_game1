@@ -3,6 +3,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FIRST_CITY, newGame, type Game, type Move } from '@capital/lite2-model';
 import { Session, type Disk } from '../src/session';
+import old from './eski-kayit.json';
 
 class FakeDisk implements Disk {
   full = false;
@@ -41,6 +42,15 @@ describe('kayıt', () => {
     const writes = disk.writes;
     assert.deepEqual(session.play(['place', 0, 8]), { ok: false, reason: 'phase' });
     assert.equal(disk.writes, writes, 'geri çevrilen hamle yazılmıyor');
+  });
+
+  test('dört aileli günlerden kalan kayıt (Tur 123) aynı elle, aynı kasayla sürüyor', () => {
+    const session = open(new FakeDisk(JSON.stringify(old.save)));
+    const { day, part, cash, hand, tiles, moves } = session.game!;
+    assert.deepEqual({ day, part, cash, hand, tiles, moves }, old.game);
+    finish(session);
+    session.leave();
+    assert.deepEqual([session.no, session.offers().length], [3, 3], 'sonraki şehirler sekiz aileden');
   });
 
   test('bozuk kayıt ilk şehri açıyor', () => {
