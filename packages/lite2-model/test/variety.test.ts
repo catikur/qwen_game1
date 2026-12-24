@@ -1,10 +1,10 @@
-/** Tur 125'in çeşidi (docs/LITE-2-TASARIMI.md §4.2, §4.4): baskı, yeni kurallar ve haberler. */
+/** Tur 125'in çeşidi (docs/LITE-2-TASARIMI.md §4.2, §4.4): baskı, kurallar, haberler, rakipler, gece planları. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, EFFECT, NEWS, NEWS_IDS, PLAN_IDS, RIVAL_IDS, RULE_EFFECT, RULE_IDS, RULE_NEEDS,
-  cityOffers, describeCity, extraCost, newGame, own, tileIncome, validSetup,
-  type Board, type BuildingId, type City, type Game, type Level, type NewsId, type RuleId, type Tile,
+  BUILDINGS, EFFECT, NEWS, NEWS_IDS, PLAN_EFFECT, PLAN_IDS, RIVAL, RIVAL_IDS, RULE_EFFECT, RULE_IDS, RULE_NEEDS,
+  apply, buyoutCost, canPlace, cityIncome, cityOffers, describeCity, extraCost, neighbours, newGame, nightHours, own, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
+  type Board, type BuildingId, type City, type Game, type Level, type NewsId, type RivalId, type RuleId, type Tile,
 } from '../src/index';
 import { FULL, NEW, idleDay, run, setup } from './play';
 
@@ -155,4 +155,224 @@ test('yeni haberler kime dokunuyor', () => {
   for (const land of ['plaza', 'road'] as const) near(hit('parade', { 12: 'bakery' }, { 12: land })[1], NEWS.parade.times![1], land);
   assert.deepEqual(hit('parade', { 12: 'bakery' }), [1, 1]);
   assert.deepEqual(hit('parade', { 12: 'mill' }, { 12: 'road' }), [1, 1]);
+});
+
+// ------------------------------------------------------------------ rakipler
+const withRival = (rival: RivalId, from = 0): Game => {
+  for (let seed = from; ; seed++) {
+    const g = newGame(setup(seed, NEW));
+    if (g.city.rival === rival) return g;
+  }
+};
+const rivals = (g: Game): number[] => g.tiles.flatMap((t, i) => (t && 'rival' in t ? [i] : []));
+/** Bekçi, para krizi ve komşu olmadan geceye kadar: `sleep` 0. */
+const toNight = (g: Game): Game => {
+  let next = g.phase === 'paper' ? run(g, ['ready', 0]) : g;
+  while (next.phase !== 'night') next = run(next, next.phase === 'card' ? ['pass'] : ['next']);
+  return next;
+};
+const plain = (g: Game): Game => ({ ...g, plans: ['shift'], live: null });
+
+test('rakibin takvimi: Selin çok, Ela seyrek, Can geç ve ikişer kuruyor', () => {
+  const plan = (rival: RivalId): number[] => [1, 2, 3, 4, 5, 6].map((day) => rivalBuilds(rival, day, 6));
+  assert.deepEqual(plan('kemal'), [1, 1, 1, 1, 1, 1]);
+  assert.deepEqual(plan('selin'), [2, 1, 2, 1, 2, 1]);
+  assert.deepEqual(plan('ela'), [1, 0, 1, 0, 1, 0]);
+  assert.deepEqual(plan('can'), [0, 0, 1, 1, 2, 2]);
+});
+
+test('kuracağı her arsa sabahtan bayraklı ve ayrı; gece tam oralara kuruyor', () => {
+  for (const rival of ['selin', 'ela', 'can', 'kemal'] as const) {
+    for (let n = 0, seed = 0; n < 8; n++) {
+      let g = withRival(rival, seed);
+      seed = g.setup.seed + 1;
+      while (g.phase !== 'end') {
+        const flags = g.rival.next;
+        assert.equal(flags.length, rivalBuilds(rival, g.day, g.city.days));
+        assert.equal(new Set(flags).size, flags.length);
+        for (const i of flags) assert.ok(!g.tiles[i] && g.city.land[i] !== 'water');
+        const before = rivals(g);
+        const after = run(plain(toNight(g)), ['sleep', 0]);
+        assert.deepEqual(rivals(after), [...before, ...flags].sort((a, b) => a - b));
+        g = after;
+      }
+    }
+  }
+});
+
+test('iki bayraklı gecede biri dolmuşsa öbürü yerinde, dolan başka yere kuruluyor; bekçi ikisini de koruyor', () => {
+  const g = withRival('selin');
+  const [a, b] = g.rival.next as [number, number];
+  const taken = plain(toNight({ ...g, tiles: g.tiles.map((t, i) => (i === a ? { k: 'park', l: 1 } : t)) }));
+  const after = run(taken, ['sleep', 0]);
+  assert.equal(rivals(after).length, 2);
+  assert.ok(rivals(after).includes(b) && !rivals(after).includes(a));
+  const guarded = run({ ...plain(toNight(g)), plans: ['guard'] }, ['sleep', 0]);
+  assert.equal(rivals(guarded).length, 2);
+  assert.ok(!rivals(guarded).includes(a) && !rivals(guarded).includes(b));
+});
+
+test('tahtada tek boş arsa ya da hiç yer kalmamışken iki bina kurmaya çalışıp çökmüyor', () => {
+  const g = withRival('selin');
+  const [a, b] = g.rival.next as [number, number];
+  const full = (open: number[]): Game => ({ ...g, tiles: g.tiles.map((_, i): Tile | null => (g.city.land[i] === 'water' || open.includes(i) ? null : { k: 'park', l: 1 })) });
+  assert.deepEqual(rivals(run(plain(toNight(full([b]))), ['sleep', 0])), [b]);
+  assert.deepEqual(rivals(run(plain(toNight(full([]))), ['sleep', 0])), []);
+  assert.deepEqual(rivals(run({ ...plain(toNight(full([a]))), plans: ['guard'] }, ['sleep', 0])), []);
+  // Sabah tek boş arsa varken bir bayrak dikiliyor.
+  const morning = run(plain(toNight({ ...full([a, b]), day: 2 })), ['sleep', 0]);
+  assert.ok(morning.rival.next.length <= 1 && new Set(morning.rival.next).size === morning.rival.next.length);
+});
+
+test('Selin: yan yana binaları güçleniyor, satın alınınca komşusu da zayıflıyor', () => {
+  const g = withRival('selin');
+  const at = (...tiles: number[]): Game => ({ ...g, tiles: g.tiles.map((_, i): Tile | null => (tiles.includes(i) ? { rival: true, copy: null, rate: 40 } : null)) });
+  near(rivalRate(at(12)), 40);
+  near(rivalRate(at(12, 14)), 80);
+  near(rivalRate(at(12, 13)), 80 * (1 + RIVAL.pair));
+  near(rivalTileRate(at(12, 13), 12), 40 * (1 + RIVAL.pair));
+  // Bedel rakibin kaybedeceği: ortadaki binanın kendisi, payı ve iki komşusunun payı.
+  const trio = at(11, 12, 13);
+  assert.ok(Math.abs(buyoutCost(trio, 12) - buyoutCost(at(12), 12) * (1 + 4 * RIVAL.pair)) <= 2, 'bedel');
+  const lost = rivalRate(trio) - rivalRate({ ...trio, tiles: trio.tiles.map((t, i) => (i === 12 ? null : t)) });
+  near(lost, 40 * (1 + 4 * RIVAL.pair));
+  // Başkasında komşuluk sayılmıyor.
+  near(rivalRate({ ...at(12, 13), city: { ...g.city, rival: 'kemal' } }), 80);
+});
+
+test('Selin kendi binasının yanını seçiyor', () => {
+  let beside = 0;
+  let all = 0;
+  for (let n = 0, seed = 0; n < 40; n++) {
+    let g = withRival('selin', seed);
+    seed = g.setup.seed + 1;
+    g = idleDay(idleDay(g));
+    for (const i of g.rival.next) {
+      all += 1;
+      if (neighbours(i, 5).some((j) => rivals(g).includes(j) || g.rival.next.includes(j))) beside += 1;
+    }
+  }
+  assert.ok(beside / all > 0.8, `${beside}/${all}`);
+});
+
+// ------------------------------------------------------------------ teklif
+/** Ela'nın ikinci sabahı: oyuncunun bir Fırın'ı ve Değirmen'i var. */
+const offered = (tiles: Record<number, Tile> = {}): Game => {
+  for (let seed = 0; ; seed++) {
+    const g = withRival('ela', seed);
+    seed = g.setup.seed;
+    const free = g.tiles.flatMap((_, i) => (g.city.land[i] || g.rival.next.includes(i) ? [] : [i]));
+    const spec: Record<number, Tile> = Object.keys(tiles).length ? tiles : { [free[0]!]: { k: 'bakery', l: 2 }, [free[1]!]: { k: 'mill', l: 1 } };
+    const next = run(plain(toNight({ ...g, tiles: g.tiles.map((t, i) => spec[i] ?? t) })), ['sleep', 0]);
+    if (next.rival.offer && !next.city.rules.includes('earlynews')) return run(next, ['ready', 0]);
+  }
+};
+
+test('Ela iki günde bir bir binana teklif veriyor: çift günlerin sabahı, gün bitince düşüyor', () => {
+  const g = offered();
+  assert.equal(g.day, 2);
+  const { tile, price } = g.rival.offer!;
+  assert.ok(own(g.tiles[tile]));
+  const without = { ...g, tiles: g.tiles.map((t, i) => (i === tile ? null : t)) };
+  const lost = cityIncome(g, 'calm').total - cityIncome(without, 'calm').total;
+  const hours = price / lost;
+  assert.ok(Number.isInteger(price) && hours > 0, String(hours));
+  assert.equal(idleDay(g).rival.offer, null);
+  assert.equal(newGame(setup(g.setup.seed, NEW)).rival.offer, null, 'birinci gün teklif yok');
+  for (const rival of ['kemal', 'selin', 'can'] as const) assert.equal(idleDay(withRival(rival)).rival.offer, null, rival);
+});
+
+test('satınca para peşin, birikmiş mal da satılıyor, bina onun oluyor', () => {
+  const g = offered();
+  const { tile, price } = g.rival.offer!;
+  const sold = run(g, ['deal']);
+  assert.equal(sold.cash, g.cash + price);
+  assert.ok('rival' in sold.tiles[tile]!);
+  assert.equal(sold.rival.offer, null);
+  assert.ok(rivalRate(sold) > rivalRate(g));
+  assert.deepEqual(apply(sold, ['deal']), { ok: false, reason: 'empty' });
+  const stocked: Game = { ...g, tiles: g.tiles.map((t, i) => (i === tile ? { k: 'shoe', l: 1, stock: 100, since: g.day } : t)) };
+  assert.equal(run(stocked, ['deal']).cash, g.cash + price + stockWorth(stocked, tile));
+});
+
+test('teklif binayla birlikte taşınıyor; fiyat gün boyu aynı', () => {
+  const g = offered();
+  const { tile, price } = g.rival.offer!;
+  const to = g.tiles.findIndex((t, i) => !t && g.city.land[i] !== 'water');
+  const moved = run(g, ['move', tile, to]);
+  assert.deepEqual(moved.rival.offer, { tile: to, price });
+  assert.ok('rival' in run(moved, ['deal']).tiles[to]!);
+  assert.equal(run(moved, ['deal']).cash, g.cash + price);
+});
+
+test('şehirde tek olan binaya ve işe yaramayan binaya teklif gelmiyor', () => {
+  for (let n = 0, seed = 0; n < 30; n++) {
+    const g = withRival('ela', seed);
+    seed = g.setup.seed + 1;
+    const free = g.tiles.flatMap((_, i) => (g.city.land[i] || g.rival.next.includes(i) ? [] : [i]));
+    const next = run(plain(toNight({ ...g, tiles: g.tiles.map((t, i) => (i === free[0] ? { k: 'cityhall', l: 1 } : i === free[1] ? { k: 'park', l: 1 } : t)) })), ['sleep', 0]);
+    assert.equal(next.rival.offer, null, String(g.setup.seed));
+  }
+});
+
+// ------------------------------------------------------------------ planlar
+test('rakibin müşterileri: gece kazancının yarısı sana; kazancı gösteren sayı da bunu biliyor', () => {
+  const base = withRival('kemal');
+  const g: Game = { ...toNight({ ...base, tiles: base.tiles.map((t, i): Tile | null => (i === 12 ? { rival: true, copy: null, rate: 80 } : t)) }), plans: ['poach', 'scout'], live: null };
+  const take = rivalRate(g) * nightHours(g) * PLAN_EFFECT.poach;
+  const after = run(g, ['sleep', 0]);
+  near(after.cash - g.cash, take);
+  near(after.rival.cash - g.rival.cash, take);
+  near(stepGain(g, 'poach').total, take);
+  near(run(g, ['sleep', 1]).cash - g.cash, 0);
+});
+
+test('muhabir dostu: yarının gazetesinde bir yanlış başlık çizili, gerçeği değiştirmiyor', () => {
+  for (let seed = 0; seed < 30; seed++) {
+    const g = plain(toNight(newGame(setup(seed, NEW))));
+    const a = run({ ...g, plans: ['tip'] }, ['sleep', 0]).paper;
+    const b = run({ ...g, plans: ['scout'] }, ['sleep', 0]).paper;
+    assert.deepEqual([a.ids, a.truth, b.fake], [b.ids, b.truth, null]);
+    assert.ok(a.fake && a.fake !== a.truth && a.ids.includes(a.fake));
+  }
+});
+
+test('eğitim gecesi: yarın bir hediye kart, elektronikçi varsa bir tane daha', () => {
+  let one = 0;
+  for (let seed = 0; seed < 30; seed++) {
+    // Destede elektronikçi yok: hediye yalnız eğitimden ya da elle kurulan dükkândan.
+    const base = newGame(setup(seed, { ...NEW, pool: { ...FULL, families: FULL.families.filter((f) => f !== 'tech') } }));
+    const spot = base.tiles.findIndex((_, i) => !base.city.land[i] && !base.rival.next.includes(i));
+    for (const [allowed, tiles] of [[1, base.tiles], [2, base.tiles.map((t, i): Tile | null => (i === spot ? { k: 'electronics', l: 1 } : t))]] as const) {
+      let g = run({ ...plain(toNight({ ...base, tiles: [...tiles] })), plans: ['training'] }, ['sleep', 0]);
+      g = run({ ...g, cash: 1e6 }, ['ready', 0]);
+      let used = 0;
+      while (g.phase !== 'night') {
+        const n = g.phase === 'card' ? g.hand.findIndex((card) => card.up) : -1;
+        assert.ok(g.hand.filter((card) => card.up).length <= 1);
+        const at = n < 0 ? -1 : g.tiles.findIndex((_, i) => canPlace(g, g.hand[n]!.k, i));
+        if (at >= 0) used += 1;
+        g = g.phase === 'done' ? run(g, ['next']) : at >= 0 ? run(g, ['place', n, at]) : run(g, ['pass']);
+      }
+      assert.ok(used <= allowed, `${seed}: ${used}`);
+      if (allowed === 1) one += used;
+      else assert.equal(used, 2, String(seed));
+      const next = run(plain(g), ['sleep', 0]);
+      if (allowed === 1) assert.ok(run(next, ['ready', 0]).hand.every((card) => !card.up), 'hediye bir günlük');
+    }
+  }
+  assert.equal(one, 30);
+});
+
+test('hiçbir gece işe yaramayan plan sunulmuyor', () => {
+  for (let seed = 0; seed < 300; seed++) {
+    for (const g of days(newGame(setup(seed, { ...NEW, masters: seed % 2 ? ['journalist'] : [] })))) {
+      const before = Array.from({ length: g.day - 1 }, (_, d) => rivalBuilds(g.city.rival, d + 1, 6)).reduce((a, b) => a + b, 0);
+      assert.ok(g.plans.length >= 2 && new Set(g.plans).size === g.plans.length, `${seed}, ${g.day}`);
+      if (g.day === 6) assert.ok(g.plans.every((id) => ['shift', 'guard', 'poach'].includes(id)));
+      if (seed % 2) assert.ok(!g.plans.includes('tip'));
+      if (!rivalBuilds(g.city.rival, g.day, 6)) assert.ok(!g.plans.includes('guard') && !g.paper.ids.includes('crunch'), `${seed}, ${g.day}`);
+      if (!before) assert.ok(!g.plans.includes('poach'));
+    }
+  }
 });

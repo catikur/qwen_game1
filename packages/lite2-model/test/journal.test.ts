@@ -109,6 +109,8 @@ test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor',
     randomGame(setup(seed + 50, { fixedHands: true }), 9).game,
     playCity(setup(seed + 100), 'planner').game,
   ]).flat();
-  // Şehrin türü (Tur 123) ve hediye kartın hakkı (Tur 124) özete girmiyor: o destelerle kurallar onsuz da aynı kaldı.
-  assert.equal(fnv(JSON.stringify(games, (key, value: unknown) => (key === 'kind' || key === 'gift' ? undefined : value))), GOLDEN);
+  // Şehrin türü (Tur 123), hediye kartın hakkı (Tur 124) ve teklif (Tur 125) özete girmiyor, bayrak eski tek hâliyle giriyor:
+  // o destelerle kurallar onsuz da aynı kaldı.
+  const old = (key: string, value: unknown): unknown => (['kind', 'gifted', 'offer'].includes(key) ? undefined : key === 'next' ? ((value as number[])[0] ?? null) : value);
+  assert.equal(fnv(JSON.stringify(games, old)), GOLDEN);
 });

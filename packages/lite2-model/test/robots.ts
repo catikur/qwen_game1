@@ -118,12 +118,13 @@ function planWorth(g: Game, plan: PlanId): number {
   if (plan === 'wholesale') return 0.3 * Math.min(g.cash + cash * NIGHT_HOURS, 600 * g.landPrice);
   if (plan === 'flyers') return cash * (3 * PART_HOURS + NIGHT_HOURS) * 0.13;
   if (plan === 'scout') return cash * 2;
-  const flag = g.rival.next;
-  if (flag === null || g.live?.id === 'crunch') return 0;
+  if (g.live?.id === 'crunch') return 0;
   // Bayraklı arsada kuracağı ile başka yerde kuracağının farkı, sona kadar.
-  const at = (rate: number): number => buyoutCost({ ...g, live: null, tiles: g.tiles.map((tile, i) => (i === flag ? { rival: true, copy: null, rate } : tile)) }, flag) / RIVAL.buyout;
   const full = RIVAL.base * RIVAL.power[g.city.rival];
-  return 2 * (at(full * (g.city.land[flag] === 'plaza' ? RIVAL.plaza : 1)) - at(full * RIVAL.displaced));
+  return g.rival.next.reduce((sum, flag) => {
+    const at = (rate: number): number => buyoutCost({ ...g, live: null, tiles: g.tiles.map((tile, i) => (i === flag ? { rival: true, copy: null, rate } : tile)) }, flag) / RIVAL.buyout;
+    return sum + 2 * (at(full * (g.city.land[flag] === 'plaza' ? RIVAL.plaza : 1)) - at(full * RIVAL.displaced));
+  }, 0);
 }
 
 function needsMet(g: Game, id: Game['paper']['ids'][number]): boolean {
@@ -167,8 +168,8 @@ function decide(g: Game, robot: RobotName, rng: Rng): Move {
     if (tile !== null) return ['buyout', tile];
   }
   if (robot === 'blocker') {
-    const from = blockerMove(g);
-    if (from !== null) return ['move', from, g.rival.next!];
+    const move = blockerMove(g);
+    if (move) return move;
   }
   const cost = extraCost(g);
   if (smart ? g.extra < 5 && cost + 1.5 * cardPrice(g, 'bakery', 0) < g.cash : g.extra <= g.part && cost * 2 < g.cash) return ['extra'];
@@ -187,11 +188,11 @@ function buyoutForStars(g: Game): number | null {
 }
 
 /** Engelleyen robot: akşam, geliri en az azaltan binasını bayraklı arsaya taşıyor. */
-function blockerMove(g: Game): number | null {
-  const flag = g.rival.next;
-  if (g.part < 2 || g.moves < 1 || flag === null || g.tiles[flag]) return null;
+function blockerMove(g: Game): Move | null {
+  const flag = g.rival.next.find((i) => !g.tiles[i]);
+  if (g.part < 2 || g.moves < 1 || flag === undefined) return null;
   const income = cityIncome(g, 'calm').total;
-  let best: number | null = null;
+  let best: Move | null = null;
   let bestIncome = income * 0.99;
   g.tiles.forEach((tile, i) => {
     if (!own(tile) || !canMove(g, i, flag)) return;
@@ -201,7 +202,7 @@ function blockerMove(g: Game): number | null {
     const next = cityIncome({ ...g, tiles }, 'calm').total;
     if (next >= bestIncome) {
       bestIncome = next;
-      best = i;
+      best = ['move', i, flag];
     }
   });
   return best;

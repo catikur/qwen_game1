@@ -186,10 +186,23 @@ export const RULE_NEEDS: Partial<Record<RuleId, BuildingId>> = { green: 'park', 
 
 export const RIVAL_IDS = ['kemal', 'deniz', 'aras', 'selin', 'ela', 'can'] as const;
 export type RivalId = (typeof RIVAL_IDS)[number];
-/** Rakibin bir binasının saatlik geliri: taban × güç. `displaced`: bayraklı arsası kapanınca kurduğu binanın payı. `buyout`: satın almanın bedeli, binanın rakibe daha getireceğinin katı. */
-export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.5, ela: 1.4, can: 1.3 }, plaza: 1.5, displaced: 0.9, buyout: 1.5 } as const;
+/**
+ * Rakibin bir binasının saatlik geliri: taban × güç. `displaced`: bayraklı
+ * arsası kapanınca kurduğu binanın payı. `buyout`: satın almanın bedeli, binanın
+ * rakibe daha getireceğinin katı. `pair`: Selin'in binasına yanındaki her öbür
+ * binasının kattığı. `offer`: Ela'nın teklifi, binanın sana daha getireceğinin katı.
+ */
+export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.5, ela: 1.4, can: 1.3 }, plaza: 1.5, displaced: 0.9, buyout: 1.5, pair: 0.35, offer: { min: 0.7, max: 1.6 } } as const;
 /** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
 export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36 } as const;
+
+/** Rakip o gece kaç bina kuruyor. Selin ucuz ve çok, Ela seyrek, Can geç ama son iki gece ikişer. */
+export function rivalBuilds(rival: RivalId, day: number, days: number): 0 | 1 | 2 {
+  if (rival === 'selin') return day % 2 ? 2 : 1;
+  if (rival === 'ela') return day % 2 ? 1 : 0;
+  if (rival === 'can') return day <= 2 ? 0 : day > days - 2 ? 2 : 1;
+  return 1;
+}
 
 export function rivalGrowth(no: number): number {
   return Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
@@ -210,8 +223,9 @@ export type PlanId = (typeof PLAN_IDS)[number];
  * küçük kuruyor. Tamamen durdurduğunda her gece seçilecek tek doğru plandı
  * (iyi robot %66 yerine %99 üç yıldız alıyordu).
  */
-export const LAST_NIGHT_PLANS: readonly PlanId[] = ['shift', 'guard'];
-export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7 } as const;
+export const LAST_NIGHT_PLANS: readonly PlanId[] = ['shift', 'guard', 'poach'];
+/** `poach`: rakibin o geceki kazancından sana geçen pay. */
+export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7, poach: 0.5 } as const;
 
 // ------------------------------------------------------------------ gazete
 export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch', 'launch', 'heatwave', 'autoshow', 'holiday', 'movein', 'bazaar', 'stockup', 'campaign', 'cruise', 'concert', 'smallshops', 'parade'] as const;
