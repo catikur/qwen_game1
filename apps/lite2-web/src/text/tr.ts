@@ -87,7 +87,7 @@ const newsText: Record<NewsId, { name: string; plain: string; ready: string }> =
 const plan: Record<PlanId, { name: string; note: string }> = {
   shift: { name: 'Gece vardiyası', note: `Bu gece ${add(PLAN_EFFECT.shift - 1)} kazanırsın.` },
   guard: { name: 'Arsa bekçisi', note: `Bayraklı arsa korunur. Rakip başka yere, ${pct(1 - RIVAL.displaced)} küçük kurar.` },
-  scout: { name: 'Pazar araştırması', note: `Yarın sabah üç yerine ${PLAN_EFFECT.scoutCards === 5 ? 'beş' : PLAN_EFFECT.scoutCards} kart.` },
+  scout: { name: 'Pazar araştırması', note: `Yarın her elde üç yerine ${PLAN_EFFECT.scoutCards === 5 ? 'beş' : PLAN_EFFECT.scoutCards} kart.` },
   flyers: { name: 'El ilanı', note: `Yarın bütün dükkânlar ${add(EFFECT.flyers)}.` },
   wholesale: { name: 'Toptancıyla anlaşma', note: `Yarın kartlar ${pct(1 - PLAN_EFFECT.wholesalePrice)} ucuz.` },
 };
@@ -144,6 +144,10 @@ export const tr = {
   loading: 'Şehir hazırlanıyor…',
   noScene: 'Bu cihazda üç boyutlu çizim açılamadı. Tarayıcını güncelleyip yeniden dene.',
   lostScene: 'Çizim durdu, geri geliyor…',
+  trouble: {
+    disk: 'Bu tarayıcı kayıt tutmuyor: sayfayı kapatınca şehir silinir.',
+    newer: 'Oyunun yeni sürümü açılmış. Sayfayı yenile; bu pencerede oynadıkların kaydedilmiyor.',
+  },
   otherTab: 'Oyun başka bir sekmede ilerlemiş. Kaldığı yerden sürüyor.',
 
   perHour: (x: number) => `saatte ${money(x)}`,
@@ -175,6 +179,8 @@ export const tr = {
   tonight: 'Gece oldu. Şehir sen uyurken de çalışır.',
 
   perHourGain: (x: number) => `${signed(x)} / saat`,
+  /** Önizlemenin büyük sayısı sakin günün; haber ve moda bugünü değiştiriyorsa. */
+  todayGain: (x: number) => `Normal günde böyle, bugün ${signed(x)}`,
   price: (x: number) => `Fiyatı ${money(x)}`,
   level: (l: number) => `${l}. seviye`,
   build: 'Buraya kur',
@@ -201,6 +207,7 @@ export const tr = {
   noIncome: 'Kendisi kazanmaz, yanındakileri büyütür.',
 
   paper: (city: string) => `${city} Postası`,
+  dayNo: (day: number) => `${day}. gün`,
   paperNote: 'Üç başlıktan yalnız biri öğlen gerçek olur. Birine hazırlan: çıkarsa etkisi büyür.',
   odds: ['güçlü söylenti', 'söylenti', 'zayıf söylenti'],
   oddsLabel: (chance: number, tag: string) => `%${Math.round(chance * 100)} · ${tag}`,
@@ -245,6 +252,7 @@ export const tr = {
   restart: 'Bu şehre baştan başla',
   restartSure: 'Emin misin? Bu şehirdeki binaların silinir',
   skip: 'İlk şehri atla',
+  skipSure: 'Emin misin? İlk şehir ve dersleri kapanır',
   skipShort: 'Atla',
   back: 'Oyuna dön',
 

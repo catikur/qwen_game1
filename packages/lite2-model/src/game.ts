@@ -42,7 +42,7 @@ import {
   type PlanId,
 } from './content';
 import { describeCity, neighbours, type City, type Pool } from './city';
-import { cityIncome, own, tileIncome, type Board, type Color, type OwnTile, type RivalTile, type Tile, type TileIncome } from './income';
+import { cityIncome, own, tileIncome, type Board, type Color, type OwnTile, type Reason, type RivalTile, type Tile, type TileIncome } from './income';
 import { stream } from './rng';
 
 export interface Setup {
@@ -117,7 +117,9 @@ export type Outcome = { ok: true; game: Game } | { ok: false; reason: Refusal };
 function drawPaper(setup: Setup, city: City, day: number): Paper {
   // Bir haber üst üste iki gün çıkmasın: tek günler destenin bir yarısından, çiftler öbüründen.
   const open = NEWS_IDS.filter((id) => NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k)));
-  const half = stream(setup.seed, 'news').shuffle(open).filter((_, i) => i % 2 === day % 2);
+  // Rakip daha çıkmadıysa onun kasasından söz edilmiyor (ilk şehrin ikinci günü).
+  const early = day < CITY_PLAN[city.kind].opens.rival;
+  const half = stream(setup.seed, 'news').shuffle(open).filter((id, i) => i % 2 === day % 2 && !(early && id === 'crunch'));
   const rng = stream(setup.seed, 'news', day);
   const ids = rng.shuffle(half).slice(0, NEWS_ODDS.length);
   const truth = rng.weighted(ids, (id) => NEWS_ODDS[ids.indexOf(id)]!);
@@ -522,8 +524,17 @@ function turnOut(g: Game): void {
   g.live = { id, ready: g.paper.ready === id, tile };
 }
 
+export interface Preview {
+  cost: number;
+  /** Sakin günün gelirine kattığı: şehrin değeri buna bakıyor. */
+  delta: number;
+  own: TileIncome;
+  others: { tile: number; delta: number }[];
+  /** Bugünkü geliri ne kadar değiştiriyor ve sakin günden farkının nedenleri (haber, moda, el ilanı). */
+  today: { delta: number; reasons: Reason[] };
+}
 /** Kartı koymadan önce: bedeli, gelirin farkı ve hangi binanın saatlik gelirini ne kadar değiştirdiği. Koyulamıyorsa null. */
-export function preview(g: Game, card: number, i: number): { cost: number; delta: number; own: TileIncome; others: { tile: number; delta: number }[] } | null {
+export function preview(g: Game, card: number, i: number): Preview | null {
   const picked = g.hand[card];
   if (g.phase !== 'card' || !picked || !canPlace(g, picked.k, i)) return null;
   const old = own(g.tiles[i]);
@@ -533,7 +544,10 @@ export function preview(g: Game, card: number, i: number): { cost: number; delta
   const before = cityIncome(g, 'calm');
   const after = cityIncome(next, 'calm');
   const others = after.rates.flatMap((rate, j) => (j !== i && Math.abs(rate - before.rates[j]!) > 1e-9 ? [{ tile: j, delta: rate - before.rates[j]! }] : []));
-  return { cost: cardPrice(g, picked.k, old?.l ?? 0), delta: after.total - before.total, own: tileIncome(next, i, 'calm'), others };
+  const calm = tileIncome(next, i, 'calm');
+  const reasons = tileIncome(next, i).reasons.filter((r) => !calm.reasons.some((c) => c.code === r.code && c.value === r.value));
+  const today = { delta: cityIncome(next).total - cityIncome(g).total, reasons };
+  return { cost: cardPrice(g, picked.k, old?.l ?? 0), delta: after.total - before.total, own: calm, others, today };
 }
 
 /** Değer: kasa + sakin günün gelirinden `SALE_HOURS` saat; rakibinki de aynı ölçüyle. */

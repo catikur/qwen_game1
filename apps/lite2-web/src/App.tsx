@@ -7,7 +7,8 @@ import { Panel } from './Panel';
 import { Evening, Menu, Offers, Paper, Sale, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
 import { lesson } from './lesson';
-import { NOTHING, marks as marksOf, tapCard, tapTile, type Pick } from './pick';
+import { NOTHING, marks as marksOf, solid, tapCard, tapTile, type Pick } from './pick';
+import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
 import type { Session } from './session';
 import { show, type Host } from './show';
@@ -22,7 +23,7 @@ const LIFT = 58;
 
 export function App({ session }: { session: Session }) {
   useSyncExternalStore(session.subscribe, () => session.stamp);
-  const { game, settings } = session;
+  const { game, settings, trouble } = session;
   const canvas = useRef<HTMLCanvasElement>(null);
   const header = useRef<HTMLElement>(null);
   const dock = useRef<HTMLDivElement>(null);
@@ -95,11 +96,13 @@ export function App({ session }: { session: Session }) {
   // Kayıt gösterisiz değişti (açılış, yeni şehir, öbür sekme): sahne baştan kuruluyor.
   useLayoutEffect(() => {
     if (!stage || drawn.current === game) return;
+    const again = drawn.current !== null;
     drawn.current = game;
     setView(game);
     setPick(NOTHING);
     setBusy(false);
-    setToast('');
+    // Bu değişikliğin nedenini anlatan yazı kalıyor, eski şehrinki siliniyor.
+    if (again) setToast((was) => (was === tr.otherTab ? was : ''));
     if (!game) return;
     setCash({ value: game.cash, ms: 0 });
     const mine = ++epoch.current;
@@ -163,6 +166,10 @@ export function App({ session }: { session: Session }) {
   useEffect(() => {
     document.documentElement.dataset.light = view ? lightOf(view) : 'morning';
   }, [view]);
+
+  useEffect(() => {
+    if (trouble) say(tr.trouble[trouble]);
+  }, [trouble, say]);
 
   // ---------------------------------------------------------------- hamle
   const host = useMemo<Host>(() => ({ say, float, sound, count: (ms) => setCash({ value: drawn.current?.cash ?? 0, ms: calm() ? 0 : ms }) }), [say, float, sound, calm]);
@@ -236,10 +243,12 @@ export function App({ session }: { session: Session }) {
   };
   const onUp = (e: ReactPointer): void => {
     const at = press.current;
+    // İkinci parmak kalkınca dokunuş sayılmıyor.
+    if (!at || at.id !== e.pointerId) return;
     press.current = null;
-    if (!at || at.turned || !stage) return;
-    if (busy) return stage.hurry();
-    onTile(stage.pick(e.clientX, e.clientY, pick.card !== null || pick.moving !== null));
+    if (at.turned || !stage) return;
+    if (busy || !view) return stage.hurry();
+    onTile(stage.pick(e.clientX, e.clientY, (i) => solid(view, pick, i)));
   };
 
   const dragged = useRef(false);
@@ -264,7 +273,7 @@ export function App({ session }: { session: Session }) {
         dragged.current = true;
         el.setPointerCapture(ev.pointerId);
       }
-      const over = stage.pick(ev.clientX, ev.clientY - lift, true);
+      const over = stage.pick(ev.clientX, ev.clientY - lift, (i) => solid(view, { ...NOTHING, card }, i));
       const lot = document.elementFromPoint(ev.clientX, ev.clientY - lift) === canvas.current && over !== null && canPlace(view, c.k, over) ? over : null;
       if (lot !== tile) stage.wake();
       tile = lot;
@@ -305,6 +314,35 @@ export function App({ session }: { session: Session }) {
     };
   }, [menu]);
 
+  // ---------------------------------------------------------------- yeni panelin sakin anı (quiet.ts)
+  const [quiet] = useState(() => new Quiet());
+  const loud = useRef(0);
+  /** Süre boyunca `data-quiet`: tarayıcı testi de onu bekliyor. */
+  const hold = useCallback(() => {
+    document.documentElement.dataset.quiet = '1';
+    clearTimeout(loud.current);
+    loud.current = window.setTimeout(() => delete document.documentElement.dataset.quiet, quiet.left);
+  }, [quiet]);
+  useEffect(() => {
+    const inside = (e: Event): boolean => e.target instanceof Element && !!e.target.closest('.dock, .veil');
+    const down = (e: PointerEvent): void => {
+      if (!inside(e) || quiet.down(e.timeStamp)) return;
+      e.stopPropagation();
+      hold();
+    };
+    const click = (e: MouseEvent): void => {
+      if (!inside(e) || quiet.click(e.detail, e.timeStamp)) return;
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    addEventListener('pointerdown', down, { capture: true });
+    addEventListener('click', click, { capture: true });
+    return () => {
+      removeEventListener('pointerdown', down, { capture: true });
+      removeEventListener('click', click, { capture: true });
+    };
+  }, [quiet, hold]);
+
   // ---------------------------------------------------------------- çizim
   const ready = !!stage && !busy;
   const page =
@@ -314,9 +352,23 @@ export function App({ session }: { session: Session }) {
     : view.phase === 'night' ? <Evening key={view.day} g={view} play={act} />
     : view.phase === 'end' ? <Sale g={view} onNext={() => session.leave()} />
     : null;
+  // Kart ya da arsa seçiliyken panel oyuncunun kendi dokunuşuyla açıldı: beklemiyor. Seçim kalkınca yerine zamanı ilerleten düğmeler geliyor.
+  const idle = pick.card === null && pick.info === null && pick.moving === null;
+  const fresh = menu ? 'menu' : page ? `sayfa ${view ? `${view.day} ${view.phase}` : session.no}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
+  useLayoutEffect(() => {
+    if (!fresh) return;
+    const open = (): void => {
+      quiet.open(fresh.startsWith('panel') ? 'panel' : 'sheet');
+      hold();
+    };
+    open();
+    // Süre panel ekrana çizilince başlıyor: ağır karede oyuncu onu geç görüyor.
+    const frame = requestAnimationFrame(open);
+    return () => cancelAnimationFrame(frame);
+  }, [fresh, quiet, hold]);
   return (
     <>
-      <canvas ref={canvas} className="scene" aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => (press.current = null)} />
+      <canvas ref={canvas} className="scene" aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === press.current?.id && (press.current = null)} />
       <div ref={layer} className="floats" aria-hidden="true" />
       {view && (
         <div className="play" inert={!!page || menu} data-busy={busy || undefined}>

@@ -1,6 +1,6 @@
 /** Gösteri: `cues` sırasını sahnede oynatıyor. Bitince sahne yeni durumla aynı. */
 import { BUILDINGS, own, type Game, type Move } from '@capital/lite2-model';
-import { cues, links, type Cue } from './cues';
+import { cues, flagOf, links, type Cue } from './cues';
 import { FAMILY_COLOR } from './scene/buildings';
 import type { Stage } from './scene/stage';
 import type { Sound } from './sound';
@@ -111,6 +111,6 @@ export async function show(stage: Stage, before: Game, move: Move, after: Game, 
         break;
     }
   }
-  stage.flag(after.phase === 'end' ? null : after.rival.next);
+  stage.flag(flagOf(after));
   if (list.length) stage.roads(links(after));
 }

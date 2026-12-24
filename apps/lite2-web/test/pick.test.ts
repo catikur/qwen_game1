@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FIRST_CITY, apply, newGame, own, type Game, type Move } from '@capital/lite2-model';
-import { NOTHING, marks, tapCard, tapTile, type Mark } from '../src/pick';
+import { NOTHING, marks, solid, tapCard, tapTile, type Mark } from '../src/pick';
 
 const run = (g: Game, ...moves: Move[]): Game => moves.reduce((game, move) => {
   const out = apply(game, move);
@@ -80,4 +80,12 @@ test('hiçbir boş arsa öbürlerinden farklı işaretlenmiyor: en iyisini oyunc
     assert.deepEqual(new Set(list.map(([, mark]) => mark)), new Set(['open']));
     assert.ok(list.every(([i]) => !own(start.tiles[i])));
   }
+});
+
+test('kart seçiliyken binanın gövdesi yalnız kart onu büyütebiliyorsa tutuluyor; taşırken hiç', () => {
+  const g: Game = { ...run(start, ['place', 0, 7], ['next']), hand: [{ k: 'mill' }, { k: 'bakery' }] };
+  assert.equal(solid(g, NOTHING, 7), true, 'kart yokken bina kendini anlatıyor');
+  assert.equal(solid(g, { ...NOTHING, card: 1 }, 7), true, 'Fırın kartı Fırın’ın damına dokununca onu büyütüyor');
+  assert.equal(solid(g, { ...NOTHING, card: 0 }, 7), false, 'Değirmen kartı arkadaki arsayı istiyor');
+  assert.equal(solid(g, { ...NOTHING, moving: 7 }, 7), false);
 });

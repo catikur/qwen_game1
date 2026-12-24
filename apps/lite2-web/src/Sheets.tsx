@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BUILDINGS, NEWS_ODDS, cityIncome, nightHours, own, result, rivalRate, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
 import { Star } from './icons';
+import { lesson } from './lesson';
 import type { Session, Settings } from './session';
 import { money } from './text/format';
 import { tr } from './text/tr';
@@ -31,9 +32,9 @@ export interface Night {
 
 export function Paper({ g, night, play }: { g: Game; night: Night | null; play: (move: Move) => void }) {
   return (
-    <Sheet title={tr.paper(tr.city[g.city.name]!)} aside={`${g.day}. gün`} tone="paper">
+    <Sheet title={tr.paper(tr.city[g.city.name]!)} aside={tr.dayNo(g.day)} tone="paper">
       {night && <p className="last"><strong>{tr.nightResult(night.gain)}.</strong> {night.rival}</p>}
-      <p className="soft">{tr.paperNote}</p>
+      <p className="soft">{lesson(g)?.text ?? tr.paperNote}</p>
       <div className="list">
         {g.paper.ids.map((id, n) => (
           <button key={id} className="choice" data-news={id} disabled={g.paper.fake === id} onClick={() => play(['ready', n])}>
@@ -142,7 +143,7 @@ function Choice<T extends number>({ label, options, value, onPick }: { label: st
 }
 
 export function Menu({ session, onClose, onSet }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void }) {
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState<'restart' | 'skip' | null>(null);
   const { settings, game } = session;
   const open = game && game.phase !== 'end';
   const leave = (act: () => void) => () => {
@@ -157,12 +158,13 @@ export function Menu({ session, onClose, onSet }: { session: Session; onClose: (
           <li><b>{tr.rival[game.city.rival].name}, {tr.rival[game.city.rival].job}:</b> {tr.rival[game.city.rival].note} {rivalRate(game) > 0 && tr.rivalEarns(tr.perHour(rivalRate(game)))}</li>
         </ul>
       )}
+      {session.trouble && <p className="soft">{tr.trouble[session.trouble]}</p>}
       <Choice label={tr.sound} options={tr.soundLevels} value={settings.sound} onPick={(sound) => onSet({ sound })} />
       <Choice label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
       <Choice label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
       <div className="buttons stack">
-        {open && <button className={sure ? 'danger' : ''} onClick={sure ? leave(() => session.restart()) : () => setSure(true)}>{sure ? tr.restartSure : tr.restart}</button>}
-        {open && game.city.kind === 'first' && <button onClick={leave(() => session.skip())}>{tr.skip}</button>}
+        {open && <button className={sure === 'restart' ? 'danger' : ''} onClick={sure === 'restart' ? leave(() => session.restart()) : () => setSure('restart')}>{sure === 'restart' ? tr.restartSure : tr.restart}</button>}
+        {open && game.city.kind === 'first' && <button className={sure === 'skip' ? 'danger' : ''} onClick={sure === 'skip' ? leave(() => session.skip()) : () => setSure('skip')}>{sure === 'skip' ? tr.skipSure : tr.skip}</button>}
         <button className="main" onClick={onClose}>{tr.back}</button>
       </div>
     </Sheet>

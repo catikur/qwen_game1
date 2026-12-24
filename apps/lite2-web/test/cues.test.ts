@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FAMILY_IDS, FIRST_CITY, SPECIAL_IDS, newGame, apply, own, type Game, type Move, type Setup } from '@capital/lite2-model';
 import { randomGame } from '../../../packages/lite2-model/test/play';
-import { cues, links, type Cue } from '../src/cues';
+import { cues, links, type Cue, flagOf } from '../src/cues';
 
 const TOWN: Setup = { kind: 'town', seed: 5, no: 3, pool: { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] }, masters: [], rules: 1, fixedHands: false };
 const step = (g: Game, move: Move): { after: Game; list: Cue[] } => {
@@ -106,4 +106,13 @@ test('kart değiştirmek, geçmek, gazete: sahnede bir şey yok', () => {
   assert.deepEqual(step(base, ['fresh']).list, []);
   const paper = newGame(TOWN);
   assert.deepEqual(step(paper, ['ready', 1]).list, []);
+});
+
+test('kapılan arsada bayrak yok: gösteri bitince de geri gelmiyor', () => {
+  const g = with_(base, { cash: 1e6, rival: { cash: 0, next: 7 } });
+  assert.equal(flagOf(g), 7);
+  const { after } = step(g, ['place', 0, 7]);
+  assert.equal(after.rival.next, 7, 'model rakibin niyetini geceye kadar saklıyor');
+  assert.equal(flagOf(after), null);
+  assert.equal(flagOf(with_(g, { phase: 'end' })), null);
 });

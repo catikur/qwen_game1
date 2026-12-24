@@ -277,8 +277,8 @@ Tur 123'te ekranla birlikte netleşenler:
   rakibi ve haberleri her oyuncuda aynı. Meydandaki Fırın'ın yanında Değirmen'e,
   onun yanında bereketli toprağa yer var: ilk günün dersi haritada kurulabiliyor.
 - **Rakip burada büyük kuruyor** (×2,2). Yalnız iki gece kurduğu için bir katta
-  rastgele oynayan robot bile hep üç yıldız alıyordu. Şimdi acemi robot her
-  zaman iki, %36 üç yıldız alıyor; plan yapan robot hep üç.
+  rastgele oynayan robot bile hep üç yıldız alıyordu. Şimdi acemi robotun %99'u
+  en az iki, %33'ü üç yıldız alıyor; plan yapan robot hep üç.
 - **Ders balonu** panelin üstünde, gösterdiği arsalar tahtada yanıp sönüyor.
   Dersin yapılması gerekmiyor: başka bir hamle de dersi geçiriyor.
 

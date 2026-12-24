@@ -1,7 +1,7 @@
 /** Metinler: her içeriğin adı ve notu var, notlardaki sayılar modelden geliyor, sayılar kısa ve doğru yazılıyor. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS } from '@capital/lite2-model';
+import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, FAMILY_IDS, FIRST_CITY, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, apply, newGame, type Game, type Move, type Setup } from '@capital/lite2-model';
 import { money, percent, signed, times } from '../src/text/format';
 import { tr } from '../src/text/tr';
 
@@ -77,4 +77,23 @@ describe('içerik', () => {
     assert.match(tr.building.bakery.note, /%40/);
     assert.equal(BUILDINGS.wheat.family, 'bread');
   });
+});
+
+test('pazar araştırması modeldeki gibi anlatılıyor: ertesi gün her el beş kart', () => {
+  const setup: Setup = { ...FIRST_CITY, kind: 'town', pool: { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] } };
+  const go = (g: Game, move: Move): Game => {
+    const out = apply(g, move);
+    assert.ok(out.ok, JSON.stringify(move));
+    return out.game;
+  };
+  let g = newGame(setup);
+  while (g.phase !== 'night') g = go(g, g.phase === 'paper' ? ['ready', 0] : g.phase === 'card' ? ['pass'] : ['next']);
+  g = go({ ...g, plans: ['scout'] }, ['sleep', 0]);
+  const hands: number[] = [];
+  while (g.phase !== 'night') {
+    if (g.phase === 'card') hands.push(g.hand.length);
+    g = go(g, g.phase === 'paper' ? ['ready', 0] : g.phase === 'card' ? ['pass'] : ['next']);
+  }
+  assert.deepEqual(hands, [5, 5, 5]);
+  assert.match(tr.plan.scout.note, /^Yarın her elde üç yerine beş kart\.$/);
 });

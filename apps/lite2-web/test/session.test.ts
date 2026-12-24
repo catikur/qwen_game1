@@ -47,13 +47,50 @@ describe('kayıt', () => {
     const good = new FakeDisk();
     open(good).play(['place', 0, 7]);
     const save = JSON.parse(good.text!) as Record<string, unknown>;
-    for (const text of ['{', 'null', '[]', '"x"', JSON.stringify({ ...save, v: 9 }), JSON.stringify({ ...save, setup: { ...FIRST_CITY, seed: 'x' } }), JSON.stringify({ ...save, root: 'x' })]) {
+    for (const text of ['{', 'null', '[]', '"x"', JSON.stringify({ ...save, v: 9 }), JSON.stringify({ ...save, setup: { ...FIRST_CITY, seed: 'x' } })]) {
       assert.deepEqual(open(new FakeDisk(text)).game, newGame(FIRST_CITY), text.slice(0, 60));
     }
-    // Ayar ya da satış listesi bozuksa şehir korunuyor.
+    // Oyuncunun tohumu, ayar ya da satış listesi bozuksa şehir korunuyor.
+    assert.ok(open(new FakeDisk(JSON.stringify({ ...save, root: 'x' }))).game!.tiles[7]);
     const odd = open(new FakeDisk(JSON.stringify({ ...save, settings: { sound: 99, text: 'x' }, sold: [{ no: 1 }, 5] })));
     assert.ok(odd.game!.tiles[7]);
     assert.deepEqual([odd.settings, odd.sold], [{ sound: 2, text: 0, calm: false }, []]);
+  });
+
+  test('yalnız şehri okunamayan kayıt: satışlar, ayarlar ve oyuncunun tohumu duruyor', () => {
+    const disk = new FakeDisk();
+    const session = open(disk);
+    finish(session);
+    session.set({ sound: 0, text: 2 });
+    const save = JSON.parse(disk.text!) as Record<string, unknown>;
+    const next = new FakeDisk(JSON.stringify({ ...save, setup: { ...FIRST_CITY, seed: 'x' } }));
+    const back = open(next, 999);
+    assert.deepEqual([back.game, back.no, back.sold.length, back.settings.text], [null, 2, 1, 2], 'sıradaki şehrin seçimi');
+    back.open(back.offers()[0]!);
+    assert.equal(open(next).sold.length, 1);
+    assert.equal((JSON.parse(next.text!) as { root: number }).root, 12345);
+    // Tohumu bozuksa yalnız o yenileniyor.
+    const seedless = open(new FakeDisk(JSON.stringify({ ...save, root: 'x' })), 999);
+    assert.deepEqual([seedless.sold.length, seedless.settings.sound, seedless.game!.phase], [1, 0, 'end']);
+  });
+
+  test('daha yeni sürümün kaydına dokunulmuyor: oyun bellekte sürüyor ve bunu söylüyor', () => {
+    const text = JSON.stringify({ v: 2, kasa: 'yeni sürümün' });
+    const disk = new FakeDisk(text);
+    const session = open(disk);
+    assert.equal(session.trouble, 'newer');
+    assert.ok(session.play(['place', 0, 7]).ok);
+    session.set({ sound: 0 });
+    session.skip();
+    assert.equal(disk.text, text);
+    // Açık duran eski sekme: yenisi yazınca o da susuyor.
+    const shared = new FakeDisk();
+    const old = open(shared);
+    old.play(['place', 0, 7]);
+    shared.text = text;
+    assert.deepEqual(old.play(['next']), { ok: false, reason: 'stale' });
+    old.play(['place', 0, 7]);
+    assert.deepEqual([shared.text, old.trouble], [text, 'newer']);
   });
 
   test('ortasında artık geçmeyen hamle olan günlük: ondan öncesi korunuyor', () => {
@@ -80,6 +117,10 @@ describe('kayıt', () => {
     assert.ok(session.play(['place', 0, 7]).ok);
     assert.ok(session.play(['next']).ok);
     assert.equal(session.game!.part, 1);
+    assert.equal(session.trouble, 'disk');
+    disk.full = false;
+    session.play(['pass']);
+    assert.equal(session.trouble, null, 'yer açılınca yeniden yazıyor');
   });
 });
 

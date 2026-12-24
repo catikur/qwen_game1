@@ -14500,20 +14500,36 @@ bugünkü Lite'a, lig sunucusuna ve ana oyuna dokunulmadı.
 - **Kayıt.** Her hamleden sonra; gösterinin ortasında kapansa da kaybolmuyor.
   İki sekme aynı şehri görüyor. Bir kez açılan oyun ağ yokken de açılıyor.
 
-**Tarayıcı testi** (`node tools/lite2-web-e2e.mjs`, CI'da ayrı iş, ~100 saniye):
+**Tarayıcı testi** (`node tools/lite2-web-e2e.mjs`, CI'da ayrı iş, ~2,5 dakika):
 
 | Denetim | Sınır | Ölçülen |
 |---|---|---|
 | 360×640, 390×844, 820×1180 | dokunarak baştan sona | ilk şehir, satış, ikinci şehrin ilk günü |
 | Kart anında şehre kalan yükseklik | ekranın yarısı | %50'nin üstünde, üç boyda |
 | Düğmeler | en az 44 px | hepsi, en büyük yazıda da |
-| İlk açılış | 500 KB | 283 KB |
-| En dolu gecede çizim | 200 çağrı, 250.000 üçgen | 23 çağrı, 75.584 üçgen |
+| İlk açılış | 500 KB | 284 KB |
+| En dolu gecede çizim | 200 çağrı, 250.000 üçgen | 21 çağrı, 74.602 üçgen |
 | Dokunulmayınca | çizim duruyor | 8 saniye sonra |
 
 **Ekranın değiştirdiği kural.** İlk şehirde rakip 2,2 katı kuruyor: yalnız iki
 gece kurduğu için bir katta rastgele oynayan robot bile hep üç yıldız alıyordu.
-Şimdi acemi robot %36, orta oyuncu %85, plan yapan hep üç yıldız.
+Şimdi acemi robot %33, orta oyuncu %90, plan yapan hep üç yıldız.
+
+**İncelemenin düzelttikleri.** Bağımsız inceleme ve CI on altı kusur buldu,
+düzeltirken bir tane daha çıktı. Hepsi düzeltildi. Oyuncunun göreceği olanlar:
+
+- Çift dokunuş ya da gösteriyi hızlandıran dokunuş, görülmemiş bir kararı
+  veriyordu (zamanı ilerletmek, gazeteden seçmek, satış sayfasını kapatmak).
+  Yeni panel 0,35, yeni sayfa 0,6 saniye dokunuşa kapalı; sayfa açılırken
+  ekranda duran parmağın kalkışı da sayılmıyor.
+- Önizlemenin sayısı sakin günündü ve bunu söylemiyordu. Haber ya da moda bugünü
+  değiştiriyorsa bugünün farkı ve nedeni de yazıyor.
+- Büyütme kartıyla binanın damına dokunmak arkasındaki arsayı seçiyordu.
+- İlk gazetenin dersi hiç görünmüyordu; daha çıkmamış rakibin kasasından söz
+  eden haber ilk şehirden kalktı.
+- Bu sürümün okuyamadığı kaydı ilk hamle siliyordu. Şimdi satışlar ve ayarlar
+  kalıyor, daha yeni sürümün kaydına hiç dokunulmuyor.
+- Sunucu hata verince ya da yeni sürüm yarım yüklenince elde çalışan oyun açılıyor.
 
 **Kalan.** Gerçek telefonda kare hızı ölçülmedi (test yazılımla çiziyor). Usta,
 sermaye ve holding haritası Tur 126'da; ses ve titreşim paketi Tur 125'te.

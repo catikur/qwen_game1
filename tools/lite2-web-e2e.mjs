@@ -3,10 +3,11 @@
 // Üç ekran boyunda yalnız dokunarak: ilk şehir baştan sona, satış, ikinci
 // şehrin ilk günü. Her durakta ölçüler denetleniyor (taşma yok, düğmeler
 // ≥44 px, üst üste binen yazı yok, şehre ekranın yarısı kalıyor). Ayrıca:
-// sürükleyip bırakma, gösterilerle bir gün, gösterinin ortasında yenileme, iki sekme, bilgi ve
-// taşıma, menü ve en büyük yazı, yatık telefon, klavye, boşta duran kareler,
-// çizim yükü, ilk açılışın boyu, çevrimdışı açılış, WebGL'siz tarayıcı,
-// çizim bağlamının kaybı. Hiçbirinde konsol hatası ve dış adrese istek yok.
+// sürükleyip bırakma, gösterilerle bir gün, gösterinin ortasında yenileme, iki
+// sekme, çift dokunuş, dama dokunuş, kayıt uyarıları, bilgi ve taşıma, menü ve
+// en büyük yazı, yatık telefon, klavye, boşta duran kareler, çizim yükü, ilk
+// açılışın boyu, çevrimdışı açılış, WebGL'siz tarayıcı, çizim bağlamının kaybı.
+// Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
 //   DIST=<hazır paket> derlemeyi atlar, SHOTS=<dizin> karelerin yeri.
@@ -41,13 +42,18 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 /** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. */
 function serve() {
+  /** Sahnenin sunucuya oynattığı oyun: dosya adı → durum kodu ya da başka içerik. */
+  const tricks = new Map();
   const server = createServer((request, response) => {
     const path = request.url.split('?')[0].replace(/^\/lite2\//, '') || 'index.html';
     const file = join(DIST, path);
+    const trick = tricks.get(path);
+    if (typeof trick === 'number') return response.writeHead(trick, { 'content-type': 'text/html' }).end('sunucu hatası');
+    if (trick) return response.writeHead(200, { 'content-type': TYPES[extname(file)], 'cache-control': 'no-cache' }).end(trick);
     if (!request.url.startsWith('/lite2/') || !existsSync(file)) return response.writeHead(404).end();
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(file));
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ url: `http://127.0.0.1:${server.address().port}/lite2/`, stop: () => new Promise((done) => (server.close(done), server.closeAllConnections())) })));
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ tricks, url: `http://127.0.0.1:${server.address().port}/lite2/`, stop: () => new Promise((done) => (server.close(done), server.closeAllConnections())) })));
 }
 
 // ------------------------------------------------------------------ sahne
@@ -65,7 +71,7 @@ class Scene {
     this.contexts.push(context);
     return context;
   }
-  async page(context, { save, ready = true, quiet = false } = {}) {
+  async page(context, { save, ready = true, quiet = false, root = 1 } = {}) {
     const page = await context.newPage();
     page.on('pageerror', (error) => this.bad.push(`sayfa hatası: ${error.message}`));
     page.on('console', (message) => {
@@ -77,6 +83,10 @@ class Scene {
     page.on('request', (request) => {
       if (!/^(data|blob):/.test(request.url()) && !request.url().startsWith(new URL(this.base).origin)) this.bad.push(`dış adrese istek: ${request.url()}`);
     });
+    // Oyuncunun tohumu sabit: sahne her koşuda aynı şehirleri oynuyor.
+    await page.addInitScript((seed) => {
+      crypto.getRandomValues = (list) => list.fill(seed);
+    }, root);
     if (save) await page.addInitScript(([key, text]) => sessionStorage.getItem('kuruldu') ?? (localStorage.setItem(key, text), sessionStorage.setItem('kuruldu', '1')), [KEY, readFileSync(join(temp, `${save}.json`), 'utf8')]);
     await page.goto(this.base);
     if (ready) await opened(page);
@@ -87,16 +97,24 @@ class Scene {
     await page.screenshot({ path: join(SHOTS, `${this.name}-${String(this.shots).padStart(2, '0')}-${tag}.png`) });
   }
 }
-const opened = (page) => page.waitForSelector('.splash', { state: 'detached' });
+const opened = (page) => page.waitForFunction(() => document.querySelector('.play, .sheet') && !document.querySelector('.splash'));
 const settled = (page) => page.waitForFunction(() => !document.querySelector('[data-busy]'), null, { timeout: 60_000 });
 const saved = (page) => page.evaluate((key) => localStorage.getItem(key), KEY);
 const stats = (page) => page.evaluate(() => document.querySelector('canvas').stats());
 const lotPoint = (page, i) =>
   page.evaluate((n) => {
-    const box = document.querySelector(`[data-lot="${n}"]`).getBoundingClientRect();
+    const lot = document.querySelector(`[data-lot="${n}"]`);
+    if (!lot) throw new Error(`arsa yok: ${n}`);
+    const box = lot.getBoundingClientRect();
     return [box.x + box.width / 2, box.y + box.height / 2];
   }, i);
 const tapLot = async (page, i) => page.touchscreen.tap(...(await lotPoint(page, i)));
+/** Yeni açılan panel bir an dokunuşa kapalı (src/quiet.ts): sakin oyuncu gibi bekleyip dokunuyor. */
+const calm = (page) => page.waitForFunction(() => !document.documentElement.dataset.quiet);
+const tap = async (locator) => {
+  await calm(locator.page());
+  await locator.tap();
+};
 
 /** Ekrandaki ölçü kusurları; boşsa temiz. */
 const flaws = (page) =>
@@ -133,6 +151,7 @@ async function audit(scene, page, tag) {
 
 /** Parmakla sürükleme: gerçek dokunuş olayları, tarayıcı kaydırmaya kalkarsa kart düşmüyor. */
 async function drag(page, [x0, y0], [x1, y1]) {
+  await calm(page);
   const cdp = await page.context().newCDPSession(page);
   const send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
   await send('touchStart', x0, y0);
@@ -158,20 +177,19 @@ async function step(scene, page, { dragging, once }) {
     await once(now.kind);
     // Pazar araştırması ertesi sabah beş kart getiriyor.
     const scout = page.locator('[data-plan="scout"]');
-    if (await scout.count()) await scout.tap();
-    else await page.locator('.sheet .choice:not(:disabled), .sheet .main').first().tap();
+    await tap((await scout.count()) ? scout : page.locator('.sheet .choice:not(:disabled), .sheet .main').first());
     return now.kind;
   }
   if (!now.cards.length) {
     await once('an-sonu');
-    await page.locator('.panel .main').tap();
+    await tap(page.locator('.panel .main'));
     return 'sonraki';
   }
   await once(now.many ? 'bes-kart' : 'el');
   if ((now.panel - now.bar) / now.high < 0.5) throw new Error(`şehre ekranın yarısı kalmıyor: ${Math.round(now.bar)}–${Math.round(now.panel)} / ${now.high}`);
   const n = now.cards.indexOf(true);
   if (n < 0) {
-    await page.locator('.ask .small').last().tap();
+    await tap(page.locator('.ask .small').last());
     return 'pas';
   }
   const card = page.locator('.card').nth(n);
@@ -180,38 +198,39 @@ async function step(scene, page, { dragging, once }) {
       const lots = [...document.querySelectorAll('[data-lot][data-mark]')];
       return Number((lots.find((lot) => lot.dataset.mark === 'grow') ?? lots[Math.floor(lots.length / 2)]).dataset.lot);
     });
-  await card.tap();
+  await tap(card);
   const lot = await goal();
+  await tapLot(page, lot);
+  await once('onizleme');
+  const build = page.locator('.panel .main');
+  if (await build.isDisabled()) {
+    // En ucuz yeri karşılıyor ama seçilen arsayı karşılamıyor: turu geçiyor.
+    await once('parasi-yetmiyor');
+    await tap(page.locator('.panel .buttons button').first());
+    await tap(card);
+    await tap(page.locator('.ask .small').last());
+    return 'pas';
+  }
   if (dragging) {
-    // Seçimi bırakıp aynı kartı bu kez sürüklüyor; parmak arsanın 58 px altında.
-    await card.tap();
+    // Vazgeçip aynı kartı bu kez sürüklüyor; parmak arsanın 58 px altında.
+    await tap(page.locator('.panel .buttons button').first());
+    await tap(card);
     const box = await card.boundingBox();
     const [x, y] = await lotPoint(page, lot);
     const label = await drag(page, [box.x + box.width / 2, box.y + 40], [x, y + 58]);
     if (!/₺/.test(label)) throw new Error(`sürüklerken fark ve fiyat görünmüyor: ${label}`);
-  } else {
-    await tapLot(page, lot);
-    await once('onizleme');
-    const build = page.locator('.panel .main');
-    if (await build.isDisabled()) {
-      // En ucuz yeri karşılıyor ama seçilen arsayı karşılamıyor: turu geçiyor.
-      await page.locator('.panel .buttons button').first().tap();
-      await card.tap();
-      await page.locator('.ask .small').last().tap();
-      return 'pas';
-    }
-    await build.tap();
-  }
+  } else await tap(build);
   await page.waitForFunction((i) => /seviye/.test(document.querySelector(`[data-lot="${i}"]`).getAttribute('aria-label')), lot);
   return 'kart';
 }
 
 /** İlk şehir baştan sona, satış, ikinci şehrin ilk günü. */
 const playthrough = (size, options) => async (scene) => {
-  const page = await scene.page(await scene.context(size, options));
+  const page = await scene.page(await scene.context(size, options), { root: options.root });
   const seen = new Set();
   let town = 1;
   const once = async (tag) => {
+    if (town === 1 && tag === 'gazete' && !seen.has('1gazete')) scene.check(/Bugünden sonra her sabah gazete var/.test(await page.locator('.sheet').textContent()), 'ilk gazete kendini anlatıyor');
     await audit(scene, page, `${town}. şehir, ${tag}`);
     if (seen.has(`${town}${tag}`)) return;
     seen.add(`${town}${tag}`);
@@ -229,9 +248,10 @@ const playthrough = (size, options) => async (scene) => {
 };
 
 const SCENES = {
-  'oyna-360': playthrough([360, 640], {}),
-  'oyna-390': playthrough([390, 844], { dragging: true }),
-  'oyna-820': playthrough([820, 1180], {}),
+  'oyna-360': playthrough([360, 640], { root: 1 }),
+  // Üçüncü tohumda ikinci şehirde parası yetmeyen bir büyütme de var.
+  'oyna-390': playthrough([390, 844], { root: 3, dragging: true }),
+  'oyna-820': playthrough([820, 1180], { root: 2 }),
 
   /** Ötekiler "hareketi azalt" ile koşuyor (yazılımla çizimde dakikalar sürüyor); burada gösteriler oynuyor, sabırsız oyuncu dokunup hızlandırıyor. */
   async hareket(scene) {
@@ -253,7 +273,7 @@ const SCENES = {
 
   async yenile(scene) {
     const page = await scene.page(await scene.context([390, 844], { motion: true }), { save: 'an-sonu' });
-    await page.locator('.panel .main').tap();
+    await tap(page.locator('.panel .main'));
     await page.waitForSelector('[data-busy]', { state: 'attached' });
     const text = await saved(page);
     await page.reload();
@@ -268,7 +288,7 @@ const SCENES = {
     const second = await scene.page(context);
     const cash = (page) => page.locator('.cash').getAttribute('data-value');
     // Birincide uzun gösteri sürerken ikinci sekme bir kart daha oynuyor.
-    await first.locator('.panel .main').tap();
+    await tap(first.locator('.panel .main'));
     await second.waitForSelector('.card');
     await second.evaluate(() => document.querySelectorAll('.ask .small')[1].click());
     await second.waitForSelector('.card', { state: 'detached' });
@@ -277,23 +297,136 @@ const SCENES = {
     await first.waitForTimeout(1500);
     scene.check((await cash(first)) === want && !(await first.locator('.card').count()), 'öbür sekmenin hamlesi gösterinin ortasında da ekrana geliyor');
     scene.check((await saved(first)) === (await saved(second)), 'iki sekme aynı kaydı görüyor');
+    // Haberi gelmeden dokunursa: hamle geçmiyor ve nedenini okuyor.
+    await second.evaluate((key) => localStorage.setItem(key, `${localStorage.getItem(key)} `), KEY);
+    await second.locator('.panel .main').waitFor();
+    await tap(second.locator('.panel .main'));
+    await second.waitForFunction(() => /başka bir sekmede/.test(document.querySelector('.toast.on')?.textContent ?? ''), null, { timeout: 3000 });
+    scene.check(true, 'öbür sekme öne geçtiyse dokunan nedenini okuyor');
+  },
+
+  /** Düğmeler hep aynı yerde: art arda dokunuş görülmeyen bir kararı vermemeli. */
+  async 'cift-dokunus'(scene) {
+    const moves = async (page) => JSON.parse(await saved(page)).moves.map(([kind]) => kind);
+    // Sayfanın yanıtını beklemeden: ağır karede de parmağın temposu aynı. Parmak ekranda `hold` kadar
+    // kalıyor: yeni sayfa çoğunlukla iniş ile kalkış arasında açılıyor.
+    const train = async (page, [x, y], ms, gap = 230, hold = 170) => {
+      const cdp = await page.context().newCDPSession(page);
+      const sent = [];
+      for (let n = 0; n < ms / gap; n++) {
+        sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }));
+        await new Promise((done) => setTimeout(done, hold));
+        sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+        await new Promise((done) => setTimeout(done, gap - hold));
+      }
+      await Promise.all(sent);
+      await cdp.detach();
+    };
+    const middle = async (locator) => {
+      const box = await locator.boundingBox();
+      return [box.x + box.width / 2, box.y + box.height / 2];
+    };
+    const first = await scene.page(await scene.context([360, 640], { motion: true }));
+    await tap(first.locator('.card').first());
+    await tapLot(first, 7);
+    const build = await middle(first.locator('.panel .main'));
+    await calm(first);
+    await train(first, build, 240, 120, 40);
+    await first.waitForTimeout(900);
+    scene.check((await moves(first)).join() === 'place', `"Buraya kur"a çift dokunuş zamanı ilerletmiyor (${await moves(first)})`);
+
+    const page = await scene.page(await scene.context([360, 640], { motion: true }), { save: 'aksam-sonu' });
+    const before = (await moves(page)).length;
+    await calm(page);
+    await train(page, await middle(page.locator('.panel .main')), 6000);
+    await page.waitForSelector('[data-plan]');
+    scene.check((await moves(page)).slice(before).join() === 'next', 'durmadan dokunan gece planını görmeden seçmiyor');
+    await tap(page.locator('[data-plan]').first());
+    await train(page, [180, 330], 7000);
+    await page.waitForSelector('[data-news]');
+    scene.check((await moves(page)).slice(before).join() === 'next,sleep', 'geceyi hızlandıran dokunuş gazeteden seçmiyor');
+
+    const last = await scene.page(await scene.context([360, 640], { motion: true }), { save: 'son-gece' });
+    const plan = last.locator('[data-plan]').first();
+    const at = await middle(plan);
+    await tap(plan);
+    await train(last, at, 8000);
+    await last.waitForSelector('.stars');
+    scene.check((await last.locator('.sheet .main').count()) === 1, 'satış sayfası kendiliğinden kapanmıyor');
+  },
+
+  async 'ilk-menu'(scene) {
+    const page = await scene.page(await scene.context([360, 640]));
+    await tap(page.locator('.round'));
+    const skip = page.locator('.sheet button', { hasText: /İlk şehri atla|Emin misin/ });
+    await tap(skip);
+    scene.check((await page.locator('.lots').count()) === 1 && /Emin misin/.test(await skip.textContent()), 'ilk şehri atlamak önce soruyor');
+    await audit(scene, page, 'atlama sorusu');
+    await tap(skip);
+    await page.waitForSelector('[data-city]');
+
+    const shut = await scene.context([360, 640]);
+    await shut.addInitScript(() => (Storage.prototype.setItem = () => { throw new Error('kapalı'); }));
+    const closed = await scene.page(shut);
+    await tap(closed.locator('.card').first());
+    await tapLot(closed, 7);
+    await tap(closed.locator('.panel .main'));
+    await closed.waitForFunction(() => /kayıt tutmuyor/.test(document.querySelector('.toast.on')?.textContent ?? ''), null, { timeout: 4000 });
+    scene.check(/seviye/.test(await closed.locator('[data-lot="7"]').getAttribute('aria-label')), 'kayıt tutulamıyorsa oyun sürüyor ve bunu söylüyor');
+
+    const newer = await scene.context([360, 640]);
+    await newer.addInitScript((key) => localStorage.setItem(key, '{"v":2}'), KEY);
+    const old = await scene.page(newer);
+    await old.waitForFunction(() => /yeni sürümü/.test(document.querySelector('.toast.on')?.textContent ?? ''), null, { timeout: 4000 });
+    await tap(old.locator('.card').first());
+    await tapLot(old, 7);
+    await tap(old.locator('.panel .main'));
+    scene.check((await saved(old)) === '{"v":2}', 'daha yeni sürümün kaydına dokunulmuyor');
+  },
+
+  /** Uzun binanın damı arkasındaki arsanın üstüne düşüyor: büyütme kartıyla dama dokunan binayı istiyor. */
+  async dam(scene) {
+    const page = await scene.page(await scene.context([390, 844]), { save: 'buyut' });
+    await tap(page.locator('.card', { hasText: 'Büyütür' }).first());
+    const lot = Number(await page.locator('[data-mark="grow"]').first().getAttribute('data-lot'));
+    const [x, y] = await lotPoint(page, lot);
+    await page.touchscreen.tap(x, y - 22);
+    await page.waitForSelector('.about');
+    await scene.shot(page, 'onizleme');
+    scene.check((await page.locator('[data-mark="chosen"]').getAttribute('data-lot')) === String(lot) && /seviye/.test(await page.locator('.about h2').textContent()), 'damına dokunulan bina büyütülüyor');
   },
 
   async bilgi(scene) {
     const page = await scene.page(await scene.context([390, 844]), { save: 'el' });
-    const find = (pattern) => page.evaluate((source) => [...document.querySelectorAll('[data-lot]')].findIndex((lot) => new RegExp(source).test(lot.getAttribute('aria-label'))), pattern);
+    const find = async (pattern) => {
+      const i = await page.evaluate((source) => [...document.querySelectorAll('[data-lot]')].findIndex((lot) => new RegExp(source).test(lot.getAttribute('aria-label'))), pattern);
+      if (i < 0) throw new Error(`tahtada yok: ${pattern}`);
+      return i;
+    };
     for (const [pattern, title, tag] of [['Butik', 'Butik', 'bina'], ['rakibin binası', 'Rakibin binası', 'rakip'], ['boş, Kıyı', 'Kıyı', 'kiyi'], ['boş$', 'Boş arsa', 'bos']]) {
       await tapLot(page, await find(pattern));
       await page.waitForFunction((text) => document.querySelector('.about h2')?.textContent.includes(text), title);
       await audit(scene, page, tag);
       await scene.shot(page, tag);
     }
-    const [from, to] = [await find('Pamuk Tarlası'), await find('boş$')];
+    // Bir parmak dururken kalkan ikinci parmak dokunuş sayılmıyor.
+    await tap(page.locator('.buttons button', { hasText: 'Kapat' }));
+    const cdp = await page.context().newCDPSession(page);
+    const [[x0, y0], [x1, y1]] = [await lotPoint(page, 12), await lotPoint(page, await find('Butik'))];
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    await touch('touchStart', [{ x: x0, y: y0, id: 0 }]);
+    await touch('touchStart', [{ x: x0, y: y0, id: 0 }, { x: x1, y: y1, id: 1 }]);
+    await touch('touchEnd', [{ x: x1, y: y1, id: 1 }]);
+    await page.waitForTimeout(200);
+    scene.check(!(await page.locator('.about').count()), 'ikinci parmak bir şey seçmiyor');
+    await touch('touchCancel', []);
+    await cdp.detach();
+    const [from, to] = [await find('Evler'), await find('boş$')];
     await tapLot(page, from);
-    await page.locator('.buttons button', { hasText: 'Taşı' }).tap();
+    await tap(page.locator('.buttons button', { hasText: 'Taşı' }));
     await audit(scene, page, 'taşıma');
     await tapLot(page, to);
-    await page.waitForFunction((i) => /Pamuk/.test(document.querySelector(`[data-lot="${i}"]`).getAttribute('aria-label')), to);
+    await page.waitForFunction((i) => /Evler/.test(document.querySelector(`[data-lot="${i}"]`).getAttribute('aria-label')), to);
     scene.check(/boş/.test(await page.locator(`[data-lot="${from}"]`).getAttribute('aria-label')), 'bilgi panelleri açılıyor, bina taşınıyor');
   },
 
@@ -318,9 +451,9 @@ const SCENES = {
     scene.check(!(await page.locator('.drag').count()) && !(await page.locator('.card[aria-pressed="true"]').count()), 'eli yana çekmek kaydırıyor, kart seçmiyor');
     await page.waitForTimeout(400);
     const last = await page.locator('.card').last().boundingBox();
-    await page.locator('.card').last().tap();
+    await tap(page.locator('.card').last());
     const lot = Number(await page.locator('[data-lot][data-mark]').first().getAttribute('data-lot'));
-    await page.locator('.card').last().tap();
+    await tap(page.locator('.card').last());
     const [x, y] = await lotPoint(page, lot);
     scene.check(/₺/.test(await drag(page, [last.x + last.width / 2, last.y + 40], [x, y + 58])), 'son kart da sürüklenebiliyor');
   },
@@ -330,9 +463,9 @@ const SCENES = {
     await page.locator('.round').tap();
     await audit(scene, page, 'menü');
     await scene.shot(page, 'menu');
-    await page.locator('.pickone button', { hasText: 'En büyük' }).tap();
+    await tap(page.locator('.pickone button', { hasText: 'En büyük' }));
     await audit(scene, page, 'menü, en büyük yazı');
-    await page.locator('.sheet .main').tap();
+    await tap(page.locator('.sheet .main'));
     await audit(scene, page, 'el, en büyük yazı');
     await scene.shot(page, 'en-buyuk-yazi');
     await page.reload();
@@ -354,7 +487,7 @@ const SCENES = {
     const page = await scene.page(await scene.context([740, 360]), { save: 'el' });
     await audit(scene, page, 'yatık, el');
     await scene.shot(page, 'el');
-    await page.locator('.card').first().tap();
+    await tap(page.locator('.card').first());
     const lot = Number(await page.locator('[data-lot][data-mark="open"]').first().getAttribute('data-lot'));
     await tapLot(page, lot);
     await page.waitForSelector('.about');
@@ -404,10 +537,25 @@ const SCENES = {
     const page = await scene.page(await scene.context([390, 844], { serviceWorkers: 'allow' }), { quiet: true });
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.waitForFunction(async (home) => !!(await (await caches.open('cf-lite2-v1')).match(home)), own.url);
+    // Bir dosya doğrudan açılınca, sunucu hata verince ve yarım yüklenen sürümde de elde çalışan oyun kalıyor.
+    const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+    await page.goto(`${own.url}icon.png`);
+    own.tricks.set('index.html', 503);
+    await page.goto(own.url);
+    await opened(page);
+    scene.check(true, 'sunucu hata verince önbellekteki oyun açılıyor');
+    own.tricks.set('index.html', html.replace(/assets\/index-[^"]+\.js/, 'assets/index-yok.js'));
+    await page.goto(own.url);
+    await opened(page);
+    scene.check(true, 'dosyası eksik yeni sürüm eskisinin yerine geçmiyor');
+    own.tricks.set('index.html', html.replace('</head>', '<meta name="surum" content="yeni"></head>'));
+    await page.goto(own.url);
+    await opened(page);
+    scene.check((await page.locator('meta[name="surum"]').count()) === 1, 'tam gelen yeni sürüm hemen açılıyor');
     await own.stop();
     await page.goto(`${own.url}?tekrar`);
     await opened(page);
-    await page.locator('.card').first().tap();
+    await tap(page.locator('.card').first());
     const fonts = await page.evaluate(async () => (await document.fonts.ready, [...document.fonts].filter((font) => font.status === 'loaded').length));
     scene.check((await page.locator('[data-lot][data-mark]').count()) > 0 && fonts >= 2, 'bir kez açılan oyun ağ yokken de açılıyor ve oynanıyor');
   },
@@ -438,7 +586,7 @@ const SCENES = {
     await page.evaluate(() => window.kayip.restoreContext());
     await page.waitForSelector('.splash.thin', { state: 'detached' });
     await page.waitForFunction((n) => document.querySelector('canvas').stats().frames > n, frames);
-    await page.locator('.card').first().tap();
+    await tap(page.locator('.card').first());
     await scene.shot(page, 'sonra');
     scene.check((await page.locator('[data-lot][data-mark]').count()) > 0, 'çizim bağlamı kaybolup geri gelince oyun sürüyor');
   },

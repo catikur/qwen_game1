@@ -15,6 +15,7 @@ import {
   rivalRate,
   stockWorth,
   tileIncome,
+  WHOLESALE,
   type Card,
   type Game,
   type Move,
@@ -120,6 +121,8 @@ function Preview({ g, pick, faces, setPick, play }: PanelProps) {
       </div>
       <Why reasons={BUILDINGS[card.k].base ? seen.own.reasons : []}>
         {!BUILDINGS[card.k].base && <li className="plain">{tr.noIncome}</li>}
+        {Math.abs(seen.today.delta - seen.delta) >= 0.5 && <li className="plain" data-today={Math.round(seen.today.delta)}>{tr.todayGain(seen.today.delta)}</li>}
+        {BUILDINGS[card.k].base && Math.abs(seen.today.delta - seen.delta) >= 0.5 && seen.today.reasons.map((r, n) => <li key={`bugün ${n}`} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
         {others.map(({ tile: i, delta }) => <li key={i} className={delta < 0 ? 'bad' : ''}>{tr.building[own(g.tiles[i])!.k].name} {signed(delta)}</li>)}
         {g.rival.next === tile && !g.tiles[tile] && <li className="flagged"><Icon name="flag" />{tr.grabFlag}</li>}
       </Why>
@@ -142,6 +145,7 @@ function Info({ g, pick, faces, setPick, play }: PanelProps) {
   if (mine) {
     const { reasons, rate, stocked } = tileIncome(g, i);
     const worth = stockWorth(g, i);
+    const waited = Math.min(WHOLESALE.length - 1, g.day - (mine.since ?? g.day));
     return (
       <>
         <div className="about">
@@ -150,7 +154,11 @@ function Info({ g, pick, faces, setPick, play }: PanelProps) {
           <p className="big">{stocked ? tr.stockHour(rate) : BUILDINGS[mine.k].base ? tr.perHour(rate) : tr.noIncome}</p>
           <p className="soft">{tr.building[mine.k].note}</p>
         </div>
-        <Why reasons={BUILDINGS[mine.k].base ? reasons : []}>{!reasons.length && ground}</Why>
+        <Why reasons={BUILDINGS[mine.k].base ? reasons : []}>
+          {!reasons.length && ground}
+          {stocked && worth > 0 && <li className="plain">{tr.stock(money(worth), WHOLESALE[waited]!)}</li>}
+          {stocked && worth > 0 && g.day < g.city.days && <li className="plain">{WHOLESALE[waited + 1] ? tr.stockWait(WHOLESALE[waited + 1]!) : tr.stockFull}</li>}
+        </Why>
         <div className="buttons">
           {close}
           {playing && <button disabled={g.moves < 1} onClick={() => setPick({ ...NOTHING, moving: i })}>{tr.move}<small>{tr.moveNote(g.moves)}</small></button>}

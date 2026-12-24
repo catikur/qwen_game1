@@ -53,6 +53,8 @@ interface Save {
   sold: Sold[];
   settings: Settings;
 }
+/** Kayıt neden tutulamıyor: tarayıcı yazmıyor ya da diskteki kayıt daha yeni bir sürümün. */
+export type Trouble = 'disk' | 'newer';
 export type Played = { ok: true; before: Game; after: Game } | { ok: false; reason: Refusal | 'stale' };
 
 const DEFAULTS: Settings = { sound: 2, text: 0, calm: false };
@@ -80,15 +82,29 @@ function readSold(x: unknown): Sold[] {
   });
 }
 
-function parse(text: string | null): Save | null {
+/** Bozuk olan parça yerine yenisi geliyor, sağlam kalanlar (satışlar, ayarlar) duruyor. `newer`: kayıt bu sürümden yeni. */
+function parse(text: string | null, root: () => number): { save: Save; newer: boolean } {
+  let found: Record<string, unknown> = {};
   try {
-    const save = record(JSON.parse(text ?? 'null'));
-    if (save.v !== 1 || !int(save.root, 0, 0xffffffff)) return null;
-    if (save.setup !== null && !validSetup(save.setup)) return null;
-    return { v: 1, root: save.root, setup: save.setup, moves: Array.isArray(save.moves) ? (save.moves as Move[]) : [], sold: readSold(save.sold), settings: readSettings(save.settings) };
+    found = record(JSON.parse(text ?? 'null'));
   } catch {
-    return null;
+    /* okunamıyor: baştan */
   }
+  const newer = typeof found.v === 'number' && found.v > 1;
+  if (found.v !== 1) found = {};
+  const sold = readSold(found.sold);
+  const whole = found.setup === null || validSetup(found.setup);
+  return {
+    newer,
+    save: {
+      v: 1,
+      root: int(found.root, 0, 0xffffffff) ? found.root : root(),
+      setup: whole ? (found.setup as Setup | null) : sold.length ? null : FIRST_CITY,
+      moves: whole && Array.isArray(found.moves) ? (found.moves as Move[]) : [],
+      sold,
+      settings: readSettings(found.settings),
+    },
+  };
 }
 
 export class Session {
@@ -96,6 +112,7 @@ export class Session {
   #game: Game | null = null;
   /** Diskte en son gördüğümüz yazı: başka sekme yazdıysa ayrışıyor. */
   #seen: string | null = null;
+  #trouble: Trouble | null = null;
   #listeners = new Set<() => void>();
   /** Her değişiklikte artıyor: ekran neyin değiştiğini bununla anlıyor. */
   stamp = 0;
@@ -115,6 +132,9 @@ export class Session {
   }
   get settings(): Settings {
     return this.#save.settings;
+  }
+  get trouble(): Trouble | null {
+    return this.#trouble;
   }
   /** Oynanan ya da sıradaki şehrin sırası. */
   get no(): number {
@@ -194,7 +214,9 @@ export class Session {
 
   #load(): Save {
     this.#seen = this.disk.read();
-    const save = parse(this.#seen) ?? { v: 1, root: this.root(), setup: FIRST_CITY, moves: [], sold: [], settings: DEFAULTS };
+    const { save, newer } = parse(this.#seen, this.root);
+    if (newer) this.#trouble = 'newer';
+    else if (this.#trouble === 'newer') this.#trouble = null;
     this.#game = null;
     if (!save.setup) return save;
     // Kural değişmiş ya da kayıt bozulmuş olabilir: tutan hamleler korunuyor.
@@ -211,8 +233,13 @@ export class Session {
   }
 
   #write(): void {
-    const text = JSON.stringify(this.#save);
-    if (this.disk.write(text)) this.#seen = text;
+    // Açık kalmış eski sekme ya da önbellekteki eski sürüm, yeninin kaydını ezmiyor.
+    if (this.#trouble !== 'newer') {
+      const text = JSON.stringify(this.#save);
+      const done = this.disk.write(text);
+      if (done) this.#seen = text;
+      this.#trouble = done ? null : 'disk';
+    }
     this.#tell();
   }
 

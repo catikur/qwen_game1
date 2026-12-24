@@ -26,7 +26,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { BUILDING_IDS, own, type BuildingId, type Card, type Color as Fashion, type FamilyId, type Game, type LandId, type Level, type Tile } from '@capital/lite2-model';
-import type { Light } from '../cues';
+import { flagOf, type Light } from '../cues';
 import type { Mark } from '../pick';
 import { night, skin } from './bake';
 import { FAMILY_COLOR, building, flagpole, parcel, rivalBuilding, truck } from './buildings';
@@ -289,7 +289,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     const { board, around } = ground(kinds, size);
     land.add(board, around);
     g.tiles.forEach((t, i) => void tile(i, t, 'set'));
-    flag(g.rival.next);
+    flag(flagOf(g));
     reshade();
   }
 
@@ -528,16 +528,16 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
 
   const ray = new Raycaster();
   const hit = new Vector3();
-  /** `lots`: yalnız arsalar (kart sürüklerken); yoksa önce bina: uzun binanın tepesine dokunan arkasındaki arsayı değil onu istiyor. */
-  function pick(px: number, py: number, lots = false): number | null {
+  /** Önce binanın gövdesi, `solid` onu tutuyorsa; yoksa yerdeki arsa. */
+  function pick(px: number, py: number, solid: (tile: number) => boolean): number | null {
     ray.setFromCamera(new Vector2((px / canvas.clientWidth) * 2 - 1, 1 - (py / canvas.clientHeight) * 2), camera);
-    const body = lots ? undefined : ray.intersectObjects(slots.filter((s): s is Group => !!s), true)[0];
+    const body = ray.intersectObjects(slots.filter((s): s is Group => !!s), true)[0];
     if (body) {
       const i = slots.findIndex((s) => {
         for (let o: Object3D | null = body.object; o; o = o.parent) if (o === s) return true;
         return false;
       });
-      if (i >= 0) return i;
+      if (i >= 0 && solid(i)) return i;
     }
     if (!ray.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), 0), hit)) return null;
     const [x, z] = [Math.floor(hit.x + size / 2), Math.floor(hit.z + size / 2)];

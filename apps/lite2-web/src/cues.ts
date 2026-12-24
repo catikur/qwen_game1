@@ -23,6 +23,9 @@ export function lightOf(g: Game): Light {
   return g.phase === 'night' || g.phase === 'end' ? 'night' : (['morning', 'noon', 'evening'] as const)[g.part];
 }
 
+/** Rakibin bu gece kuracağı arsa. Oyuncu orayı kaptıysa bayrak kalkıyor; model niyeti geceye kadar saklıyor. */
+export const flagOf = (g: Game): number | null => (g.phase === 'end' || g.rival.next === null || g.tiles[g.rival.next] ? null : g.rival.next);
+
 /** Aracın gideceği komşular: tarladan işlemeye, işlemeden dükkâna. */
 export function links(g: Game): { from: number; to: number; family: FamilyId }[] {
   const out = new Map<string, { from: number; to: number; family: FamilyId }>();

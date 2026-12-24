@@ -2,8 +2,8 @@
 // gelsin), yoksa önbellekten; paket ve yazı tipleri önbellekten.
 //
 // Bir sayfa ancak bütün dosyalarıyla birlikte önbelleğe giriyor: ilk
-// açılıştan sonra ağ kesilse de oyun açılıyor, yarım kalan güncelleme eski
-// sürümü bozmuyor. Ardından eski sürümün dosyaları siliniyor.
+// açılıştan sonra ağ kesilse ya da sunucu hata verse de oyun açılıyor. Yeni
+// sürüm de ancak bütün dosyaları gelince açılıyor; gelmezse eskisi sürüyor.
 const CACHE = 'cf-lite2-v1';
 
 /** Sayfanın ve stilinin andığı dosyalar (adları içerikleriyle değişiyor). */
@@ -13,7 +13,7 @@ async function filesOf(html) {
 }
 
 async function remember(page) {
-  if (!page.ok) return;
+  if (!page.ok) throw new Error(`sayfa ${page.status}`);
   const html = await page.clone().text();
   const cache = await caches.open(CACHE);
   const keep = await filesOf(html);
@@ -54,19 +54,30 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/** Oyunun sayfası: ağdaki, tutmuyorsa önbellekteki. */
+async function open(event) {
+  const cache = await caches.open(CACHE);
+  const known = await cache.match(self.registration.scope);
+  let page;
+  try {
+    page = await fetch(event.request);
+  } catch {
+    return known ?? Response.error();
+  }
+  if (!page.ok) return known ?? page;
+  if (known && (await known.clone().text()) === (await page.clone().text())) return page;
+  const saved = remember(page.clone());
+  if (known) return saved.then(() => page).catch(() => known);
+  event.waitUntil(saved.catch(() => undefined));
+  return page;
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate') {
-    const fresh = fetch(request);
-    event.waitUntil(fresh.then((page) => remember(page.clone())).catch(() => undefined));
-    event.respondWith(
-      fresh
-        .then((page) => page.clone())
-        .catch(async () => (await (await caches.open(CACHE)).match(self.registration.scope)) ?? Response.error()),
-    );
-    return;
-  }
+  // Yalnız oyunun kendi sayfası; bir resim doğrudan açılınca o sayfa sanılmıyor.
+  const home = new URL(self.registration.scope).pathname;
+  if (request.mode === 'navigate' && [home, `${home}index.html`].includes(url.pathname)) return event.respondWith(open(event));
   event.respondWith((async () => (await (await caches.open(CACHE)).match(request.url)) ?? fetch(request))());
 });

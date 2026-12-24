@@ -42,6 +42,17 @@ export function tapTile(g: Game, p: Pick, tile: number | null): Tapped {
   return { pick: p.info === tile ? NOTHING : { ...NOTHING, info: tile } };
 }
 
+/**
+ * Parmak binanın gövdesine değdi: binayı mı istiyor, arkasındaki arsayı mı? Uzun
+ * binanın damı arkadaki arsanın üstüne düşüyor. Kart seçiliyken yalnız kartın
+ * büyütebildiği bina tutuluyor; taşırken yalnız arsalar.
+ */
+export function solid(g: Game, p: Pick, tile: number): boolean {
+  if (p.moving !== null) return false;
+  const card = p.card === null || g.phase !== 'card' ? undefined : g.hand[p.card];
+  return !card || (!!own(g.tiles[tile]) && canPlace(g, card.k, tile));
+}
+
 /** Tahtadaki işaretler. Boş arsaların hepsi aynı: hangisinin iyi olduğunu oyuncu buluyor (§4.1). */
 export function marks(g: Game, p: Pick): [number, Mark][] {
   const out = new Map<number, Mark>();

@@ -1,6 +1,7 @@
 /** Tahtanın görünmeyen düğmeleri: klavye ve ekran okuyucu şehri bunlarla oynuyor. Parmak tuvale dokunuyor. */
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { own, tileIncome, type Game } from '@capital/lite2-model';
+import { flagOf } from './cues';
 import type { Mark } from './pick';
 import type { Stage } from './scene/stage';
 import { tr } from './text/tr';
@@ -23,7 +24,7 @@ export function Board({ g, stage, marks, onTile }: { g: Game; stage: Stage; mark
     const mine = own(tile);
     const kind = land[i];
     const what = mine ? tr.tile.mine(tr.building[mine.k].name, mine.l, tr.perHour(tileIncome(g, i).rate)) : tile ? tr.tile.rival : tr.tile.empty;
-    return [tr.tile.row(Math.floor(i / size) + 1, (i % size) + 1), what, kind && tr.land[kind].name, g.rival.next === i && tr.tile.flag].filter(Boolean).join(', ');
+    return [tr.tile.row(Math.floor(i / size) + 1, (i % size) + 1), what, kind && tr.land[kind].name, flagOf(g) === i && tr.tile.flag].filter(Boolean).join(', ');
   };
   const onKey = (event: KeyboardEvent): void => {
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -size, ArrowDown: size }[event.key];
