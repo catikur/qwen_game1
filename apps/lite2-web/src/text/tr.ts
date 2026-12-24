@@ -254,6 +254,8 @@ export const tr = {
   skip: 'İlk şehri atla',
   skipSure: 'Emin misin? İlk şehir ve dersleri kapanır',
   skipShort: 'Atla',
+  skipAsk: 'Emin misin? İlk şehir ve dersleri kapanır.',
+  skipYes: 'Evet, atla',
   back: 'Oyuna dön',
 
   say: {

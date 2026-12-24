@@ -552,11 +552,13 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   // ------------------------------------------------------------ kart resimleri
   /** Kartların küçük resimleri aynı modellerden, ilk kareden önce aynı çizicide. */
   function portraits(): Map<string, string> {
-    const out = new Map<string, string>();
     const px = 192;
-    const shot = document.createElement('canvas');
-    shot.width = shot.height = px;
-    const pen = shot.getContext('2d')!;
+    const list: [string, Group][] = [
+      ...BUILDING_IDS.flatMap((k) => (k === 'boutique' ? ([0, 1, 2] as const) : ([undefined] as const)).map((color): [string, Group] => [portraitKey(k, color), mine({ k, color }, 2)])),
+      ['rival', rivalBuilding(null)],
+    ];
+    const cols = Math.ceil(Math.sqrt(list.length));
+    const rows = Math.ceil(list.length / cols);
     const booth = new Scene();
     const eye = new OrthographicCamera(-0.62, 0.62, 0.62, -0.62, -10, 20);
     eye.position.set(3.2, 5.2, 7);
@@ -569,19 +571,34 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     const was = { ratio: renderer.getPixelRatio(), glow: night.value };
     night.value = 0;
     renderer.setPixelRatio(1);
-    renderer.setSize(px, px, false);
+    renderer.setSize(cols * px, rows * px, false);
     renderer.setClearColor('#000000', 0);
-    const shoot = (name: string, root: Group): void => {
+    renderer.setScissorTest(true);
+    list.forEach(([, root], n) => {
+      const place = [(n % cols) * px, (rows - 1 - Math.floor(n / cols)) * px, px, px] as const;
+      renderer.setViewport(...place);
+      renderer.setScissor(...place);
       booth.add(root);
       renderer.shadowMap.needsUpdate = true;
       renderer.render(booth, eye);
       booth.remove(root);
-      pen.clearRect(0, 0, px, px);
-      pen.drawImage(canvas, 0, 0);
-      out.set(name, shot.toDataURL('image/png'));
+    });
+    renderer.setScissorTest(false);
+    // Hepsi tek kareden, bir kez okunuyor: her okuma ekran kartının kuyruğunu bekliyor, açılışı uzatan oydu.
+    const copy = (width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] => {
+      const paper = Object.assign(document.createElement('canvas'), { width, height });
+      return [paper, paper.getContext('2d', { willReadFrequently: true })!];
     };
-    for (const k of BUILDING_IDS) for (const color of k === 'boutique' ? ([0, 1, 2] as const) : ([undefined] as const)) shoot(portraitKey(k, color), mine({ k, color }, 2));
-    shoot('rival', rivalBuilding(null));
+    const [sheet, all] = copy(cols * px, rows * px);
+    all.drawImage(canvas, 0, 0);
+    const [shot, pen] = copy(px, px);
+    const out = new Map(
+      list.map(([name], n) => {
+        pen.clearRect(0, 0, px, px);
+        pen.drawImage(sheet, (n % cols) * px, Math.floor(n / cols) * px, px, px, 0, 0, px, px);
+        return [name, shot.toDataURL('image/png')] as const;
+      }),
+    );
     key.shadow.map?.dispose();
     night.value = was.glow;
     renderer.setPixelRatio(was.ratio);

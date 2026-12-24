@@ -4,7 +4,7 @@ import { canPlace, cardPrice, own, preview, type Game, type Move } from '@capita
 import { Board } from './Board';
 import { Header } from './Header';
 import { Panel } from './Panel';
-import { Evening, Menu, Offers, Paper, Sale, type Night } from './Sheets';
+import { Evening, Lesson, Menu, Offers, Paper, Sale, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
 import { lesson } from './lesson';
 import { NOTHING, marks as marksOf, solid, tapCard, tapTile, type Pick } from './pick';
@@ -323,6 +323,11 @@ export function App({ session }: { session: Session }) {
     clearTimeout(loud.current);
     loud.current = window.setTimeout(() => delete document.documentElement.dataset.quiet, quiet.left);
   }, [quiet]);
+  /** Düğme yerinde "Emin misin?" oldu: çift dokunuşun ikincisi yanıt sayılmıyor. */
+  const asked = (): void => {
+    quiet.open('panel');
+    hold();
+  };
   useEffect(() => {
     const inside = (e: Event): boolean => e.target instanceof Element && !!e.target.closest('.dock, .veil');
     const down = (e: PointerEvent): void => {
@@ -375,13 +380,13 @@ export function App({ session }: { session: Session }) {
           <Header ref={header} g={view} cash={cash.value} ms={cash.ms} onMenu={() => setMenu(true)} />
           {stage && <Board g={view} stage={stage} marks={list} onTile={onTile} />}
           <div ref={dock} className="dock">
-            {taught && !page && <p key={taught.id} className="lesson"><span>{taught.text}</span>{taught.id === 'pickCard' && <button onClick={() => session.skip()}>{tr.skipShort}</button>}</p>}
+            {taught && !page && <Lesson key={taught.id} text={taught.text} onAsk={asked} onSkip={taught.id === 'pickCard' ? () => session.skip() : undefined} />}
             {!busy && <Panel g={view} pick={pick} faces={faces} setPick={setPick} play={act} onCard={onCard} onGrab={onGrab} />}
           </div>
         </div>
       )}
-      {page}
-      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} />}
+      {page && <div inert={menu}>{page}</div>}
+      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} />}
       {drag && <div className={drag.bad ? 'drag bad' : 'drag'} style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -230%)` }}>{drag.text}</div>}
       <div className={toast ? 'toast on' : 'toast'} role="status">{toast}</div>
       {!stage && <div className="splash"><h1>{tr.title}</h1><p>{broken === 'none' ? tr.noScene : tr.loading}</p></div>}

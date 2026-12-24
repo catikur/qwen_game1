@@ -97,7 +97,11 @@ class Scene {
     await page.screenshot({ path: join(SHOTS, `${this.name}-${String(this.shots).padStart(2, '0')}-${tag}.png`) });
   }
 }
-const opened = (page) => page.waitForFunction(() => document.querySelector('.play, .sheet') && !document.querySelector('.splash'));
+/**
+ * Oyun açıldı. Süre uzun: bütün sekmeler tek çizim iş parçacığını paylaşıyor, açılış öbür sahnelerin
+ * karelerini bekliyor (tek başına 1,7 sn, yanında ağır çizen bir sekme varken 9–16 sn ölçüldü).
+ */
+const opened = (page) => page.waitForFunction(() => document.querySelector('.play, .sheet') && !document.querySelector('.splash'), null, { timeout: 60_000 });
 const settled = (page) => page.waitForFunction(() => !document.querySelector('[data-busy]'), null, { timeout: 60_000 });
 const saved = (page) => page.evaluate((key) => localStorage.getItem(key), KEY);
 const stats = (page) => page.evaluate(() => document.querySelector('canvas').stats());
@@ -114,6 +118,28 @@ const calm = (page) => page.waitForFunction(() => !document.documentElement.data
 const tap = async (locator) => {
   await calm(locator.page());
   await locator.tap();
+};
+/**
+ * Art arda dokunuş. Sayfanın yanıtını beklemiyor: ağır karede de tempo aynı. Parmak ekranda `hold`
+ * kadar kalıyor: yeni sayfa çoğunlukla iniş ile kalkış arasında açılıyor.
+ */
+const train = async (page, [x, y], ms, gap = 230, hold = 170) => {
+  const cdp = await page.context().newCDPSession(page);
+  const sent = [];
+  for (let n = 0; n < ms / gap; n++) {
+    sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }));
+    await new Promise((done) => setTimeout(done, hold));
+    sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+    await new Promise((done) => setTimeout(done, gap - hold));
+  }
+  await Promise.all(sent);
+  await cdp.detach();
+};
+/** Düğmenin ortası; panel kayarak geliyorsa yerine oturunca. */
+const middle = async (locator) => {
+  await locator.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+  const box = await locator.boundingBox();
+  return [box.x + box.width / 2, box.y + box.height / 2];
 };
 
 /** Ekrandaki ölçü kusurları; boşsa temiz. */
@@ -308,24 +334,6 @@ const SCENES = {
   /** Düğmeler hep aynı yerde: art arda dokunuş görülmeyen bir kararı vermemeli. */
   async 'cift-dokunus'(scene) {
     const moves = async (page) => JSON.parse(await saved(page)).moves.map(([kind]) => kind);
-    // Sayfanın yanıtını beklemeden: ağır karede de parmağın temposu aynı. Parmak ekranda `hold` kadar
-    // kalıyor: yeni sayfa çoğunlukla iniş ile kalkış arasında açılıyor.
-    const train = async (page, [x, y], ms, gap = 230, hold = 170) => {
-      const cdp = await page.context().newCDPSession(page);
-      const sent = [];
-      for (let n = 0; n < ms / gap; n++) {
-        sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }));
-        await new Promise((done) => setTimeout(done, hold));
-        sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
-        await new Promise((done) => setTimeout(done, gap - hold));
-      }
-      await Promise.all(sent);
-      await cdp.detach();
-    };
-    const middle = async (locator) => {
-      const box = await locator.boundingBox();
-      return [box.x + box.width / 2, box.y + box.height / 2];
-    };
     const first = await scene.page(await scene.context([360, 640], { motion: true }));
     await tap(first.locator('.card').first());
     await tapLot(first, 7);
@@ -357,13 +365,35 @@ const SCENES = {
 
   async 'ilk-menu'(scene) {
     const page = await scene.page(await scene.context([360, 640]));
+    const twice = async (locator) => {
+      const at = await middle(locator);
+      await calm(page);
+      await train(page, at, 240, 120, 40);
+      await page.waitForTimeout(300);
+    };
+    // Dersin kısa yolu da menüdeki de soruyor; çift dokunuş soruyu yanıtlamıyor.
+    await twice(page.locator('.lesson button'));
+    scene.check((await page.locator('.lots').count()) === 1 && /Emin misin/.test(await page.locator('.lesson').textContent()), 'dersteki "Atla" önce soruyor');
+    await audit(scene, page, 'dersin sorusu');
+    await scene.shot(page, 'ders-sorusu');
     await tap(page.locator('.round'));
     const skip = page.locator('.sheet button', { hasText: /İlk şehri atla|Emin misin/ });
-    await tap(skip);
+    await twice(skip);
     scene.check((await page.locator('.lots').count()) === 1 && /Emin misin/.test(await skip.textContent()), 'ilk şehri atlamak önce soruyor');
     await audit(scene, page, 'atlama sorusu');
     await tap(skip);
     await page.waitForSelector('[data-city]');
+    // Şehir seçiminin üstünde açılan menüden sekmeyle arkaya geçilmiyor.
+    await tap(page.locator('.sheet button', { hasText: 'Menü' }));
+    const behind = [];
+    for (let n = 0; n < 24; n++) {
+      await page.keyboard.press(n < 12 ? 'Shift+Tab' : 'Tab');
+      behind.push(await page.evaluate(() => {
+        const at = document.activeElement;
+        return at !== document.body && ![...document.querySelectorAll('.veil')].at(-1).contains(at) ? at.textContent.slice(0, 30) : '';
+      }));
+    }
+    scene.check(!behind.some(Boolean), `menü açıkken odak arkadaki sayfaya geçmiyor${behind.some(Boolean) ? `: "${behind.find(Boolean)}"` : ''}`);
 
     const shut = await scene.context([360, 640]);
     await shut.addInitScript(() => (Storage.prototype.setItem = () => { throw new Error('kapalı'); }));

@@ -142,8 +142,27 @@ function Choice<T extends number>({ label, options, value, onPick }: { label: st
   );
 }
 
-export function Menu({ session, onClose, onSet }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void }) {
+/** Dersin yazısı. Kısa yolu ("Atla") da menüdeki gibi önce soruyor; `onAsk` çift dokunuşu tutuyor (quiet.ts). */
+export function Lesson({ text, onAsk, onSkip }: { text: string; onAsk: () => void; onSkip?: () => void }) {
+  const [sure, setSure] = useState(false);
+  const ask = (): void => {
+    onAsk();
+    setSure(true);
+  };
+  return (
+    <p className="lesson">
+      <span>{sure ? tr.skipAsk : text}</span>
+      {onSkip && <button onClick={sure ? onSkip : ask}>{sure ? tr.skipYes : tr.skipShort}</button>}
+    </p>
+  );
+}
+
+export function Menu({ session, onClose, onSet, onAsk }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void }) {
   const [sure, setSure] = useState<'restart' | 'skip' | null>(null);
+  const ask = (what: 'restart' | 'skip') => (): void => {
+    onAsk();
+    setSure(what);
+  };
   const { settings, game } = session;
   const open = game && game.phase !== 'end';
   const leave = (act: () => void) => () => {
@@ -163,8 +182,8 @@ export function Menu({ session, onClose, onSet }: { session: Session; onClose: (
       <Choice label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
       <Choice label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
       <div className="buttons stack">
-        {open && <button className={sure === 'restart' ? 'danger' : ''} onClick={sure === 'restart' ? leave(() => session.restart()) : () => setSure('restart')}>{sure === 'restart' ? tr.restartSure : tr.restart}</button>}
-        {open && game.city.kind === 'first' && <button className={sure === 'skip' ? 'danger' : ''} onClick={sure === 'skip' ? leave(() => session.skip()) : () => setSure('skip')}>{sure === 'skip' ? tr.skipSure : tr.skip}</button>}
+        {open && <button className={sure === 'restart' ? 'danger' : ''} onClick={sure === 'restart' ? leave(() => session.restart()) : ask('restart')}>{sure === 'restart' ? tr.restartSure : tr.restart}</button>}
+        {open && game.city.kind === 'first' && <button className={sure === 'skip' ? 'danger' : ''} onClick={sure === 'skip' ? leave(() => session.skip()) : ask('skip')}>{sure === 'skip' ? tr.skipSure : tr.skip}</button>}
         <button className="main" onClick={onClose}>{tr.back}</button>
       </div>
     </Sheet>
