@@ -132,6 +132,8 @@ importers:
 
   packages/lite-model: {}
 
+  packages/lite2-model: {}
+
   packages/persistence:
     dependencies:
       '@capital/content':
