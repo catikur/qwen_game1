@@ -39,8 +39,9 @@ export function validSetup(x: unknown): x is Setup {
 export type Replay = { ok: true; game: Game } | { ok: false; at: number; reason: Refusal | 'shape' | 'long'; game: Game };
 
 /** `setup` önce `validSetup`'tan geçmiş olmalı; `moves` geçmese de olur. */
-export function replay(setup: Setup, moves: readonly unknown[]): Replay {
+export function replay(setup: Setup, moves: unknown): Replay {
   let game = newGame(setup);
+  if (!Array.isArray(moves)) return { ok: false, at: 0, reason: 'shape', game };
   if (moves.length > JOURNAL.maxMoves) return { ok: false, at: JOURNAL.maxMoves, reason: 'long', game };
   for (const [at, move] of moves.entries()) {
     if (!validMove(move)) return { ok: false, at, reason: 'shape', game };

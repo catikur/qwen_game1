@@ -55,7 +55,7 @@ export const LEVEL_RATE = [0, 1, 2.2, 4.2] as const;
 
 // ------------------------------------------------------------------ gelir
 /** Dükkânın marjı: pazardan, işlemesi yanında, tarlasına kadar kendi zinciri. */
-export const MARGIN = { bought: 0.2, partial: 0.55, full: 0.85, industrial: 1.1 } as const;
+export const MARGIN = { bought: 0.2, partial: 0.55, full: 0.85, industrial: 1 } as const;
 export const EFFECT = {
   /** Tedarikçinin birinciden sonraki her seviyesi. */
   delivery: 0.2,
@@ -110,14 +110,14 @@ export const CITY_NAMES = 12;
 export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket'] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 /** Kuralların sayıları; öbürleri EFFECT ve MARGIN'de. */
-export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4 } as const;
+export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4, openCrowd: 0.5 } as const;
 
 export const RIVAL_IDS = ['kemal', 'deniz', 'aras'] as const;
 export type RivalId = (typeof RIVAL_IDS)[number];
-/** Rakibin bir binasının saatlik geliri: taban × güç. `buyout`: satın almanın bedeli, binanın rakibe daha getireceğinin katı. */
-export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94 }, plaza: 1.5, displaced: 0.75, buyout: 1.5 } as const;
+/** Rakibin bir binasının saatlik geliri: taban × güç. `displaced`: bayraklı arsası kapanınca kurduğu binanın payı. `buyout`: satın almanın bedeli, binanın rakibe daha getireceğinin katı. */
+export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94 }, plaza: 1.5, displaced: 0.9, buyout: 1.5 } as const;
 /** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
-export const RIVAL_GROWTH = { first: 1.07, step: 0.06, max: 1.31 } as const;
+export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36 } as const;
 
 export function rivalGrowth(no: number): number {
   return Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
@@ -131,6 +131,14 @@ export const MASTER_EFFECT = { architectBuildings: 3, estateMoves: 3, accountant
 
 export const PLAN_IDS = ['shift', 'guard', 'scout', 'flyers', 'wholesale'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
+/**
+ * Son gece sunulanlar: öbürleri yalnız ertesi güne yarıyor.
+ *
+ * `guard` rakibi durdurmuyor, bayraklı arsayı koruyor: rakip başka yere, biraz
+ * küçük kuruyor. Tamamen durdurduğunda her gece seçilecek tek doğru plandı
+ * (iyi robot %66 yerine %99 üç yıldız alıyordu).
+ */
+export const LAST_NIGHT_PLANS: readonly PlanId[] = ['shift', 'guard'];
 export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7 } as const;
 
 // ------------------------------------------------------------------ gazete
@@ -173,7 +181,7 @@ export const NEWS_ODDS = [0.5, 0.3, 0.2] as const;
  * kasa her ustalıkta kart fiyatının 3–10 katı kalıyor. `ease` son günlerde
  * kartın hâlâ almaya değmesi için: onsuz iyi oyuncu 6. gün kart almıyordu.
  */
-export const LAND_PRICE = { income: 20, ease: 60 } as const;
+export const LAND_PRICE = { income: 40, ease: 100 } as const;
 /** Kartın kat fiyatı, binanın bugünkü seviyesine göre: boş arsa, ikinci kat, üçüncü kat. */
 export const LEVEL_PRICE = [1, 2, 3.5] as const;
 /** Ek kart: aynı gün her seferinde iki katı. */

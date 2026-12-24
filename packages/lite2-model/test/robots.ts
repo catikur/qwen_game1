@@ -10,6 +10,7 @@ import {
   NEWS_ODDS,
   NIGHT_HOURS,
   PART_HOURS,
+  RIVAL,
   SALE_HOURS,
   apply,
   buyoutCost,
@@ -34,7 +35,7 @@ import {
   type Setup,
 } from '../src/index';
 
-export type RobotName = 'novice' | 'average' | 'planner' | 'buyer' | 'bread' | 'coffee' | 'fashion' | 'leather' | 'neighbour';
+export type RobotName = 'novice' | 'average' | 'planner' | 'buyer' | 'guard' | 'blocker' | 'bread' | 'coffee' | 'fashion' | 'leather' | 'neighbour';
 export interface Played {
   game: Game;
   stars: 1 | 2 | 3;
@@ -106,8 +107,23 @@ function bestOption(g: Game, list: Option[], focus: FamilyId | 'special' | null)
   return best;
 }
 
-/** Planın yarınki değeri, saatlik gelir cinsinden (kaba). */
-const PLAN_ORDER: Record<PlanId, number> = { wholesale: 5, shift: 4, flyers: 3, scout: 2, guard: 1 };
+/** `planner` gibi oynayıp tek bir kestirmeyi deneyenler: hiçbiri belirgin daha iyi çıkmamalı. */
+export const TRICKS: readonly RobotName[] = ['planner', 'buyer', 'guard', 'blocker'];
+
+/** Gece planının kaba değeri (₺). Rakibin kaybı iki kat sayılıyor: üç yıldız onun iki katını istiyor. */
+function planWorth(g: Game, plan: PlanId): number {
+  const { cash } = cityIncome(g);
+  if (plan === 'shift') return cash * NIGHT_HOURS * 0.5;
+  if (plan === 'wholesale') return 0.3 * Math.min(g.cash + cash * NIGHT_HOURS, 600 * g.landPrice);
+  if (plan === 'flyers') return cash * (3 * PART_HOURS + NIGHT_HOURS) * 0.13;
+  if (plan === 'scout') return cash * 2;
+  const flag = g.rival.next;
+  if (flag === null || g.live?.id === 'crunch') return 0;
+  // Bayraklı arsada kuracağı ile başka yerde kuracağının farkı, sona kadar.
+  const at = (rate: number): number => buyoutCost({ ...g, live: null, tiles: g.tiles.map((tile, i) => (i === flag ? { rival: true, copy: null, rate } : tile)) }, flag) / RIVAL.buyout;
+  const full = RIVAL.base * RIVAL.power[g.city.rival];
+  return 2 * (at(full * (g.city.land[flag] === 'plaza' ? RIVAL.plaza : 1)) - at(full * RIVAL.displaced));
+}
 
 function needsMet(g: Game, id: Game['paper']['ids'][number]): boolean {
   const { needs } = NEWS[id];
@@ -116,7 +132,7 @@ function needsMet(g: Game, id: Game['paper']['ids'][number]): boolean {
 
 function decide(g: Game, robot: RobotName, rng: Rng): Move {
   const smart = robot !== 'novice' && robot !== 'average';
-  const focus = robot === 'neighbour' ? 'special' : robot === 'planner' || robot === 'buyer' || !smart ? null : (robot as FamilyId);
+  const focus = robot === 'neighbour' ? 'special' : !smart || TRICKS.includes(robot) ? null : (robot as FamilyId);
   if (g.phase === 'paper') {
     if (!smart) return ['ready', rng.int(2)];
     const worth = g.paper.ids.map((id, n) => (id === g.paper.fake ? 0 : NEWS_ODDS[n]!) * (needsMet(g, id) ? 1 : 0.2));
@@ -126,8 +142,9 @@ function decide(g: Game, robot: RobotName, rng: Rng): Move {
   const stocked = g.tiles.findIndex((_, i) => stockWorth(g, i) > 0);
   if (stocked >= 0 && (g.live?.id === 'school' || (smart ? g.day <= 3 : rng.next() < 0.5))) return ['sell', stocked];
   if (g.phase === 'night') {
-    if (!smart) return ['sleep', rng.int(3)];
-    const worth = g.plans.map((plan) => PLAN_ORDER[plan]);
+    if (!smart) return ['sleep', rng.int(g.plans.length)];
+    if (robot === 'guard' && g.plans.includes('guard')) return ['sleep', g.plans.indexOf('guard')];
+    const worth = g.plans.map((plan) => planWorth(g, plan));
     return ['sleep', worth.indexOf(Math.max(...worth))];
   }
   if (g.phase === 'card') {
@@ -147,6 +164,10 @@ function decide(g: Game, robot: RobotName, rng: Rng): Move {
     const tile = buyoutForStars(g);
     if (tile !== null) return ['buyout', tile];
   }
+  if (robot === 'blocker') {
+    const from = blockerMove(g);
+    if (from !== null) return ['move', from, g.rival.next!];
+  }
   const cost = extraCost(g);
   if (smart ? g.extra < 5 && cost + 1.5 * cardPrice(g, 'bakery', 0) < g.cash : g.extra <= g.part && cost * 2 < g.cash) return ['extra'];
   return ['next'];
@@ -161,6 +182,27 @@ function buyoutForStars(g: Game): number | null {
   if (g.day < g.city.days || g.part < 2 || result(g).stars === 3) return null;
   const costs = g.tiles.flatMap((tile, i) => (tile && 'rival' in tile ? [[buyoutCost(g, i), i] as const] : [])).filter(([cost]) => cost <= g.cash);
   return costs.sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
+}
+
+/** Engelleyen robot: akşam, geliri en az azaltan binasını bayraklı arsaya taşıyor. */
+function blockerMove(g: Game): number | null {
+  const flag = g.rival.next;
+  if (g.part < 2 || g.moves < 1 || flag === null || g.tiles[flag]) return null;
+  const income = cityIncome(g, 'calm').total;
+  let best: number | null = null;
+  let bestIncome = income * 0.99;
+  g.tiles.forEach((tile, i) => {
+    if (!own(tile)) return;
+    const tiles = [...g.tiles];
+    tiles[flag] = tile;
+    tiles[i] = null;
+    const next = cityIncome({ ...g, tiles }, 'calm').total;
+    if (next >= bestIncome) {
+      bestIncome = next;
+      best = i;
+    }
+  });
+  return best;
 }
 
 export function mainFamily(g: Game): FamilyId | null {

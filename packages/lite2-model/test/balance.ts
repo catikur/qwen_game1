@@ -10,8 +10,8 @@
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { FAMILY_IDS, MASTER_IDS, MAX_MASTERS, SPECIAL_IDS, describeCity, stream, type FamilyId, type MasterId, type Setup } from '../src/index';
-import { playCity, type RobotName } from './robots';
+import { FAMILY_IDS, MASTER_IDS, MAX_MASTERS, RULE_IDS, SPECIAL_IDS, describeCity, stream, type FamilyId, type MasterId, type Setup } from '../src/index';
+import { TRICKS, playCity, type RobotName } from './robots';
 
 interface Row {
   group: string;
@@ -43,15 +43,17 @@ const PLAYERS: RobotName[] = ['novice', 'average', 'planner'];
 const CITIES = 240;
 /** İlk on şehrin her birinden ve sonrasından kaç tane. */
 const PEOPLE = 80;
+/** Her belediye kuralından kaç şehir: az şehirle iki kuralın farkı gürültüde kayboluyor. */
+const PER_RULE = 240;
 
 function jobs(): Job[] {
   const out: Job[] = [];
-  const add = (group: string, robots: RobotName[], cities: number, no: number): void => {
+  const add = (group: string, robots: readonly RobotName[], cities: number, no: number, only?: MasterId[]): void => {
     for (let n = 0; n < cities; n++) {
       const city = no * 1_000 + n;
       const seed = SEED + n * 17 + no * 7919;
       // Ustalar üç şehirde bir geliyor (holding Tur 126'da; hız §4.5'ten).
-      const masters: MasterId[] = stream(seed, 'offers', no).shuffle(MASTER_IDS).slice(0, Math.min(MAX_MASTERS, Math.floor(no / 3)));
+      const masters: MasterId[] = only ?? stream(seed, 'offers', no).shuffle(MASTER_IDS).slice(0, Math.min(MAX_MASTERS, Math.floor(no / 3)));
       const deck = describeCity(seed, POOL).families as readonly string[];
       for (const robot of robots) {
         if ((FAMILY_IDS as readonly string[]).includes(robot) && !deck.includes(robot)) continue;
@@ -62,7 +64,18 @@ function jobs(): Job[] {
   add('planlar', PLANS, CITIES, 1);
   add('mahalle', ['neighbour'], PEOPLE, 1);
   for (let no = 1; no <= 10; no++) add('ilk on şehir', PLAYERS, PEOPLE, no);
-  add('sonrası', [...PLAYERS, 'buyer'], PEOPLE * 2, 20);
+  add('sonrası', [...PLAYERS, ...TRICKS.filter((robot) => robot !== 'planner')], PEOPLE * 2, 20);
+  add('ustasız', ['planner'], PEOPLE, 5, []);
+  for (const master of MASTER_IDS) add(`usta ${master}`, ['planner'], PEOPLE, 5, [master]);
+  const found = new Map<string, number>(RULE_IDS.map((rule) => [rule, 0]));
+  for (let n = 0; [...found.values()].some((x) => x < PER_RULE); n++) {
+    const seed = SEED + 50_000 + n * 31;
+    const rule = describeCity(seed, POOL, 1).rules[0]!;
+    if (found.get(rule)! >= PER_RULE) continue;
+    found.set(rule, found.get(rule)! + 1);
+    const masters = stream(seed, 'offers', 10).shuffle(MASTER_IDS).slice(0, MAX_MASTERS);
+    out.push({ group: `kural ${rule}`, robot: 'planner', city: n, setup: { seed, no: 10, pool: POOL, masters, rules: 1, fixedHands: false } });
+  }
   return out;
 }
 
@@ -131,13 +144,26 @@ function report(rows: Row[], seconds: number): number {
   check('iyi oyuncu, 1–10. şehir', three.good <= 0.75, `${pct(three.good)} üç yıldız (en çok %75)`);
   check('orta oyuncu, 1–10. şehir', three.usual >= 0.15 && three.usual <= 0.45, `${pct(three.usual)} üç yıldız (%15–45)`);
   check('iyi oyuncu, sonrası', three.later <= 0.75, `${pct(three.later)} üç yıldız (en çok %75)`);
-  const bought = share(of('sonrası', 'buyer'), 3);
-  check('rakibi satın alan, sonrası', bought <= 0.75, `${pct(bought)} üç yıldız (en çok %75): satın alma bir seçenek, kestirme değil`);
+  // Kestirmeler: hep aynı düğmeye basmak iyi oyunun yerini tutmamalı.
+  for (const robot of TRICKS) {
+    if (robot === 'planner') continue;
+    const won = share(of('sonrası', robot), 3);
+    check(`kestirme: ${robot}`, won <= 0.75, `${pct(won)} üç yıldız (en çok %75)`);
+  }
   // Orta oyuncunun sonraki onluklardaki payı uzmanlıkları, sermayeyi ve açılımları bekliyor (Tur 125–126).
   console.log(`· orta oyuncu, sonrası: ${pct(share(of('sonrası', 'average'), 3))} üç yıldız (hedef %15–45, Tur 126'da denetlenecek)`);
   console.log(`· üç yıldız, 1.–10. şehir: ${PLAYERS.map((robot) => `${robot} ${Array.from({ length: 10 }, (_, i) => Math.round(share(of('ilk on şehir', robot).filter((r) => r.no === i + 1), 3) * 100)).join(' ')}`).join(' · ')}`);
 
-  // 6. Şehrin uzunluğu.
+  // 6. Hiçbir kural bedava yıldız değil, hiçbir usta yük değil.
+  const ease = RULE_IDS.map((rule) => [rule, share(of(`kural ${rule}`, 'planner'), 3)] as const);
+  const gap = Math.max(...ease.map(([, x]) => x)) - Math.min(...ease.map(([, x]) => x));
+  check('kuralların kolaylık farkı', gap <= 0.3, `${Math.round(gap * 100)} puan (en çok 30) · ${ease.map(([rule, x]) => `${rule} ${Math.round(x * 100)}`).join(', ')}`);
+  const alone = new Map(of('ustasız', 'planner').map((r) => [r.city, r]));
+  // Ustanın katkısı üç yıldız ölçüsüyle: değer ÷ rakip, aynı şehirde ustasız hâline oranla.
+  const help = MASTER_IDS.map((master) => [master, mean(of(`usta ${master}`, 'planner').map((r) => r.value / r.rival / (alone.get(r.city)!.value / alone.get(r.city)!.rival)))] as const);
+  check('ustaların katkısı', help.every(([, x]) => x >= 1 && x <= 1.35), `ustasıza oranla 1–1,35 · ${help.map(([master, x]) => `${master} ${x.toFixed(2)}`).join(', ')}`);
+
+  // 7. Şehrin uzunluğu.
   const cards = [...planner.values()].map((r) => r.picks);
   check('kart sayısı', mean(cards) >= 18 && mean(cards) <= 47, `ortalama ${mean(cards).toFixed(1)} (18–47), en az ${Math.min(...cards)}, en çok ${Math.max(...cards)}`);
 

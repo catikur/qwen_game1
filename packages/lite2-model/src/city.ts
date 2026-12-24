@@ -3,10 +3,12 @@ import {
   CHAINS,
   CITY_NAMES,
   DAYS,
+  FAMILY_IDS,
   RIVAL_IDS,
   RULE_IDS,
   SIZE,
   SOIL,
+  SPECIAL_IDS,
   SUPPORT_LAND,
   type BuildingId,
   type FamilyId,
@@ -71,8 +73,9 @@ function drawLand(seed: number, deck: readonly BuildingId[]): (LandId | null)[] 
 
 export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1): City {
   const rng = stream(seed, 'deck');
-  const families = rng.shuffle(pool.families).slice(0, 3);
-  const specials = rng.shuffle(pool.specials).slice(0, 3);
+  // Açılış sırası karışmasın: aynı tohum ve aynı açılanlar her zaman aynı şehir.
+  const families = rng.shuffle(FAMILY_IDS.filter((id) => pool.families.includes(id))).slice(0, 3);
+  const specials = rng.shuffle(SPECIAL_IDS.filter((id) => pool.specials.includes(id))).slice(0, 3);
   const deck: BuildingId[] = [...families.flatMap((f) => [...CHAINS[f]]), ...specials];
   return {
     seed,

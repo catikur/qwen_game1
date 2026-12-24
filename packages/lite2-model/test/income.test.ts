@@ -24,7 +24,7 @@ import {
 const near = (a: number, b: number, text = ''): void => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)), `${text} ${a} ≠ ${b}`);
 
 /** Düz arazide elle kurulmuş tahta. Karo 12 ortada; komşuları 7, 13, 17, 11. */
-function board(tiles: Record<number, BuildingId | Tile>, over: Partial<Board> & { land?: Record<number, City['land'][number]>; rules?: City['rules']; rival?: City['rival'] } = {}): Board {
+function board(tiles: Readonly<Record<number, BuildingId | Tile>>, over: Partial<Board> & { land?: Readonly<Record<number, City['land'][number]>>; rules?: City['rules']; rival?: City['rival'] } = {}): Board {
   const city: City = { ...describeCity(1, { families: ['bread', 'coffee', 'fashion'], specials: ['house', 'park', 'turbine'] }), land: Array(25).fill(null), rules: over.rules ?? [], rival: over.rival ?? 'kemal' };
   for (const [i, land] of Object.entries(over.land ?? {})) city.land[Number(i)] = land;
   const list: (Tile | null)[] = Array(25).fill(null);
@@ -34,12 +34,12 @@ function board(tiles: Record<number, BuildingId | Tile>, over: Partial<Board> & 
 const rate = (b: Board, i = 12, when?: 'now' | 'calm'): number => tileIncome(b, i, when).rate;
 const BAKERY = BUILDINGS.bakery.base;
 
-test('marj: yalnız fırın %20, değirmenle %55, tarlasıyla %85, organize sanayide %110', () => {
+test('marj: yalnız fırın %20, değirmenle %55, tarlasıyla %85, organize sanayide %100', () => {
   near(rate(board({ 12: 'bakery' })), BAKERY * 0.2);
   near(rate(board({ 12: 'bakery', 7: 'mill' })), BAKERY * 0.55);
   const full = board({ 12: 'bakery', 7: 'mill', 2: 'wheat' });
   near(rate(full), BAKERY * 0.85);
-  near(rate(board({ 12: 'bakery', 7: 'mill', 2: 'wheat' }, { rules: ['industrial'] })), BAKERY * 1.1);
+  near(rate(board({ 12: 'bakery', 7: 'mill', 2: 'wheat' }, { rules: ['industrial'] })), BAKERY);
   assert.deepEqual(supplyOf(full, 12), [7, 2]);
   assert.equal(tileIncome(full, 12).chain, 2);
   near(rate(board({ 12: 'bakery', 2: 'mill' })), BAKERY * 0.2, 'iki karo ötedeki değirmen sayılmaz');
@@ -51,9 +51,9 @@ test('tedarikçi: tarlalı olan ve yüksek seviyeli olan öne geçer', () => {
   assert.deepEqual(supplyOf(board({ 12: 'bakery', 7: 'mill', 17: { k: 'mill', l: 2 } }), 12), [17]);
 });
 
-test('aynı dükkân çoğalınca müşteri bölünür, serbest pazarda bölünmez; rakibin kopyası da böler', () => {
+test('aynı dükkân çoğalınca müşteri bölünür, serbest pazarda yarısı kadar; rakibin kopyası da böler', () => {
   near(rate(board({ 12: 'bakery', 0: 'bakery' })), BAKERY * 0.2 * 0.87);
-  near(rate(board({ 12: 'bakery', 0: 'bakery' }, { rules: ['openmarket'] })), BAKERY * 0.2);
+  near(rate(board({ 12: 'bakery', 0: 'bakery' }, { rules: ['openmarket'] })), BAKERY * 0.2 * 0.935);
   near(rate(board({ 12: 'bakery', 0: { rival: true, copy: 'bakery', rate: 80 } }, { rival: 'aras' })), BAKERY * 0.2 * 0.87);
   near(rate(board({ 12: 'bakery', 0: { rival: true, copy: null, rate: 80 } })), BAKERY * 0.2);
 });
@@ -121,6 +121,38 @@ test('un zammı: kendi unu olmayan fırın durur; hazırlıklıysa etkilenmez', 
   near(rate(board({ 12: 'bakery' }, { live: { id: 'flour', ready: false, tile: -1 } })), 0);
   near(rate(board({ 12: 'bakery' }, { live: { id: 'flour', ready: true, tile: -1 } })), BAKERY * 0.2);
   near(rate(board({ 12: 'bakery', 7: 'mill' }, { live: { id: 'flour', ready: false, tile: -1 } })), BAKERY * 0.55 * 2);
+});
+
+test('kıyı, esnaf birliği, usta ve el ilanı: her birinin payı', () => {
+  const water = { 7: 'water' } as const;
+  near(rate(board({ 12: 'cafe' }, { land: water })), BUILDINGS.cafe.base * 0.2 * 1.4);
+  near(rate(board({ 12: 'house' }, { land: water })), BUILDINGS.house.base * 1.4);
+  near(rate(board({ 12: 'bakery' }, { land: water })), BAKERY * 0.2, 'fırın kıyıyı sevmiyor');
+  near(rate(board({ 12: 'bakery', 0: 'cafe', 4: 'shoe' }, { rules: ['guild'] })), BAKERY * 0.2 * 1.16);
+  for (const [shop, master] of [['bakery', 'baker'], ['cafe', 'barista'], ['shoe', 'cobbler']] as const) near(rate(board({ 12: shop }, { masters: [master] })), BUILDINGS[shop].base * 0.2 * 1.3, master);
+  near(rate(board({ 12: { k: 'boutique', l: 1, color: 0 } }, { masters: ['tailor'] }), 12, 'calm'), BUILDINGS.boutique.base * 0.2 * 1.3);
+  near(rate(board({ 12: 'bakery' }, { boost: 'flyers' })), BAKERY * 0.2 * 1.25);
+  near(rate(board({ 12: 'bakery' }, { boost: 'flyers' }), 12, 'calm'), BAKERY * 0.2);
+});
+
+test('haberler: hangi bina, ne kadar; hazırlıklıysa daha çok', () => {
+  const cases = [
+    ['cold', { 12: 'cafe' }, {}, 2, 3],
+    ['cold', { 12: 'bakery' }, {}, 1, 1],
+    ['fashionweek', { 12: { k: 'boutique', l: 1, color: fashionColor(1, 1) } }, {}, 2, 3],
+    ['harvest', { 12: 'bakery', 7: 'mill', 2: 'wheat' }, {}, 1.8, 2.6],
+    ['harvest', { 12: 'bakery', 7: 'mill' }, {}, 1, 1],
+    ['festival', { 12: 'bakery', 7: 'park' }, {}, 1.8, 2.6],
+    ['tourists', { 12: 'bakery' }, { land: { 7: 'water' } }, 2, 3],
+    ['storm', { 12: 'mill', 7: 'turbine' }, {}, 1.8, 2.6],
+    ['critic', { 12: 'bakery' }, {}, 2, 3],
+  ] as const;
+  for (const [id, tiles, over, plain, ready] of cases) {
+    const base = rate(board(tiles, over));
+    near(rate(board(tiles, { ...over, live: { id, ready: false, tile: 12 } })), base * plain, id);
+    near(rate(board(tiles, { ...over, live: { id, ready: true, tile: 12 } })), base * ready, id);
+    near(rate(board(tiles, { ...over, live: { id, ready: true, tile: 12 } }), 12, 'calm'), rate(board(tiles, over), 12, 'calm'), id);
+  }
 });
 
 test('rastgele 300 tahta: gelir ne eksi ne NaN, nedenler dolu ve bilinen kodlardan', () => {

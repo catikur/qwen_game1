@@ -52,6 +52,11 @@ test('bozuk hamle sırası ve nedeniyle geri çevriliyor, hata fırlatmıyor', (
     assert.ok(!r.ok);
     assert.deepEqual([r.at, r.reason], [at, reason], JSON.stringify(moves));
   }
+  for (const notList of [null, undefined, {}, 'abc', 5]) {
+    const r = replay(setup(4), notList);
+    assert.ok(!r.ok);
+    assert.deepEqual([r.at, r.reason], [0, 'shape']);
+  }
   const { moves } = randomGame(setup(4), 7);
   const over = replay(setup(4), [...moves, ['next']]);
   assert.ok(!over.ok);
@@ -96,7 +101,7 @@ test('bozuk kurulum tanınıyor', () => {
  * değiştiyse yeni değeri buraya yaz; değiştirmediysen aynı tohum artık başka
  * şehir veriyor demektir ve kayıtlı oyunlar bozulur.
  */
-const GOLDEN = '3b3348e2dbf540e8';
+const GOLDEN = 'f8768e8837d5e902';
 
 test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor', () => {
   const games = Array.from({ length: 5 }, (_, seed) => [

@@ -12,6 +12,7 @@ import {
   EXTRA_CARD,
   FRESH_PRICE,
   LAND_PRICE,
+  LAST_NIGHT_PLANS,
   LEVEL_PRICE,
   MASTER_EFFECT,
   MAX_LEVEL,
@@ -111,8 +112,8 @@ function drawPaper(setup: Setup, city: City, day: number): Paper {
   return { ids, truth, fake, ready: null };
 }
 
-function drawPlans(setup: Setup, day: number): PlanId[] {
-  return stream(setup.seed, 'plans', day).shuffle(PLAN_IDS).slice(0, 3);
+function drawPlans(setup: Setup, city: City, day: number): PlanId[] {
+  return stream(setup.seed, 'plans', day).shuffle(day === city.days ? LAST_NIGHT_PLANS : PLAN_IDS).slice(0, 3);
 }
 
 /** Destenin o dağıtımdaki dizilişi: öndeki aile daha sık, seyrek aile daha az öne geliyor. */
@@ -221,10 +222,11 @@ function startDay(g: Game): void {
   g.moves = g.masters.includes('estate') ? MASTER_EFFECT.estateMoves : 1;
   g.live = null;
   // Onda bire yuvarlı: ekrandaki sayı ile hesap aynı olsun.
-  const income = cityIncome(g, 'calm').total;
+  // İlk gün hep 1: mimarın hazır binaları ilk dükkânı pahalandırmasın.
+  const income = g.day === 1 ? 0 : cityIncome(g, 'calm').total;
   g.landPrice = Math.max(g.landPrice, Math.round(10 + (income * 10) / (LAND_PRICE.income + income / LAND_PRICE.ease)) / 10);
   g.paper = drawPaper(g.setup, g.city, g.day);
-  g.plans = drawPlans(g.setup, g.day);
+  g.plans = drawPlans(g.setup, g.city, g.day);
   g.rival = { ...g.rival, next: chooseSite(g) };
 }
 
@@ -316,12 +318,12 @@ export function buyoutCost(g: Game, i: number): number {
 }
 
 /** Rakibin bu gece kuracağı arsa: sabahtan bayrakla belli. Yer yoksa null. */
-function chooseSite(g: Game): number | null {
+function chooseSite(g: Game, closed: number | null = null): number | null {
   const shops = g.tiles.flatMap((tile, i) => (own(tile) && BUILDINGS[own(tile)!.k].role === 'shop' ? [i] : []));
   let best: number | null = null;
   let bestScore = -Infinity;
   g.tiles.forEach((tile, i) => {
-    if (tile || g.city.land[i] === 'water') return;
+    if (tile || i === closed || g.city.land[i] === 'water') return;
     // Arsanın kendi zarı: başka arsanın dolması puanını değiştirmiyor.
     let score = stream(g.city.seed, 'rival', g.day, i).next() * 2 + (g.city.land[i] === 'plaza' ? 6 : 0);
     for (const j of neighbours(i, g.city.size)) {
@@ -338,12 +340,12 @@ function chooseSite(g: Game): number | null {
   return best;
 }
 
-function rivalBuilds(g: Game): void {
+function rivalBuilds(g: Game, guarded: boolean): void {
   let site = g.rival.next;
   let power = 1;
-  if (site !== null && g.tiles[site]) {
-    // Oyuncu bayraklı arsayı doldurdu: başka yere, daha küçük kuruyor.
-    site = chooseSite(g);
+  if (site !== null && (guarded || g.tiles[site])) {
+    // Bayraklı arsa bekçili ya da dolu: başka yere, daha küçük kuruyor.
+    site = chooseSite(g, site);
     power = RIVAL.displaced;
   }
   if (site === null) return;
@@ -358,7 +360,7 @@ function rivalBuilds(g: Game): void {
 function night(g: Game, plan: PlanId): void {
   earn(g, nightHours(g), plan === 'shift' ? PLAN_EFFECT.shift : 1);
   g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * nightHours(g) };
-  if (plan !== 'guard' && g.live?.id !== 'crunch') rivalBuilds(g);
+  if (g.live?.id !== 'crunch') rivalBuilds(g, plan === 'guard');
   if (g.day >= g.city.days) {
     // Satış günü: kalan mal da toptancıya gidiyor.
     g.tiles.forEach((_, i) => {

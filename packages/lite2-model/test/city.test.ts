@@ -81,3 +81,7 @@ test('neighbours: köşede 2, kenarda 3, içeride 4; satır taşmıyor', () => {
   assert.equal(neighbours(2, 5).length, 3);
   assert.deepEqual([...neighbours(12, 5)].sort((a, b) => a - b), [7, 11, 13, 17]);
 });
+
+test('oyuncunun açtıklarının sırası şehri değiştirmiyor', () => {
+  for (let seed = 0; seed < 200; seed++) assert.deepEqual(describeCity(seed, { families: [...POOL.families].reverse(), specials: [...POOL.specials].reverse() }), describeCity(seed, POOL));
+});

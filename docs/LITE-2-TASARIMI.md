@@ -101,6 +101,8 @@ Gerekçe tasarım notlarında ve DURUM'da.
      Biri öğlen gerçek oluyor.
   2. *Kart:* üç karttan birini seçip arsaya koyuyorsun. Her gün bir yenileme
      bedava. Ek kart parayla, fiyatı aynı gün içinde artıyor.
+     *Arsa fiyatı* her sabah belli oluyor: şehir zenginleştikçe pahalanıyor, gün
+     içinde değişmiyor, ucuzlamıyor (Tur 122; nedeni §4.8'de).
   3. *Gece planı:* sekiz plandan üçü sunuluyor (denemede beş plan vardı), biri
      seçiliyor. Hiçbir plan para kaybettirmiyor.
   4. *Rakip:* gece bir bina kuruyor. Yeri akşamdan bayrakla görünüyor.
@@ -168,6 +170,9 @@ marjla satıyor. "Yanında" dört komşu demek.
 Denemeden fark: Ayakkabıcı Moda'dan çıkıp kendi ailesine geçiyor, Moda'nın
 tarlası geliyor. Denemenin sayıları bu yüzden aynen taşınmıyor; denge yeniden
 ölçülecek.
+
+**Tur 122'nin ölçtüğü.** Dört aile ve dört özel binayla (Evler, Park, Türbin,
+Pazar Yeri) kazanan planın ana ailesi olma payları §8'deki bandın içinde.
 
 ### 4.4 Rakip
 
@@ -264,6 +269,34 @@ robotlarla oynatılır ve eli kilitleyen tohum elenir.
 
 Metin en çok iki kısa cümle; gerisi arsanın üstünde gösterilir. Oyunu bilen
 "Atla" diyebilir.
+
+### 4.8 Tur 122'de değişen kurallar
+
+Denemenin beş kuralı robotların ya da incelemenin önünde tutmadı.
+
+**Arsa fiyatı.** Denemede fiyat güne bağlıydı (6. gün 127 kat). Yavaş başlayan
+oyuncu fiyatın arkasında kalıyor, 3. günden sonra geliri hiç büyümüyordu; iyi
+oynayan ise hep her kartı alabiliyordu. Aradaki fark 14 kattı ve hiçbir rakip
+ikisine birden uygun olamıyordu. Fiyat artık şehrin sabahki gelirine bağlı. Kasa
+ikinci günden sonra her ustalıkta kart fiyatının 6–13 katı; iyi oyuncu ile acemi
+arasındaki fark 3,5 kat. İyi oynamak yine kazandırıyor (değer gelirle büyüyor), yalnız para
+herkes için bir karar olarak kalıyor. İlk gün fiyat herkese 1 kat, mimarla başlayana da.
+Rakip bundan etkilenmiyor.
+
+**Rakibi satın almak.** Denemede bedel 60 saatlik gelirdi: son akşam rakibin
+binalarını toplamak üç yıldızın kestirmesiydi. Bedel artık binanın rakibe şehrin
+sonuna kadar getireceğinin 1,5 katı. Arsayı boşaltmak için hâlâ anlamlı.
+
+**Bekçi.** Gece planı rakibi durdurmuyor, bayraklı arsayı koruyor: rakip o gece
+başka yere, onda biri küçük kuruyor. Tamamen durdurduğunda her gece seçilecek
+tek doğru düğmeydi (iyi robot %66 yerine %99 üç yıldız), yani §2'nin yasakladığı
+şey.
+
+**Son gece.** Yalnız o gece işe yarayan planlar sunuluyor: vardiya ve bekçi.
+Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
+
+**Açık pazar.** Aynı dükkânı çoğaltmanın cezasını kaldırmıyor, yarıya indiriyor:
+%89 yerine %70, öbür kurallar %50–65.
 
 ## 5. Görünüm ve his
 

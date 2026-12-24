@@ -162,10 +162,9 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
       const others = shopKinds(b).size - 1;
       if (others > 0) plus('guild', EFFECT.guild * others);
     }
-    if (!b.city.rules.includes('openmarket')) {
-      const same = b.tiles.filter((o) => o && ('rival' in o ? o.copy === t.k : o.k === t.k)).length - 1;
-      if (same > 0) by('crowd', 1 - Math.min(EFFECT.crowdMax, EFFECT.crowd * same));
-    }
+    const same = b.tiles.filter((o) => o && ('rival' in o ? o.copy === t.k : o.k === t.k)).length - 1;
+    // Açık pazar cezayı kaldırmıyor, yarıya indiriyor: kaldırdığında tek dükkânı çoğaltmak yetiyordu.
+    if (same > 0) by('crowd', 1 - Math.min(EFFECT.crowdMax, EFFECT.crowd * same) * (b.city.rules.includes('openmarket') ? RULE_EFFECT.openCrowd : 1));
     if (when === 'now' && b.boost === 'flyers') plus('flyers', EFFECT.flyers);
     const master = SHOP_MASTER[t.k];
     if (master && b.masters.includes(master)) plus('master', EFFECT.master);

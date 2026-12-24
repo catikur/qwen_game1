@@ -1068,9 +1068,17 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   — PR #152
 - **Oynanabilir deneme** (depo dışında, atılabilir): altı gün, 12 bina, üç
   rakip, gazete. Kullanıcı oynadı: "İkinci şehri istedim".
-- **Tur 121 · Lite 2'nin tasarım belgesi** (`docs/LITE-2-TASARIMI.md`) — bu PR.
-  Kullanıcı onayladı ("Belgeyi onayla"). Sıra belgenin §9'unda:
-  - 122 kurallar ve robotlar · 123 şehir ekranı (`/lite2/`) · 124 kalan aileler ·
+- **Tur 121 · Lite 2'nin tasarım belgesi** (`docs/LITE-2-TASARIMI.md`) — #153.
+  Kullanıcı onayladı ("Belgeyi onayla").
+- **Tur 122 · Lite 2'nin kuralları ve robotları** (`packages/lite2-model`) — bu PR.
+  - Dört aile, dört özel bina, üç rakip, altı kural, on iki haber; ekransız.
+  - Zarlar adlı sıralardan: aynı şehirde iki oyuncu aynı eli, haberi ve planı
+    görüyor.
+  - `pnpm lite2:balance` CI'da: robotlar 6.560 şehri 17 saniyede oynuyor.
+  - Beş kural ölçümle değişti: arsa fiyatı, satın alma, bekçi, açık pazar, son
+    gecenin planları.
+- Sırada (belgenin §9'u):
+  - 123 şehir ekranı (`/lite2/`) · 124 kalan aileler ·
     125 rakip, haber, kural, uzmanlık · 126 holding;
   - **127 oyuncu denemesi: devam kararı kullanıcının**;
   - 128 haftanın şehri ve sunucu · 129 iPhone ve Android paketi, üç dil ·
