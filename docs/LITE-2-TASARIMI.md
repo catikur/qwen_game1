@@ -174,6 +174,21 @@ tarlası geliyor. Denemenin sayıları bu yüzden aynen taşınmıyor; denge yen
 **Tur 122'nin ölçtüğü.** Dört aile ve dört özel binayla (Evler, Park, Türbin,
 Pazar Yeri) kazanan planın ana ailesi olma payları §8'deki bandın içinde.
 
+**Tur 124'ün netleştirdikleri.** 32 binanın hepsi oynanıyor. Belgenin açık
+bıraktığı yerler böyle dolduruldu:
+
+- **Teknoloji:** hediye kart iki seviye birden veriyor, fiyatı tek seviyenin.
+  Yalnız Elektronikçi varken ve kartın iki seviyelik yeri varsa geliyor.
+- **Enerji:** Şebeke başka işlemeleri ve onlardan mal alan dükkânları hızlandırır.
+  Yanında Şebeke olan Evler müşteri göndermez.
+- **Otomotiv:** mal gün boyu birikir, akşam bitince satılır; oyuncunun ayrıca
+  satması gerekmez. Taşınan bayinin malı kaybolmaz.
+- **Havacılık:** Havayolu bir şehrin iki ortak ailesinden biri olmaz, yalnız
+  destede çıkar.
+- **Depo:** ona değen binalar zincirde komşu sayılır; bir zincirde yalnız en
+  büyük depo kazandırır.
+- **Haber:** dört yeni ailenin haberi Tur 125'ten öne alındı.
+
 ### 4.4 Rakip
 
 Rakip aynı tahtaya bina koyuyor. Sıradaki arsası bayraklı: ondan önce al,
@@ -398,7 +413,7 @@ Her satır bir tur ve bir PR.
 | 122 | Kurallar: ayrı rastgelelik sıraları, ilk üç aile + Deri, dört özel bina, deste kuralı, robotlar | Robot ölçümü CI'da; dört planın farkı hedefte |
 | 123 | Şehir ekranı `/lite2/`: sahne, kart, önizleme, gazete, gece, satış, ilk şehrin öğretmesi | Üç ekran boyunda dokunarak baştan sona oynanıyor |
 | 124 | Kalan dört aile ve dört özel bina: kural, görünüm, denge | Sekiz ailenin hiçbiri ölü değil |
-| 125 | Altı rakip, 24 haber, 12 belediye kuralı, uzmanlıklar, sekiz gece planı, ses ve titreşim | Aynı robot ölçümü yeşil |
+| 125 | Altı rakip, 24 haber (on altısı Tur 124'te hazır), 12 belediye kuralı, uzmanlıklar, sekiz gece planı, ses ve titreşim | Aynı robot ölçümü yeşil |
 | 126 | Holding: harita, kâr payı, açılımlar, ustalar, sen yokken, büyükşehir | Hız hedefi robotla tutuyor |
 | **127** | **Oyuncu denemesi ve ayar** | Kullanıcı ve 3–5 kişi oynadı; **devam kararı kullanıcının** |
 | 128 | Haftanın şehri ve sunucu: doğrulama, bölümler, özel ligler, eşitleme | Yerel sunucuyla uçtan uca; dağıtım onayla |
