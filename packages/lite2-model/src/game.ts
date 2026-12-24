@@ -1,0 +1,505 @@
+/**
+ * Bir şehrin altı günü (docs/LITE-2-TASARIMI.md §4.1). Durum tek yönlü ilerliyor:
+ *
+ *   paper → (card → done) × 3 → night → paper … → end
+ *
+ * `apply` yeni bir durum döndürüyor, girdiye dokunmuyor. Zarların hepsi adlı
+ * sıralardan (rng.ts): bir hamle sonraki eli, haberi, planı değiştirmiyor.
+ */
+import {
+  BUILDINGS,
+  COLORS,
+  DAY_PRICE,
+  EXTRA_CARD,
+  FRESH_PRICE,
+  MASTER_EFFECT,
+  MAX_LEVEL,
+  NEWS,
+  NEWS_IDS,
+  NEWS_ODDS,
+  NIGHT_HOURS,
+  PART_HOURS,
+  PLAN_EFFECT,
+  PLAN_IDS,
+  RIVAL,
+  RULE_EFFECT,
+  SALE_HOURS,
+  START_CASH,
+  UPGRADE_PRICE,
+  WHOLESALE,
+  rivalGrowth,
+  CHAINS,
+  type BuildingId,
+  type Level,
+  type MasterId,
+  type NewsId,
+  type PlanId,
+} from './content';
+import { describeCity, neighbours, type City, type Pool } from './city';
+import { cityIncome, own, tileIncome, type Board, type Color, type OwnTile, type RivalTile, type Tile, type TileIncome } from './income';
+import { stream } from './rng';
+
+export interface Setup {
+  seed: number;
+  /** Oyuncunun kaçıncı şehri: rakip buna göre sertleşiyor. */
+  no: number;
+  pool: Pool;
+  masters: MasterId[];
+  rules: 1 | 2;
+  /** Haftanın şehri: el oyuncunun binasına göre düzeltilmiyor. */
+  fixedHands: boolean;
+}
+
+export interface Card {
+  k: BuildingId;
+  color?: Color;
+}
+/** `card`: el açık. `done`: bu anın kartı oynandı ya da geçildi. */
+export type Phase = 'paper' | 'card' | 'done' | 'night' | 'end';
+export interface Paper {
+  ids: NewsId[];
+  /** Gerçek çıkacak başlık. Ekran öğlene kadar göstermemeli. */
+  truth: NewsId;
+  /** Gazeteci ustanın üstünü çizdiği başlık. */
+  fake: NewsId | null;
+  ready: NewsId | null;
+}
+export interface Game extends Board {
+  setup: Setup;
+  tiles: (Tile | null)[];
+  phase: Phase;
+  part: 0 | 1 | 2;
+  cash: number;
+  hand: Card[];
+  /** Bu anda kaç kez el dağıtıldı (0: ilki). */
+  deals: number;
+  /** Bugün alınan ek kart, yenileme ve kalan taşıma. */
+  extra: number;
+  fresh: number;
+  moves: number;
+  paper: Paper;
+  plans: PlanId[];
+  rival: { cash: number; next: number | null };
+}
+
+export type Move =
+  | ['ready', number]
+  | ['place', number, number]
+  | ['pass']
+  | ['extra']
+  | ['fresh']
+  | ['move', number, number]
+  | ['buyout', number]
+  | ['sell', number]
+  | ['next']
+  | ['sleep', number];
+/** `phase` sırası değil · `cash` para yetmiyor · `tile` o karoya olmaz · `card` öyle bir seçenek yok · `limit` hakkı bitti · `empty` satılacak mal yok. */
+export type Refusal = 'phase' | 'cash' | 'tile' | 'card' | 'limit' | 'empty';
+export type Outcome = { ok: true; game: Game } | { ok: false; reason: Refusal };
+
+// ------------------------------------------------------------------ zarlar
+function drawPaper(setup: Setup, city: City, day: number): Paper {
+  // Bir haber üst üste iki gün çıkmasın: tek günler destenin bir yarısından, çiftler öbüründen.
+  const open = NEWS_IDS.filter((id) => NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k)));
+  const half = stream(setup.seed, 'news').shuffle(open).filter((_, i) => i % 2 === day % 2);
+  const rng = stream(setup.seed, 'news', day);
+  const ids = rng.shuffle(half).slice(0, NEWS_ODDS.length);
+  const truth = rng.weighted(ids, (id) => NEWS_ODDS[ids.indexOf(id)]!);
+  const fake = setup.masters.includes('journalist') ? rng.pick(ids.filter((id) => id !== truth)) : null;
+  return { ids, truth, fake, ready: null };
+}
+
+function drawPlans(setup: Setup, day: number): PlanId[] {
+  return stream(setup.seed, 'plans', day).shuffle(PLAN_IDS).slice(0, 3);
+}
+
+/** Destenin o dağıtımdaki dizilişi: öndeki aile daha sık, seyrek aile daha az öne geliyor. */
+function deckOrder(city: City, day: number, part: number, deal: number): Card[] {
+  const rng = stream(city.seed, 'hand', day, part, deal);
+  const color = stream(city.seed, 'color', day, part, deal).int(COLORS) as Color;
+  const left = [...city.deck];
+  const out: Card[] = [];
+  while (left.length) {
+    const k = rng.weighted(left, (id) => (BUILDINGS[id].family === city.common ? 4 : BUILDINGS[id].family === city.rare ? 2 : BUILDINGS[id].family ? 3 : 2));
+    left.splice(left.indexOf(k), 1);
+    out.push(k === 'boutique' ? { k, color } : { k });
+  }
+  return out;
+}
+
+/** Düzeltmesiz el: haftanın şehrinde herkes bunu görüyor. */
+export function handAt(city: City, day: number, part: number, deal: number, size: number): Card[] {
+  const order = deckOrder(city, day, part, deal);
+  // Oyunun ilk eli her zaman bir hikâye anlatıyor: dükkân, tedarikçisi ve bir özel bina.
+  if (day === 1 && part === 0 && deal === 0) {
+    const [, process, shop] = CHAINS[city.common];
+    const find = (k: BuildingId): Card => order.find((card) => card.k === k)!;
+    return [find(shop), find(process), order.find((card) => BUILDINGS[card.k].role === 'special')!];
+  }
+  return order.slice(0, size);
+}
+
+// ------------------------------------------------------------------ yer ve fiyat
+export function canPlace(g: Game, k: BuildingId, i: number): boolean {
+  if (!Number.isInteger(i) || i < 0 || i >= g.tiles.length || g.city.land[i] === 'water') return false;
+  const tile = g.tiles[i];
+  if (!tile) return true;
+  const mine = own(tile);
+  return !!mine && mine.k === k && mine.l < MAX_LEVEL;
+}
+
+/** Güncel kart fiyatı; `level` binanın bugünkü seviyesi (boş arsa 0). */
+export function cardPrice(g: Game, k: BuildingId, level: number): number {
+  let price = BUILDINGS[k].price * DAY_PRICE[g.day - 1]! * (1 + UPGRADE_PRICE * level);
+  if (g.city.rules.includes('vertical') && level > 0) price *= RULE_EFFECT.verticalUpgrade;
+  if (g.masters.includes('accountant')) price *= MASTER_EFFECT.accountantPrice;
+  if (g.live?.id === 'subsidy') price *= NEWS.subsidy.times![g.live.ready ? 1 : 0];
+  if (g.boost === 'wholesale') price *= PLAN_EFFECT.wholesalePrice;
+  return Math.round(price);
+}
+
+export function extraCost(g: Game): number {
+  let price = EXTRA_CARD.price * DAY_PRICE[g.day - 1]!;
+  for (let n = 0; n < g.extra; n++) price *= EXTRA_CARD.growth;
+  return Math.round(price);
+}
+
+/** Günde bir yenileme bedava, sonrakiler ek kart gibi giderek pahalı. */
+export function freshCost(g: Game): number {
+  if (g.fresh === 0) return 0;
+  let price = FRESH_PRICE * DAY_PRICE[g.day - 1]!;
+  for (let n = 1; n < g.fresh; n++) price *= EXTRA_CARD.growth;
+  return Math.round(price);
+}
+
+/** Kart kurulu bir şeye uyuyor mu: seviye atlatıyor ya da zincirin eksik halkası. */
+export function fits(g: Game, k: BuildingId): boolean {
+  if (g.tiles.some((tile, i) => own(tile)?.k === k && canPlace(g, k, i))) return true;
+  const family = BUILDINGS[k].family;
+  if (!family || !g.tiles.some((tile, i) => !tile && canPlace(g, k, i))) return false;
+  const has = (id: BuildingId): boolean => g.tiles.some((tile) => own(tile)?.k === id);
+  return !has(k) && CHAINS[family].some((id) => id !== k && has(id));
+}
+
+function dealHand(g: Game): void {
+  const size = g.boost === 'scout' ? PLAN_EFFECT.scoutCards : 3;
+  g.hand = handAt(g.city, g.day, g.part, g.deals, size);
+  if (g.setup.fixedHands) return;
+  // Holdingde iki kural (§4.2): elde en az bir kart uyuyor, en az biri alınabiliyor.
+  const spots = (k: BuildingId): number[] => g.tiles.flatMap((_, i) => (canPlace(g, k, i) ? [i] : []));
+  const placeable = deckOrder(g.city, g.day, g.part, g.deals).filter((card) => spots(card.k).length > 0);
+  const payable = (card: Card): boolean => spots(card.k).some((i) => cardPrice(g, card.k, own(g.tiles[i])?.l ?? 0) <= g.cash);
+  const suits = (card: Card): boolean => fits(g, card.k);
+  const inHand = (card: Card): boolean => g.hand.some((h) => h.k === card.k);
+  g.hand = g.hand.filter((card) => spots(card.k).length > 0);
+  for (const card of placeable) if (g.hand.length < size && !inHand(card)) g.hand.push(card);
+  /** Elde kurala uyan yoksa, dizilişte uyan ilk kart son sıraya geçiyor; `keep` öbür kuralın kartını koruyor. */
+  const ensure = (rule: (card: Card) => boolean, keep: (card: Card) => boolean): void => {
+    if (g.hand.some(rule)) return;
+    const card = placeable.find(rule);
+    if (!card) return;
+    let at = g.hand.length - 1;
+    if (g.hand.filter(keep).length === 1 && keep(g.hand[at]!) && !keep(card)) at -= 1;
+    g.hand[at] = card;
+  };
+  ensure(suits, () => false);
+  const both = placeable.find((card) => suits(card) && payable(card));
+  if (!g.hand.some(payable) && both) g.hand[g.hand.length - 1] = both;
+  else ensure(payable, suits);
+}
+
+// ------------------------------------------------------------------ akış
+function startDay(g: Game): void {
+  g.phase = 'paper';
+  g.part = 0;
+  g.hand = [];
+  g.deals = 0;
+  g.extra = 0;
+  g.fresh = 0;
+  g.moves = g.masters.includes('estate') ? MASTER_EFFECT.estateMoves : 1;
+  g.live = null;
+  g.paper = drawPaper(g.setup, g.city, g.day);
+  g.plans = drawPlans(g.setup, g.day);
+  g.rival = { ...g.rival, next: chooseSite(g) };
+}
+
+export function newGame(setup: Setup): Game {
+  const city = describeCity(setup.seed, setup.pool, setup.rules);
+  const g: Game = {
+    setup,
+    city,
+    tiles: Array(city.size * city.size).fill(null),
+    masters: setup.masters,
+    day: 1,
+    live: null,
+    boost: null,
+    phase: 'paper',
+    part: 0,
+    cash: START_CASH,
+    hand: [],
+    deals: 0,
+    extra: 0,
+    fresh: 0,
+    moves: 1,
+    paper: { ids: [], truth: NEWS_IDS[0], fake: null, ready: null },
+    plans: [],
+    rival: { cash: 0, next: null },
+  };
+  if (setup.masters.includes('architect')) {
+    // Eski mahalle: ilk elin zincirine yarayan hazır binalar.
+    const [raw, process] = CHAINS[city.common];
+    const spots = stream(setup.seed, 'masters').shuffle(g.tiles.flatMap((_, i) => (city.land[i] ? [] : [i])));
+    const old: BuildingId[] = [process, raw, city.specials[0]!];
+    old.slice(0, MASTER_EFFECT.architectBuildings).forEach((k, i) => (g.tiles[spots[i]!] = { k, l: 1 }));
+  }
+  startDay(g);
+  return g;
+}
+
+/** Ayakkabıcının bugünkü toptan değeri. */
+export function stockWorth(g: Game, i: number): number {
+  const tile = own(g.tiles[i]);
+  if (!tile?.stock) return 0;
+  const waited = Math.min(WHOLESALE.length - 1, g.day - (tile.since ?? g.day));
+  const school = g.live?.id === 'school' ? NEWS.school.times![g.live.ready ? 1 : 0] : 1;
+  return tile.stock * WHOLESALE[waited]! * school;
+}
+
+function sellStock(g: Game, i: number): void {
+  g.cash += stockWorth(g, i);
+  g.tiles[i] = { ...(g.tiles[i] as OwnTile), stock: 0, since: g.day };
+}
+
+/** Gelirin saatlerini işletiyor: nakit kasaya, ayakkabı stoğa. */
+function earn(g: Game, hours: number, times = 1): void {
+  const { cash, rates } = cityIncome(g);
+  g.cash += cash * hours * times;
+  g.tiles.forEach((tile, i) => {
+    const t = own(tile);
+    if (t?.k === 'shoe') g.tiles[i] = { ...t, stock: (t.stock ?? 0) + rates[i]! * hours * times, since: t.stock ? t.since! : g.day };
+  });
+}
+
+/** Rakibin saatlik geliri: binaları her gün büyüyor. */
+export function rivalRate(g: Game): number {
+  let growth = 1;
+  for (let day = 1; day < g.day; day++) growth *= rivalGrowth(g.setup.no);
+  return growth * g.tiles.reduce((sum, tile) => sum + (tile && 'rival' in tile ? tile.rate : 0), 0);
+}
+
+export function buyoutCost(g: Game, i: number): number {
+  const tile = g.tiles[i];
+  if (!tile || !('rival' in tile)) return 0;
+  let growth = 1;
+  for (let day = 1; day < g.day; day++) growth *= rivalGrowth(g.setup.no);
+  const half = g.live?.id === 'crunch' && g.live.ready ? NEWS.crunch.times![1] : 1;
+  return Math.round(tile.rate * growth * RIVAL.buyoutHours * half);
+}
+
+/** Rakibin bu gece kuracağı arsa: sabahtan bayrakla belli. Yer yoksa null. */
+function chooseSite(g: Game): number | null {
+  const shops = g.tiles.flatMap((tile, i) => (own(tile) && BUILDINGS[own(tile)!.k].role === 'shop' ? [i] : []));
+  let best: number | null = null;
+  let bestScore = -Infinity;
+  g.tiles.forEach((tile, i) => {
+    if (tile || g.city.land[i] === 'water') return;
+    // Arsanın kendi zarı: başka arsanın dolması puanını değiştirmiyor.
+    let score = stream(g.city.seed, 'rival', g.day, i).next() * 2 + (g.city.land[i] === 'plaza' ? 6 : 0);
+    for (const j of neighbours(i, g.city.size)) {
+      const at = own(g.tiles[j]);
+      if (!at) continue;
+      if (g.city.rival === 'deniz' && shops.includes(j)) score += at.l * (at.k === 'boutique' ? 6 : 5);
+      if (g.city.rival === 'kemal') score += 1;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  return best;
+}
+
+function rivalBuilds(g: Game): void {
+  let site = g.rival.next;
+  let power = 1;
+  if (site !== null && g.tiles[site]) {
+    // Oyuncu bayraklı arsayı doldurdu: başka yere, daha küçük kuruyor.
+    site = chooseSite(g);
+    power = RIVAL.displaced;
+  }
+  if (site === null) return;
+  const tile: RivalTile = { rival: true, copy: null, rate: RIVAL.base * RIVAL.power[g.city.rival] * power * (g.city.land[site] === 'plaza' ? RIVAL.plaza : 1) };
+  if (g.city.rival === 'aras') {
+    const shops = g.tiles.flatMap((t) => (own(t) && BUILDINGS[own(t)!.k].role === 'shop' ? [own(t)!] : []));
+    tile.copy = shops.length ? shops.reduce((a, b) => (b.l > a.l ? b : a)).k : null;
+  }
+  g.tiles[site] = tile;
+}
+
+function night(g: Game, plan: PlanId): void {
+  const long = g.city.rules.includes('nightlife') ? RULE_EFFECT.nightlife : 1;
+  earn(g, NIGHT_HOURS, (plan === 'shift' ? PLAN_EFFECT.shift : 1) * long);
+  g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * NIGHT_HOURS * long };
+  if (plan !== 'guard' && g.live?.id !== 'crunch') rivalBuilds(g);
+  if (g.day >= g.city.days) {
+    // Satış günü: kalan mal da toptancıya gidiyor.
+    g.tiles.forEach((_, i) => {
+      if (stockWorth(g, i) > 0) sellStock(g, i);
+    });
+    g.live = null;
+    g.boost = null;
+    g.hand = [];
+    g.phase = 'end';
+    return;
+  }
+  g.boost = plan;
+  g.day += 1;
+  startDay(g);
+}
+
+const refuse = (reason: Refusal): Outcome => ({ ok: false, reason });
+
+export function apply(game: Game, move: Move): Outcome {
+  const g: Game = { ...game, tiles: [...game.tiles] };
+  const done: Outcome = { ok: true, game: g };
+  const playing = g.phase === 'card' || g.phase === 'done';
+  switch (move[0]) {
+    case 'ready': {
+      if (g.phase !== 'paper') return refuse('phase');
+      const id = g.paper.ids[move[1]];
+      if (!id) return refuse('card');
+      g.paper = { ...g.paper, ready: id };
+      g.phase = 'card';
+      dealHand(g);
+      return done;
+    }
+    case 'place': {
+      if (g.phase !== 'card') return refuse('phase');
+      const card = g.hand[move[1]];
+      const i = move[2];
+      if (!card) return refuse('card');
+      if (!canPlace(g, card.k, i)) return refuse('tile');
+      const old = own(g.tiles[i]);
+      const cost = cardPrice(g, card.k, old?.l ?? 0);
+      if (cost > g.cash) return refuse('cash');
+      g.cash -= cost;
+      g.tiles[i] = { ...(old ?? {}), k: card.k, l: ((old?.l ?? 0) + 1) as Level, ...(card.color === undefined ? {} : { color: card.color }) };
+      g.phase = 'done';
+      return done;
+    }
+    case 'pass':
+      if (g.phase !== 'card') return refuse('phase');
+      g.phase = 'done';
+      return done;
+    case 'extra': {
+      if (g.phase !== 'done') return refuse('phase');
+      const cost = extraCost(g);
+      if (cost > g.cash) return refuse('cash');
+      g.cash -= cost;
+      g.extra += 1;
+      g.deals += 1;
+      g.phase = 'card';
+      dealHand(g);
+      return done;
+    }
+    case 'fresh': {
+      if (g.phase !== 'card') return refuse('phase');
+      const cost = freshCost(g);
+      if (cost > g.cash) return refuse('cash');
+      g.cash -= cost;
+      g.fresh += 1;
+      g.deals += 1;
+      dealHand(g);
+      return done;
+    }
+    case 'move': {
+      if (!playing) return refuse('phase');
+      const [, from, to] = move;
+      if (!own(g.tiles[from]) || g.tiles[to] !== null || g.city.land[to] === 'water') return refuse('tile');
+      if (g.moves < 1) return refuse('limit');
+      g.moves -= 1;
+      g.tiles[to] = g.tiles[from]!;
+      g.tiles[from] = null;
+      return done;
+    }
+    case 'buyout': {
+      if (!playing) return refuse('phase');
+      const tile = g.tiles[move[1]];
+      if (!tile || !('rival' in tile)) return refuse('tile');
+      const cost = buyoutCost(g, move[1]);
+      if (cost > g.cash) return refuse('cash');
+      g.cash -= cost;
+      g.tiles[move[1]] = null;
+      return done;
+    }
+    case 'sell':
+      if (!playing && g.phase !== 'night') return refuse('phase');
+      if (stockWorth(g, move[1]) <= 0) return refuse('empty');
+      sellStock(g, move[1]);
+      return done;
+    case 'next': {
+      if (g.phase !== 'done') return refuse('phase');
+      earn(g, PART_HOURS);
+      g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * PART_HOURS };
+      if (g.part === 2) {
+        g.phase = 'night';
+        g.hand = [];
+        return done;
+      }
+      g.part = (g.part + 1) as 1 | 2;
+      if (g.part === 1) turnOut(g);
+      g.deals = 0;
+      g.phase = 'card';
+      dealHand(g);
+      return done;
+    }
+    case 'sleep': {
+      if (g.phase !== 'night') return refuse('phase');
+      const plan = g.plans[move[1]];
+      if (!plan) return refuse('card');
+      night(g, plan);
+      return done;
+    }
+  }
+}
+
+/** Öğlen: üç başlıktan biri gerçek oluyor. */
+function turnOut(g: Game): void {
+  const id = g.paper.truth;
+  let tile = -1;
+  if (id === 'critic') {
+    // Yemek yazarı en çok kazanan dükkâna geliyor.
+    let best = 0;
+    g.tiles.forEach((t, i) => {
+      if (!own(t) || BUILDINGS[own(t)!.k].role !== 'shop') return;
+      const { rate } = tileIncome(g, i);
+      if (rate > best) {
+        best = rate;
+        tile = i;
+      }
+    });
+  }
+  g.live = { id, ready: g.paper.ready === id, tile };
+}
+
+/** Kartı koymadan önce: bedeli, gelirin farkı ve kimleri etkilediği. Koyulamıyorsa null. */
+export function preview(g: Game, card: number, i: number): { cost: number; delta: number; own: TileIncome; others: number[] } | null {
+  const picked = g.hand[card];
+  if (g.phase !== 'card' || !picked || !canPlace(g, picked.k, i)) return null;
+  const old = own(g.tiles[i]);
+  const tiles = [...g.tiles];
+  tiles[i] = { ...(old ?? {}), k: picked.k, l: ((old?.l ?? 0) + 1) as Level, ...(picked.color === undefined ? {} : { color: picked.color }) };
+  const next: Board = { ...g, tiles };
+  const before = cityIncome(g, 'calm');
+  const after = cityIncome(next, 'calm');
+  const others = after.rates.flatMap((rate, j) => (j !== i && Math.abs(rate - before.rates[j]!) > 1e-9 ? [j] : []));
+  return { cost: cardPrice(g, picked.k, old?.l ?? 0), delta: after.total - before.total, own: tileIncome(next, i, 'calm'), others };
+}
+
+/** Değer: kasa + sakin günün gelirinden `SALE_HOURS` saat; rakibinki de aynı ölçüyle. */
+export function result(g: Game): { value: number; rival: number; stars: 1 | 2 | 3 } {
+  const stock = g.tiles.reduce((sum, _, i) => sum + stockWorth({ ...g, live: null }, i), 0);
+  const value = g.cash + stock + cityIncome(g, 'calm').total * SALE_HOURS;
+  const rival = g.rival.cash + rivalRate(g) * SALE_HOURS;
+  return { value, rival, stars: value >= rival * 2 ? 3 : value > rival ? 2 : 1 };
+}
