@@ -25,11 +25,11 @@ import {
   Vector3,
   WebGLRenderer,
 } from 'three';
-import { BUILDING_IDS, own, type BuildingId, type Card, type Color as Fashion, type FamilyId, type Game, type LandId, type Level, type Tile } from '@capital/lite2-model';
-import { flagOf, type Light } from '../cues';
-import type { Mark } from '../pick';
+import { BUILDING_IDS, SPECS, own, type BuildingId, type Color as Fashion, type FamilyId, type Game, type LandId, type Level, type ShopId, type Tile } from '@capital/lite2-model';
+import { flagsOf, offerAt, type Light } from '../cues';
+import type { Look, Mark } from '../pick';
 import { night, skin } from './bake';
-import { FAMILY_COLOR, building, flagpole, parcel, rivalBuilding, truck } from './buildings';
+import { FAMILY_COLOR, building, flagpole, offerSign, parcel, rivalBuilding, truck } from './buildings';
 import { HEIGHT, ground } from './ground';
 import { Clock } from './clock';
 
@@ -201,7 +201,10 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     if (!cache.has(key)) cache.set(key, make());
     return cache.get(key)!.clone();
   }
-  const mine = (card: Card, l: Level): Group => model(`${portraitKey(card.k, card.color)}/${l}`, () => building(card.k, l, card.color));
+  const mine = ({ k, color, spec }: Look, l: Level): Group => {
+    const path = spec ? ((SPECS[k as ShopId] as readonly string[]).indexOf(spec) as 0 | 1) : undefined;
+    return model(`${portraitKey(k, color)}/${l}/${path ?? ''}`, () => building(k, l, color, path));
+  };
   const track = (root: Object3D, on: boolean): void =>
     root.traverse((o) => {
       if (!o.userData.spin) return;
@@ -262,13 +265,14 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     spinning.clear();
     rings.clear();
     hints.length = 0;
-    ghostly = pole = null;
+    ghostly = null;
+    poles.length = 0;
     cars.length = 0;
     slots = Array(size * size).fill(null);
     const { board, around } = ground(kinds, size);
     land.add(board, around);
     g.tiles.forEach((t, i) => void tile(i, t, 'set'));
-    flag(flagOf(g));
+    signs(flagsOf(g), offerAt(g));
     reshade();
   }
 
@@ -311,7 +315,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
 
   // ------------------------------------------------------------ önizleme ve bayrak
   let ghostly: { root: Group; under: Group | null; y: number } | null = null;
-  function ghost(card: Card | null, l: Level, i: number | null): void {
+  function ghost(card: Look | null, l: Level, i: number | null): void {
     if (ghostly) {
       track(ghostly.root, false);
       over.remove(ghostly.root);
@@ -337,22 +341,24 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     reshade();
   }
   const GHOST = skin(0.86);
-  let pole: Group | null = null;
-  function flag(i: number | null): void {
-    if (pole) over.remove(pole);
-    pole = null;
-    if (i !== null) {
-      pole = model('flag', flagpole);
+  const poles: Group[] = [];
+  /** Rakibin bu gece kuracağı arsaların bayrakları ve almak istediği binanın köşesindeki tabela. */
+  function signs(flags: number[], offer: number | null): void {
+    const stand = (root: Group, i: number, dx: number, dz: number): void => {
       const [x, y, z] = place(i);
-      // Arsada bina varsa bayrak köşesinde: ikisi de görünsün.
-      pole.position.set(x, y + 0.02, z);
-      over.add(pole);
-    }
+      root.position.set(x + dx, y + 0.02, z + dz);
+      over.add(root);
+      poles.push(root);
+    };
+    for (const root of poles) over.remove(root);
+    poles.length = 0;
+    for (const i of flags) stand(model('flag', flagpole), i, 0, 0);
+    if (offer !== null) stand(model('offer', offerSign), offer, -0.3, 0.42);
     draw();
   }
   function hover(now: number): void {
     if (ghostly) ghostly.root.position.y = ghostly.y + 0.07 + Math.sin(now / 200) * 0.03;
-    if (pole) pole.rotation.y = Math.sin(now / 430) * 0.32;
+    for (const root of poles) root.rotation.y = Math.sin(now / 430) * 0.32;
     RING.open.opacity = 0.62 + 0.18 * Math.sin(now / 300);
     HINT.opacity = 0.62 + 0.38 * Math.sin(now / 210);
   }
@@ -610,7 +616,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     light,
     marks,
     ghost,
-    flag,
+    signs,
     roads,
     goods,
     glow,

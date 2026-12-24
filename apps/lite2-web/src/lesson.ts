@@ -32,6 +32,6 @@ export function lesson(g: Game): Lesson | null {
   }
   if (g.phase === 'paper') return g.day === 2 ? say('paper') : null;
   if (g.part !== 0 || g.phase !== 'card') return null;
-  if (g.day === 3 && g.rival.next !== null) return say('flag', [g.rival.next]);
+  if (g.day === 3 && g.rival.next.length) return say('flag', [...g.rival.next]);
   return g.day === g.city.days ? say('plan') : null;
 }

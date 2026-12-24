@@ -52,10 +52,15 @@ test('kart seçiliyken başka binaya dokunmak onu anlatıyor; büyütülebilen b
   assert.deepEqual(tapTile(g, { ...NOTHING, card: 1 }, 7).pick, { ...NOTHING, card: 1, tile: 7 });
 });
 
-test('taşıma: hedef boş arsa; dolu arsa ve kıyı olmuyor, vazgeçilebiliyor', () => {
+test('taşıma: ilk dokunuş farkı gösteriyor, ikincisi taşıyor; dolu arsa ve kıyı olmuyor, vazgeçilebiliyor', () => {
   const g = run(start, ['place', 0, 7]);
   const moving = { ...NOTHING, moving: 7 };
-  assert.deepEqual(tapTile(g, moving, 3), { pick: NOTHING, move: ['move', 7, 3] });
+  const seen = { ...moving, tile: 3 };
+  assert.deepEqual(tapTile(g, moving, 3), { pick: seen });
+  assert.deepEqual(tapTile(g, seen, 3), { pick: NOTHING, move: ['move', 7, 3] });
+  assert.deepEqual(tapTile(g, seen, 8), { pick: { ...moving, tile: 8 } }, 'başka arsa yalnız önizlemeyi taşıyor');
+  assert.deepEqual(tapTile(g, seen, 14), { pick: seen, refused: 'tile' });
+  assert.deepEqual(tapTile(g, seen, null), { pick: NOTHING });
   assert.deepEqual(tapTile(g, moving, 14), { pick: moving, refused: 'tile' });
   assert.deepEqual(tapTile(g, moving, 7), { pick: NOTHING });
   assert.deepEqual(of(marks(g, moving), 'open').length, 25 - 3 - 1);
@@ -72,6 +77,17 @@ test('işaretler: kurulabilen arsalar, büyütülebilen bina, seçilen ve etkile
   // Aynısından ikinci dükkân: eskisinin müşterisi bölünüyor.
   const second = marks(g, { ...NOTHING, card: 1, tile: 20 });
   assert.deepEqual([of(second, 'chosen'), of(second, 'hurts')], [[20], [7]]);
+});
+
+test('taşırken seçilen arsada binanın kendisi beliriyor, etkilenen komşular işaretli', () => {
+  const g: Game = { ...run(start, ['place', 0, 7]), tiles: start.tiles.map((_, i) => (i === 7 ? { k: 'cafe', l: 3, spec: 'library' } : i === 8 ? { k: 'boutique', l: 1 } : i === 2 ? { k: 'house', l: 1 } : null)) };
+  const seen = { ...NOTHING, moving: 7, tile: 13 };
+  assert.deepEqual(ghostOf(g, seen), { card: g.tiles[7], tile: 13, level: 3 });
+  const list = marks(g, seen);
+  assert.deepEqual([of(list, 'chosen').sort((a, b) => a - b), of(list, 'helps')], [[7, 13], [8]]);
+  // Butiğin komşusu olan mahalle fırını gidince butik yitiriyor.
+  const local: Game = { ...g, tiles: g.tiles.map((tile, i) => (i === 7 ? { k: 'bakery', l: 3, spec: 'local' } : tile)) };
+  assert.deepEqual(of(marks(local, { ...NOTHING, moving: 7, tile: 20 }), 'hurts'), [8]);
 });
 
 test('hiçbir boş arsa öbürlerinden farklı işaretlenmiyor: en iyisini oyuncu buluyor', () => {

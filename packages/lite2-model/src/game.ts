@@ -444,7 +444,7 @@ function worthOf(g: Game, i: number): number {
   return cityIncome(g, 'calm').total - cityIncome({ ...g, tiles: g.tiles.map((tile, j) => (j === i ? null : tile)) }, 'calm').total;
 }
 
-/** Ela çift günlerin sabahı bir binana talip: fiyatı, binanın satışa kadar getireceğine yakın; bazen altı, bazen üstü. */
+/** Ela çift günlerin sabahı bir binana talip: fiyatı, binanın bugünkü geliriyle satışa kadar getireceğinin katı (`RIVAL.offer`). */
 function makeOffer(g: Game): Game['rival']['offer'] {
   if (g.city.rival !== 'ela' || g.day % 2) return null;
   const wanted = g.tiles.flatMap((tile, i) => (own(tile) && !UNIQUE.includes(own(tile)!.k) && worthOf(g, i) >= 1 ? [i] : []));
@@ -709,16 +709,18 @@ export function specPreview(g: Game, i: number, n: 0 | 1): { delta: number; toda
   return { delta: cityIncome(next, 'calm').total - cityIncome(g, 'calm').total, today: cityIncome(next).total - cityIncome(g).total };
 }
 
-export interface Preview {
-  cost: number;
-  /** Kart konunca binanın seviyesi (hediye kart iki seviye). */
-  level: Level;
+export interface Change {
   /** Sakin günün gelirine kattığı: şehrin değeri buna bakıyor. */
   delta: number;
   own: TileIncome;
   others: { tile: number; delta: number }[];
   /** Bugünkü geliri ne kadar değiştiriyor ve sakin günden farkının nedenleri (haber, moda, el ilanı). */
   today: { delta: number; reasons: Reason[] };
+}
+export interface Preview extends Change {
+  cost: number;
+  /** Kart konunca binanın seviyesi (hediye kart iki seviye). */
+  level: Level;
 }
 /** Kartı koymadan önce: bedeli, gelirin farkı ve hangi binanın saatlik gelirini ne kadar değiştirdiği. Koyulamıyorsa null. */
 export function preview(g: Game, card: number, i: number): Preview | null {
@@ -729,13 +731,36 @@ export function preview(g: Game, card: number, i: number): Preview | null {
   const level = levelAfter(picked, old?.l ?? 0);
   tiles[i] = { ...(old ?? {}), k: picked.k, l: level, ...(picked.color === undefined ? {} : { color: picked.color }) };
   const next: Board = { ...g, tiles };
+  return { cost: cardPrice(g, picked.k, old?.l ?? 0), level, ...change(g, next, i) };
+}
+
+/** İki tahtanın farkı; `i` konan ya da taşınan binanın yeni yeri, `from` eskisi. */
+function change(g: Game, next: Board, i: number, from = i): Change {
   const before = cityIncome(g, 'calm');
   const after = cityIncome(next, 'calm');
-  const others = after.rates.flatMap((rate, j) => (j !== i && Math.abs(rate - before.rates[j]!) > 1e-9 ? [{ tile: j, delta: rate - before.rates[j]! }] : []));
+  const others = after.rates.flatMap((rate, j) => (j !== i && j !== from && Math.abs(rate - before.rates[j]!) > 1e-9 ? [{ tile: j, delta: rate - before.rates[j]! }] : []));
   const calm = tileIncome(next, i, 'calm');
   const reasons = tileIncome(next, i).reasons.filter((r) => !calm.reasons.some((c) => c.code === r.code && c.value === r.value));
   const today = { delta: cityIncome(next).total - cityIncome(g).total, reasons };
-  return { cost: cardPrice(g, picked.k, old?.l ?? 0), level, delta: after.total - before.total, own: calm, others, today };
+  return { delta: after.total - before.total, own: calm, others, today };
+}
+
+/** Binayı taşımadan önce: gelirin farkı. Taşıma hakkına bakmıyor; oraya taşınamıyorsa null. */
+export function movePreview(g: Game, from: number, to: number): Change | null {
+  if (!canMove(g, from, to)) return null;
+  const tiles = [...g.tiles];
+  tiles[to] = tiles[from]!;
+  tiles[from] = null;
+  const live = g.live?.tile === from ? { ...g.live, tile: to } : g.live;
+  return change(g, { ...g, tiles, live }, to, from);
+}
+
+/** Ela'nın teklifi kabul edilirse: kasaya girecek para (birikmiş malıyla) ve şehrin sakin günde yitireceği gelir. */
+export function dealPreview(g: Game): { tile: number; cash: number; delta: number } | null {
+  const { offer } = g.rival;
+  if (!offer) return null;
+  const tiles = g.tiles.map((tile, i) => (i === offer.tile ? rivalTile(g, i, RIVAL.offer.rate) : tile));
+  return { tile: offer.tile, cash: offer.price + stockWorth(g, offer.tile), delta: cityIncome({ ...g, tiles }, 'calm').total - cityIncome(g, 'calm').total };
 }
 
 /** Değer: kasa + sakin günün gelirinden `SALE_HOURS` saat; rakibinki de aynı ölçüyle. */

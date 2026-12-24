@@ -28,7 +28,7 @@ test('sekiz dükkân, on altı ayrı uzmanlık', () => {
 });
 
 // ------------------------------------------------------------------ etkiler
-test('Fırın: saray tam zincirle ×1,4; mahalle yanındaki başka dükkânları besliyor', () => {
+test('Fırın: saray tam zincirle çok kazanıyor; mahalle yanındaki başka dükkânları besliyor', () => {
   near(gain('bakery', 'palace', { 7: 'mill', 2: 'wheat' }), SPEC_EFFECT.palace);
   near(gain('bakery', 'palace', { 7: 'mill' }), 1);
   near(gain('bakery', 'local', { 7: 'boutique' }), 1);

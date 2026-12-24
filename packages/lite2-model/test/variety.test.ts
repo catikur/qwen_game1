@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, EFFECT, NEWS, NEWS_IDS, PLAN_EFFECT, PLAN_IDS, RIVAL, RIVAL_IDS, RULE_EFFECT, RULE_IDS, RULE_NEEDS,
-  apply, buyoutCost, canPlace, cityIncome, cityOffers, describeCity, extraCost, neighbours, newGame, nightHours, own, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
+  apply, buyoutCost, canPlace, cityIncome, cityOffers, describeCity, dealPreview, extraCost, neighbours, newGame, nightHours, own, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
   type Board, type BuildingId, type City, type Game, type Level, type NewsId, type RivalId, type RuleId, type Tile,
 } from '../src/index';
 import { FULL, NEW, idleDay, run, setup } from './play';
@@ -96,7 +96,7 @@ const withRule = (rule: RuleId): Game => {
     if (g.city.rules[0] === rule) return g;
   }
 };
-test('panayır: ek kart yarı fiyatına', () => {
+test('panayır: ek kart ucuz', () => {
   const g = withRule('fair');
   assert.equal(extraCost(g), Math.round(extraCost({ ...g, city: { ...g.city, rules: [] } }) * RULE_EFFECT.fair));
 });
@@ -293,6 +293,21 @@ test('satınca para peşin, birikmiş mal da satılıyor, bina onun oluyor', () 
   assert.deepEqual(apply(sold, ['deal']), { ok: false, reason: 'empty' });
   const stocked: Game = { ...g, tiles: g.tiles.map((t, i) => (i === tile ? { k: 'shoe', l: 1, stock: 100, since: g.day } : t)) };
   assert.equal(run(stocked, ['deal']).cash, g.cash + price + stockWorth(stocked, tile));
+});
+
+test('teklifin önizlemesi: kasaya tam o para giriyor, gelir tam o kadar düşüyor', () => {
+  const g = offered();
+  const { tile } = g.rival.offer!;
+  const stocked: Game = { ...g, tiles: g.tiles.map((t, i) => (i === tile ? { k: 'shoe', l: 2, stock: 100, since: g.day - 1 } : t)) };
+  for (const game of [g, stocked]) {
+    const seen = dealPreview(game)!;
+    const sold = run(game, ['deal']);
+    assert.equal(seen.tile, tile);
+    near(seen.cash, sold.cash - game.cash);
+    near(seen.delta, cityIncome(sold, 'calm').total - cityIncome(game, 'calm').total);
+    assert.ok(seen.delta < 0);
+  }
+  assert.equal(dealPreview(run(g, ['deal'])), null);
 });
 
 test('teklif binayla birlikte taşınıyor; fiyat gün boyu aynı', () => {

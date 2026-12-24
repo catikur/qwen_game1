@@ -11,6 +11,8 @@ import {
   RIVAL,
   RULE_EFFECT,
   SALE_HOURS,
+  SPEC_EFFECT,
+  WHOLESALE_LONG,
   type BuildingId,
   type FamilyId,
   type LandId,
@@ -19,6 +21,7 @@ import {
   type Reason,
   type RivalId,
   type RuleId,
+  type SpecId,
 } from '@capital/lite2-model';
 import { money, percent, signed, times } from './format';
 
@@ -77,12 +80,21 @@ const rule: Record<RuleId, { name: string; note: string }> = {
   industrial: { name: 'Organize sanayi', note: `Tarlasına kadar kendi zinciri olan dükkânın marjı ${pct(MARGIN.full)} yerine ${pct(MARGIN.industrial)}.` },
   nightlife: { name: 'Gece hayatı', note: `Gece ${add(RULE_EFFECT.nightlife - 1)} uzun sürer: herkes daha çok kazanır.` },
   openmarket: { name: 'Açık pazar', note: 'Aynı dükkândan çok kurunca müşteri yarı yarıya az bölünür.' },
+  housing: { name: 'Konut hamlesi', note: 'Evler iki kat müşteri gönderir.' },
+  seaside: { name: 'Sahil düzenlemesi', note: `Kıyıdaki her dükkân ${add(EFFECT.seaside)} kazanır.` },
+  workshops: { name: 'Atölye teşviki', note: `Tarlalar ve işlemeler kendileri ${times(RULE_EFFECT.workshops)} kazanır.` },
+  terrace: { name: 'Çarşı düzeni', note: `Dükkâna, yanındaki her binan ${add(EFFECT.terrace)} kazandırır.` },
+  fair: { name: 'Panayır', note: `Ek kart çekmek ${pct(1 - RULE_EFFECT.fair)} ucuz.` },
+  earlynews: { name: 'Erken baskı', note: 'Gazetenin haberi öğleni beklemez, sabahtan gerçek olur.' },
 };
 
 const rival: Record<RivalId, { name: string; job: string; note: string }> = {
   kemal: { name: 'Kemal Doruk', job: 'müteahhit', note: 'Meydanı ve binalarının yanındaki arsaları kapar.' },
   deniz: { name: 'Deniz Yalın', job: 'pazarlamacı', note: `Dükkânının yanına kurar, müşterini çalar: ${add(EFFECT.denizBoard)}.` },
   aras: { name: 'Aras Tunç', job: 'operasyon mühendisi', note: 'En büyük dükkânını kopyalar, müşterin bölünür.' },
+  selin: { name: 'Selin Aktaş', job: 'bakkal çırağı', note: `Ucuz ve çok kurar. Yan yana binaları birbirine ${add(RIVAL.pair)} katar.` },
+  ela: { name: 'Ela Berk', job: 'finansçı', note: 'İki gecede bir kurar. Öbür günler bir binanı satın almak ister.' },
+  can: { name: 'Can Oral', job: 'girişimci', note: 'İlk iki gece kurmaz, son iki gece ikişer kurar. Binaları çok kazanır.' },
 };
 
 const newsText: Record<NewsId, { name: string; plain: string; ready: string }> = {
@@ -102,6 +114,14 @@ const newsText: Record<NewsId, { name: string; plain: string; ready: string }> =
   heatwave: { name: 'Sıcak dalgası, klimalar açık', plain: `Enerji Satışı ${news('heatwave', 0)}`, ready: `Enerji Satışı ${news('heatwave', 1)}` },
   autoshow: { name: 'Otomobil fuarı açılıyor', plain: `Oto Bayi bu akşam ${news('autoshow', 0)} satar`, ready: `Oto Bayi bu akşam ${news('autoshow', 1)} satar` },
   holiday: { name: 'Bayram tatili, uçaklar dolu', plain: `Havayolu ${news('holiday', 0)}`, ready: `Havayolu ${news('holiday', 1)}` },
+  movein: { name: 'Mahalleye yeni komşular', plain: `Evler’in yanındaki dükkânlar ${news('movein', 0)}`, ready: `Evler’in yanındaki dükkânlar ${news('movein', 1)}` },
+  bazaar: { name: 'Büyük pazar kuruluyor', plain: `Pazar Yeri ${news('bazaar', 0)}`, ready: `Pazar Yeri ${news('bazaar', 1)}` },
+  stockup: { name: 'Herkes stok yapıyor', plain: `Malı Depo’dan geçen dükkânlar ${news('stockup', 0)}`, ready: `Malı Depo’dan geçen dükkânlar ${news('stockup', 1)}` },
+  campaign: { name: 'Herkes reklamları konuşuyor', plain: `Reklam Panosu’nun gördüğü dükkânlar ${news('campaign', 0)}`, ready: `Reklam Panosu’nun gördüğü dükkânlar ${news('campaign', 1)}` },
+  cruise: { name: 'Yolcu gemisi yanaşıyor', plain: `Liman’ın varsa bütün dükkânlar ${news('cruise', 0)}`, ready: `Liman’ın varsa bütün dükkânlar ${news('cruise', 1)}` },
+  concert: { name: 'Belediye önünde konser', plain: `Belediye’nin yanındaki binalar ${news('concert', 0)}`, ready: `Belediye’nin yanındaki binalar ${news('concert', 1)}` },
+  smallshops: { name: 'Küçük esnaf günü', plain: `1. seviye dükkânlar ${news('smallshops', 0)}`, ready: `1. seviye dükkânlar ${news('smallshops', 1)}` },
+  parade: { name: 'Bayram geçidi', plain: `Meydandaki ve Anayoldaki dükkânlar ${news('parade', 0)}`, ready: `Meydandaki ve Anayoldaki dükkânlar ${news('parade', 1)}` },
 };
 
 const plan: Record<PlanId, { name: string; note: string }> = {
@@ -110,9 +130,31 @@ const plan: Record<PlanId, { name: string; note: string }> = {
   scout: { name: 'Pazar araştırması', note: `Yarın her elde üç yerine ${PLAN_EFFECT.scoutCards === 5 ? 'beş' : PLAN_EFFECT.scoutCards} kart.` },
   flyers: { name: 'El ilanı', note: `Yarın bütün dükkânlar ${add(EFFECT.flyers)}.` },
   wholesale: { name: 'Toptancıyla anlaşma', note: `Yarın kartlar ${pct(1 - PLAN_EFFECT.wholesalePrice)} ucuz.` },
+  tip: { name: 'Muhabir dostu', note: 'Yarının gazetesinde yanlış başlıklardan biri çizili gelir.' },
+  training: { name: 'Eğitim gecesi', note: 'Yarın bir hediye kartın daha olur: iki seviye birden kurulur.' },
+  poach: { name: 'Rakibin müşterileri', note: `Rakibin bu gece kazandığının ${pct(PLAN_EFFECT.poach)} kadarı sana geçer.` },
 };
 
-function reason({ code, value }: Reason): string {
+const spec: Record<SpecId, { name: string; note: string }> = {
+  palace: { name: 'Saray fırını', note: `Zinciri tarlasına kadar seninse ${times(SPEC_EFFECT.palace)} kazanır.` },
+  local: { name: 'Mahalle fırını', note: `Yanındaki başka dükkânlara ${add(SPEC_EFFECT.local)} müşteri getirir.` },
+  library: { name: 'Kitaplı kafe', note: `Yanındaki her başka dükkândan ${add(SPEC_EFFECT.library)} daha alır.` },
+  takeaway: { name: 'Paket servis', note: `${SPEC_EFFECT.takeawayReach} arsa uzağa kadar başka dükkânlara ${add(SPEC_EFFECT.takeaway)} kazandırır.` },
+  couture: { name: 'Terzihane', note: `Rengi günün modasıysa ${times(FASHION.match)} yerine ${times(SPEC_EFFECT.couture)} satar.` },
+  basics: { name: 'Günlük giyim', note: `Renge bakmaz, her gün ${times(SPEC_EFFECT.basics)} satar.` },
+  bespoke: { name: 'Ismarlama', note: `Malı ${WHOLESALE_LONG.length - 1} güne kadar değerlenir, en çok ${times(WHOLESALE_LONG.at(-1)!)}.` },
+  sport: { name: 'Spor ayakkabı', note: `Mal biriktirmez. Her saat nakit satar ve ${times(SPEC_EFFECT.sport)} kazanır.` },
+  lab: { name: 'Laboratuvar', note: `Günde bir yerine ${SPEC_EFFECT.lab} hediye kart verir.` },
+  online: { name: 'İnternet satışı', note: `Her zaman ${add(SPEC_EFFECT.online)} kazanır.` },
+  greenpower: { name: 'Yeşil elektrik', note: `Şehirdeki her Güneş Tarlası ve Rüzgâr Türbini ${add(SPEC_EFFECT.greenpower)} kazandırır.` },
+  charger: { name: 'Şarj istasyonu', note: `Yanındaki her binana ${add(SPEC_EFFECT.charger)} kazandırır.` },
+  gallery: { name: 'Büyük galeri', note: `Her başka işleme türü ${add(EFFECT.dealerKinds)} yerine ${add(SPEC_EFFECT.gallery)} kazandırır.` },
+  fleet: { name: 'Filo satışı', note: `Şehirdeki her başka dükkânın ${add(SPEC_EFFECT.fleet)} kazandırır.` },
+  hub: { name: 'Aktarma merkezi', note: `Şehirdeki bütün başka dükkânlara ${add(SPEC_EFFECT.hub)} kazandırır.` },
+  charter: { name: 'Kiralık uçak', note: `Her başka dükkân türü ${add(EFFECT.airlineKinds)} yerine ${add(SPEC_EFFECT.charter)} kazandırır.` },
+};
+
+function reason({ code, how, value }: Reason): string {
   switch (code) {
     case 'marginBought': return `Malı pazardan: marj ${pct(value)}`;
     case 'marginPartial': return `Malı kendi binandan: marj ${pct(value)}`;
@@ -142,6 +184,11 @@ function reason({ code, value }: Reason): string {
     case 'denizBoard': return `Deniz’in binası ${add(value)}`;
     case 'master': return `Usta ${add(value)}`;
     case 'flyers': return `El ilanı ${add(value)}`;
+    case 'seaside': return `Sahil düzenlemesi ${add(value)}`;
+    case 'terrace': return `Çarşı düzeni ${add(value)}`;
+    case 'workshops': return `Atölye teşviki ${times(value)}`;
+    case 'spec': return `Uzmanlığı ${how === 'times' ? times(value) : add(value)}`;
+    case 'specNear': return `Uzman komşu ${add(value)}`;
     case 'news': return value ? `Haber ${times(value)}` : 'Haber: bugün satamıyor';
   }
 }
@@ -155,6 +202,7 @@ export const tr = {
   rival,
   news: newsText,
   plan,
+  spec,
   reason,
   family,
   /** Butik’in renkleri; her birinin kendi şekli var. */
@@ -189,11 +237,12 @@ export const tr = {
   pickCard: 'Bir kart seç',
   tapLot: 'Arsaya dokun',
   chooseSpot: (name: string) => `${name} nereye taşınsın?`,
+  chooseSpotNote: 'Bir arsaya dokun, farkını gör.',
   grows: 'Büyütür',
   fits: 'Uyar',
-  /** Elektronikçinin hediyesi. */
+  /** Elektronikçinin ya da eğitim gecesinin hediyesi. */
   gift: '2 seviye',
-  giftNote: 'Elektronikçi’nin hediyesi: iki seviye birden, tek seviyenin fiyatına.',
+  giftNote: 'Hediye kart: iki seviye birden, tek seviyenin fiyatına.',
   free: 'bugün bedava',
   fresh: 'Kartları değiştir',
   pass: 'Bu turu geç',
@@ -228,6 +277,7 @@ export const tr = {
   buyout: 'Satın al ve yık',
   buyoutNote: (cost: string) => `${cost} · arsa boşalır`,
   move: 'Taşı',
+  moveHere: 'Buraya taşı',
   moveNote: (left: number) => (left > 1 ? `bugün ${left} kez bedava` : left ? 'bugün bedava' : 'bugün taşıdın'),
   rivalEarns: (rate: string) => `Geliri ${rate}.`,
   stockHour: (x: number) => `saatte ${money(x)} mal`,
@@ -244,19 +294,38 @@ export const tr = {
   },
   noIncome: 'Kendisi para kazanmaz.',
 
+  /** Üçüncü seviyenin seçimi. */
+  specTitle: (name: string) => `${name}: hangi yoldan büyüsün?`,
+  specNote: 'Üçüncü seviyeye çıktı. İki yoldan birini seç: bedava, geri dönüşü yok.',
+  specNow: (delta: number) => `Şimdi ${signed(delta)} / saat`,
+  specToday: (delta: number) => `Bugün ${signed(delta)} / saat`,
+  specLater: 'Geliri hemen değişmez',
+  specSoon: 'Kurunca uzmanlık seçersin',
+  specialise: 'Uzmanlaştır',
+  specialiseNote: 'bedava, bir kez',
+  later: 'Sonra',
+
+  /** Ela’nın teklifi. */
+  offer: (name: string, price: string) => `${name} bu bina için ${price} veriyor. Bugün geçerli.`,
+  offerLoss: (loss: number) => (loss >= 0.5 ? `Satarsan bina onun olur, gelirin saatte ${money(loss)} düşer.` : 'Satarsan bina onun olur.'),
+  offerPaper: (name: string, building: string, price: string) => `${name} ${building} binanı ${price} karşılığında almak istiyor. Binanın başında tabelası duruyor.`,
+  accept: 'Sat',
+
   paper: (city: string) => `${city} Postası`,
   dayNo: (day: number) => `${day}. gün`,
   paperNote: 'Üç başlıktan yalnız biri öğlen gerçek olur. Birine hazırlan: çıkarsa etkisi büyür.',
+  paperEarly: 'Üç başlıktan yalnız biri doğru ve hemen gerçek olur. Birine hazırlan: çıkarsa etkisi büyür.',
   odds: ['güçlü söylenti', 'söylenti', 'zayıf söylenti'],
   oddsLabel: (chance: number, tag: string) => `%${Math.round(chance * 100)} · ${tag}`,
   ifReady: 'Hazırlanırsan:',
   ready: 'Hazırdın',
   nightResult: (gain: number) => `Gece kazancın ${signed(gain)}`,
-  rivalNight: {
-    flag: (name: string) => `${name} bayrak diktiği arsaya kurdu.`,
-    elsewhere: (name: string) => `${name} istediği arsayı alamadı, başka yere küçük kurdu.`,
-    none: (name: string) => `${name} bu gece kuramadı.`,
-  },
+  /** Rakibin gecesi: bayraklı arsalara ve onları alamayınca başka yere kurduğu bina sayısı. */
+  rivalNight: (name: string, flagged: number, elsewhere: number) =>
+    !flagged && !elsewhere ? `${name} bu gece kuramadı.`
+    : !elsewhere ? `${name} bayrak diktiği ${flagged > 1 ? 'iki arsaya da' : 'arsaya'} kurdu.`
+    : flagged ? `${name} bayraklı arsanın birine kurdu, öbürünü alamayınca başka yere küçük kurdu.`
+    : `${name} istediği ${elsewhere > 1 ? 'arsaları alamadı, başka yerlere' : 'arsayı alamadı, başka yere'} küçük kurdu.`,
 
   planTitle: 'Bu gece için bir plan',
   planNote: 'Sen yokken şehir çalışmaya devam eder. Hiçbir plan para kaybettirmez.',
@@ -285,6 +354,7 @@ export const tr = {
   textSize: 'Yazı boyu',
   textSizes: ['Normal', 'Büyük', 'En büyük'],
   calm: 'Hareketi azalt',
+  buzz: 'Titreşim',
   on: 'Açık',
   off: 'Kapalı',
   restart: 'Bu şehre baştan başla',
@@ -303,6 +373,8 @@ export const tr = {
     full: (shop: string) => `Zincir tamam! ${shop} tarlasından tezgâhına senin`,
     claimed: 'Rakibin istediği arsayı kaptın',
     bought: 'Rakibin binası yıkıldı, arsa boş',
+    dealt: (building: string, cash: number) => `${building} satıldı: ${signed(cash)}`,
+    special: (building: string, spec: string) => `${building} artık uzman: ${spec}`,
     refused: { cash: 'Paran yetmiyor', tile: 'Buraya olmaz', shore: 'Yalnız kıyıya kurulur', only: 'Şehirde bir tane olur: kurulu olanı büyüt' },
     news: (name: string, effect: string) => `${name}! ${effect}`,
   },
@@ -312,6 +384,8 @@ export const tr = {
     mine: (name: string, level: number, rate: string) => `${name}, ${level}. seviye, ${rate}`,
     rival: 'rakibin binası',
     flag: 'rakip bu gece buraya kuracak',
+    offer: (price: string) => `rakip ${price} teklif ediyor`,
+    spec: (name: string) => `uzmanlığı ${name}`,
     empty: 'boş',
   },
   board: 'Şehir tahtası',

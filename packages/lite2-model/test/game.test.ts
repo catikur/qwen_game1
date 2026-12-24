@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, FIRST_CITY, NEWS, RIVAL, apply, buyoutCost, canPlace, cardPrice, cityIncome, extraCost, fits, freshCost, newGame, own, preview, result, rivalRate, stockWorth,
+  BUILDINGS, FIRST_CITY, NEWS, RIVAL, apply, buyoutCost, canMove, canPlace, cardPrice, cityIncome, extraCost, fits, freshCost, movePreview, newGame, own, preview, result, rivalRate, stockWorth, tileIncome,
   type BuildingId, type Game, type Move, type OwnTile, type Tile,
 } from '../src/index';
-import { FULL, POOL, idleDay, randomGame, run, setup } from './play';
+import { FULL, NEW, POOL, idleDay, randomGame, run, setup } from './play';
 
 const refused = (game: Game, move: Move): string => {
   const r = apply(game, move);
@@ -143,6 +143,28 @@ test('önizleme: gelirin farkı koyduktan sonraki farka eşit, girdi değişmiyo
   assert.ok(checked > 300);
   const game = midday(3, {});
   assert.equal(preview(game, 0, game.city.land.indexOf('water')), null);
+});
+
+test('taşıma önizlemesi: gelirin farkı taşıdıktan sonraki farka eşit, bugün de; hak bitmişken de gösteriliyor, olmayacak yerde null', () => {
+  let checked = 0;
+  for (let seed = 0; seed < 60; seed++) randomGame(setup(seed, { ...NEW, masters: ['architect'] }), 5, (game) => {
+    if (game.phase !== 'done' || game.moves < 1) return;
+    deepFreeze(game);
+    const from = game.tiles.findIndex((tile) => own(tile));
+    const to = game.tiles.findIndex((_, i) => canMove(game, from, i));
+    if (from < 0 || to < 0) return;
+    const seen = movePreview(game, from, to)!;
+    const after = run(game, ['move', from, to]);
+    assert.ok(Math.abs(cityIncome(after, 'calm').total - cityIncome(game, 'calm').total - seen.delta) < 1e-6);
+    assert.ok(Math.abs(cityIncome(after).total - cityIncome(game).total - seen.today.delta) < 1e-6);
+    assert.deepEqual(seen.own, tileIncome(after, to, 'calm'));
+    assert.ok(seen.others.every(({ tile }) => tile !== from && tile !== to));
+    assert.deepEqual(movePreview({ ...game, moves: 0 }, from, to), seen);
+    checked += 1;
+  });
+  assert.ok(checked > 200, String(checked));
+  const game = midday(3, {});
+  assert.equal(movePreview(game, 0, 1), null, 'taşınacak bina yok');
 });
 
 test('öğlen haber gerçek oluyor, gece bitince sönüyor; hazırlandığın çıkarsa hazır', () => {

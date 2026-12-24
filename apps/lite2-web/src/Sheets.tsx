@@ -1,10 +1,11 @@
 /** Sayfalar: sabah gazetesi, gece planı, satış, sıradaki şehir, menü. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BUILDINGS, NEWS_ODDS, own, result, rivalRate, stepGain, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
+import { BUILDINGS, NEWS_ODDS, dealPreview, own, result, rivalRate, specPreview, specsOf, stepGain, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
 import { Star } from './icons';
 import { lesson } from './lesson';
 import type { Session, Settings } from './session';
-import { money } from './text/format';
+import { canBuzz } from './sound';
+import { money, signed } from './text/format';
 import { tr } from './text/tr';
 
 export function Sheet({ title, aside, tone = '', children, onClose }: { title: string; aside?: string; tone?: string; children: ReactNode; onClose?: () => void }) {
@@ -31,10 +32,12 @@ export interface Night {
 }
 
 export function Paper({ g, night, play }: { g: Game; night: Night | null; play: (move: Move) => void }) {
+  const deal = dealPreview(g);
   return (
     <Sheet title={tr.paper(tr.city[g.city.name]!)} aside={tr.dayNo(g.day)} tone="paper">
       {night && <p className="last"><strong>{tr.nightResult(night.gain)}.</strong> {night.rival}</p>}
-      <p className="soft">{lesson(g)?.text ?? tr.paperNote}</p>
+      {deal && <p className="last">{tr.offerPaper(tr.rival[g.city.rival].name, tr.building[own(g.tiles[deal.tile])!.k].name, money(deal.cash))}</p>}
+      <p className="soft">{lesson(g)?.text ?? (g.city.rules.includes('earlynews') ? tr.paperEarly : tr.paperNote)}</p>
       <div className="list">
         {g.paper.ids.map((id, n) => (
           <button key={id} className="choice" data-news={id} disabled={g.paper.fake === id} onClick={() => play(['ready', n])}>
@@ -63,13 +66,40 @@ export function Evening({ g, play }: { g: Game; play: (move: Move) => void }) {
     <Sheet title={tr.planTitle} tone="low">
       <p className="soft">{tr.planNote} {gain}.</p>
       <div className="list">
-        {g.plans.map((id, n) => (
-          <button key={id} className="choice" data-plan={id} onClick={() => play(['sleep', n])}>
-            <strong>{tr.plan[id].name}</strong>
-            <span>{tr.plan[id].note}</span>
-          </button>
-        ))}
+        {g.plans.map((id, n) => {
+          // Bu geceden kazandıranlar (vardiya, rakibin müşterileri) kaç lira getireceğini de söylüyor.
+          const more = stepGain(g, id).total - total;
+          return (
+            <button key={id} className="choice" data-plan={id} onClick={() => play(['sleep', n])}>
+              <strong>{tr.plan[id].name}</strong>
+              {more >= 0.5 && <em>{signed(more)}</em>}
+              <span>{tr.plan[id].note}</span>
+            </button>
+          );
+        })}
       </div>
+    </Sheet>
+  );
+}
+
+/** Üçüncü seviyeye çıkan dükkânın iki yolu. "Sonra" denirse binanın bilgisinden yeniden açılıyor. */
+export function Special({ g, tile, play, onClose }: { g: Game; tile: number; play: (move: Move) => void; onClose: () => void }) {
+  return (
+    <Sheet title={tr.specTitle(tr.building[own(g.tiles[tile])!.k].name)} tone="low" onClose={onClose}>
+      <p className="soft">{tr.specNote}</p>
+      <div className="list">
+        {specsOf(g, tile).map((id, n) => {
+          const { delta, today } = specPreview(g, tile, n as 0 | 1);
+          return (
+            <button key={id} className="choice" data-spec={id} onClick={() => play(['spec', tile, n])}>
+              <strong>{tr.spec[id].name}</strong>
+              <em>{Math.abs(delta) >= 0.5 ? tr.specNow(delta) : Math.abs(today) >= 0.5 ? tr.specToday(today) : tr.specLater}</em>
+              <span>{tr.spec[id].note}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="buttons"><button onClick={onClose}>{tr.later}</button></div>
     </Sheet>
   );
 }
@@ -182,6 +212,7 @@ export function Menu({ session, onClose, onSet, onAsk }: { session: Session; onC
       <Choice label={tr.sound} options={tr.soundLevels} value={settings.sound} onPick={(sound) => onSet({ sound })} />
       <Choice label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
       <Choice label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
+      {canBuzz() && <Choice label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
       <div className="buttons stack">
         {open && <button className={sure === 'restart' ? 'danger' : ''} onClick={sure === 'restart' ? leave(() => session.restart()) : ask('restart')}>{sure === 'restart' ? tr.restartSure : tr.restart}</button>}
         {open && game.city.kind === 'first' && <button className={sure === 'skip' ? 'danger' : ''} onClick={sure === 'skip' ? leave(() => session.skip()) : ask('skip')}>{sure === 'skip' ? tr.skipSure : tr.skip}</button>}

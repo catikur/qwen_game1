@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { FAMILY_IDS, FIRST_CITY, MASTER_IDS, NEWS_IDS, PLAN_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, newGame, type Game, type Move } from '@capital/lite2-model';
 import { Session, type Disk } from '../src/session';
 import old from './eski-kayit.json';
+import old124 from './eski-kayit-124.json';
 
 class FakeDisk implements Disk {
   full = false;
@@ -53,17 +54,29 @@ describe('kayıt', () => {
     assert.deepEqual([session.no, session.offers().length], [3, 3], 'sonraki şehirler sekiz aileden');
   });
 
-  // Tur 123 yeni aileleri tanımıyor: 1 yazsaydık açık kalmış sekmesi şehri bozuk sanıp silerdi. 1'den büyüğüne dokunmuyor.
-  test('kayıt 2 diye yazılıyor; eskisi açılınca hamleleriyle 2 oluyor', () => {
+  test('Tur 124’te başlanmış şehir yeni içerikle değişmiyor: aynı rakip, gazete, plan ve kasa; sıradaki şehir yeni baskı', () => {
+    const session = open(new FakeDisk(JSON.stringify(old124.save)));
+    const { day, part, phase, cash, hand, tiles, moves, paper, plans, rival, city } = session.game!;
+    assert.deepEqual({ day, part, phase, cash, hand, tiles, moves, paper, plans, next: rival.next[0], rival: city.rival, rules: city.rules }, old124.game);
+    finish(session);
+    session.leave();
+    const offer = session.offers()[0]!;
+    session.open(offer);
+    assert.equal(session.game!.setup.edition, 2);
+    assert.deepEqual(session.game!.city, offer, 'aday listesindeki rakip ve kural açılan şehirde de aynı');
+  });
+
+  // Eski sürüm yeni rakibi ve kuralı tanımıyor: kendi sürümüyle yazsaydık açık kalmış sekmesi şehri bozuk sanıp silerdi. Büyüğüne dokunmuyor.
+  test('kayıt 3 diye yazılıyor; eskisi açılınca hamleleriyle 3 oluyor', () => {
     const disk = new FakeDisk(JSON.stringify(old.save));
     const session = open(disk);
     assert.equal(session.trouble, null);
     session.set({ sound: 1 });
     const now = JSON.parse(disk.text!);
-    assert.deepEqual([now.v, now.setup, now.moves], [2, old.save.setup, old.save.moves]);
+    assert.deepEqual([now.v, now.setup, now.moves], [3, old.save.setup, old.save.moves]);
     assert.deepEqual(open(disk).game, session.game);
     // Deste, usta ya da kural eklenince sürüm de artmalı: buradaki sayılar değişiyorsa `VERSION`'ı artır.
-    assert.deepEqual([FAMILY_IDS.length, SPECIAL_IDS.length, MASTER_IDS.length, RULE_IDS.length, RIVAL_IDS.length, NEWS_IDS.length, PLAN_IDS.length], [8, 8, 8, 6, 3, 16, 5]);
+    assert.deepEqual([FAMILY_IDS.length, SPECIAL_IDS.length, MASTER_IDS.length, RULE_IDS.length, RIVAL_IDS.length, NEWS_IDS.length, PLAN_IDS.length], [8, 8, 8, 12, 6, 24, 8]);
   });
 
   test('bozuk kayıt ilk şehri açıyor', () => {
@@ -77,7 +90,7 @@ describe('kayıt', () => {
     assert.ok(open(new FakeDisk(JSON.stringify({ ...save, root: 'x' }))).game!.tiles[7]);
     const odd = open(new FakeDisk(JSON.stringify({ ...save, settings: { sound: 99, text: 'x' }, sold: [{ no: 1 }, 5] })));
     assert.ok(odd.game!.tiles[7]);
-    assert.deepEqual([odd.settings, odd.sold], [{ sound: 2, text: 0, calm: false }, []]);
+    assert.deepEqual([odd.settings, odd.sold], [{ sound: 2, text: 0, calm: false, buzz: true }, []]);
   });
 
   test('yalnız şehri okunamayan kayıt: satışlar, ayarlar ve oyuncunun tohumu duruyor', () => {
@@ -202,6 +215,12 @@ describe('şehirden şehre', () => {
       return other.offers().flatMap((city) => city.families);
     }).flat();
     assert.equal(new Set(pools).size, 8);
+    const rivals = Array.from({ length: 30 }, (_, root) => {
+      const other = open(new FakeDisk(), root);
+      other.skip();
+      return other.offers().map((city) => city.rival);
+    }).flat();
+    assert.equal(new Set(rivals).size, RIVAL_IDS.length, 'ilk şehri atlayan da altı rakiple karşılaşıyor');
   });
 
   test('başka oyuncunun adayları başka', () => {
@@ -242,6 +261,8 @@ describe('şehirden şehre', () => {
     stop();
     session.set({ text: 2 });
     assert.equal(calls, 1);
-    assert.deepEqual(open(disk).settings, { sound: 0, text: 2, calm: true });
+    assert.deepEqual(open(disk).settings, { sound: 0, text: 2, calm: true, buzz: true });
+    session.set({ buzz: false });
+    assert.equal(open(disk).settings.buzz, false);
   });
 });
