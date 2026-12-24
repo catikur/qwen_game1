@@ -50,7 +50,7 @@ export const portraitKey = (k: BuildingId, color?: Fashion): string => (k === 'b
 const LIGHT: Record<Light, { sky: string; earth: string; soft: number; sun: string; power: number; night: number; low: string }> = {
   morning: { sky: '#fff1dc', earth: '#e2c79c', soft: 1.9, sun: '#ffe0ae', power: 2.5, night: 0, low: '#cfeeff' },
   noon: { sky: '#eaf6ff', earth: '#dccfa8', soft: 2, sun: '#fff6e2', power: 2.7, night: 0, low: '#bfe6ff' },
-  evening: { sky: '#ffd9c2', earth: '#c39a96', soft: 1.55, sun: '#ff9a58', power: 2.5, night: 0.75, low: '#ffc79e' },
+  evening: { sky: '#f3d8f5', earth: '#c79aa8', soft: 1.95, sun: '#ffb688', power: 2.45, night: 0.75, low: '#ffcfae' },
   night: { sky: '#7488e6', earth: '#2a3566', soft: 1.35, sun: '#9db2ff', power: 0.9, night: 1.7, low: '#26356f' },
 };
 const MARK_COLOR: Record<Mark | 'glow' | 'bad', string> = { open: '#ffffff', grow: '#ffd23d', chosen: '#ffe45c', helps: '#19d873', hurts: '#ff5142', glow: '#ffd23d', bad: '#ff5142' };
@@ -140,7 +140,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
       return Promise.resolve();
     }
     return new Promise((done) => {
-      tweens.add({ age: 0, ms, step, ease, done });
+      tweens.add({ age: 0, ms: Math.max(1, ms), step, ease, done });
       step(0);
       draw();
     });

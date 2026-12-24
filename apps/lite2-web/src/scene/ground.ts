@@ -14,6 +14,8 @@ const MEADOW = '#9fdb78';
 const UNDER = '#84c463';
 /** Çevrenin genişliği (arsa): dikey telefonda ekranın üstünü ve altını dolduracak kadar. */
 const AROUND = 8;
+/** Ondan sonrası boş kır ve düz deniz: panel kapanınca dünyanın kenarı görünmesin. */
+const BEYOND = 17;
 
 /** Her yerde aynı çıkan zar: çevrenin ağaçları açılıştan açılışa yer değiştirmesin. */
 const dice = (a: number, b: number): number => {
@@ -88,24 +90,25 @@ export function ground(land: readonly (LandId | null)[], size: number): { board:
     const clamp = (v: number): number => Math.min(size - 1, Math.max(0, v));
     return land[clamp(z) * size + clamp(x)] === 'water';
   };
-  box(around, MEADOW, size + AROUND * 2, 0.1, size + AROUND * 2, 0, -0.27, 0, 0.04);
-  for (let z = -AROUND; z < size + AROUND; z++) {
+  box(around, MEADOW, size + BEYOND * 2, 0.1, size + BEYOND * 2, 0, -0.27, 0, 0.04);
+  const near = (v: number): boolean => v >= -AROUND && v < size + AROUND;
+  for (let z = -BEYOND; z < size + BEYOND; z++) {
     // Yan yana su karoları tek parça.
-    for (let x = -AROUND; x < size + AROUND; x++) {
+    for (let x = -BEYOND; x < size + BEYOND; x++) {
       const inside = x >= 0 && z >= 0 && x < size && z < size;
       const [cx, cz] = [x - half + 0.5, z - half + 0.5];
       if (wet(x, z)) {
         if (inside) continue;
         let end = x;
-        while (end + 1 < size + AROUND && wet(end + 1, z) && !(end + 1 >= 0 && end + 1 < size && z >= 0 && z < size)) end += 1;
+        while (end + 1 < size + BEYOND && wet(end + 1, z) && !(end + 1 >= 0 && end + 1 < size && z >= 0 && z < size)) end += 1;
         const run = end - x + 1;
         box(around, SAND, run + 0.36, 0.05, 1.36, cx + (run - 1) / 2, -0.19, cz, 0.01);
         box(around, WATER, run + 0.02, 0.05, 1.02, cx + (run - 1) / 2, -0.17, cz, 0.004);
-        for (let n = x; n <= end; n += 1) if (dice(n, z) > 0.45) box(around, FOAM, 0.2 + dice(z, n) * 0.25, 0.008, 0.026, n - half + 0.5 + dice(n, z + 3) * 0.4 - 0.2, -0.119, cz + dice(z, n + 5) * 0.6 - 0.3, 0.003);
+        for (let n = x; n <= end; n += 1) if (near(n) && near(z) && dice(n, z) > 0.45) box(around, FOAM, 0.2 + dice(z, n) * 0.25, 0.008, 0.026, n - half + 0.5 + dice(n, z + 3) * 0.4 - 0.2, -0.119, cz + dice(z, n + 5) * 0.6 - 0.3, 0.003);
         x = end;
         continue;
       }
-      if (inside || x >= -1 && z >= -1 && x <= size && z <= size) continue;
+      if (inside || !near(x) || !near(z) || x >= -1 && z >= -1 && x <= size && z <= size) continue;
       const luck = dice(x + 31, z + 17);
       const at = group(around, cx + dice(x, z) * 0.5 - 0.25, -0.17, cz + dice(z, x) * 0.5 - 0.25);
       if (luck > 0.62) {
