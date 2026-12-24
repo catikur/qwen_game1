@@ -14416,8 +14416,10 @@ istedim", 24 Aralık). Belge: `docs/LITE-2-TASARIMI.md`. Kod değişmedi.
 12 saatlik kâr payı "günde iki kez giren bir şey kaçırmaz" sözünü tutmuyordu
 (24 saat oldu), eski yıldızlar yeni tabloyu baştan kapatıyordu (rozet oldular).
 
-**Kalan.** Kullanıcının onayı: tempo (belge §3.1) ve iPhone için tek kod (§3.2).
-Onaydan sonra Tur 122: kurallar ve robotlar.
+**Karar.** Kullanıcı belgeyi onayladı ("Belgeyi onayla", 24 Aralık): şehir senin
+hızında ve holding sen yokken (belge §3.1), iPhone için tek kod (§3.2).
+
+**Kalan.** Tur 122: kurallar ve robotlar.
 
 ---
 

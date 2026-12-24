@@ -1,6 +1,7 @@
 # CapitalForge Lite 2 · "Şehri sen kur"
 
-> Tasarım belgesi, 24 Aralık 2026 (Tur 121). Durum: **onay bekliyor**.
+> Tasarım belgesi, 24 Aralık 2026 (Tur 121). Durum: **onaylandı**
+> (kullanıcı, 24 Aralık: "Belgeyi onayla").
 > Bugünkü Lite'ın belgesi `docs/LITE-TASARIMI.md`; o, geçiş turuna kadar
 > yürürlükte. Teşhisin ölçümleri `docs/DURUM.md`, Tur 120.
 
@@ -23,6 +24,7 @@ Kullanıcının kararları:
 |---|---|---|
 | Yön "Şehri sen kur": üç karttan biri, arsa, komşuluk | "Önerilerle devam et" | 24 Aralık |
 | Oynanabilir denemeden sonra devam | "İkinci şehri istedim" | 24 Aralık |
+| Bu belge; tempo T1 (§3.1) ve tek kod K1 (§3.2) | "Belgeyi onayla" | 24 Aralık |
 
 Bugünkü Lite'tan süren kurallar: reklam ve uygulama içi satın alma yok, üç
 platform aynı ligde.
@@ -61,21 +63,21 @@ notlarında ise bir şehir bir ile üç gün sürüyordu. İkisi ayrı oyunlar.
 
 | Yol | Nasıl | Kazancı | Bedeli |
 |---|---|---|---|
-| **T1 · Şehir senin hızında, holding sen yokken** (öneri) | Şehir denemedeki gibi, bıraktığın yerde bekler. Satılan şehirler holdinge gerçek saatle kâr payı öder | Beğenilen şey değişmiyor. Bekleme hiç duvar olmuyor | "Boşta" kısım şehrin kendisi değil, holding |
+| **T1 · Şehir senin hızında, holding sen yokken** (seçilen) | Şehir denemedeki gibi, bıraktığın yerde bekler. Satılan şehirler holdinge gerçek saatle kâr payı öder | Beğenilen şey değişmiyor. Bekleme hiç duvar olmuyor | "Boşta" kısım şehrin kendisi değil, holding |
 | T2 · Şehir gerçek saatle | Günde altı kart hakkı; bir şehir iki üç gün sürer | Klasik boşta oyun ritmi | Denenmedi. İkinci şehir isteği üç gün bekler |
 | T3 · Karma: kart enerjisi | Kartlar zamanla dolar, bitince beklersin | Sık dönüş | Bekleme duvarı; satın alma yokken amacı da yok |
 
-**Seçilen: T1** (önerim; onayınla kesinleşir).
+**Seçilen: T1** (önerimdi, kullanıcı onayladı).
 
 ### 3.2 Yapım: tek kod mu, iPhone ayrı mı
 
 | Yol | Nasıl | Kazancı | Bedeli |
 |---|---|---|---|
-| **K1 · Tek kod** (öneri) | Oyun web'de yazılır; iPhone da Android gibi aynı oyunu taşır (Capacitor) | Her kural ve ekran bir kez. Üç platform aynı gün aynı oyun. macOS'ta ~55 dakikalık kare işi her itişte koşmaz | iPhone'a özgü yerel his azalır; Game Center tablosu kalkar, ortak yıldız tablosu kalır |
+| **K1 · Tek kod** (seçilen) | Oyun web'de yazılır; iPhone da Android gibi aynı oyunu taşır (Capacitor) | Her kural ve ekran bir kez. Üç platform aynı gün aynı oyun. macOS'ta ~55 dakikalık kare işi her itişte koşmaz | iPhone'a özgü yerel his azalır; Game Center tablosu kalkar, ortak yıldız tablosu kalır |
 | K2 · iPhone ayrı (bugünkü gibi) | Kurallar ve ekranlar bir de Swift'te | Yerel his, Game Center | Her tur iki kez yazılır ve eşitlenir; 3B sahne ikinci kez kurulur |
 | K3 · Oyun motoru (Unity, Godot) | Baştan motorla | Güçlü sahne araçları | Web sürümü ağırlaşır; sunucunun oynattığı TypeScript kuralı ve bugünkü sınama düzeni kullanılamaz |
 
-**Seçilen: K1** (önerim; onayınla kesinleşir). Lite iPhone mağazasında henüz
+**Seçilen: K1** (önerimdi, kullanıcı onayladı). Lite iPhone mağazasında henüz
 yok; geçişin en ucuz zamanı şimdi.
 
 ### 3.3 Yön (kullanıcı seçti)
@@ -373,10 +375,9 @@ Tur 127 bir durak: insanlar dönmüyorsa lig ve mağaza turlarına geçilmez.
 
 ## 11. Kim neye karar verdi
 
-**Kullanıcının onayına kalan iki karar:** tempo (§3.1, öneri T1) ve tek kod
-(§3.2, öneri K1).
+**Kullanıcının onayladığı iki karar:** tempo (§3.1, T1) ve tek kod (§3.2, K1).
 
-**Benim kararlarım, okurken bak.** Tasarım notlarından ayrılanlar: 40 yerine 32
+**Benim kararlarım.** Belgeyle birlikte onaylandı, değiştirilebilir. Tasarım notlarından ayrılanlar: 40 yerine 32
 bina (sekiz uzman bina, on altı uzmanlığa döndü); 7×7 yerine en çok 6×6; beş
 yerine üç seviye; eski yıldızların yeni tabloya girmemesi. Yeni olanlar: destede
 üç aile ve üç özel bina; usta yeri üç; holding parasının şehirdeki ₺'den ayrı
