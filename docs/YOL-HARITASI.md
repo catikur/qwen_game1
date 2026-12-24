@@ -1065,11 +1065,16 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   - Ana dalın masaüstü testindeki kırmızı: test şehir kartının dosyasını
     yazılırken okuyordu.
 
-  — bu PR
-- **Oynanabilir deneme** (depo dışında, atılabilir): tek şehir, 12 bina, bir
-  rakip, gazete. Karar: ikinci şehre başlamak istiyor musun?
-- Deneme onaylanırsa tasarım belgesi ve turların sırası; onaylanmazsa yön
-  yeniden seçilir.
+  — PR #152
+- **Oynanabilir deneme** (depo dışında, atılabilir): altı gün, 12 bina, üç
+  rakip, gazete. Kullanıcı oynadı: "İkinci şehri istedim".
+- **Tur 121 · Lite 2'nin tasarım belgesi** (`docs/LITE-2-TASARIMI.md`) — bu PR.
+  Kullanıcı onayladı ("Belgeyi onayla"). Sıra belgenin §9'unda:
+  - 122 kurallar ve robotlar · 123 şehir ekranı (`/lite2/`) · 124 kalan aileler ·
+    125 rakip, haber, kural, uzmanlık · 126 holding;
+  - **127 oyuncu denemesi: devam kararı kullanıcının**;
+  - 128 haftanın şehri ve sunucu · 129 iPhone ve Android paketi, üç dil ·
+    130 geçiş ve Faz 16 raporu.
 
 ## Her fazda sürecek işler
 
@@ -1109,7 +1114,9 @@ yazılan.
 | **Rakip hastane kursun mu? (Tur 101)** | Tur 101 | **hayır, hastane oyuncunun** (varsayılan, ölçümle: rakip hastanesi oyun başına 3–5, rakiplerin geç oyunu +%8–41); Tur 102'de sınırlı olarak yeniden ele alınabilir |
 | **Rezidans (Tur 100)** | Tur 100 | **zengin bölgede lüks kira** (kullanıcı: "Dağıt ve A ile devam"): kiracının primi gelir düzeyiyle, zengin kiracı bölge başına sınırlı |
 | **Araştırma ve pazarlama (Tur 99)** | Tur 99 | **dolu mağaza primi kendi geri çevirdiği müşteriden alıyor** (kullanıcı: "A ile devam") |
-| **Lite 2'nin yönü** | Faz 16 | **"Şehri sen kur", önce oynanabilir bir denemeyle** (kullanıcı, Tur 120: "Önerilerle devam et"): üç karttan biri, arsa, komşuluk. Deneme eğlenceli çıkmazsa yön yeniden seçilir. Öbürleri: listeyi derinleştir, birleştir ve büyüt |
+| **Lite 2'nin temposu** | Tur 122'den önce | **şehir senin hızında, holding sen yokken** (kullanıcı, Tur 121: "Belgeyi onayla"; belge §3.1). Öbürleri: şehir gerçek saatle, kart enerjisi |
+| **Lite 2'nin iPhone sürümü** | Tur 122'den önce | **tek kod, Android gibi** (kullanıcı, Tur 121: "Belgeyi onayla"; belge §3.2). Öbürleri: ayrı Swift sürümü, oyun motoru |
+| **Lite 2'nin yönü** | Faz 16 | **"Şehri sen kur", önce oynanabilir bir denemeyle** (kullanıcı, Tur 120: "Önerilerle devam et"): üç karttan biri, arsa, komşuluk. Deneme oynandı, devam (kullanıcı: "İkinci şehri istedim"). Öbürleri: listeyi derinleştir, birleştir ve büyüt |
 | **Faz 16: Faz 15'ten sonra ne?** | sıra | **Lite'ın yeniden tasarımı** (kullanıcı, Tur 119'dan sonra: "eğlencesi az kaldı ve çok predictable … binalar zincirler hem de oynanış ve grafikler olarak genel bir değişiklik"). Sonraya kalanlar: geç oyunun çeşitliliği (Tur 119'un önerisi), yayın günü (hesaplar gelince öne alınır), yeni sektör, teknik sağlık |
 | **Faz 14'ün turları** | Faz 14 | **110 yayının bugünü · 111 web'in vitrini · 112 Steam'e hazırlık · 113 Lite'ın ilk oyuncuları · 114 değerlendirme** (taslak, Tur 109; kullanıcı Tur 110'dan önce değiştirebilir). Hesap açan, ücret ödeyen ve mağazaya gönderen adımlar kullanıcıda |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
