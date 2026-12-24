@@ -18,6 +18,8 @@ export interface Host {
 
 /** Üstünden para uçan en çok bina. */
 const FLOATS = 6;
+/** Paraların uçuş arası, ms. */
+const FLOAT_GAP = 110;
 
 export async function show(stage: Stage, before: Game, move: Move, after: Game, host: Host): Promise<void> {
   const list = cues(before, move, after);
@@ -31,13 +33,20 @@ export async function show(stage: Stage, before: Game, move: Move, after: Game, 
     host.say(cue.night ? tr.say.night(cue.total) : tr.say.hours(cue.hours, cue.total));
     for (const { from, to, family } of links(before)) void stage.goods(from, to, FAMILY_COLOR[family]);
     const top = [...cue.tiles].sort((a, b) => b[1] - a[1]).slice(0, FLOATS);
-    for (const [i, amount] of top) {
-      await pause(110);
-      host.float(i, signed(amount));
-      host.sound('coin');
-      stage.pulse(i);
-    }
-    await pause(ms - top.length * 110);
+    // Tek hareket: ayrı ayrı beklenseydi her para en az bir kare yerdi, yavaş cihazda gösteri uzardı.
+    let shown = 0;
+    await stage.tween(
+      ms,
+      (t) => {
+        for (; shown < top.length && t * ms >= (shown + 1) * FLOAT_GAP; shown++) {
+          const [i, amount] = top[shown]!;
+          host.float(i, signed(amount));
+          host.sound('coin');
+          stage.pulse(i);
+        }
+      },
+      (t) => t,
+    );
   }
 
   for (let n = 0; n < list.length; n++) {

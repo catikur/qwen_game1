@@ -31,6 +31,7 @@ import type { Mark } from '../pick';
 import { night, skin } from './bake';
 import { FAMILY_COLOR, building, flagpole, parcel, rivalBuilding, truck } from './buildings';
 import { HEIGHT, ground } from './ground';
+import { Clock } from './clock';
 
 export interface Insets {
   top: number;
@@ -108,7 +109,6 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   let kinds: readonly (LandId | null)[] = [];
   let yaw = YAW;
   let insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
-  let speed = 1;
   let lost = false;
   const viewers = new Set<() => void>();
   const place = (i: number): [number, number, number] => [(i % size) - (size - 1) / 2, HEIGHT[kinds[i] ?? 'plain'], Math.floor(i / size) - (size - 1) / 2];
@@ -118,17 +118,9 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   };
 
   // ------------------------------------------------------------ hareket
-  interface Tween {
-    age: number;
-    ms: number;
-    step: (t: number) => void;
-    ease: (t: number) => number;
-    done: () => void;
-  }
-  const tweens = new Set<Tween>();
+  const clock = new Clock();
   const spinning = new Set<Object3D>();
   let frame = 0;
-  let last = 0;
   let awake = -Infinity;
   let frames = 0;
   let dirty = true;
@@ -139,11 +131,9 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
       draw();
       return Promise.resolve();
     }
-    return new Promise((done) => {
-      tweens.add({ age: 0, ms: Math.max(1, ms), step, ease, done });
-      step(0);
-      draw();
-    });
+    const done = clock.add(ms, step, ease);
+    draw();
+    return done;
   }
   const ambient = (now: number): boolean => !calm() && now - awake < AMBIENT;
 
@@ -153,18 +143,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   }
   function tick(now: number): void {
     frame = 0;
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000));
-    last = now;
-    for (const tw of [...tweens]) {
-      tw.age += dt * 1000 * speed;
-      const t = Math.min(1, tw.age / tw.ms);
-      tw.step(tw.ease(t));
-      if (t === 1) {
-        tweens.delete(tw);
-        tw.done();
-      }
-    }
-    if (!tweens.size) speed = 1;
+    const dt = clock.tick(now);
     const alive = ambient(now);
     if (alive) {
       // Durmadan önce yavaşlıyor: araç yolun ortasında çakılıp kalmıyor.
@@ -173,12 +152,12 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
       drive(pace);
       hover(now);
     }
-    if (dirty || alive || tweens.size) {
+    if (dirty || alive || clock.running) {
       renderer.render(scene, camera);
       frames += 1;
       dirty = false;
     }
-    if (alive || tweens.size) frame ||= requestAnimationFrame(tick);
+    if (alive || clock.running) frame ||= requestAnimationFrame(tick);
   }
   function wake(): void {
     awake = performance.now();
@@ -620,11 +599,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   const onHide = (): void => {
     // Arka planda kare gelmiyor: süren gösteri sonuna atlıyor, kayıt zaten yazılı.
     if (!document.hidden) return wake();
-    for (const tw of [...tweens]) {
-      tweens.delete(tw);
-      tw.step(tw.ease(1));
-      tw.done();
-    }
+    clock.finish();
   };
   document.addEventListener('visibilitychange', onHide);
   shine(LIGHT.morning);
@@ -648,8 +623,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     layout,
     wake,
     tween,
-    /** Süren gösteriyi hızlandır: beklemek istemeyen oyuncu dokunuyor. */
-    hurry: () => void (speed = tweens.size ? 4 : 1),
+    hurry: () => clock.hurry(),
     onView(fn: () => void): () => void {
       viewers.add(fn);
       return () => void viewers.delete(fn);

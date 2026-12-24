@@ -14592,6 +14592,15 @@ kırmızıydı:
 - Zaman düğmesi, gece sayfası ve uçan paralar tek hesaptan geliyor
   (`stepGain`): son gece satılacak stok da sayılıyor.
 
+**Tur 123'ün birleşmesinden sonra ana dalda kırmızı olan sahne**
+(`cift-dokunus`). Test 230 ms'de bir dokunuyor, makine takılınca iki dokunuşun
+arası 430 ms'ye açılıyor; oyun da haklı olarak "parmak durdu" deyip gece planını
+kabul ediyordu. Dokunuşlar artık telefondaki gibi kendi saatini taşıyor. Aynı
+takılma elle kurulunca eski test altı denemenin altısında kırıldı, yenisi
+hiçbirinde. Bu aranırken gerçek bir kusur çıktı: gösterinin saati karede en çok
+50 ms ilerliyordu, karesi 100 ms süren telefonda 1,5 saniyelik akşam 3 saniyeydi.
+Şimdi saatinde bitiyor (`scene/clock.ts`).
+
 **Plandan sapmalar.**
 
 - Dört yeni ailenin haberi Tur 125'ten öne alındı; yoksa o aileler haberin hiç

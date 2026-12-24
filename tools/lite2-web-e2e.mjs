@@ -121,15 +121,19 @@ const tap = async (locator) => {
 };
 /**
  * Art arda dokunuş. Sayfanın yanıtını beklemiyor: ağır karede de tempo aynı. Parmak ekranda `hold`
- * kadar kalıyor: yeni sayfa çoğunlukla iniş ile kalkış arasında açılıyor.
+ * kadar kalıyor: yeni sayfa çoğunlukla iniş ile kalkış arasında açılıyor. Olay kendi saatini taşıyor
+ * (telefonda da donanımdan geliyor): takılan makinede geç ulaşan dokunuş, parmak yavaşlamış
+ * sayılınca gece planını seçiyordu.
  */
 const train = async (page, [x, y], ms, gap = 230, hold = 170) => {
   const cdp = await page.context().newCDPSession(page);
   const sent = [];
+  const from = Date.now();
   for (let n = 0; n < ms / gap; n++) {
-    sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }));
+    const timestamp = (from + n * gap) / 1000;
+    sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp }));
     await new Promise((done) => setTimeout(done, hold));
-    sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }));
+    sent.push(cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: timestamp + hold / 1000 }));
     await new Promise((done) => setTimeout(done, gap - hold));
   }
   await Promise.all(sent);
@@ -289,7 +293,8 @@ const SCENES = {
       if (kind === 'sonraki' || kind === 'gece') {
         await page.waitForTimeout(500);
         if (kind === 'sonraki' && counts.sonraki === 1) await scene.shot(page, 'kazanc');
-        await page.touchscreen.tap(180, 300);
+        // Tahtanın dışına: gösteri o arada bittiyse dokunuş arsa seçmiyor.
+        await page.touchscreen.tap(345, 130);
       }
     }
     await settled(page);
