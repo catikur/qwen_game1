@@ -371,7 +371,8 @@ try {
   await win.screenshot('desktop-city-card');
   await win.click('[data-city-card-download]');
   const png = await untilFile(() => exported('.png')[0], 30_000, 'şehir kartı dosyası');
-  const bytes = readFileSync(join(OUT, png));
+  // JSON gibi bu da yazılırken görünüyor: PNG'nin son parçası (IEND) gelene kadar.
+  const bytes = await untilFile(() => { const read = readFileSync(join(OUT, png)); return read.subarray(-8, -4).toString() === 'IEND' && read; }, 20_000, 'şehir kartı dosyasının tamamı');
   const size = bytes.length > 24 ? [bytes.readUInt32BE(16), bytes.readUInt32BE(20)] : [0, 0];
   check('Şehir kartı İndirilenler\'de: PNG, 1200 × 630', bytes.subarray(1, 4).toString() === 'PNG' && size[0] === 1200 && size[1] === 630, `${png} · ${size.join(' × ')} · ${Math.round(bytes.length / 1024)} KB`);
   if (SHOTS) writeFileSync(join(SHOTS, 'desktop-card-file.png'), bytes);

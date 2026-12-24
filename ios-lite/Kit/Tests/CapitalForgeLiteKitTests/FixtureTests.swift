@@ -55,6 +55,19 @@ final class FixtureTests: XCTestCase {
         }
     }
 
+    /// Tur 120: ilk satıştan önce parayı bitiren alım.
+    func testStrands() throws {
+        let rows = try XCTUnwrap(fixtures["strands"] as? [[Any]])
+        XCTAssertFalse(rows.isEmpty)
+        for row in rows {
+            var state = Lite.newGame()
+            state.cash = num(row[0])
+            state.earned = num(row[1])
+            state[chain: .bakery].levels[Stage.retail.rawValue] = int(row[5])
+            XCTAssertEqual(Lite.strands(state, chain(row[2]), stage(row[3]), int(row[4])), row[6] as? Bool, "kilit \(row)")
+        }
+    }
+
     func testStarsAndManagerCosts() throws {
         for row in try XCTUnwrap(fixtures["stars"] as? [[Any]]) {
             XCTAssertEqual(Lite.starsFor(num(row[0])), int(row[1]), "yıldız \(row)")

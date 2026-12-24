@@ -50,6 +50,7 @@ Bir bağlantıyla açılan, istenirse kurulan ve çevrimdışı da oynanan bir
 | **13 · Kampanya** | Senaryolar bir hikâyede | 105–109 | Şehirden şehre ilerleyen bir kampanya oynanıyor | **bitti** (Tur 109) |
 | **14 · Yayın** | Oyunlar oyuncuya çıksın | 110–114 | Ana oyun Steam'de, Lite mağazalarda, web'in vitrini hazır (hesaplar kullanıcıda) | **bitti**, depo tarafı (Tur 114); yayın kullanıcının hesaplarında |
 | **15 · Açık tasarım kalemleri** | Kazanılan oyun adil kalsın, yan iş kolları bir şey anlatsın | 115–119 | Baskına karşı savunma değeri yakmıyor; Acımasız ve şehir türlerinde kaybın nedeni ölçülmüş; enerjinin yeni alıcısı denenmiş | **bitti** (Tur 119) |
+| **16 · Lite'ın yeniden tasarımı** | Boşta oyun, ama her açılışta bir karar | 120– | Yön kullanıcının onayıyla seçilmiş (oynanabilir denemeden sonra); iki oyun birbirine benzemiyor, birden çok iyi yol var, eski binalar değerini koruyor | **sürüyor** (Tur 120) |
 
 ### Faz 1 · Ürün temeli
 
@@ -1041,12 +1042,34 @@ Turlar (taslak, Tur 115'in sonunda; kullanıcı değiştirebilir):
     net değer); eski tablolar etkilenmemiş.
   - Faz 16'nın seçenekleri DURUM'da (Tur 119).
 
-  — bu PR
+  — bitti (#151)
 
 Kararlar (Tur 115'te soruldu):
 1. Geri alınan hisse net değere girsin mi? Evet ("Girsin", Tur 116).
 2. Enerjiye yeni alıcı (şehrin evleri)? Evet, sınırlı pazarla (Tur 117).
 3. Terminal rakiplerin üretimini de taşısın mı? Hayır (Tur 117).
+
+### Faz 16 · Lite'ın yeniden tasarımı
+
+Kullanıcı Tur 119'dan sonra Lite'ı seçti: eğlencesi az, çok tahmin
+edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
+
+- **Tur 120 · Lite'ın teşhisi ve ilk dokunuşun kilidi**
+  - Ölçüm: her an tek doğru düğme var, ilk saatten sonraki yedi saatte 10
+    yeni şey çıkıyor, olaylar her oyunda aynı saniyede, gelirin %99'u en
+    yeni iki zincirden (DURUM, Tur 120).
+  - Yön: "Şehri sen kur". Üç karttan birini seçip arsaya koyduğun, binanın
+    değerini komşularının belirlediği bir şehir.
+  - Yeni oyuncu ilk dokunuşta Değirmen alınca oyun bir daha para
+    kazandırmıyordu; web'de ve iOS'ta o alım kapalı.
+  - Ana dalın masaüstü testindeki kırmızı: test şehir kartının dosyasını
+    yazılırken okuyordu.
+
+  — bu PR
+- **Oynanabilir deneme** (depo dışında, atılabilir): tek şehir, 12 bina, bir
+  rakip, gazete. Karar: ikinci şehre başlamak istiyor musun?
+- Deneme onaylanırsa tasarım belgesi ve turların sırası; onaylanmazsa yön
+  yeniden seçilir.
 
 ## Her fazda sürecek işler
 
@@ -1086,7 +1109,8 @@ yazılan.
 | **Rakip hastane kursun mu? (Tur 101)** | Tur 101 | **hayır, hastane oyuncunun** (varsayılan, ölçümle: rakip hastanesi oyun başına 3–5, rakiplerin geç oyunu +%8–41); Tur 102'de sınırlı olarak yeniden ele alınabilir |
 | **Rezidans (Tur 100)** | Tur 100 | **zengin bölgede lüks kira** (kullanıcı: "Dağıt ve A ile devam"): kiracının primi gelir düzeyiyle, zengin kiracı bölge başına sınırlı |
 | **Araştırma ve pazarlama (Tur 99)** | Tur 99 | **dolu mağaza primi kendi geri çevirdiği müşteriden alıyor** (kullanıcı: "A ile devam") |
-| **Faz 16: Faz 15'ten sonra ne?** | sıra | **D · geç oyunun çeşitliliği** (öneri, Tur 119; kullanıcı seçecek): son üçte birde kurulanların %90–98'i eski türden, mağazaların yarısı yeme-içme. Öbür seçenekler: A yayın günü (hesaplar gelince öne alınır), B yeni sektör, C Lite'ın yetişmesi, E teknik sağlık |
+| **Lite 2'nin yönü** | Faz 16 | **"Şehri sen kur", önce oynanabilir bir denemeyle** (kullanıcı, Tur 120: "Önerilerle devam et"): üç karttan biri, arsa, komşuluk. Deneme eğlenceli çıkmazsa yön yeniden seçilir. Öbürleri: listeyi derinleştir, birleştir ve büyüt |
+| **Faz 16: Faz 15'ten sonra ne?** | sıra | **Lite'ın yeniden tasarımı** (kullanıcı, Tur 119'dan sonra: "eğlencesi az kaldı ve çok predictable … binalar zincirler hem de oynanış ve grafikler olarak genel bir değişiklik"). Sonraya kalanlar: geç oyunun çeşitliliği (Tur 119'un önerisi), yayın günü (hesaplar gelince öne alınır), yeni sektör, teknik sağlık |
 | **Faz 14'ün turları** | Faz 14 | **110 yayının bugünü · 111 web'in vitrini · 112 Steam'e hazırlık · 113 Lite'ın ilk oyuncuları · 114 değerlendirme** (taslak, Tur 109; kullanıcı Tur 110'dan önce değiştirebilir). Hesap açan, ücret ödeyen ve mağazaya gönderen adımlar kullanıcıda |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |

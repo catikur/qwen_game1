@@ -144,6 +144,10 @@ async function e2e(browser) {
   check(body.includes(`Hesap: ${account.id.slice(0, 8)} · `) && !body.includes(account.id) && !body.includes(account.token), 'Sorun bildir: iletide hesap kimliğinin yalnız ilk 8 hanesi, anahtar yok');
   check(/CapitalForge Lite \d+\.\d+\.\d+ · web/.test(body) && body.includes('Dil: tr · ') && body.includes(`Model: `), 'Sorun bildir: sürüm, platform, dil ve modelin izi iletide');
   await page.keyboard.press('Escape');
+  // Tur 120: ilk dokunuş Değirmen'e. Fırın'ın parasını bitirirdi ve oyun bir daha kazandırmazdı: düğme kapalı.
+  await page.click('[data-testid="stage-bakery-1"]');
+  const untouched = (await local(page)).state;
+  check(untouched.cash === 10 && untouched.chains.bakery.levels.every((level) => level === 0), `ilk dokunuş Değirmen'e: alım yok, Fırın'ın parası duruyor (${untouched.cash} ₺)`);
   // Fırının üç kademesine sırayla alım (parası yettikçe).
   for (let round = 0; round < 40; round++) {
     for (const stage of [2, 0, 1]) await page.click(`[data-testid="stage-bakery-${stage}"]`).catch(() => undefined);

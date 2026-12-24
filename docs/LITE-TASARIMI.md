@@ -52,6 +52,10 @@ darboğazı açan hamle ("aynı felsefe"). Darboğaz, +1 seviyenin harcanan lira
 başına en çok gelir getirdiği kademe. Arayüz onu vurguluyor ve tek bir hamle
 öneriyor ("Değirmeni büyüt"); bu, ana oyundaki zincir kartının karşılığı.
 
+İlk satıştan önce tek istisna var (Tur 120): en ucuz satış binasının parasını
+bitiren alım kapalı (`strands`). Satış olmadan kasa hiç dolmuyor; 10 ₺'nin
+8'ini Değirmen'e veren oyuncu bir daha kazanamıyordu.
+
 Ölçüm: aktif bot önerilen hamleyle oynayınca hamlelerin %40'ı satış, %33'ü
 işleme, %27'si ham. Yani entegrasyon gerçekten oynanıyor.
 

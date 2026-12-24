@@ -16,6 +16,7 @@ import {
   dealReward,
   maxAffordable,
   milestonesReached,
+  strands,
   offlineCap,
   sharePrice,
   upgradeCost,
@@ -750,7 +751,12 @@ export class GameStore {
   }
 
   canBuy(chain: ChainId, stage: Stage): boolean {
-    return chainUnlocked(this.state, chain) && this.cost(chain, stage) <= this.state.cash;
+    return chainUnlocked(this.state, chain) && this.cost(chain, stage) <= this.state.cash && !this.strands(chain, stage);
+  }
+
+  /** İlk satıştan önce parayı bitiren alım (Tur 120): düğme kapalı, dokunuş geri çevriliyor. */
+  private strands(chain: ChainId, stage: Stage): boolean {
+    return strands(this.state, chain, stage, this.count(chain, stage));
   }
 
   setBuyAmount(amount: BuyAmount): void {
@@ -770,7 +776,7 @@ export class GameStore {
 
   buy(chain: ChainId, stage: Stage): void {
     const before = this.state.chains[chain].levels[stage];
-    if (this.act(['b', chain, stage, this.count(chain, stage)]).ok) {
+    if (!this.strands(chain, stage) && this.act(['b', chain, stage, this.count(chain, stage)]).ok) {
       const after = this.state.chains[chain].levels[stage];
       if (milestonesReached(after) > milestonesReached(before)) this.triumph('milestone');
       else this.purchase('buy');

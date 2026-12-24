@@ -225,10 +225,20 @@ final class GameStore {
     }
 
     func canBuy(_ chain: ChainId, _ stage: Stage) -> Bool {
-        Lite.chainUnlocked(state, chain) && cost(for: chain, stage) <= state.cash
+        Lite.chainUnlocked(state, chain) && cost(for: chain, stage) <= state.cash && !strands(chain, stage)
+    }
+
+    /// İlk satıştan önce parayı bitiren alım (Tur 120): düğme kapalı, dokunuş geri çevriliyor.
+    private func strands(_ chain: ChainId, _ stage: Stage) -> Bool {
+        Lite.strands(state, chain, stage, count(for: chain, stage))
     }
 
     func buy(_ chain: ChainId, _ stage: Stage) {
+        if strands(chain, stage) {
+            refusals += 1
+            cue(.refuse)
+            return
+        }
         let before = state[chain: chain].levels[stage.rawValue]
         switch Lite.buy(state, chain, stage, count(for: chain, stage)) {
         case .success(let next):

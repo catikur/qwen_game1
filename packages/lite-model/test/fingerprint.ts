@@ -50,6 +50,7 @@ function replays() {
 }
 
 export function modelFingerprint(): string {
-  const { model: _model, ...fixtures } = buildFixtures();
+  // `strands` istemcinin sorusu (Tur 120): `buy` onu sormuyor, sunucunun oynatması aynı.
+  const { model: _model, strands: _strands, ...fixtures } = buildFixtures();
   return fnv(JSON.stringify({ fixtures, sync: SYNC, replays: replays() }));
 }

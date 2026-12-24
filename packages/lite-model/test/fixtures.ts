@@ -35,6 +35,7 @@ import {
   newGame,
   prestige,
   stageRate,
+  strands,
   startCampaign,
   starsFor,
   tradeRoutes,
@@ -137,6 +138,8 @@ export interface Fixtures {
   rates: Array<[Stage, number, number]>;
   costs: Array<[ChainId, Stage, number, number, number]>;
   affordable: Array<[number, ChainId, Stage, number, number]>;
+  /** Tur 120: [kasa, kazanç, zincir, kademe, adet, fırının satış seviyesi, kilitler mi]. İzin hesabına girmiyor: oyunun kuralı değil, istemcinin sorusu. */
+  strands: Array<[number, number, ChainId, Stage, number, number, boolean]>;
   /** [kazanç, yıldız, halka açıkken yıldız] */
   stars: Array<[number, number, number]>;
   managerCosts: Array<[number, number]>;
@@ -298,6 +301,23 @@ export function buildFixtures(): Fixtures {
     }
   }
 
+  const strandRows: Fixtures['strands'] = [];
+  for (const [cash, earned] of [[10, 0], [9.99, 0], [12, 0], [1_000, 0], [1_000, 5_000]] as const) {
+    for (const id of ['bakery', 'coffee'] as const) {
+      for (const stage of STAGES) {
+        for (const count of [1, 3]) {
+          for (const retail of [0, 1]) {
+            const state = newGame();
+            state.cash = cash;
+            state.earned = earned;
+            state.chains.bakery.levels[2] = retail;
+            strandRows.push([cash, earned, id, stage, count, retail, strands(state, id, stage, count)]);
+          }
+        }
+      }
+    }
+  }
+
   const stars: Fixtures['stars'] = [0, 1, 999_999_999, 1e9, 3.99e9, 4e9, 9.99e10, 1e11, 1.07e11, 4e12, 7.3e15, 2.5e18].map((e) => [
     e,
     starsFor(e),
@@ -415,6 +435,7 @@ export function buildFixtures(): Fixtures {
     rates,
     costs,
     affordable,
+    strands: strandRows,
     stars,
     managerCosts,
     overtakes,
