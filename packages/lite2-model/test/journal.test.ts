@@ -96,7 +96,7 @@ test('bozuk kurulum tanınıyor', () => {
  * değiştiyse yeni değeri buraya yaz; değiştirmediysen aynı tohum artık başka
  * şehir veriyor demektir ve kayıtlı oyunlar bozulur.
  */
-const GOLDEN = ;
+const GOLDEN = '3b3348e2dbf540e8';
 
 test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor', () => {
   const games = Array.from({ length: 5 }, (_, seed) => [
