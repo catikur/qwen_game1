@@ -94,6 +94,20 @@ test('Liman yalnız kıyıda işaretleniyor ve oraya taşınıyor; ikinci Beledi
   const g: Game = { ...start, hand: [{ k: 'harbor' }, { k: 'cityhall' }], tiles: start.tiles.map((_, i) => (i === 13 ? { k: 'harbor', l: 1 } : i === 0 ? { k: 'cityhall', l: 1 } : null)) };
   assert.deepEqual(of(marks(g, { ...NOTHING, card: 0 }), 'open').sort((a, b) => a - b), [9, 18, 23]);
   assert.deepEqual(of(marks(g, { ...NOTHING, moving: 13 }), 'open').sort((a, b) => a - b), [9, 18, 23]);
-  assert.deepEqual(tapTile(g, { ...NOTHING, moving: 13 }, 7), { pick: { ...NOTHING, moving: 13 }, refused: 'tile' });
+  assert.deepEqual(tapTile(g, { ...NOTHING, moving: 13 }, 7), { pick: { ...NOTHING, moving: 13 }, refused: 'shore' });
   assert.deepEqual(marks(g, { ...NOTHING, card: 1 }), [[0, 'grow']]);
+});
+
+test('yeri olmayan kart nedenini söylüyor: Liman yalnız kıyıya, tek olan bina ikinci kez kurulmuyor', () => {
+  const g: Game = { ...start, hand: [{ k: 'harbor' }, { k: 'cityhall' }] };
+  const harbor = tapCard(g, NOTHING, 0);
+  assert.deepEqual(tapTile(g, harbor, 1), { pick: harbor, refused: 'shore' }, 'kart seçili kalıyor');
+  assert.equal(tapTile(g, harbor, 13).pick.tile, 13, 'kıyının komşusu');
+  const built: Game = { ...g, tiles: g.tiles.map((tile, i) => (i === 1 ? { k: 'cityhall', l: 1, on: 1 } : i === 13 ? { k: 'harbor', l: 1, on: 1 } : tile)) as Game['tiles'] };
+  const hall = tapCard(built, NOTHING, 1);
+  assert.deepEqual(tapTile(built, hall, 2), { pick: hall, refused: 'only' });
+  assert.equal(tapTile(built, hall, 1).pick.tile, 1, 'kurulu olan büyüyor');
+  const moving = { ...NOTHING, moving: 13 };
+  assert.deepEqual(tapTile(built, moving, 2), { pick: moving, refused: 'shore' });
+  assert.deepEqual(tapTile(built, moving, 1), { pick: moving, refused: 'tile' }, 'dolu arsa');
 });

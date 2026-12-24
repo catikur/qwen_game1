@@ -1,5 +1,5 @@
 /** Seçim: hangi kart, hangi arsa. Dokunuşun ne anlama geldiği burada; ekran yalnız çiziyor. */
-import { canMove, canPlace, cardPrice, own, preview, type Game, type Move } from '@capital/lite2-model';
+import { UNIQUE, canMove, canPlace, canStand, cardPrice, own, preview, type BuildingId, type Game, type Move } from '@capital/lite2-model';
 
 export interface Pick {
   /** Eldeki kartın sırası. */
@@ -13,10 +13,12 @@ export interface Pick {
 }
 export const NOTHING: Pick = { card: null, tile: null, info: null, moving: null };
 
+/** Neden olmadı: para, dolu arsa, yalnız kıyıya kurulan bina, şehirde tek olan bina. */
+export type Refusal = 'cash' | 'tile' | 'shore' | 'only';
 export interface Tapped {
   pick: Pick;
   move?: Move;
-  refused?: 'cash' | 'tile';
+  refused?: Refusal;
 }
 /** `open` kurulabilir, `grow` büyütülebilir, `chosen` seçilen, `helps`/`hurts` seçilen yerin etkilediği binalar. */
 export type Mark = 'open' | 'grow' | 'chosen' | 'helps' | 'hurts';
@@ -26,11 +28,18 @@ export function tapCard(g: Game, p: Pick, card: number): Pick {
   return { ...NOTHING, card };
 }
 
+/** Bina bu boş arsaya neden kurulamıyor. */
+export function whyNot(g: Game, k: BuildingId, tile: number): Refusal {
+  if (g.tiles[tile] || g.city.land[tile] === 'water') return 'tile';
+  if (!canStand(g.city, k, tile)) return 'shore';
+  return UNIQUE.includes(k) ? 'only' : 'tile';
+}
+
 export function tapTile(g: Game, p: Pick, tile: number | null): Tapped {
   if (tile === null) return { pick: p.card !== null ? { ...NOTHING, card: p.card } : NOTHING };
   if (p.moving !== null) {
     if (tile === p.moving) return { pick: NOTHING };
-    if (!canMove(g, p.moving, tile)) return { pick: p, refused: 'tile' };
+    if (!canMove(g, p.moving, tile)) return { pick: p, refused: whyNot(g, own(g.tiles[p.moving])!.k, tile) };
     return { pick: NOTHING, move: ['move', p.moving, tile] };
   }
   const card = p.card === null || g.phase !== 'card' ? undefined : g.hand[p.card];
@@ -39,6 +48,8 @@ export function tapTile(g: Game, p: Pick, tile: number | null): Tapped {
     if (cardPrice(g, card.k, own(g.tiles[tile])?.l ?? 0) > g.cash) return { pick: p, refused: 'cash' };
     return { pick: NOTHING, move: ['place', p.card!, tile] };
   }
+  // Boş arsa kart seçiliyken kendini değil, kartın neden olmadığını anlatıyor.
+  if (card && !g.tiles[tile] && g.city.land[tile] !== 'water') return { pick: p, refused: whyNot(g, card.k, tile) };
   return { pick: p.info === tile ? NOTHING : { ...NOTHING, info: tile } };
 }
 

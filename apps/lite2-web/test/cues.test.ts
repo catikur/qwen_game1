@@ -58,6 +58,18 @@ test('zincir: işleme bağlanınca, tarlası da bağlanınca; aynı zincir ikinc
   assert.deepEqual(links(shop.after), []);
 });
 
+test('depodan geçen mal iki yol gidiyor: her aracın yolu iki komşu arsa arasında', () => {
+  const at = (list: Record<number, string>): Game => with_(base, { tiles: base.tiles.map((_, i) => (list[i] ? { k: list[i], l: 1, on: 1 } : null)) as Game['tiles'] });
+  // 6 fırın, 7 depo, 12 değirmen (fırına çapraz), 11 tarla (değirmene komşu)
+  assert.deepEqual(links(at({ 6: 'bakery', 7: 'depot', 12: 'mill', 11: 'wheat' })), [
+    { from: 12, to: 7, family: 'bread' }, { from: 7, to: 6, family: 'bread' }, { from: 11, to: 12, family: 'bread' },
+  ]);
+  // Depo tarlayı da taşıyor: 8 tarla, 7 depo, 2 değirmen, 1 fırın
+  assert.deepEqual(links(at({ 1: 'bakery', 2: 'mill', 7: 'depot', 8: 'wheat' })), [
+    { from: 2, to: 1, family: 'bread' }, { from: 8, to: 7, family: 'bread' }, { from: 7, to: 2, family: 'bread' },
+  ]);
+});
+
 test('zamanın sırası: önce kazanç, sonra ışık, sonra haber; gece rakip, sonra sabah', () => {
   const day2 = (() => {
     let g = base;

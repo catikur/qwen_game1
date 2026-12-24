@@ -104,11 +104,18 @@ function reach(b: Board, i: number): { at: number; over: number }[] {
   return out;
 }
 
-/** Dükkânın kendi zinciri: [işleme] ya da [işleme, ham] karoları (yoksa boş) ve malın üstünden geçtiği depolar. */
-function route(b: Board, i: number): { chain: number[]; depots: number[] } {
+interface Route {
+  chain: number[];
+  depots: number[];
+  /** Malın yolu: her adım iki komşu karo; arada depo varsa iki adım. */
+  legs: [number, number][];
+}
+/** Dükkânın kendi zinciri: [işleme] ya da [işleme, ham] karoları (yoksa boş), malın yolu ve üstünden geçtiği depolar. */
+function route(b: Board, i: number): Route {
   const shop = own(b.tiles[i]);
   const def = shop && BUILDINGS[shop.k];
-  let best: { chain: number[]; depots: number[] } = { chain: [], depots: [] };
+  const haul = (from: number, over: number, to: number): [number, number][] => (over < 0 ? [[from, to]] : [[from, over], [over, to]]);
+  let best: Route = { chain: [], depots: [], legs: [] };
   if (!def || def.role !== 'shop' || !def.family) return best;
   const [raw, process] = CHAINS[def.family];
   let bestLevel = 0;
@@ -118,7 +125,7 @@ function route(b: Board, i: number): { chain: number[]; depots: number[] } {
     const field = reach(b, at).find((h) => own(b.tiles[h.at])?.k === raw);
     const chain = field === undefined ? [at] : [at, field.at];
     if (chain.length > best.chain.length || (chain.length === best.chain.length && maker.l > bestLevel)) {
-      best = { chain, depots: [...new Set([over, field?.over ?? -1])].filter((j) => j >= 0) };
+      best = { chain, depots: [...new Set([over, field?.over ?? -1])].filter((j) => j >= 0), legs: [...haul(at, over, i), ...(field ? haul(field.at, field.over, at) : [])] };
       bestLevel = maker.l;
     }
   }
@@ -126,6 +133,8 @@ function route(b: Board, i: number): { chain: number[]; depots: number[] } {
 }
 /** Dükkânın kendi zinciri: [işleme] ya da [işleme, ham] karoları; yoksa boş. */
 export const supplyOf = (b: Board, i: number): number[] => route(b, i).chain;
+/** Dükkâna gelen malın adımları, dükkândan geriye doğru. */
+export const haulsOf = (b: Board, i: number): [number, number][] => route(b, i).legs;
 
 /** Şehirde kurulu farklı dükkân ya da işleme türleri. */
 function kindsOf(b: Board, role: 'shop' | 'process'): Set<BuildingId> {

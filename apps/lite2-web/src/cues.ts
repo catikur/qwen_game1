@@ -3,7 +3,7 @@
  * hesaplamıyor, hamleden önceki ve sonraki durumu karşılaştırıyor; böylece
  * ekranda görünen ile kasaya giren her zaman aynı.
  */
-import { BUILDINGS, CITY_PLAN, PART_HOURS, PLAN_EFFECT, STOCK_NEWS, cityIncome, nightHours, own, stockWorth, supplyOf, type FamilyId, type Game, type Move, type NewsId } from '@capital/lite2-model';
+import { BUILDINGS, CITY_PLAN, PART_HOURS, PLAN_EFFECT, STOCK_NEWS, cityIncome, haulsOf, nightHours, own, stockWorth, supplyOf, type FamilyId, type Game, type Move, type NewsId } from '@capital/lite2-model';
 
 export type Light = 'morning' | 'noon' | 'evening' | 'night';
 export type Cue =
@@ -26,15 +26,11 @@ export function lightOf(g: Game): Light {
 /** Rakibin bu gece kuracağı arsa. Oyuncu orayı kaptıysa bayrak kalkıyor; model niyeti geceye kadar saklıyor. */
 export const flagOf = (g: Game): number | null => (g.phase === 'end' || g.rival.next === null || g.tiles[g.rival.next] ? null : g.rival.next);
 
-/** Aracın gideceği komşular: tarladan işlemeye, işlemeden dükkâna. */
+/** Aracın gideceği komşular: tarladan işlemeye, işlemeden dükkâna; arada depo varsa ona uğruyor. */
 export function links(g: Game): { from: number; to: number; family: FamilyId }[] {
   const out = new Map<string, { from: number; to: number; family: FamilyId }>();
   g.tiles.forEach((tile, shop) => {
-    const [process, raw] = supplyOf(g, shop);
-    if (process === undefined) return;
-    const family = BUILDINGS[own(tile)!.k].family!;
-    out.set(`${process}-${shop}`, { from: process, to: shop, family });
-    if (raw !== undefined) out.set(`${raw}-${process}`, { from: raw, to: process, family });
+    for (const [from, to] of haulsOf(g, shop)) out.set(`${from}-${to}`, { from, to, family: BUILDINGS[own(tile)!.k].family! });
   });
   return [...out.values()];
 }

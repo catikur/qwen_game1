@@ -296,7 +296,7 @@ export const tr = {
     full: (shop: string) => `Zincir tamam! ${shop} tarlasından tezgâhına senin`,
     claimed: 'Rakibin istediği arsayı kaptın',
     bought: 'Rakibin binası yıkıldı, arsa boş',
-    noPlace: 'Buraya olmaz',
+    refused: { cash: 'Paran yetmiyor', tile: 'Buraya olmaz', shore: 'Yalnız kıyıya kurulur', only: 'Şehirde bir tane olur: kurulu olanı büyüt' },
     news: (name: string, effect: string) => `${name}! ${effect}`,
   },
 

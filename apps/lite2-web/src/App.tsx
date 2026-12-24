@@ -7,7 +7,7 @@ import { Panel } from './Panel';
 import { Evening, Lesson, Menu, Offers, Paper, Sale, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
 import { lesson } from './lesson';
-import { NOTHING, marks as marksOf, solid, tapCard, tapTile, type Pick } from './pick';
+import { NOTHING, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
 import type { Session } from './session';
@@ -175,7 +175,7 @@ export function App({ session }: { session: Session }) {
   const host = useMemo<Host>(() => ({ say, float, sound, count: (ms) => setCash({ value: drawn.current?.cash ?? 0, ms: calm() ? 0 : ms }) }), [say, float, sound, calm]);
   const refuse = useCallback((reason: string) => {
     sound('refuse');
-    say(reason === 'stale' ? tr.otherTab : reason === 'cash' ? tr.poor : tr.say.noPlace);
+    say(reason === 'stale' ? tr.otherTab : reason in tr.say.refused ? tr.say.refused[reason as Refusal] : tr.say.refused.tile);
   }, [say, sound]);
 
   const act = useCallback((move: Move) => {
@@ -266,6 +266,8 @@ export function App({ session }: { session: Session }) {
     const [x0, y0] = [e.clientX, e.clientY];
     const c = view.hand[card]!;
     let tile: number | null = null;
+    /** Parmağın altındaki, kartın kurulamadığı arsa. */
+    let missed: number | null = null;
     const move = (ev: PointerEvent): void => {
       if (ev.pointerId !== e.pointerId) return;
       if (!dragged.current) {
@@ -274,7 +276,9 @@ export function App({ session }: { session: Session }) {
         el.setPointerCapture(ev.pointerId);
       }
       const over = stage.pick(ev.clientX, ev.clientY - lift, (i) => solid(view, { ...NOTHING, card }, i));
-      const lot = document.elementFromPoint(ev.clientX, ev.clientY - lift) === canvas.current && over !== null && canPlace(view, c.k, over) ? over : null;
+      const under = document.elementFromPoint(ev.clientX, ev.clientY - lift) === canvas.current ? over : null;
+      const lot = under !== null && canPlace(view, c.k, under) ? under : null;
+      missed = lot === null ? under : null;
       if (lot !== tile) stage.wake();
       tile = lot;
       setPick((was) => (was.card === card && was.tile === lot ? was : { ...NOTHING, card, tile: lot }));
@@ -293,7 +297,10 @@ export function App({ session }: { session: Session }) {
       if (ev.type === 'pointerup' && tile !== null) {
         if (cardPrice(view, c.k, own(view.tiles[tile])?.l ?? 0) > view.cash) return refuse('cash');
         act(['place', card, tile]);
-      } else setPick({ ...NOTHING, card });
+      } else {
+        setPick({ ...NOTHING, card });
+        if (ev.type === 'pointerup' && missed !== null) refuse(whyNot(view, c.k, missed));
+      }
     };
     addEventListener('pointermove', move);
     addEventListener('pointerup', end);
