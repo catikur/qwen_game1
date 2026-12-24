@@ -9,9 +9,10 @@
 import {
   BUILDINGS,
   COLORS,
-  DAY_PRICE,
   EXTRA_CARD,
   FRESH_PRICE,
+  LAND_PRICE,
+  LEVEL_PRICE,
   MASTER_EFFECT,
   MAX_LEVEL,
   NEWS,
@@ -25,7 +26,6 @@ import {
   RULE_EFFECT,
   SALE_HOURS,
   START_CASH,
-  UPGRADE_PRICE,
   WHOLESALE,
   rivalGrowth,
   CHAINS,
@@ -70,6 +70,8 @@ export interface Game extends Board {
   phase: Phase;
   part: 0 | 1 | 2;
   cash: number;
+  /** Bu sabahki arsa fiyatı: birinci günün kaç katı. */
+  landPrice: number;
   hand: Card[];
   /** Bu anda kaç kez el dağıtıldı (0: ilki). */
   deals: number;
@@ -150,7 +152,7 @@ export function canPlace(g: Game, k: BuildingId, i: number): boolean {
 
 /** Güncel kart fiyatı; `level` binanın bugünkü seviyesi (boş arsa 0). */
 export function cardPrice(g: Game, k: BuildingId, level: number): number {
-  let price = BUILDINGS[k].price * DAY_PRICE[g.day - 1]! * (1 + UPGRADE_PRICE * level);
+  let price = BUILDINGS[k].price * g.landPrice * LEVEL_PRICE[level]!;
   if (g.city.rules.includes('vertical') && level > 0) price *= RULE_EFFECT.verticalUpgrade;
   if (g.masters.includes('accountant')) price *= MASTER_EFFECT.accountantPrice;
   if (g.live?.id === 'subsidy') price *= NEWS.subsidy.times![g.live.ready ? 1 : 0];
@@ -159,7 +161,7 @@ export function cardPrice(g: Game, k: BuildingId, level: number): number {
 }
 
 export function extraCost(g: Game): number {
-  let price = EXTRA_CARD.price * DAY_PRICE[g.day - 1]!;
+  let price = EXTRA_CARD.price * g.landPrice;
   for (let n = 0; n < g.extra; n++) price *= EXTRA_CARD.growth;
   return Math.round(price);
 }
@@ -167,7 +169,7 @@ export function extraCost(g: Game): number {
 /** Günde bir yenileme bedava, sonrakiler ek kart gibi giderek pahalı. */
 export function freshCost(g: Game): number {
   if (g.fresh === 0) return 0;
-  let price = FRESH_PRICE * DAY_PRICE[g.day - 1]!;
+  let price = FRESH_PRICE * g.landPrice;
   for (let n = 1; n < g.fresh; n++) price *= EXTRA_CARD.growth;
   return Math.round(price);
 }
@@ -218,6 +220,9 @@ function startDay(g: Game): void {
   g.fresh = 0;
   g.moves = g.masters.includes('estate') ? MASTER_EFFECT.estateMoves : 1;
   g.live = null;
+  // Onda bire yuvarlı: ekrandaki sayı ile hesap aynı olsun.
+  const income = cityIncome(g, 'calm').total;
+  g.landPrice = Math.max(g.landPrice, Math.round(10 + (income * 10) / (LAND_PRICE.income + income / LAND_PRICE.ease)) / 10);
   g.paper = drawPaper(g.setup, g.city, g.day);
   g.plans = drawPlans(g.setup, g.day);
   g.rival = { ...g.rival, next: chooseSite(g) };
@@ -236,6 +241,7 @@ export function newGame(setup: Setup): Game {
     phase: 'paper',
     part: 0,
     cash: START_CASH,
+    landPrice: 1,
     hand: [],
     deals: 0,
     extra: 0,

@@ -1,0 +1,186 @@
+/**
+ * Robotlar: dengeyi ölçen oyuncular (docs/LITE-2-TASARIMI.md §8). Kuralları
+ * yalnız paketin dışa açtıklarıyla görüyorlar; ekranın gördüğünden fazlasını
+ * (gazetenin doğrusu, gelecek eller) kullanmıyorlar.
+ */
+import {
+  BUILDINGS,
+  CHAINS,
+  NEWS,
+  NEWS_ODDS,
+  NIGHT_HOURS,
+  PART_HOURS,
+  SALE_HOURS,
+  apply,
+  canPlace,
+  cardPrice,
+  cityIncome,
+  extraCost,
+  freshCost,
+  neighbours,
+  newGame,
+  own,
+  result,
+  stockWorth,
+  stream,
+  type BuildingId,
+  type FamilyId,
+  type Game,
+  type Level,
+  type Move,
+  type PlanId,
+  type Rng,
+  type Setup,
+} from '../src/index';
+
+export type RobotName = 'novice' | 'average' | 'planner' | 'bread' | 'coffee' | 'fashion' | 'leather' | 'neighbour';
+export interface Played {
+  game: Game;
+  stars: 1 | 2 | 3;
+  value: number;
+  rival: number;
+  /** Gelirin en çok geldiği aile; dükkânsız şehirde null. */
+  mainFamily: FamilyId | null;
+  /** Dağıtılan el, ve içinde kurulabilen (yeri ve parası olan) kart bulunmayan el. */
+  hands: number;
+  dead: number;
+  picks: number;
+  /** Her günün sonunda saatlik sakin gelir. */
+  days: number[];
+}
+
+interface Option {
+  card: number;
+  tile: number;
+  k: BuildingId;
+  cost: number;
+}
+
+function options(g: Game): Option[] {
+  return g.hand.flatMap(({ k }, card) =>
+    g.tiles.flatMap((tile, i) => {
+      if (!canPlace(g, k, i)) return [];
+      const cost = cardPrice(g, k, own(tile)?.l ?? 0);
+      return cost <= g.cash ? [{ card, tile: i, k, cost }] : [];
+    }),
+  );
+}
+
+/** Kart konunca sakin gelirin yenisi. */
+function incomeWith(g: Game, o: Option): number {
+  const tiles = [...g.tiles];
+  tiles[o.tile] = { k: o.k, l: ((own(tiles[o.tile])?.l ?? 0) + 1) as Level };
+  return cityIncome({ ...g, tiles }, 'calm').total;
+}
+
+/** Zincirin yarınki değeri: bugün gelir getirmeyen ama yer açan yerleşim. */
+function potential(g: Game, o: Option, income: number, focus: FamilyId | 'special' | null): number {
+  const near = neighbours(o.tile, g.city.size);
+  const free = near.filter((j) => !g.tiles[j] && g.city.land[j] !== 'water').length;
+  const has = (k: BuildingId): boolean => near.some((j) => own(g.tiles[j])?.k === k);
+  const { role, family } = BUILDINGS[o.k];
+  const base = (income * 0.06 + 14) * ((g.city.days - g.day) / g.city.days);
+  let value = 0;
+  if (role === 'shop') value += Math.min(free, 2) * base * 0.6;
+  if (role === 'process') value += (has(CHAINS[family!][0]) ? 1 : 0.4) * Math.min(free, 3) * base;
+  if (role === 'raw' && has(CHAINS[family!][1])) value += base * 1.2;
+  if (role === 'special') value += free * base * 0.35;
+  if (focus && (focus === 'special' ? role === 'special' : family === focus)) value += base * 3;
+  return value;
+}
+
+/** Düşünen robotların kartı: gelir + yarının yeri; parasını çıkarmayan kart geçiliyor. */
+function bestOption(g: Game, list: Option[], focus: FamilyId | 'special' | null): Option | null {
+  const income = cityIncome(g, 'calm').total;
+  const hoursLeft = SALE_HOURS + (g.city.days - g.day) * (3 * PART_HOURS + NIGHT_HOURS);
+  let best: Option | null = null;
+  let bestScore = 0;
+  for (const o of list) {
+    const score = incomeWith(g, o) - income + potential(g, o, income, focus);
+    if (score > bestScore && score * hoursLeft > o.cost) {
+      bestScore = score;
+      best = o;
+    }
+  }
+  return best;
+}
+
+/** Planın yarınki değeri, saatlik gelir cinsinden (kaba). */
+const PLAN_ORDER: Record<PlanId, number> = { wholesale: 5, shift: 4, flyers: 3, scout: 2, guard: 1 };
+
+function needsMet(g: Game, id: Game['paper']['ids'][number]): boolean {
+  const { needs } = NEWS[id];
+  return needs.length === 0 || needs.some((k) => g.tiles.some((tile) => own(tile)?.k === k));
+}
+
+function decide(g: Game, robot: RobotName, rng: Rng): Move {
+  const smart = robot !== 'novice' && robot !== 'average';
+  const focus = robot === 'neighbour' ? 'special' : robot === 'planner' || !smart ? null : (robot as FamilyId);
+  if (g.phase === 'paper') {
+    if (!smart) return ['ready', rng.int(2)];
+    const worth = g.paper.ids.map((id, n) => (id === g.paper.fake ? 0 : NEWS_ODDS[n]!) * (needsMet(g, id) ? 1 : 0.2));
+    return ['ready', worth.indexOf(Math.max(...worth))];
+  }
+  // Ayakkabı: herkes haberinde satıyor. İlk üç günün parası kartlara gerek; sonrası bekletiliyor.
+  const stocked = g.tiles.findIndex((_, i) => stockWorth(g, i) > 0);
+  if (stocked >= 0 && (g.live?.id === 'school' || (smart ? g.day <= 3 : rng.next() < 0.5))) return ['sell', stocked];
+  if (g.phase === 'night') {
+    if (!smart) return ['sleep', rng.int(3)];
+    const worth = g.plans.map((plan) => PLAN_ORDER[plan]);
+    return ['sleep', worth.indexOf(Math.max(...worth))];
+  }
+  if (g.phase === 'card') {
+    const list = options(g);
+    if (smart) {
+      const best = bestOption(g, list, focus);
+      if (best) return ['place', best.card, best.tile];
+      return freshCost(g) === 0 ? ['fresh'] : ['pass'];
+    }
+    if (!list.length) return ['pass'];
+    // Sıradan oyuncu gördüğü birkaç seçenekten iyisini alıyor.
+    const seen = Array.from({ length: robot === 'novice' ? 2 : 5 }, () => rng.pick(list));
+    const best = seen.map((o) => [incomeWith(g, o), o] as const).reduce((a, b) => (b[0] > a[0] ? b : a))[1];
+    return ['place', best.card, best.tile];
+  }
+  const cost = extraCost(g);
+  if (smart ? g.extra < 5 && cost + 1.5 * cardPrice(g, 'bakery', 0) < g.cash : g.extra <= g.part && cost * 2 < g.cash) return ['extra'];
+  return ['next'];
+}
+
+
+export function mainFamily(g: Game): FamilyId | null {
+  const { rates } = cityIncome(g, 'calm');
+  const sums = new Map<FamilyId, number>();
+  g.tiles.forEach((tile, i) => {
+    const family = own(tile) && BUILDINGS[own(tile)!.k].family;
+    if (family) sums.set(family, (sums.get(family) ?? 0) + rates[i]!);
+  });
+  return [...sums].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+/** `see` her hamleden önceki durumu görüyor (yalnız ölçüm için). */
+export function playCity(setup: Setup, robot: RobotName, see: (g: Game) => void = () => {}): Played {
+  const rng = stream(setup.seed, 'masters', 77);
+  let g = newGame(setup);
+  let hands = 0;
+  let dead = 0;
+  let picks = 0;
+  let deal = '';
+  const days: number[] = [];
+  while (g.phase !== 'end') {
+    const key = `${g.day}.${g.part}.${g.deals}`;
+    if (g.phase === 'card' && key !== deal) {
+      deal = key;
+      hands += 1;
+      if (options(g).length === 0) dead += 1;
+    }
+    see(g);
+    const move = decide(g, robot, rng);
+    const next = apply(g, move);
+    if (!next.ok) throw new Error(`${robot} olmayacak hamle yaptı: ${JSON.stringify(move)} → ${next.reason} (tohum ${setup.seed}, ${g.day}. gün)`);
+    if (move[0] === 'place') picks += 1;
+    if (move[0] === 'sleep') days.push(cityIncome(g, 'calm').total);
+    g = next.game;
+  }
+  return { game: g, ...result(g), mainFamily: mainFamily(g), hands, dead, picks, days };
+}

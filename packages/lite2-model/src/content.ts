@@ -31,13 +31,13 @@ export interface BuildingDef {
 export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   wheat: { family: 'bread', role: 'raw', base: 9, price: 45 },
   mill: { family: 'bread', role: 'process', base: 12, price: 60 },
-  bakery: { family: 'bread', role: 'shop', base: 104, price: 80 },
+  bakery: { family: 'bread', role: 'shop', base: 106, price: 80 },
   coffeefarm: { family: 'coffee', role: 'raw', base: 12, price: 60 },
   roast: { family: 'coffee', role: 'process', base: 16, price: 75 },
   cafe: { family: 'coffee', role: 'shop', base: 105, price: 100 },
   cotton: { family: 'fashion', role: 'raw', base: 11, price: 55 },
   textile: { family: 'fashion', role: 'process', base: 15, price: 75 },
-  boutique: { family: 'fashion', role: 'shop', base: 106, price: 105 },
+  boutique: { family: 'fashion', role: 'shop', base: 103, price: 105 },
   ranch: { family: 'leather', role: 'raw', base: 12, price: 60 },
   tannery: { family: 'leather', role: 'process', base: 15, price: 75 },
   shoe: { family: 'leather', role: 'shop', base: 90, price: 95 },
@@ -51,7 +51,7 @@ export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
 export type Level = 1 | 2 | 3;
 export const MAX_LEVEL = 3;
 /** Seviyenin gelir katı; 0. yer boş. */
-export const LEVEL_RATE = [0, 1, 2.2, 4.6] as const;
+export const LEVEL_RATE = [0, 1, 2.2, 4.2] as const;
 
 // ------------------------------------------------------------------ gelir
 /** Dükkânın marjı: pazardan, işlemesi yanında, tarlasına kadar kendi zinciri. */
@@ -116,10 +116,11 @@ export const RIVAL_IDS = ['kemal', 'deniz', 'aras'] as const;
 export type RivalId = (typeof RIVAL_IDS)[number];
 /** Rakibin bir binasının saatlik geliri: taban × güç. */
 export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94 }, plaza: 1.5, displaced: 0.75, buyoutHours: 60 } as const;
+/** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
+export const RIVAL_GROWTH = { first: 1.07, step: 0.06, max: 1.31 } as const;
 
-/** Rakibin günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. */
 export function rivalGrowth(no: number): number {
-  return Math.min(1.43, 1.2 + 0.06 * (no - 1));
+  return Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
 }
 
 export const MASTER_IDS = ['baker', 'barista', 'tailor', 'cobbler', 'architect', 'estate', 'accountant', 'journalist'] as const;
@@ -163,9 +164,18 @@ export const NEWS: Record<NewsId, NewsDef> = {
 export const NEWS_ODDS = [0.5, 0.3, 0.2] as const;
 
 // ------------------------------------------------------------------ fiyat
-/** Birinci günün fiyatının katı, güne göre: gelirle birlikte büyüyor, kart sayısı cezalandırılmıyor. */
-export const DAY_PRICE = [1, 8, 25, 53, 87, 127] as const;
-/** Üst üste kurmanın fiyatı: binanın seviyesi başına. */
-export const UPGRADE_PRICE = 0.5;
-export const EXTRA_CARD = { price: 70, growth: 1.9 } as const;
+/**
+ * Arsa fiyatı her sabah belli oluyor: şehir zenginleştikçe pahalanıyor, hiç
+ * ucuzlamıyor. Kat = 1 + gelir / (`income` + gelir / `ease`).
+ *
+ * Denemede fiyat takvimden geliyordu: yavaş başlayan oyuncuyu eziyor (3. günden
+ * sonra geliri büyümüyordu), iyi oynayana ise para hiç dert olmuyordu. Böyle
+ * kasa her ustalıkta kart fiyatının 3–10 katı kalıyor. `ease` son günlerde
+ * kartın hâlâ almaya değmesi için: onsuz iyi oyuncu 6. gün kart almıyordu.
+ */
+export const LAND_PRICE = { income: 20, ease: 60 } as const;
+/** Kartın kat fiyatı, binanın bugünkü seviyesine göre: boş arsa, ikinci kat, üçüncü kat. */
+export const LEVEL_PRICE = [1, 2, 3.5] as const;
+/** Ek kart: aynı gün her seferinde iki katı. */
+export const EXTRA_CARD = { price: 60, growth: 2 } as const;
 export const FRESH_PRICE = 22;

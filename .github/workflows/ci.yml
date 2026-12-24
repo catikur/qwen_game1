@@ -32,6 +32,8 @@ jobs:
         run: pnpm typecheck
       - name: Birim testleri
         run: pnpm test
+      - name: Lite 2 dengesi
+        run: pnpm lite2:balance
       - name: Paket
         run: pnpm build
       - name: Paket bütçesi

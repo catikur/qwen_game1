@@ -2,6 +2,19 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JOURNAL, replay, result, validMove, validSetup, type Move } from '../src/index';
 import { randomGame, setup } from './play';
+import { playCity } from './robots';
+
+/** 64 bitlik FNV benzeri özet (`packages/lite-model/test/fingerprint.ts`'teki ile aynı). */
+function fnv(text: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    a = Math.imul(a ^ c, 16777619) >>> 0;
+    b = Math.imul(b ^ c, 2246822519) >>> 0;
+  }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
 
 test('200 rastgele oyun: hamlelerden oynatılan durum oynananla birebir aynı, JSON\'dan geçse de', () => {
   for (let seed = 0; seed < 200; seed++) {
@@ -76,4 +89,20 @@ test('bozuk kurulum tanınıyor', () => {
     { ...good, pool: null },
   ];
   for (const x of bad) assert.equal(validSetup(x), false, JSON.stringify(x));
+});
+
+/**
+ * Kuralların izi: on beş oyunun son hâlinin özeti. Bir kural ya da sayı bilerek
+ * değiştiyse yeni değeri buraya yaz; değiştirmediysen aynı tohum artık başka
+ * şehir veriyor demektir ve kayıtlı oyunlar bozulur.
+ */
+const GOLDEN = '727dbe1c078c8a8a';
+
+test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor', () => {
+  const games = Array.from({ length: 5 }, (_, seed) => [
+    randomGame(setup(seed, { no: 1 + seed, rules: 2, masters: ['architect', 'journalist', 'accountant'] }), 9).game,
+    randomGame(setup(seed + 50, { fixedHands: true }), 9).game,
+    playCity(setup(seed + 100), 'planner').game,
+  ]).flat();
+  assert.equal(fnv(JSON.stringify(games)), GOLDEN);
 });
