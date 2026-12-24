@@ -62,7 +62,7 @@ test('Elektronikçi, Enerji Satışı, Oto Bayi, Havayolu', () => {
   near(gain('powershop', 'charger', { 2: 'mill' }, 2), 1);
   const kinds: Spec = { 0: 'mill', 4: 'mill', 20: 'roast' };
   near(gain('dealer', 'gallery', kinds), (1 + 2 * SPEC_EFFECT.gallery) / (1 + 2 * EFFECT.dealerKinds));
-  near(gain('dealer', 'fleet', { 0: 'bakery', 4: 'bakery', 20: 'cafe' }), 1 + 2 * SPEC_EFFECT.fleet);
+  near(gain('dealer', 'fleet', { 0: 'bakery', 4: 'bakery', 20: 'cafe', 24: 'dealer' }), 1 + 3 * SPEC_EFFECT.fleet);
   near(gain('airline', 'charter', { 0: 'bakery', 4: 'boutique' }), (1 + 2 * SPEC_EFFECT.charter) / (1 + 2 * EFFECT.airlineKinds));
   near(gain('airline', 'hub', { 0: 'bakery' }, 0), 1 + SPEC_EFFECT.hub);
   near(gain('airline', 'hub', { 0: 'mill' }, 0), 1);
@@ -77,7 +77,7 @@ test('Ayakkabıcı: ısmarlama beş gün değerleniyor; spor ayakkabı stoklamad
   assert.deepEqual([3, 5].map((n) => at('sport', n)), [175, 175]);
   const sport = tileIncome(board({ 12: shop('shoe', 'sport') }), 12);
   assert.equal(sport.stocked, false);
-  near(sport.rate, rate(board({ 12: shop('shoe') })) * (1 + SPEC_EFFECT.sport));
+  near(sport.rate, rate(board({ 12: shop('shoe') })) * SPEC_EFFECT.sport);
   near(rate(board({ 12: shop('shoe', 'sport') }, 'school')) / sport.rate, 2);
   near(rate(board({ 12: shop('shoe') }, 'school')), rate(board({ 12: shop('shoe') })), 'stoklananın haberi satarken sayılıyor');
 });

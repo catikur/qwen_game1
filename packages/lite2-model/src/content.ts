@@ -8,11 +8,12 @@
  * İçeriğin baskısı: hangi listeden kaç tane oynanıyor. Başlanmış bir şehir
  * kurulduğu baskıyla bitiyor; yoksa yeni bir rakip ya da haber, aynı tohumda
  * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125.
+ * `rival`: rakibin binalarının katı; uzmanlıklar şehri zenginleştirdiği için ikinci baskıda daha güçlü.
  */
 export type Edition = 1 | 2;
-export const EDITIONS: Record<Edition, { rivals: number; rules: number; news: number; plans: number; specs: boolean }> = {
-  1: { rivals: 3, rules: 6, news: 16, plans: 5, specs: false },
-  2: { rivals: 6, rules: 12, news: 24, plans: 8, specs: true },
+export const EDITIONS: Record<Edition, { rivals: number; rules: number; news: number; plans: number; specs: boolean; rival: number }> = {
+  1: { rivals: 3, rules: 6, news: 16, plans: 5, specs: false, rival: 1 },
+  2: { rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: 1.14 },
 };
 
 /** Sıra kayıtlı şehirleri tutuyor: yenisi sona ekleniyor. */
@@ -139,8 +140,8 @@ export const EFFECT = {
   master: 0.3,
   flyers: 0.25,
   /** Belediye kuralı: kıyıdaki dükkân, dükkâna komşu her kendi binan. */
-  seaside: 0.4,
-  terrace: 0.1,
+  seaside: 0.55,
+  terrace: 0.13,
 } as const;
 /**
  * Üçüncü seviyeye çıkan dükkân iki yoldan birini seçiyor: bir kez, bedava, geri
@@ -160,7 +161,7 @@ export const SPECS = {
 export type SpecId = (typeof SPECS)[ShopId][number];
 export const SPEC_EFFECT = {
   /** Tam zincirken katı. */
-  palace: 1.4,
+  palace: 1.3,
   /** Yanındaki her başka dükkâna. */
   local: 0.3,
   /** Her komşu dükkândan, kafenin kendi payına ek. */
@@ -171,16 +172,18 @@ export const SPEC_EFFECT = {
   /** Moda gününün katı; her günün katı. İkisi de satış değerine girmiyor: o renge bakmıyor. */
   couture: 3.2,
   basics: 1.5,
-  sport: 0.15,
+  /** Beklemeden, her saat nakit; katı. */
+  sport: 1.4,
   /** Günde kaç hediye kart. */
   lab: 2,
   online: 0.5,
   /** Şehirdeki her Güneş Tarlası ve Türbin'den. */
-  greenpower: 0.15,
+  greenpower: 0.13,
   /** Yanındaki her binana. */
-  charger: 0.25,
-  gallery: 0.35,
-  fleet: 0.2,
+  charger: 0.3,
+  gallery: 0.4,
+  /** Şehirdeki her başka dükkândan (çeşit değil, sayı). */
+  fleet: 0.15,
   /** Şehirdeki her başka dükkâna. */
   hub: 0.12,
   charter: 0.55,
@@ -227,7 +230,7 @@ export const CITY_PLAN: Record<CityKind, { days: number; families: number; speci
 export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket', 'housing', 'seaside', 'workshops', 'terrace', 'fair', 'earlynews'] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 /** Kuralların sayıları; öbürleri EFFECT ve MARGIN'de. */
-export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4, openCrowd: 0.5, housing: 2, workshops: 3, fair: 0.5 } as const;
+export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4, openCrowd: 0.5, housing: 2, workshops: 3, fair: 0.6 } as const;
 /** Destede bu bina yoksa kural işe yaramıyor; ikinci baskıda o şehre çıkmıyor. */
 export const RULE_NEEDS: Partial<Record<RuleId, BuildingId>> = { green: 'park', housing: 'house' };
 
@@ -237,9 +240,10 @@ export type RivalId = (typeof RIVAL_IDS)[number];
  * Rakibin bir binasının saatlik geliri: taban × güç. `displaced`: bayraklı
  * arsası kapanınca kurduğu binanın payı. `buyout`: satın almanın bedeli, binanın
  * rakibe daha getireceğinin katı. `pair`: Selin'in binasına yanındaki her öbür
- * binasının kattığı. `offer`: Ela'nın teklifi, binanın sana daha getireceğinin katı.
+ * binasının kattığı. `offer`: Ela'nın teklifi, binanın sana daha getireceğinin katı; `rate`: aldığı
+ * binanın kendi kurduklarına oranı.
  */
-export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.5, ela: 1.4, can: 1.3 }, plaza: 1.5, displaced: 0.9, buyout: 1.5, pair: 0.35, offer: { min: 0.7, max: 1.6 } } as const;
+export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.52, ela: 1.8, can: 1.65 }, plaza: 1.5, displaced: 0.9, buyout: 1.5, pair: 0.35, offer: { min: 1, max: 2.4, rate: 0.2 } } as const;
 /** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
 export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36 } as const;
 

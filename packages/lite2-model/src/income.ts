@@ -253,8 +253,8 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     if (t.k === 'dealer') {
       const others = [...kindsOf(b, 'process')].filter((k) => k !== CHAINS.auto[1]).length;
       if (others > 0) plus('processKinds', (t.spec === 'gallery' ? SPEC_EFFECT.gallery : EFFECT.dealerKinds) * others);
-      const shops = kindsOf(b, 'shop').size - 1;
-      if (t.spec === 'fleet' && shops > 0) plus('spec', SPEC_EFFECT.fleet * shops);
+      const customers = b.tiles.filter((o) => own(o) && own(o)!.k !== 'dealer' && BUILDINGS[own(o)!.k].role === 'shop').length;
+      if (t.spec === 'fleet' && customers > 0) plus('spec', SPEC_EFFECT.fleet * customers);
     }
     if (t.k === 'airline') {
       const others = kindsOf(b, 'shop').size - 1;
@@ -283,7 +283,8 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     const master = SHOP_MASTER[t.k];
     if (master && b.masters.includes(master)) plus('master', EFFECT.master);
     if (t.spec === 'palace' && chain === 2) by('spec', SPEC_EFFECT.palace);
-    if (t.spec === 'online' || t.spec === 'sport') plus('spec', SPEC_EFFECT[t.spec]);
+    if (t.spec === 'sport') by('spec', SPEC_EFFECT.sport);
+    if (t.spec === 'online') plus('spec', SPEC_EFFECT.online);
     if (t.k === 'boutique' && when === 'now') {
       const match = t.color === fashionColor(b.city.seed, b.day);
       if (t.spec === 'basics') by('spec', SPEC_EFFECT.basics);

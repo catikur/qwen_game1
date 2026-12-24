@@ -458,7 +458,7 @@ function makeOffer(g: Game): Game['rival']['offer'] {
 
 /** Rakibin bir binası; Aras en iyi dükkânını kopyalıyor. */
 function rivalTile(g: Game, i: number, power = 1): RivalTile {
-  const tile: RivalTile = { rival: true, copy: null, rate: RIVAL.base * RIVAL.power[g.city.rival] * CITY_PLAN[g.city.kind].rival * power * (g.city.land[i] === 'plaza' ? RIVAL.plaza : 1) };
+  const tile: RivalTile = { rival: true, copy: null, rate: RIVAL.base * RIVAL.power[g.city.rival] * CITY_PLAN[g.city.kind].rival * EDITIONS[editionOf(g.setup)].rival * power * (g.city.land[i] === 'plaza' ? RIVAL.plaza : 1) };
   if (g.city.rival === 'aras') {
     const shops = g.tiles.flatMap((t) => (own(t) && BUILDINGS[own(t)!.k].role === 'shop' ? [own(t)!] : []));
     tile.copy = shops.length ? shops.reduce((a, b) => (b.l > a.l ? b : a)).k : null;
@@ -624,7 +624,7 @@ export function apply(game: Game, move: Move): Outcome {
       // Birikmiş mal seninle kalıyor: bina onsuz el değiştiriyor.
       g.cash += offer.price + stockWorth(g, offer.tile);
       g.tiles[offer.tile] = null;
-      g.tiles[offer.tile] = rivalTile(g, offer.tile);
+      g.tiles[offer.tile] = rivalTile(g, offer.tile, RIVAL.offer.rate);
       g.rival = { ...g.rival, offer: null };
       return done;
     }

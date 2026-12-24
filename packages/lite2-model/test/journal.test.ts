@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JOURNAL, replay, result, validMove, validSetup, type Move } from '../src/index';
-import { FULL, randomGame, setup } from './play';
+import { FULL, NEW, randomGame, setup } from './play';
 import { playCity } from './robots';
 
 /** 64 bitlik FNV benzeri özet (`packages/lite-model/test/fingerprint.ts`'teki ile aynı). */
@@ -113,4 +113,15 @@ test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor',
   // o destelerle kurallar onsuz da aynı kaldı.
   const old = (key: string, value: unknown): unknown => (['kind', 'gifted', 'offer'].includes(key) ? undefined : key === 'next' ? ((value as number[])[0] ?? null) : value);
   assert.equal(fnv(JSON.stringify(games, old)), GOLDEN);
+});
+
+/** İkinci baskının izi (Tur 125): yeni rakipler, haberler, kurallar, planlar ve uzmanlıklar. */
+const GOLDEN_2 = '5ccbdbc69b79dc64';
+
+test('ikinci baskının izi de sabit', () => {
+  const games = Array.from({ length: 8 }, (_, seed) => [
+    randomGame(setup(seed, { ...NEW, no: 1 + seed, rules: 2, masters: ['estate', 'cobbler'] }), 9).game,
+    playCity(setup(seed + 100, NEW), 'planner').game,
+  ]).flat();
+  assert.equal(fnv(JSON.stringify(games)), GOLDEN_2);
 });
