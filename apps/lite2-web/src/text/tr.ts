@@ -47,7 +47,7 @@ const building: Record<BuildingId, { name: string; note: string }> = {
   chipfab: { name: 'Çip Fabrikası', note: 'Yanındaki Elektronikçi’ye çip verir.' },
   electronics: { name: 'Elektronikçi', note: 'Her gün bir kartın iki seviye birden kurulur.' },
   solar: { name: 'Güneş Tarlası', note: `Şebekeye güç. Bereketli toprakta ${times(EFFECT.soil)}.` },
-  grid: { name: 'Şebeke', note: `İki karoya kadar her işlemeye ${add(EFFECT.power)}.` },
+  grid: { name: 'Şebeke', note: `İki karoya kadar işlemeye ${add(EFFECT.power)}. Evler istemez.` },
   powershop: { name: 'Enerji Satışı', note: 'Elektriği yanındaki Şebeke’den alır.' },
   mine: { name: 'Maden', note: `Parça Fabrikası’na metal. Tepede ${times(EFFECT.soil)}.` },
   parts: { name: 'Parça Fabrikası', note: 'Yanındaki Oto Bayi’ye parça verir.' },
@@ -216,6 +216,7 @@ export const tr = {
   build: 'Buraya kur',
   grow: 'Büyüt',
   poor: 'Paran yetmiyor',
+  noLot: 'Yeri yok',
   cancel: 'Vazgeç',
   close: 'Kapat',
   grabFlag: 'Rakibin istediği arsa',
@@ -234,8 +235,14 @@ export const tr = {
   stockWait: (rate: number) => `Yarına kadar beklersen ${times(rate)}`,
   stockFull: 'Fiyat en yüksek yerinde',
   sell: 'Toptan sat',
-  evening: (worth: string) => `Bu akşam satılacak: ${worth}`,
-  noIncome: 'Kendisi kazanmaz, yanındakileri büyütür.',
+  evening: (worth: string) => `Biriken ${worth}, akşam satılır`,
+  /** Şebekenin yanındaki Evler: evin, şebekenin ve dükkânın yanında. */
+  silence: {
+    house: 'Yanında Şebeke var: müşteri göndermez',
+    grid: 'Yanındaki Evler müşteri göndermez',
+    shop: 'Yanındaki Evler Şebeke yüzünden müşteri göndermiyor',
+  },
+  noIncome: 'Kendisi para kazanmaz.',
 
   paper: (city: string) => `${city} Postası`,
   dayNo: (day: number) => `${day}. gün`,

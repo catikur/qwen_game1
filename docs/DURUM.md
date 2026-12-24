@@ -14564,9 +14564,9 @@ Kart yanlış arsaya konunca ekran nedenini söylüyor ("Yalnız kıyıya kurulu
 
 | Ölçü | Sınır | Ölçülen |
 |---|---|---|
-| Ailenin kazandıran plan olduğu şehirler | %20–50 | %22 (Teknoloji) – %42 (Kahve) |
+| Ailenin kazandıran plan olduğu şehirler | %20–50 | %22 (Teknoloji) – %43 (Kahve) |
 | Planların farkı | en çok %25 | %16 |
-| Oynanamayan el | %1'in altı | %0,18 |
+| Oynanamayan el | %1'in altı | %0,19 |
 | İyi oyuncu, 1–10. şehir, üç yıldız | en çok %75 | %72 |
 | Orta oyuncu, 1–10. şehir, üç yıldız | %15–45 | %22 |
 
@@ -14575,7 +14575,22 @@ Kart yanlış arsaya konunca ekran nedenini söylüyor ("Yalnız kıyıya kurulu
 
 **Eski kayıt.** Tur 123'te başlanmış şehir aynı el, aynı kasa ve aynı
 binalarla açılıyor; sonraki şehirler sekiz aileden geliyor. Test o sürümün
-gerçek bir kaydını açıyor.
+gerçek bir kaydını açıyor. Kaydın sürümü 2 oldu: açık kalmış bir Tur 123
+sekmesi yeni ailelerin şehrini bozuk sanıp siliyordu, şimdi dokunmuyor.
+Deste, haber, usta ya da kural eklenen her turda bir artacak.
+
+**İncelemenin bulguları.** Dokuzu da düzeltildi, her birinin testi eski kodda
+kırmızıydı:
+
+- Hediye kartın arsada beliren binası bir seviye küçüktü.
+- Şebekenin yanındaki Evler'in müşteri göndermediği hiçbir yerde yazmıyordu;
+  önizleme de bilgi de söylüyor.
+- İki tedarikçi varsa hangisinin sayıldığı durdukları yana bağlıydı, ikinci
+  değirmeni kurmak dükkânı küçültebiliyordu. Aynı uzunluktaki zincirlerden en
+  çok kazandıranı sayılıyor. Eski desteyle 900 oyun birebir aynı.
+- Kıyının son arsası dolunca eldeki Liman "∞" fiyat gösteriyordu: "Yeri yok".
+- Zaman düğmesi, gece sayfası ve uçan paralar tek hesaptan geliyor
+  (`stepGain`): son gece satılacak stok da sayılıyor.
 
 **Plandan sapmalar.**
 

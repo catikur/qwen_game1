@@ -1,6 +1,6 @@
 /** Sayfalar: sabah gazetesi, gece planı, satış, sıradaki şehir, menü. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BUILDINGS, NEWS_ODDS, cityIncome, nightHours, own, result, rivalRate, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
+import { BUILDINGS, NEWS_ODDS, own, result, rivalRate, stepGain, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
 import { Star } from './icons';
 import { lesson } from './lesson';
 import type { Session, Settings } from './session';
@@ -49,7 +49,8 @@ export function Paper({ g, night, play }: { g: Game; night: Night | null; play: 
 }
 
 export function Evening({ g, play }: { g: Game; play: (move: Move) => void }) {
-  const gain = tr.hoursGain(Math.round(nightHours(g)), cityIncome(g).cash * nightHours(g));
+  const { hours, total } = stepGain(g);
+  const gain = tr.hoursGain(Math.round(hours), total);
   if (!g.plans.length) {
     return (
       <Sheet title={tr.night} tone="low">

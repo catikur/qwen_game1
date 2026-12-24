@@ -93,13 +93,16 @@ export function fashionColor(seed: number, day: number): Color {
   return stream(seed, 'fashion', day).int(COLORS) as Color;
 }
 
-/** Malın gelebileceği karolar: komşular, sonra komşu depoların öbür komşuları (`over` depo; doğrudan komşuda −1). */
-function reach(b: Board, i: number): { at: number; over: number }[] {
+/** Destek binasının seviyesi etkisini büyütüyor. */
+const support = (l: Level): number => 1 + EFFECT.supportLevel * (l - 1);
+
+/** Malın gelebileceği yollar: komşulardan doğrudan (`over` −1), komşu bir deponun üstünden onun öbür komşularından. */
+function ways(b: Board, i: number): { at: number; over: number }[] {
   const near = neighbours(i, b.city.size);
   const out = near.map((at) => ({ at, over: -1 }));
   for (const over of near) {
     if (own(b.tiles[over])?.k !== 'depot') continue;
-    for (const at of neighbours(over, b.city.size)) if (at !== i && !out.some((o) => o.at === at)) out.push({ at, over });
+    for (const at of neighbours(over, b.city.size)) if (at !== i && !near.includes(at)) out.push({ at, over });
   }
   return out;
 }
@@ -110,23 +113,33 @@ interface Route {
   /** Malın yolu: her adım iki komşu karo; arada depo varsa iki adım. */
   legs: [number, number][];
 }
-/** Dükkânın kendi zinciri: [işleme] ya da [işleme, ham] karoları (yoksa boş), malın yolu ve üstünden geçtiği depolar. */
+/** Tedarikçinin ve üstünden geçilen depoların dükkâna kattığı. İki depolu zincir iki kat kazanmıyor: en büyüğü sayılıyor. */
+const deliveryOf = (b: Board, maker: number): number => EFFECT.delivery * ((own(b.tiles[maker])?.l ?? 1) - 1);
+const depotOf = (b: Board, depots: number[]): number => (depots.length ? EFFECT.depot * support(Math.max(...depots.map((j) => own(b.tiles[j])!.l)) as Level) : 0);
+
+/**
+ * Malın yolu: en uzun zincir, aynı uzunlukta olanlardan dükkâna en çok
+ * kazandıran. Yalnız tedarikçinin seviyesine baksaydı ikinci bir değirmen
+ * kurmak ya da büyütmek, elektrikli olandan malı kesip dükkânı küçültürdü.
+ */
 function route(b: Board, i: number): Route {
   const shop = own(b.tiles[i]);
   const def = shop && BUILDINGS[shop.k];
-  const haul = (from: number, over: number, to: number): [number, number][] => (over < 0 ? [[from, to]] : [[from, over], [over, to]]);
   let best: Route = { chain: [], depots: [], legs: [] };
   if (!def || def.role !== 'shop' || !def.family) return best;
   const [raw, process] = CHAINS[def.family];
-  let bestLevel = 0;
-  for (const { at, over } of reach(b, i)) {
-    const maker = own(b.tiles[at]);
-    if (maker?.k !== process) continue;
-    const field = reach(b, at).find((h) => own(b.tiles[h.at])?.k === raw);
-    const chain = field === undefined ? [at] : [at, field.at];
-    if (chain.length > best.chain.length || (chain.length === best.chain.length && maker.l > bestLevel)) {
-      best = { chain, depots: [...new Set([over, field?.over ?? -1])].filter((j) => j >= 0), legs: [...haul(at, over, i), ...(field ? haul(field.at, field.over, at) : [])] };
-      bestLevel = maker.l;
+  const from = (to: number, k: BuildingId) => ways(b, to).filter(({ at }) => own(b.tiles[at])?.k === k);
+  const haul = (at: number, over: number, to: number): [number, number][] => (over < 0 ? [[at, to]] : [[at, over], [over, to]]);
+  let bestGain = 0;
+  for (const maker of from(i, process)) {
+    const fields = from(maker.at, raw);
+    for (const field of fields.length ? fields : [null]) {
+      const chain = field ? [maker.at, field.at] : [maker.at];
+      const depots = [...new Set([maker.over, field?.over ?? -1])].filter((j) => j >= 0);
+      const gain = deliveryOf(b, maker.at) + depotOf(b, depots) + (powerOf(b, maker.at)?.value ?? 0);
+      if (chain.length < best.chain.length || (chain.length === best.chain.length && gain <= bestGain + 1e-9)) continue;
+      best = { chain, depots, legs: [...haul(maker.at, maker.over, i), ...(field ? haul(field.at, field.over, maker.at) : [])] };
+      bestGain = gain;
     }
   }
   return best;
@@ -146,9 +159,6 @@ function kindsOf(b: Board, role: 'shop' | 'process'): Set<BuildingId> {
   return kinds;
 }
 
-/** Destek binasının seviyesi etkisini büyütüyor. */
-const support = (l: Level): number => 1 + EFFECT.supportLevel * (l - 1);
-
 /** İşlemeye yetişen en güçlü şebeke; yoksa null. Şebekeler birbirini hızlandırmıyor. */
 function powerOf(b: Board, i: number): { grid: number; value: number } | null {
   const t = own(b.tiles[i]);
@@ -161,6 +171,18 @@ function powerOf(b: Board, i: number): { grid: number; value: number } | null {
     if (!best || value > best.value) best = { grid: j, value };
   });
   return best;
+}
+
+/**
+ * Şebekenin yanındaki Evler müşteri göndermiyor. `k` binası `i` arsasındaysa bu
+ * kural orada geçiyor mu ve binanın payı ne: susan ev, susturan şebeke ya da
+ * müşterisiz kalan dükkân. Ekran nedenini bununla söylüyor.
+ */
+export function silence(b: Board, k: BuildingId, i: number): 'house' | 'grid' | 'shop' | null {
+  const beside = (j: number, what: BuildingId): boolean => neighbours(j, b.city.size).some((h) => own(b.tiles[h])?.k === what);
+  if (k === 'house') return beside(i, 'grid') ? 'house' : null;
+  if (k === 'grid') return beside(i, 'house') ? 'grid' : null;
+  return BUILDINGS[k].role === 'shop' && neighbours(i, b.city.size).some((j) => own(b.tiles[j])?.k === 'house' && beside(j, 'grid')) ? 'shop' : null;
 }
 
 /** `now`: şu an; `calm`: haber, günün rengi ve el ilanı yokken (satış değeri ve önizleme buna bakıyor). */
@@ -199,10 +221,9 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     rate *= margin;
     reasons.push({ code: struck && chain > 0 ? 'strike' : chain === 0 ? 'marginBought' : chain === 1 ? 'marginPartial' : 'marginFull', how: 'margin', value: margin });
     maker = supply[0] ?? -1;
-    const from = own(b.tiles[maker]);
-    if (from && from.l > 1) plus('delivery', EFFECT.delivery * (from.l - 1));
-    // Malın yolundaki en büyük depo sayılıyor: iki depolu zincir iki kat kazanmıyor.
-    if (depots.length) plus('depot', EFFECT.depot * support(Math.max(...depots.map((j) => own(b.tiles[j])!.l)) as Level));
+    const delivery = deliveryOf(b, maker);
+    if (delivery) plus('delivery', delivery);
+    if (depots.length) plus('depot', depotOf(b, depots));
     for (const j of depots) links.add(j);
     if (land === 'plaza') plus('plaza', EFFECT.plaza);
     if (land === 'road') plus('road', EFFECT.road);
@@ -256,7 +277,7 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     }
     const before = reasons.length;
     const grow = support(tile.l) * (SUPPORT_LAND[tile.k] && b.city.land[j] === SUPPORT_LAND[tile.k] ? 2 : 1);
-    if (tile.k === 'house' && shop && !neighbours(j, b.city.size).some((h) => own(b.tiles[h])?.k === 'grid')) plus('house', (t.k === 'bakery' ? EFFECT.houseBakery : EFFECT.houseShop) * grow);
+    if (tile.k === 'house' && shop && !silence(b, 'house', j)) plus('house', (t.k === 'bakery' ? EFFECT.houseBakery : EFFECT.houseShop) * grow);
     if (tile.k === 'park' && (shop || t.k === 'house')) {
       park = true;
       const base = t.k === 'house' ? EFFECT.parkHouse : t.k === 'boutique' ? EFFECT.parkBoutique : EFFECT.parkShop;

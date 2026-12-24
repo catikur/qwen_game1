@@ -1,5 +1,5 @@
 /** Seçim: hangi kart, hangi arsa. Dokunuşun ne anlama geldiği burada; ekran yalnız çiziyor. */
-import { UNIQUE, canMove, canPlace, canStand, cardPrice, own, preview, type BuildingId, type Game, type Move } from '@capital/lite2-model';
+import { UNIQUE, canMove, canPlace, canStand, cardPrice, levelAfter, own, preview, type BuildingId, type Card, type Game, type Level, type Move } from '@capital/lite2-model';
 
 export interface Pick {
   /** Eldeki kartın sırası. */
@@ -62,6 +62,12 @@ export function solid(g: Game, p: Pick, tile: number): boolean {
   if (p.moving !== null) return false;
   const card = p.card === null || g.phase !== 'card' ? undefined : g.hand[p.card];
   return !card || (!!own(g.tiles[tile]) && canPlace(g, card.k, tile));
+}
+
+/** Seçilen arsada beliren bina: kart konunca olacağı seviyede. */
+export function ghostOf(g: Game, p: Pick): { card: Card; tile: number; level: Level } | null {
+  const card = p.card === null || p.tile === null ? undefined : g.hand[p.card];
+  return card ? { card, tile: p.tile!, level: levelAfter(card, own(g.tiles[p.tile!])?.l ?? 0) } : null;
 }
 
 /** Tahtadaki işaretler. Boş arsaların hepsi aynı: hangisinin iyi olduğunu oyuncu buluyor (§4.1). */

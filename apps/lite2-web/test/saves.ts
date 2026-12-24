@@ -5,7 +5,7 @@
  * Kullanım: node tools/run-node-script.mjs apps/lite2-web/test/saves.ts <dizin>
  */
 import { writeFileSync } from 'node:fs';
-import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, describeCity, newGame, own, preview, stockWorth, type BuildingId, type Game, type Move, type Setup } from '@capital/lite2-model';
+import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, describeCity, newGame, own, preview, silence, stockWorth, type BuildingId, type Game, type Move, type Setup } from '@capital/lite2-model';
 import { Session } from '../src/session';
 
 const dir = process.argv[2]!;
@@ -75,7 +75,7 @@ function hunt(name: string, needs: BuildingId[], at: (g: Game) => boolean): void
     }
     if (g.phase === 'end') continue;
     const sold = [{ no: 1, name: 0, value: 5000, rival: 3000, stars: 2 }];
-    return writeFileSync(`${dir}/${name}.json`, JSON.stringify({ v: 1, root: 7, setup, moves, sold, settings: { sound: 2, text: 0, calm: false } }));
+    return writeFileSync(`${dir}/${name}.json`, JSON.stringify({ v: 2, root: 7, setup, moves, sold, settings: { sound: 2, text: 0, calm: false } }));
   }
   throw new Error(`${name}: aranan an hiçbir şehirde gelmedi`);
 }
@@ -85,5 +85,6 @@ const fresh = (g: Game, k: BuildingId): boolean => cardPrice(g, k, 0) <= g.cash 
 
 hunt('hediye', ['electronics'], (g) => g.phase === 'card' && g.hand.some((card) => card.up && fresh(g, card.k)));
 hunt('galeri', ['dealer'], (g) => g.phase === 'done' && g.part === 2 && g.tiles.some((tile, i) => own(tile)?.k === 'dealer' && stockWorth(g, i) > 0));
+hunt('sessiz', ['house', 'grid'], (g) => g.phase === 'card' && g.day > 1 && g.hand.some((card) => card.k === 'house' && fresh(g, 'house')) && g.tiles.some((tile, i) => !tile && canPlace(g, 'house', i) && silence(g, 'house', i)));
 hunt('liman', ['harbor', 'depot'], (g) => g.phase === 'card' && g.day > 2 && has(g, 'depot') && g.hand.some((card) => card.k === 'harbor' && fresh(g, 'harbor')));
 hunt('tek', ['airline', 'cityhall', 'billboard'], (g) => g.phase === 'card' && g.hand.some((card) => UNIQUE.includes(card.k) && has(g, card.k) && g.tiles.some((_, i) => canPlace(g, card.k, i))));

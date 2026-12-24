@@ -1,8 +1,8 @@
 /** Seçim: karta, arsaya ve binaya dokununca ne oluyor; arsaların işaretleri. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_CITY, apply, newGame, own, type Game, type Move } from '@capital/lite2-model';
-import { NOTHING, marks, solid, tapCard, tapTile, type Mark } from '../src/pick';
+import { FIRST_CITY, apply, newGame, own, preview, type Game, type Move } from '@capital/lite2-model';
+import { NOTHING, ghostOf, marks, solid, tapCard, tapTile, type Mark } from '../src/pick';
 
 const run = (g: Game, ...moves: Move[]): Game => moves.reduce((game, move) => {
   const out = apply(game, move);
@@ -110,4 +110,19 @@ test('yeri olmayan kart nedenini söylüyor: Liman yalnız kıyıya, tek olan bi
   const moving = { ...NOTHING, moving: 13 };
   assert.deepEqual(tapTile(built, moving, 2), { pick: moving, refused: 'shore' });
   assert.deepEqual(tapTile(built, moving, 1), { pick: moving, refused: 'tile' }, 'dolu arsa');
+});
+
+test('arsada beliren bina, kart konunca olacağı seviyede: hediye kart da', () => {
+  const tiles = start.tiles.map((tile, i) => (i === 1 ? { k: 'mill', l: 1 } : i === 2 ? { k: 'mill', l: 2 } : tile)) as Game['tiles'];
+  const g: Game = { ...start, cash: 1e6, tiles, hand: [{ k: 'mill', up: true }, { k: 'mill' }] };
+  for (const card of [0, 1]) {
+    for (const tile of [0, 1, 2]) {
+      const seen = ghostOf(g, { ...NOTHING, card, tile })!;
+      const built = own(run(g, ['place', card, tile]).tiles[tile])!;
+      assert.deepEqual([seen.card.k, seen.tile, seen.level], ['mill', tile, built.l], `kart ${card}, arsa ${tile}`);
+      assert.equal(seen.level, preview(g, card, tile)!.level);
+    }
+  }
+  assert.equal(ghostOf(g, { ...NOTHING, card: 0 }), null, 'arsa seçilmeden yok');
+  assert.equal(ghostOf(g, { ...NOTHING, info: 1 }), null);
 });

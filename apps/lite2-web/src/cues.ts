@@ -3,7 +3,7 @@
  * hesaplamıyor, hamleden önceki ve sonraki durumu karşılaştırıyor; böylece
  * ekranda görünen ile kasaya giren her zaman aynı.
  */
-import { BUILDINGS, CITY_PLAN, PART_HOURS, PLAN_EFFECT, STOCK_NEWS, cityIncome, haulsOf, nightHours, own, stockWorth, supplyOf, type FamilyId, type Game, type Move, type NewsId } from '@capital/lite2-model';
+import { BUILDINGS, CITY_PLAN, haulsOf, own, stepGain, supplyOf, type FamilyId, type Game, type Move, type NewsId } from '@capital/lite2-model';
 
 export type Light = 'morning' | 'noon' | 'evening' | 'night';
 export type Cue =
@@ -46,22 +46,8 @@ function linked(before: Game, after: Game, was: (shop: number) => number): Cue[]
 /** Kasaya giren para, onu kazanan binalara bölünmüş. */
 function earned(before: Game, move: Move, after: Game): Cue {
   const night = move[0] === 'sleep';
-  const hours = night ? nightHours(before) : PART_HOURS;
-  const total = after.cash - before.cash;
-  const { rates } = cityIncome(before);
-  const times = night && before.plans[move[1] as number] === 'shift' ? PLAN_EFFECT.shift : 1;
-  const tiles: [number, number][] = [];
-  rates.forEach((rate, i) => {
-    if (rate > 0 && !STOCK_NEWS[own(before.tiles[i])!.k]) tiles.push([i, rate * hours * times]);
-  });
-  // Kalan para stoktan: akşam oto bayi satıyor, son gece ayakkabıcının deposu da.
-  const rest = total - tiles.reduce((sum, [, x]) => sum + x, 0);
-  if (rest > 1e-6) {
-    const stores = rates.flatMap((rate, i) => (own(before.tiles[i]) && STOCK_NEWS[own(before.tiles[i])!.k] && (night || own(before.tiles[i])!.k === 'dealer') ? [[i, stockWorth(before, i) + rate * hours] as [number, number]] : []));
-    const worth = stores.reduce((sum, [, x]) => sum + x, 0);
-    for (const [i, x] of stores) if (x > 0) tiles.push([i, (rest * x) / worth]);
-  }
-  return { t: 'earn', night, hours, total, tiles };
+  const { hours, tiles } = stepGain(before, night ? (before.plans[move[1] as number] ?? null) : null);
+  return { t: 'earn', night, hours, total: after.cash - before.cash, tiles };
 }
 
 export function cues(before: Game, move: Move, after: Game): Cue[] {

@@ -187,6 +187,8 @@ bıraktığı yerler böyle dolduruldu:
   destede çıkar.
 - **Depo:** ona değen binalar zincirde komşu sayılır; bir zincirde yalnız en
   büyük depo kazandırır.
+- **Malın yolu:** birden çok tedarikçi varsa en uzun zincir, aynı uzunlukta
+  olanlardan dükkâna en çok kazandıran sayılır.
 - **Haber:** dört yeni ailenin haberi Tur 125'ten öne alındı.
 
 ### 4.4 Rakip

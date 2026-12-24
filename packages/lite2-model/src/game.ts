@@ -327,11 +327,26 @@ export function stockWorth(g: Game, i: number): number {
   return tile.stock * WHOLESALE[waited]! * news;
 }
 
-/** Akşam bitince oto bayilerin kasaya getireceği: biriken ile akşamın kazancı. Başka anda 0. */
-export function eveningSale(g: Game): number {
-  if (g.part !== 2 || (g.phase !== 'card' && g.phase !== 'done')) return 0;
+/**
+ * Zamanı ilerletmenin kasaya getireceği, kazandıran binalara bölünmüş: çeyrek
+ * gün ya da `plan` seçilirse gece. Stoklayan dükkân yalnız malı satıldığında
+ * sayılıyor: oto bayi akşam bitince, şehrin son gecesi hepsi.
+ */
+export function stepGain(g: Game, plan: PlanId | null = null): { hours: number; total: number; tiles: [number, number][] } {
+  const night = g.phase === 'night';
+  const hours = night ? nightHours(g) : PART_HOURS;
+  const times = night && plan === 'shift' ? PLAN_EFFECT.shift : 1;
+  const after: Game = { ...g, tiles: [...g.tiles] };
+  earn(after, hours, times);
   const { rates } = cityIncome(g);
-  return g.tiles.reduce((sum, tile, i) => (own(tile)?.k === 'dealer' ? sum + stockWorth({ ...g, tiles: g.tiles.map((t, j) => (j === i ? { ...own(t)!, stock: (own(t)!.stock ?? 0) + rates[i]! * PART_HOURS } : t)) }, i) : sum), 0);
+  const tiles = g.tiles.flatMap((tile, i): [number, number][] => {
+    const k = own(tile)?.k;
+    if (!k) return [];
+    const sold = night ? g.day >= g.city.days : g.part === 2 && k === 'dealer';
+    const gain = !STOCK_NEWS[k] ? rates[i]! * hours * times : sold ? stockWorth(after, i) : 0;
+    return gain > 0 ? [[i, gain]] : [];
+  });
+  return { hours, total: tiles.reduce((sum, [, x]) => sum + x, 0), tiles };
 }
 
 function sellStock(g: Game, i: number): void {

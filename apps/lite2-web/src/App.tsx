@@ -7,7 +7,7 @@ import { Panel } from './Panel';
 import { Evening, Lesson, Menu, Offers, Paper, Sale, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
 import { lesson } from './lesson';
-import { NOTHING, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
+import { NOTHING, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
 import type { Session } from './session';
@@ -153,9 +153,9 @@ export function App({ session }: { session: Session }) {
   const list = useMemo(() => (view && !busy ? marksOf(view, pick) : []), [view, pick, busy]);
   useLayoutEffect(() => {
     if (!stage || !view) return;
-    const card = pick.card === null ? null : (view.hand[pick.card] ?? null);
     stage.marks(list, pick.tile === null && pick.info === null ? (taught?.tiles ?? []) : []);
-    stage.ghost(card && pick.tile !== null ? card : null, pick.tile === null ? 1 : (((own(view.tiles[pick.tile])?.l ?? 0) + 1) as 1 | 2 | 3), pick.tile);
+    const ghost = ghostOf(view, pick);
+    stage.ghost(ghost?.card ?? null, ghost?.level ?? 1, ghost?.tile ?? null);
   }, [stage, view, pick, list, taught]);
 
   useEffect(() => {

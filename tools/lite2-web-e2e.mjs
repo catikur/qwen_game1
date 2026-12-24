@@ -405,13 +405,13 @@ const SCENES = {
     scene.check(/seviye/.test(await closed.locator('[data-lot="7"]').getAttribute('aria-label')), 'kayıt tutulamıyorsa oyun sürüyor ve bunu söylüyor');
 
     const newer = await scene.context([360, 640]);
-    await newer.addInitScript((key) => localStorage.setItem(key, '{"v":2}'), KEY);
+    await newer.addInitScript((key) => localStorage.setItem(key, '{"v":99}'), KEY);
     const old = await scene.page(newer);
     await old.waitForFunction(() => /yeni sürümü/.test(document.querySelector('.toast.on')?.textContent ?? ''), null, { timeout: 4000 });
     await tap(old.locator('.card').first());
     await tapLot(old, 7);
     await tap(old.locator('.panel .main'));
-    scene.check((await saved(old)) === '{"v":2}', 'daha yeni sürümün kaydına dokunulmuyor');
+    scene.check((await saved(old)) === '{"v":99}', 'daha yeni sürümün kaydına dokunulmuyor');
   },
 
   /** Uzun binanın damı arkasındaki arsanın üstüne düşüyor: büyütme kartıyla dama dokunan binayı istiyor. */
@@ -461,6 +461,17 @@ const SCENES = {
     await dealer.waitForSelector('[data-plan]');
     scene.check(JSON.parse(await saved(dealer)).moves.at(-1)[0] === 'next', 'akşam satışından sonra gece planı geliyor');
     await scene.shot(dealer, 'aksam-satisi');
+
+    // Şebekenin yanına konan Evler müşteri göndermiyor; kurmadan önce söylüyor.
+    const quiet = await open('sessiz');
+    await tap(quiet.locator('.card[data-card="house"]').first());
+    const grids = await lots(quiet, 'Şebeke');
+    const beside = (await marked(quiet, 'open')).find((i) => grids.some((j) => Math.abs((i % 5) - (j % 5)) + Math.abs(Math.floor(i / 5) - Math.floor(j / 5)) === 1));
+    await tapLot(quiet, beside);
+    await quiet.waitForSelector('.about');
+    await audit(scene, quiet, 'şebeke yanında evler');
+    await scene.shot(quiet, 'sebeke-yaninda-evler');
+    scene.check(/müşteri göndermez/.test(await quiet.locator('.panel').textContent()), 'Şebekenin yanındaki Evler müşteri göndermeyeceğini önceden söylüyor');
 
     // Liman yalnız kıyıya: dokununca da sürükleyip bırakınca da nedenini söylüyor.
     const port = await open('liman');

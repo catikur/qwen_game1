@@ -1,7 +1,7 @@
 /** Gösteri sırası: hamleden önceki ve sonraki durumun farkı; kural yeniden hesaplanmıyor. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FAMILY_IDS, FIRST_CITY, SPECIAL_IDS, newGame, apply, own, type Game, type Move, type Setup } from '@capital/lite2-model';
+import { FAMILY_IDS, FIRST_CITY, SPECIAL_IDS, WHOLESALE, newGame, apply, own, tileIncome, type Game, type Move, type Setup } from '@capital/lite2-model';
 import { randomGame } from '../../../packages/lite2-model/test/play';
 import { cues, links, type Cue, flagOf } from '../src/cues';
 
@@ -140,4 +140,10 @@ test('oto bayi: gün içinde parası uçmuyor, akşam bitince toplu geliyor; son
   assert.ok(Math.abs(cash!.tiles.reduce((sum, [, x]) => sum + x, 0) - cash!.total) < 1e-6);
   const last = with_(evening.after, { day: 6, plans: ['shift'] });
   assert.deepEqual(paid(last, ['sleep', 0]), [6, 7]);
+  // Her dükkânın üstünde kendi parası: ayakkabı beklemiş ve haberi var, bayininki düz.
+  const both = with_(last, { live: { id: 'school', ready: true, tile: -1 }, tiles: last.tiles.map((tile, i) => (i === 8 ? { k: 'shoe', l: 1, stock: 100, since: 4 } : tile)) });
+  const [night] = only(step(both, ['sleep', 0]).list, 'earn');
+  const alone = (i: number): number => new Map(night!.tiles).get(i)!;
+  assert.ok(Math.abs(alone(6) - tileIncome(both, 6).rate * 12 * 1.5) < 1e-6);
+  assert.ok(Math.abs(alone(8) - (100 + tileIncome(both, 8).rate * 12 * 1.5) * WHOLESALE[2]! * 3) < 1e-6);
 });

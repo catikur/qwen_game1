@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, CHAINS, EFFECT, FAMILY_IDS, NEWS, NEWS_IDS, SPECIAL_IDS, START_CASH, UNIQUE,
-  apply, canMove, canPlace, cardPrice, cityIncome, describeCity, eveningSale, levelAfter, neighbours, newGame, own, preview, stockWorth, supplyOf, tileIncome,
+  BUILDINGS, CHAINS, EFFECT, FAMILY_IDS, NEWS, NEWS_IDS, SPECIAL_IDS, START_CASH, UNIQUE, WHOLESALE,
+  apply, canMove, canPlace, cardPrice, cityIncome, describeCity, levelAfter, neighbours, newGame, own, preview, silence, stepGain, stockWorth, stream, supplyOf, tileIncome,
   type Board, type BuildingId, type City, type Game, type Level, type Move, type OwnTile, type Tile,
 } from '../src/index';
 import { FULL, POOL, idleDay, randomGame, run, setup } from './play';
@@ -76,6 +76,37 @@ test('Depo: ona değen binalar zincirde komşu sayılıyor; depo büyüdükçe d
   assert.ok(tileIncome(b(1), 11).links.includes(12), 'yolun üstündeki depo da gösteriliyor');
 });
 
+test('aynı uzunlukta iki tedarikçi varsa mal en çok kazandırandan geliyor: hangi yanda durduğu fark etmiyor', () => {
+  // 11 ve 13 değirmen; şebeke yalnız birine yetişiyor.
+  const powered = base('bakery') * 0.55 * (1 + EFFECT.power);
+  for (const grid of [10, 14]) near(rate(board({ 12: 'bakery', 11: 'mill', 13: 'mill', [grid]: 'grid' })), powered, `şebeke ${grid}`);
+  // Elektriksiz değirmeni büyütmek dükkânı küçültmüyor.
+  const strong = { 12: 'bakery', 13: 'mill', 14: lv('grid', 2) } as const;
+  near(rate(board({ ...strong, 11: lv('mill', 2) })), rate(board({ ...strong, 11: 'mill' })));
+  // Büyük deponun üstünden gelen malı, yanına kurulan ikinci değirmen kesmiyor.
+  const far = { 12: 'bakery', 13: lv('depot', 3), 14: 'mill' } as const;
+  near(rate(board({ ...far, 11: 'mill' })), rate(board(far)));
+  // İki depo aynı değirmene götürüyorsa büyüğü sayılıyor.
+  for (const [a, b] of [[7, 11], [11, 7]] as const) near(rate(board({ 12: 'bakery', 6: 'mill', [a]: 'depot', [b]: lv('depot', 3) })), base('bakery') * 0.55 * (1 + EFFECT.depot * 2), `büyük depo ${b}`);
+});
+
+test('tahtanın aynadaki eşi aynı parayı kazanıyor; tedarikçiyi, depoyu, şebekeyi büyütmek hiçbir dükkânı küçültmüyor', () => {
+  const kinds: BuildingId[] = ['bakery', 'mill', 'mill', 'wheat', 'depot', 'grid', 'cafe', 'roast'];
+  for (let n = 0; n < 400; n++) {
+    const rng = stream(n, 'masters');
+    const spec: Record<number, Tile> = {};
+    for (let i = 0; i < 25; i++) if (rng.int(10) < 6) spec[i] = lv(rng.pick(kinds), (1 + rng.int(3)) as Level);
+    const mirror = Object.fromEntries(Object.entries(spec).map(([i, tile]) => [Math.floor(Number(i) / 5) * 5 + 4 - (Number(i) % 5), tile]));
+    const [a, b] = [cityIncome(board(spec)), cityIncome(board(mirror))];
+    near(a.total, b.total, `${n}`);
+    for (const [i, tile] of Object.entries(spec) as [string, OwnTile][]) {
+      if (BUILDINGS[tile.k].role === 'shop' || tile.l === 3) continue;
+      const grown = cityIncome(board({ ...spec, [i]: lv(tile.k, (tile.l + 1) as Level) }));
+      grown.rates.forEach((x, j) => assert.ok(x >= a.rates[j]! - 1e-9, `${n}: ${i} (${tile.k}) büyüyünce ${j} küçüldü`));
+    }
+  }
+});
+
 test('Şebeke iki karoya kadar başka işlemeleri ve onlardan mal alan dükkânı güçlendiriyor', () => {
   const chain = { 12: 'bakery', 13: 'mill' } as const;
   near(rate(board({ ...chain, 3: 'grid' })), base('bakery') * 0.55 * (1 + EFFECT.power), 'iki karo: değirmenin çaprazı ve üstü');
@@ -89,6 +120,11 @@ test('Şebeke iki karoya kadar başka işlemeleri ve onlardan mal alan dükkân�
 test('yanında Şebeke olan Evler müşteri göndermiyor', () => {
   near(rate(board({ 12: 'bakery', 7: 'house' })), base('bakery') * 0.2 * (1 + EFFECT.houseBakery));
   near(rate(board({ 12: 'bakery', 7: 'house', 2: 'grid' })), base('bakery') * 0.2);
+  // Ekran nedenini üç binanın da yanında söyleyebilsin.
+  const b = board({ 12: 'bakery', 7: 'house', 2: 'grid' });
+  assert.deepEqual([silence(b, 'house', 7), silence(b, 'grid', 2), silence(b, 'bakery', 12), silence(b, 'mill', 12)], ['house', 'grid', 'shop', null]);
+  const calm = board({ 12: 'bakery', 7: 'house' });
+  assert.deepEqual([silence(calm, 'house', 7), silence(calm, 'grid', 13), silence(calm, 'bakery', 12)], [null, null, null]);
 });
 
 test('Oto Bayi: şehirdeki her başka işleme türü satışı büyütüyor', () => {
@@ -230,13 +266,42 @@ test('Oto Bayi gün boyu biriktiriyor, akşam bitince toplu satıyor; gece kazan
   near(g.cash, 1e6, 'akşama kadar kasaya girmiyor');
   near(stockWorth(g, 12), hour * 8);
   assert.equal(refused(g, ['sell', 12]), 'tile', 'elle satılmıyor');
-  near(eveningSale(g), hour * 12);
+  near(stepGain(g).total, hour * 12);
   g = run(g, ['next']);
   near(g.cash, 1e6 + hour * 12);
   assert.equal(stockWorth(g, 12), 0);
-  assert.equal(eveningSale(g), 0, 'gece satış yok');
+  assert.equal(stepGain(g).total, 0, 'gece satış yok');
   g = run(g, ['sleep', 0]);
   near(stockWorth(g, 12), hour * 12);
+});
+
+test('bir adımın getireceği önceden belli: her çeyrek günde ve gecede, stok satışlarıyla (60 rastgele şehir)', () => {
+  let [steps, sales] = [0, 0];
+  for (let n = 0; n < 60; n++) {
+    const options = setup(n, { pool: FULL, rules: n % 2 ? 2 : 1 });
+    let g = newGame(options);
+    for (const move of randomGame(options, n).moves) {
+      const said = move[0] === 'next' ? stepGain(g) : move[0] === 'sleep' ? stepGain(g, g.plans[move[1]] ?? null) : null;
+      const after = run(g, move);
+      if (said) {
+        steps += 1;
+        near(said.total, after.cash - g.cash, `${n}: ${g.day}. gün ${move[0]}`);
+        near(said.tiles.reduce((sum, [, x]) => sum + x, 0), said.total);
+        if (said.tiles.some(([i]) => tileIncome(g, i).stocked)) sales += 1;
+      }
+      g = after;
+    }
+  }
+  assert.ok(steps > 1000 && sales > 30, `${steps} adım, ${sales} satış`);
+});
+
+test('son gece iki dükkânın stoku birden satılıyor: her birinin payı kendi malından', () => {
+  const g: Game = { ...at({ 6: { k: 'shoe', l: 1, stock: 100, since: 4 } as OwnTile, 18: { k: 'dealer', l: 1 } }), day: 6, part: 2, phase: 'night', plans: ['shift'], live: { id: 'school', ready: true, tile: -1 } };
+  const [shoe, dealer] = [tileIncome(g, 6).rate, tileIncome(g, 18).rate].map((x) => x * 12 * 1.5);
+  // İki gün beklemiş ayakkabı ×1,5 ve okullar açılıyor ×3; bayinin malı düz.
+  const said = new Map(stepGain(g, 'shift').tiles);
+  near(said.get(6)!, (100 + shoe!) * WHOLESALE[2]! * 3);
+  near(said.get(18)!, dealer!);
 });
 
 test('Oto Bayi: otomobil fuarı o akşamki satışı büyütüyor', () => {

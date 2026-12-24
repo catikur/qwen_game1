@@ -1,7 +1,7 @@
 /** Oturum: kayıt, hamle, şehirden şehre geçiş. Disk sahte; ekran yok. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_CITY, newGame, type Game, type Move } from '@capital/lite2-model';
+import { FAMILY_IDS, FIRST_CITY, MASTER_IDS, NEWS_IDS, PLAN_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, newGame, type Game, type Move } from '@capital/lite2-model';
 import { Session, type Disk } from '../src/session';
 import old from './eski-kayit.json';
 
@@ -53,6 +53,19 @@ describe('kayıt', () => {
     assert.deepEqual([session.no, session.offers().length], [3, 3], 'sonraki şehirler sekiz aileden');
   });
 
+  // Tur 123 yeni aileleri tanımıyor: 1 yazsaydık açık kalmış sekmesi şehri bozuk sanıp silerdi. 1'den büyüğüne dokunmuyor.
+  test('kayıt 2 diye yazılıyor; eskisi açılınca hamleleriyle 2 oluyor', () => {
+    const disk = new FakeDisk(JSON.stringify(old.save));
+    const session = open(disk);
+    assert.equal(session.trouble, null);
+    session.set({ sound: 1 });
+    const now = JSON.parse(disk.text!);
+    assert.deepEqual([now.v, now.setup, now.moves], [2, old.save.setup, old.save.moves]);
+    assert.deepEqual(open(disk).game, session.game);
+    // Deste, usta ya da kural eklenince sürüm de artmalı: buradaki sayılar değişiyorsa `VERSION`'ı artır.
+    assert.deepEqual([FAMILY_IDS.length, SPECIAL_IDS.length, MASTER_IDS.length, RULE_IDS.length, RIVAL_IDS.length, NEWS_IDS.length, PLAN_IDS.length], [8, 8, 8, 6, 3, 16, 5]);
+  });
+
   test('bozuk kayıt ilk şehri açıyor', () => {
     const good = new FakeDisk();
     open(good).play(['place', 0, 7]);
@@ -85,7 +98,7 @@ describe('kayıt', () => {
   });
 
   test('daha yeni sürümün kaydına dokunulmuyor: oyun bellekte sürüyor ve bunu söylüyor', () => {
-    const text = JSON.stringify({ v: 2, kasa: 'yeni sürümün' });
+    const text = JSON.stringify({ v: 99, kasa: 'yeni sürümün' });
     const disk = new FakeDisk(text);
     const session = open(disk);
     assert.equal(session.trouble, 'newer');
