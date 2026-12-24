@@ -63,7 +63,7 @@ export interface Board {
 
 export const REASON_CODES = [
   'marginBought', 'marginPartial', 'marginFull', 'strike', 'delivery', 'plaza', 'road', 'soil', 'shore', 'house', 'park', 'turbine',
-  'otherShop', 'flour', 'goods', 'depot', 'power', 'billboard', 'harbor', 'processKinds', 'shopKinds', 'color', 'crowd', 'guild', 'marketKinds', 'denizBoard', 'master', 'flyers', 'news',
+  'otherShop', 'flour', 'goods', 'depot', 'power', 'billboard', 'harbor', 'processKinds', 'shopKinds', 'color', 'crowd', 'guild', 'marketKinds', 'denizBoard', 'master', 'flyers', 'news', 'seaside', 'terrace', 'workshops',
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
 export interface Reason {
@@ -212,6 +212,10 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
   let chain: 0 | 1 | 2 = 0;
   /** Dükkânın işlemesi; işlemenin kendisi. */
   let maker = i;
+  /** Dükkânın malı depodan geçiyor; panosu onu görüyor; limanı ona müşteri getiriyor. */
+  let stored = false;
+  let seen = false;
+  let ships = false;
   if (shop) {
     const { chain: supply, depots } = route(b, i);
     chain = supply.length as 0 | 1 | 2;
@@ -223,7 +227,8 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     maker = supply[0] ?? -1;
     const delivery = deliveryOf(b, maker);
     if (delivery) plus('delivery', delivery);
-    if (depots.length) plus('depot', depotOf(b, depots));
+    stored = depots.length > 0;
+    if (stored) plus('depot', depotOf(b, depots));
     for (const j of depots) links.add(j);
     if (land === 'plaza') plus('plaza', EFFECT.plaza);
     if (land === 'road') plus('road', EFFECT.road);
@@ -244,8 +249,10 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     }
     b.tiles.forEach((tile, j) => {
       const at = own(tile);
-      const seen = at?.k === 'billboard' && (j % b.city.size === i % b.city.size || Math.floor(j / b.city.size) === Math.floor(i / b.city.size));
-      if (seen || at?.k === 'harbor') {
+      const poster = at?.k === 'billboard' && (j % b.city.size === i % b.city.size || Math.floor(j / b.city.size) === Math.floor(i / b.city.size));
+      if (poster) seen = true;
+      if (at?.k === 'harbor') ships = true;
+      if (poster || at?.k === 'harbor') {
         plus(at!.k as 'billboard' | 'harbor', EFFECT[at!.k as 'billboard' | 'harbor'] * support(at!.l));
         links.add(j);
       }
@@ -256,6 +263,7 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     if (t.k === 'boutique' && when === 'now') by('color', t.color === fashionColor(b.city.seed, b.day) ? FASHION.match : FASHION.miss);
   }
   if (SOIL[t.k] && land === SOIL[t.k]) by('soil', EFFECT.soil);
+  if ((def.role === 'raw' || def.role === 'process') && b.city.rules.includes('workshops')) by('workshops', RULE_EFFECT.workshops);
   // Elektrik: işlemenin kendisi ve ondan mal alan dükkân.
   const power = powerOf(b, maker);
   if (power) {
@@ -266,6 +274,8 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
   let shore = false;
   let park = false;
   let wind = false;
+  let home = false;
+  let hall = false;
   const kindsNear = new Set<BuildingId>();
   for (const j of near) {
     if (b.city.land[j] === 'water') shore = true;
@@ -277,7 +287,11 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     }
     const before = reasons.length;
     const grow = support(tile.l) * (SUPPORT_LAND[tile.k] && b.city.land[j] === SUPPORT_LAND[tile.k] ? 2 : 1);
-    if (tile.k === 'house' && shop && !silence(b, 'house', j)) plus('house', (t.k === 'bakery' ? EFFECT.houseBakery : EFFECT.houseShop) * grow);
+    if (tile.k === 'house' && shop && !silence(b, 'house', j)) {
+      home = true;
+      plus('house', (t.k === 'bakery' ? EFFECT.houseBakery : EFFECT.houseShop) * grow * (b.city.rules.includes('housing') ? RULE_EFFECT.housing : 1));
+    }
+    if (tile.k === 'cityhall') hall = true;
     if (tile.k === 'park' && (shop || t.k === 'house')) {
       park = true;
       const base = t.k === 'house' ? EFFECT.parkHouse : t.k === 'boutique' ? EFFECT.parkBoutique : EFFECT.parkShop;
@@ -292,9 +306,11 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     if (t.k === 'cafe' && otherShop && tile.k !== 'cafe') plus('otherShop', EFFECT.cafeOtherShop);
     if (t.k === 'cafe' && tile.k === 'mill') plus('flour', EFFECT.cafeFlour);
     if (GOODS[t.k]?.includes(tile.k)) plus('goods', EFFECT.goods);
+    if (shop && b.city.rules.includes('terrace')) plus('terrace', EFFECT.terrace);
     if (reasons.length > before || (t.k === 'market' && otherShop)) links.add(j);
   }
   if (shore && (t.k === 'cafe' || t.k === 'house')) plus('shore', EFFECT.shore);
+  if (shore && shop && b.city.rules.includes('seaside')) plus('seaside', EFFECT.seaside);
   if (t.k === 'market') by('marketKinds', kindsNear.size);
 
   const hit = (id: NewsId, touched: boolean): void => {
@@ -308,6 +324,13 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
   hit('storm', wind);
   hit('critic', live?.tile === i);
   hit('strike', shop && !!live?.ready);
+  hit('movein', home);
+  hit('stockup', stored);
+  hit('campaign', seen);
+  hit('cruise', ships);
+  hit('concert', hall);
+  hit('smallshops', shop && t.l === 1);
+  hit('parade', shop && (land === 'plaza' || land === 'road'));
   if (live?.id === 'flour' && t.k === 'bakery') {
     if (chain > 0) hit('flour', true);
     else if (!live.ready) by('news', 0);

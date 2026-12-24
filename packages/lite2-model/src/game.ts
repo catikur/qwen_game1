@@ -13,6 +13,7 @@ import {
   BUILDINGS,
   CITY_PLAN,
   COLORS,
+  EDITIONS,
   EXTRA_CARD,
   FRESH_PRICE,
   LAND_PRICE,
@@ -38,6 +39,7 @@ import {
   CHAINS,
   type BuildingId,
   type CityKind,
+  type Edition,
   type Level,
   type MasterId,
   type NewsId,
@@ -57,7 +59,10 @@ export interface Setup {
   rules: 1 | 2;
   /** Haftanın şehri: el oyuncunun binasına göre düzeltilmiyor. */
   fixedHands: boolean;
+  /** İçeriğin baskısı (`EDITIONS`); yazmıyorsa ilki: Tur 125'ten önce başlanmış şehir. */
+  edition?: 2;
 }
+const editionOf = (setup: Setup): Edition => setup.edition ?? 1;
 
 /**
  * Herkesin ilk şehri. Tohum elle seçildi: ilk el Fırın, Değirmen ve Evler;
@@ -122,7 +127,7 @@ export type Outcome = { ok: true; game: Game } | { ok: false; reason: Refusal };
 // ------------------------------------------------------------------ zarlar
 function drawPaper(setup: Setup, city: City, day: number): Paper {
   // Bir haber üst üste iki gün çıkmasın: tek günler destenin bir yarısından, çiftler öbüründen.
-  const open = NEWS_IDS.filter((id) => NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k)));
+  const open = NEWS_IDS.slice(0, EDITIONS[editionOf(setup)].news).filter((id) => NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k)));
   // Rakip daha çıkmadıysa onun kasasından söz edilmiyor (ilk şehrin ikinci günü).
   const early = day < CITY_PLAN[city.kind].opens.rival;
   const half = stream(setup.seed, 'news').shuffle(open).filter((id, i) => i % 2 === day % 2 && !(early && id === 'crunch'));
@@ -134,7 +139,7 @@ function drawPaper(setup: Setup, city: City, day: number): Paper {
 }
 
 function drawPlans(setup: Setup, city: City, day: number): PlanId[] {
-  return stream(setup.seed, 'plans', day).shuffle(day === city.days ? LAST_NIGHT_PLANS : PLAN_IDS).slice(0, 3);
+  return stream(setup.seed, 'plans', day).shuffle(day === city.days ? LAST_NIGHT_PLANS : PLAN_IDS.slice(0, EDITIONS[editionOf(setup)].plans)).slice(0, 3);
 }
 
 /** Destenin o dağıtımdaki dizilişi: öndeki aile daha sık, seyrek aile daha az öne geliyor. */
@@ -198,6 +203,7 @@ export function cardPrice(g: Game, k: BuildingId, level: number): number {
 export function extraCost(g: Game): number {
   let price = EXTRA_CARD.price * g.landPrice;
   for (let n = 0; n < g.extra; n++) price *= EXTRA_CARD.growth;
+  if (g.city.rules.includes('fair')) price *= RULE_EFFECT.fair;
   return Math.round(price);
 }
 
@@ -282,7 +288,7 @@ function startDay(g: Game): void {
 }
 
 export function newGame(setup: Setup): Game {
-  const city = describeCity(setup.seed, setup.pool, setup.rules, setup.kind);
+  const city = describeCity(setup.seed, setup.pool, setup.rules, setup.kind, editionOf(setup));
   const g: Game = {
     setup,
     city,
@@ -465,6 +471,7 @@ export function apply(game: Game, move: Move): Outcome {
       const id = g.paper.ids[move[1]];
       if (!id) return refuse('card');
       g.paper = { ...g.paper, ready: id };
+      if (g.city.rules.includes('earlynews')) turnOut(g);
       g.phase = 'card';
       dealHand(g);
       return done;
@@ -554,7 +561,8 @@ export function apply(game: Game, move: Move): Outcome {
         return done;
       }
       g.part = (g.part + 1) as 1 | 2;
-      if (g.part === 1) turnOut(g);
+      // Erken baskıda haber sabahtan belli; yalnız dükkânı bulamayan yazar öğlen bir daha bakıyor.
+      if (g.part === 1 && (!g.live || (g.live.id === 'critic' && g.live.tile < 0))) turnOut(g);
       g.deals = 0;
       g.phase = 'card';
       dealHand(g);
@@ -570,7 +578,7 @@ export function apply(game: Game, move: Move): Outcome {
   }
 }
 
-/** Öğlen: üç başlıktan biri gerçek oluyor. */
+/** Öğlen (erken baskıda sabah): üç başlıktan biri gerçek oluyor. */
 function turnOut(g: Game): void {
   if (!g.paper.ids.length) return;
   const id = g.paper.truth;

@@ -26,11 +26,12 @@ function subset(x: unknown, all: readonly string[], min: number, max: number): b
 
 export function validSetup(x: unknown): x is Setup {
   if (!x || typeof x !== 'object') return false;
-  const { kind, seed, no, pool, masters, rules, fixedHands } = x as Record<string, unknown>;
+  const { kind, seed, no, pool, masters, rules, fixedHands, edition } = x as Record<string, unknown>;
   if (!CITY_KINDS.includes(kind as CityKind)) return false;
   if (!Number.isInteger(seed) || (seed as number) < 0 || (seed as number) > 0xffffffff) return false;
   if (!Number.isInteger(no) || (no as number) < 1 || (no as number) > JOURNAL.maxCityNo) return false;
   if (rules !== 1 && rules !== 2) return false;
+  if (edition !== undefined && edition !== 2) return false;
   if (typeof fixedHands !== 'boolean' || !subset(masters, MASTER_IDS, 0, MAX_MASTERS)) return false;
   if (!pool || typeof pool !== 'object') return false;
   const { families, specials } = pool as Record<string, unknown>;

@@ -4,6 +4,17 @@
  * okuduğu metin ekranın işi. Denge sayılarının hepsi burada: ayar yalnız bu
  * dosyayı değiştirir, sonucu `pnpm lite2:balance` ölçer.
  */
+/**
+ * İçeriğin baskısı: hangi listeden kaç tane oynanıyor. Başlanmış bir şehir
+ * kurulduğu baskıyla bitiyor; yoksa yeni bir rakip ya da haber, aynı tohumda
+ * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125.
+ */
+export type Edition = 1 | 2;
+export const EDITIONS: Record<Edition, { rivals: number; rules: number; news: number; plans: number }> = {
+  1: { rivals: 3, rules: 6, news: 16, plans: 5 },
+  2: { rivals: 6, rules: 12, news: 24, plans: 8 },
+};
+
 /** Sıra kayıtlı şehirleri tutuyor: yenisi sona ekleniyor. */
 export const FAMILY_IDS = ['bread', 'coffee', 'fashion', 'leather', 'tech', 'energy', 'auto', 'aviation'] as const;
 export type FamilyId = (typeof FAMILY_IDS)[number];
@@ -126,6 +137,9 @@ export const EFFECT = {
   denizBoard: -0.3,
   master: 0.3,
   flyers: 0.25,
+  /** Belediye kuralı: kıyıdaki dükkân, dükkâna komşu her kendi binan. */
+  seaside: 0.4,
+  terrace: 0.1,
 } as const;
 /** Butik: kartın rengi günün rengiyse / değilse. */
 export const FASHION = { match: 2.2, miss: 0.8 } as const;
@@ -163,15 +177,17 @@ export const CITY_PLAN: Record<CityKind, { days: number; families: number; speci
   town: { days: 6, families: 3, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1 },
 };
 
-export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket'] as const;
+export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket', 'housing', 'seaside', 'workshops', 'terrace', 'fair', 'earlynews'] as const;
 export type RuleId = (typeof RULE_IDS)[number];
 /** Kuralların sayıları; öbürleri EFFECT ve MARGIN'de. */
-export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4, openCrowd: 0.5 } as const;
+export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4, openCrowd: 0.5, housing: 2, workshops: 3, fair: 0.5 } as const;
+/** Destede bu bina yoksa kural işe yaramıyor; ikinci baskıda o şehre çıkmıyor. */
+export const RULE_NEEDS: Partial<Record<RuleId, BuildingId>> = { green: 'park', housing: 'house' };
 
-export const RIVAL_IDS = ['kemal', 'deniz', 'aras'] as const;
+export const RIVAL_IDS = ['kemal', 'deniz', 'aras', 'selin', 'ela', 'can'] as const;
 export type RivalId = (typeof RIVAL_IDS)[number];
 /** Rakibin bir binasının saatlik geliri: taban × güç. `displaced`: bayraklı arsası kapanınca kurduğu binanın payı. `buyout`: satın almanın bedeli, binanın rakibe daha getireceğinin katı. */
-export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94 }, plaza: 1.5, displaced: 0.9, buyout: 1.5 } as const;
+export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.5, ela: 1.4, can: 1.3 }, plaza: 1.5, displaced: 0.9, buyout: 1.5 } as const;
 /** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
 export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36 } as const;
 
@@ -185,7 +201,7 @@ export const MAX_MASTERS = 3;
 export const SHOP_MASTER: Partial<Record<BuildingId, MasterId>> = { bakery: 'baker', cafe: 'barista', boutique: 'tailor', shoe: 'cobbler' };
 export const MASTER_EFFECT = { architectBuildings: 3, estateMoves: 3, accountantPrice: 0.85 } as const;
 
-export const PLAN_IDS = ['shift', 'guard', 'scout', 'flyers', 'wholesale'] as const;
+export const PLAN_IDS = ['shift', 'guard', 'scout', 'flyers', 'wholesale', 'tip', 'training', 'poach'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
 /**
  * Son gece sunulanlar: öbürleri yalnız ertesi güne yarıyor.
@@ -198,7 +214,7 @@ export const LAST_NIGHT_PLANS: readonly PlanId[] = ['shift', 'guard'];
 export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7 } as const;
 
 // ------------------------------------------------------------------ gazete
-export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch', 'launch', 'heatwave', 'autoshow', 'holiday'] as const;
+export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch', 'launch', 'heatwave', 'autoshow', 'holiday', 'movein', 'bazaar', 'stockup', 'campaign', 'cruise', 'concert', 'smallshops', 'parade'] as const;
 export type NewsId = (typeof NEWS_IDS)[number];
 export interface NewsDef {
   /** Destede bunlardan biri yoksa haber çıkmıyor. */
@@ -228,9 +244,17 @@ export const NEWS: Record<NewsId, NewsDef> = {
   // O akşamki toplu satışın katı.
   autoshow: { needs: ['dealer'], times: [2, 3] },
   holiday: { needs: ['airline'], times: [2, 3] },
+  movein: { needs: ['house'], times: [1.8, 2.6] },
+  bazaar: { needs: ['market'], times: [3, 4.5] },
+  stockup: { needs: ['depot'], times: [2, 3] },
+  campaign: { needs: ['billboard'], times: [1.8, 2.6] },
+  cruise: { needs: ['harbor'], times: [1.4, 1.8] },
+  concert: { needs: ['cityhall'], times: [2, 3] },
+  smallshops: { needs: [], times: [2, 3] },
+  parade: { needs: [], times: [1.8, 2.6] },
 };
-/** Yalnız bir dükkânı ilgilendiren haberler; stoklayanlarınki (`STOCK_NEWS`) satarken sayılıyor. */
-export const SHOP_NEWS: Partial<Record<NewsId, BuildingId>> = { cold: 'cafe', fashionweek: 'boutique', launch: 'electronics', heatwave: 'powershop', holiday: 'airline' };
+/** Yalnız bir binayı ilgilendiren haberler; stoklayanlarınki (`STOCK_NEWS`) satarken sayılıyor. */
+export const SHOP_NEWS: Partial<Record<NewsId, BuildingId>> = { cold: 'cafe', fashionweek: 'boutique', launch: 'electronics', heatwave: 'powershop', holiday: 'airline', bazaar: 'market' };
 /** Kazandığı kasaya değil stoğa giren dükkânlar ve malın değerini artıran haber. Ayakkabı istenince, oto bayi her akşam satıyor. */
 export const STOCK_NEWS: Partial<Record<BuildingId, NewsId>> = { shoe: 'school', dealer: 'autoshow' };
 /** Üç başlığın doğru çıkma olasılığı. */
