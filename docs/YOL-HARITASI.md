@@ -1070,13 +1070,18 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   rakip, gazete. Kullanıcı oynadı: "İkinci şehri istedim".
 - **Tur 121 · Lite 2'nin tasarım belgesi** (`docs/LITE-2-TASARIMI.md`) — #153.
   Kullanıcı onayladı ("Belgeyi onayla").
-- **Tur 122 · Lite 2'nin kuralları ve robotları** (`packages/lite2-model`) — bu PR.
+- **Tur 122 · Lite 2'nin kuralları ve robotları** (`packages/lite2-model`) — #154.
   - Dört aile, dört özel bina, üç rakip, altı kural, on iki haber; ekransız.
   - Zarlar adlı sıralardan: aynı şehirde iki oyuncu aynı eli, haberi ve planı
     görüyor.
   - `pnpm lite2:balance` CI'da: robotlar 6.560 şehri 17 saniyede oynuyor.
   - Beş kural ölçümle değişti: arsa fiyatı, satın alma, bekçi, açık pazar, son
     gecenin planları.
+- **Tur 123 · Lite 2'nin şehir ekranı** (`apps/lite2-web`, Pages'te `/lite2/`) — bu PR.
+  - Üç boyutlu şehir, kart eli, önizleme, gazete, gece planı, satış, sıradaki
+    şehrin seçimi, menü; ilk şehrin dersi.
+  - Tarayıcı testi üç ekran boyunda bir şehri dokunarak baştan sona oynuyor.
+  - Aramalara kapalı; bugünkü Lite yerinde duruyor.
 - Sırada (belgenin §9'u):
   - 123 şehir ekranı (`/lite2/`) · 124 kalan aileler ·
     125 rakip, haber, kural, uzmanlık · 126 holding;
