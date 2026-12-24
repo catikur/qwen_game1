@@ -1,0 +1,171 @@
+/**
+ * Lite 2'nin içeriği: binalar, arazi, kurallar, rakipler, ustalar, gece planları,
+ * haberler (docs/LITE-2-TASARIMI.md §4). Yalnız kod adları ve sayılar; oyuncunun
+ * okuduğu metin ekranın işi. Denge sayılarının hepsi burada: ayar yalnız bu
+ * dosyayı değiştirir, sonucu `pnpm lite2:balance` ölçer.
+ */
+export const FAMILY_IDS = ['bread', 'coffee', 'fashion', 'leather'] as const;
+export type FamilyId = (typeof FAMILY_IDS)[number];
+export const SPECIAL_IDS = ['house', 'park', 'turbine', 'market'] as const;
+export type SpecialId = (typeof SPECIAL_IDS)[number];
+
+/** Ailenin zinciri: ham → işleme → dükkân. */
+export const CHAINS = {
+  bread: ['wheat', 'mill', 'bakery'],
+  coffee: ['coffeefarm', 'roast', 'cafe'],
+  fashion: ['cotton', 'textile', 'boutique'],
+  leather: ['ranch', 'tannery', 'shoe'],
+} as const satisfies Record<FamilyId, readonly [string, string, string]>;
+export type ChainBuildingId = (typeof CHAINS)[FamilyId][number];
+export type BuildingId = ChainBuildingId | SpecialId;
+
+export interface BuildingDef {
+  family: FamilyId | null;
+  role: 'raw' | 'process' | 'shop' | 'special';
+  /** Birinci seviyenin saatlik geliri (₺). */
+  base: number;
+  /** Birinci günün kart fiyatı (₺). */
+  price: number;
+}
+
+export const BUILDINGS: Record<BuildingId, BuildingDef> = {
+  wheat: { family: 'bread', role: 'raw', base: 9, price: 45 },
+  mill: { family: 'bread', role: 'process', base: 12, price: 60 },
+  bakery: { family: 'bread', role: 'shop', base: 104, price: 80 },
+  coffeefarm: { family: 'coffee', role: 'raw', base: 12, price: 60 },
+  roast: { family: 'coffee', role: 'process', base: 16, price: 75 },
+  cafe: { family: 'coffee', role: 'shop', base: 105, price: 100 },
+  cotton: { family: 'fashion', role: 'raw', base: 11, price: 55 },
+  textile: { family: 'fashion', role: 'process', base: 15, price: 75 },
+  boutique: { family: 'fashion', role: 'shop', base: 106, price: 105 },
+  ranch: { family: 'leather', role: 'raw', base: 12, price: 60 },
+  tannery: { family: 'leather', role: 'process', base: 15, price: 75 },
+  shoe: { family: 'leather', role: 'shop', base: 90, price: 95 },
+  house: { family: null, role: 'special', base: 24, price: 70 },
+  park: { family: null, role: 'special', base: 0, price: 60 },
+  turbine: { family: null, role: 'special', base: 15, price: 85 },
+  market: { family: null, role: 'special', base: 30, price: 85 },
+};
+export const BUILDING_IDS = Object.keys(BUILDINGS) as BuildingId[];
+
+export type Level = 1 | 2 | 3;
+export const MAX_LEVEL = 3;
+/** Seviyenin gelir katı; 0. yer boş. */
+export const LEVEL_RATE = [0, 1, 2.2, 4.6] as const;
+
+// ------------------------------------------------------------------ gelir
+/** Dükkânın marjı: pazardan, işlemesi yanında, tarlasına kadar kendi zinciri. */
+export const MARGIN = { bought: 0.2, partial: 0.55, full: 0.85, industrial: 1.1 } as const;
+export const EFFECT = {
+  /** Tedarikçinin birinciden sonraki her seviyesi. */
+  delivery: 0.2,
+  /** Aynı dükkândan her fazlası (en çok `crowdMax`). */
+  crowd: 0.13,
+  crowdMax: 0.45,
+  /** Destek binasının birinciden sonraki her seviyesi etkisini bu kadar büyütüyor. */
+  supportLevel: 0.5,
+  houseShop: 0.25,
+  houseBakery: 0.4,
+  parkShop: 0.25,
+  parkBoutique: 0.4,
+  parkHouse: 0.5,
+  turbine: 0.25,
+  cafeOtherShop: 0.3,
+  /** Un: değirmenin yanındaki kafenin pastası. */
+  cafeFlour: 0.2,
+  shore: 0.4,
+  plaza: 0.6,
+  road: 0.35,
+  /** Ham maddenin kendi toprağı. */
+  soil: 2.5,
+  guild: 0.08,
+  denizBoard: -0.3,
+  master: 0.3,
+  flyers: 0.25,
+} as const;
+/** Butik: kartın rengi günün rengiyse / değilse. */
+export const FASHION = { match: 2.2, miss: 0.8 } as const;
+export const COLORS = 3;
+/** Ayakkabıcı: bekleyen günlere göre toptan fiyatın katı (en çok üç gün). */
+export const WHOLESALE = [1, 1.25, 1.5, 1.75] as const;
+
+// ------------------------------------------------------------------ arazi
+export type LandId = 'water' | 'plaza' | 'fertile' | 'hill' | 'grove' | 'road';
+/** Ham maddenin sevdiği toprak. */
+export const SOIL: Partial<Record<BuildingId, LandId>> = { wheat: 'fertile', cotton: 'fertile', coffeefarm: 'hill', ranch: 'grove' };
+/** Bu toprakta etkisi iki kat olan özel binalar. */
+export const SUPPORT_LAND: Partial<Record<BuildingId, LandId>> = { turbine: 'hill', park: 'grove' };
+
+// ------------------------------------------------------------------ şehir
+export const SIZE = 5;
+export const DAYS = 6;
+export const PART_HOURS = 4;
+export const NIGHT_HOURS = 12;
+/** Satışta gelirin kaç saati sayılıyor. */
+export const SALE_HOURS = 60;
+export const START_CASH = 190;
+/** Şehir adlarının sayısı (adlar ekranda). */
+export const CITY_NAMES = 12;
+
+export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket'] as const;
+export type RuleId = (typeof RULE_IDS)[number];
+/** Kuralların sayıları; öbürleri EFFECT ve MARGIN'de. */
+export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4 } as const;
+
+export const RIVAL_IDS = ['kemal', 'deniz', 'aras'] as const;
+export type RivalId = (typeof RIVAL_IDS)[number];
+/** Rakibin bir binasının saatlik geliri: taban × güç. */
+export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94 }, plaza: 1.5, displaced: 0.75, buyoutHours: 60 } as const;
+
+/** Rakibin günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. */
+export function rivalGrowth(no: number): number {
+  return Math.min(1.43, 1.2 + 0.06 * (no - 1));
+}
+
+export const MASTER_IDS = ['baker', 'barista', 'tailor', 'cobbler', 'architect', 'estate', 'accountant', 'journalist'] as const;
+export type MasterId = (typeof MASTER_IDS)[number];
+export const MAX_MASTERS = 3;
+export const SHOP_MASTER: Partial<Record<BuildingId, MasterId>> = { bakery: 'baker', cafe: 'barista', boutique: 'tailor', shoe: 'cobbler' };
+export const MASTER_EFFECT = { architectBuildings: 3, estateMoves: 3, accountantPrice: 0.85 } as const;
+
+export const PLAN_IDS = ['shift', 'guard', 'scout', 'flyers', 'wholesale'] as const;
+export type PlanId = (typeof PLAN_IDS)[number];
+export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7 } as const;
+
+// ------------------------------------------------------------------ gazete
+export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch'] as const;
+export type NewsId = (typeof NEWS_IDS)[number];
+export interface NewsDef {
+  /** Destede bunlardan biri yoksa haber çıkmıyor. */
+  needs: readonly BuildingId[];
+  /** Gelir katı: [hazırlıksız, hazırlıklı]. Gelire dokunmayanlarda yok. */
+  times?: readonly [number, number];
+}
+export const NEWS: Record<NewsId, NewsDef> = {
+  cold: { needs: ['cafe'], times: [2, 3] },
+  school: { needs: ['shoe'], times: [2, 3] },
+  fashionweek: { needs: ['boutique'], times: [2, 3] },
+  // Kendi unu olan fırın kazanır, olmayan durur (hazırlıklıysa etkilenmez).
+  flour: { needs: ['bakery'], times: [2, 3] },
+  harvest: { needs: [], times: [1.8, 2.6] },
+  festival: { needs: ['park'], times: [1.8, 2.6] },
+  tourists: { needs: [], times: [2, 3] },
+  storm: { needs: ['turbine'], times: [1.8, 2.6] },
+  critic: { needs: [], times: [2, 3] },
+  // Kart fiyatının katı.
+  subsidy: { needs: [], times: [0.5, 0.25] },
+  // Mal gitmiyor: herkes pazardan alıyor; hazırlıklı dükkân ×1,25.
+  strike: { needs: [], times: [1, 1.25] },
+  // Rakip o gece kuramıyor; hazırlıklıysan binaları yarı fiyatına.
+  crunch: { needs: [], times: [1, 0.5] },
+};
+/** Üç başlığın doğru çıkma olasılığı. */
+export const NEWS_ODDS = [0.5, 0.3, 0.2] as const;
+
+// ------------------------------------------------------------------ fiyat
+/** Birinci günün fiyatının katı, güne göre: gelirle birlikte büyüyor, kart sayısı cezalandırılmıyor. */
+export const DAY_PRICE = [1, 8, 25, 53, 87, 127] as const;
+/** Üst üste kurmanın fiyatı: binanın seviyesi başına. */
+export const UPGRADE_PRICE = 0.5;
+export const EXTRA_CARD = { price: 70, growth: 1.9 } as const;
+export const FRESH_PRICE = 22;
