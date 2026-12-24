@@ -440,6 +440,8 @@ export function apply(game: Game, move: Move): Outcome {
       g.moves -= 1;
       g.tiles[to] = g.tiles[from]!;
       g.tiles[from] = null;
+      // Eleştirmen dükkânı övdü, arsayı değil.
+      if (g.live?.tile === from) g.live = { ...g.live, tile: to };
       return done;
     }
     case 'buyout': {

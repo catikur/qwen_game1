@@ -285,6 +285,16 @@ test('bayraklı arsa dolunca rakip başka yere, onda biri küçük kuruyor', () 
   assert.ok(tried > 20);
 });
 
+test('eleştirmenin seçtiği dükkân taşınınca övgü dükkânla gidiyor, boşalan arsada kalmıyor', () => {
+  const start = newGame(setup(4));
+  const [from, to, other] = freeTiles(start) as [number, number, number];
+  const game: Game = { ...midday(4, { [from]: { k: 'bakery', l: 1 }, [other]: { k: 'mill', l: 1 } }), live: { id: 'critic', ready: true, tile: from } };
+  const moved = run(game, ['move', from, to]);
+  assert.deepEqual(moved.live, { id: 'critic', ready: true, tile: to });
+  assert.equal(game.live!.tile, from, 'eski oyun değişmiyor');
+  assert.deepEqual(run(game, ['move', other, to]).live, game.live, 'başka binayı taşımak hedefi değiştirmiyor');
+});
+
 test('bekçi: rakip bayraklı arsaya giremiyor ama yine kuruyor; bekçisiz bayrağın olduğu yere', () => {
   let guarded = 0;
   for (let seed = 0; seed < 120; seed++) {
