@@ -260,6 +260,17 @@ public enum Lite {
         return districtUnlocked(state, chain.district) && state.earned >= chain.unlockAt
     }
 
+    /// Bu alım oyuncuyu parasız bırakıp kilitler mi (Tur 120)? Satış yapan zincir
+    /// yokken kasa hiç dolmuyor; ilk satıştan önceki alım en ucuz satış binasının
+    /// parasını bırakmalı. `buy` kabul etmeyi sürdürüyor: sormak uygulamanın işi.
+    public static func strands(_ state: LiteState, _ chain: ChainId, _ stage: Stage, _ count: Int = 1) -> Bool {
+        if stage == .retail { return false }
+        let unlocked = ChainId.allCases.filter { chainUnlocked(state, $0) }
+        if unlocked.contains(where: { state[chain: $0].levels[Stage.retail.rawValue] > 0 }) { return false }
+        let left = state.cash - upgradeCost(chain, stage, state[chain: chain].levels[stage.rawValue], count)
+        return unlocked.allSatisfy { upgradeCost($0, .retail, 0, 1) > left }
+    }
+
     // MARK: - Olay ve politika etkileri
 
     static func eventIs(_ state: LiteState, _ kind: EventKind) -> Bool { state.event?.kind == kind }

@@ -56,6 +56,7 @@ import {
   prestige,
   prestigePreview,
   stageRate,
+  strands,
   startCampaign,
   starsFor,
   steadyIncome,
@@ -118,6 +119,38 @@ test('en fazla alım maliyetle tutarlı', () => {
       const n = maxAffordable(cash, 'coffee', 1, level);
       if (n > 0) assert.ok(upgradeCost('coffee', 1, level, n) <= cash);
       assert.ok(upgradeCost('coffee', 1, level, n + 1) > cash);
+    }
+  }
+});
+
+test('ilk satıştan önce parayı bitiren alım kilitliyor: oyun bir daha kazandırmıyor', () => {
+  const fresh = newGame();
+  assert.equal(strands(fresh, 'bakery', 1), true, 'Değirmen 10 ₺\'nin 8\'ini alıyor, Fırın 4 ₺');
+  assert.equal(strands(fresh, 'bakery', 0), false, 'Buğday Tarlası\'ndan sonra Fırın\'ın parası kalıyor');
+  assert.equal(strands(fresh, 'bakery', 2), false);
+  // Sorunun kendisi: kilitleyen alımdan sonra bir gün boyunca açık ya da kapalı, kasa aynı.
+  const stuck = must(buy(fresh, 'bakery', 1));
+  assert.equal(advance(stuck, 86_400).cash, stuck.cash);
+  assert.equal(applyOffline(stuck, 86_400).state.cash, stuck.cash);
+  // Tarladan sonra Değirmen'e zaten para yetmiyor; Fırın açılınca kural susuyor.
+  const field = must(buy(fresh, 'bakery', 0));
+  assert.equal(strands(field, 'bakery', 0), true);
+  const shop = must(buy(field, 'bakery', 2));
+  for (const stage of [0, 1, 2] as const) assert.equal(strands(shop, 'bakery', stage), false);
+});
+
+test('kilitlemeyen her ilk alımdan sonra bir satış binası alınabiliyor (her şehirde)', () => {
+  for (const [city, stars] of [[0, 0], [1, 12], [4, 300]] as const) {
+    for (const cash of [STARTING_CASH, 14, 40, 900]) {
+      for (const stage of [0, 1] as const) {
+        for (const count of [1, 2, 5]) {
+          const state = newGame(city, stars);
+          state.cash = cash;
+          const next = buy(state, 'bakery', stage, count);
+          if (!next.ok) continue;
+          assert.equal(buy(next.state, 'bakery', 2).ok, !strands(state, 'bakery', stage, count), `${cash} ₺, kademe ${stage}, ${count} adet`);
+        }
+      }
     }
   }
 });

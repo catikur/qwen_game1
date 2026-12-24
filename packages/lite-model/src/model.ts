@@ -266,6 +266,25 @@ export function chainUnlocked(state: LiteState, id: ChainId): boolean {
   return districtUnlocked(state, chain.district) && state.earned >= chain.unlockAt;
 }
 
+/**
+ * Bu alım oyuncuyu parasız bırakıp kilitler mi (Tur 120)?
+ *
+ * Satış yapan zincir yokken kasa hiç dolmuyor: çevrimdışı kazanç, görev ve
+ * fırsat da gelire bağlı. İlk satıştan önceki ham ya da işleme alımı, en ucuz
+ * satış binasının parasını bırakmıyorsa oyun bir daha kazandırmıyor (8 ₺'lik
+ * Değirmen 10 ₺'lik kasadan 2 ₺ bırakıyor, Fırın 4 ₺).
+ *
+ * `buy` bu alımı kabul etmeyi sürdürüyor: sunucu eski günlükleri aynı kuralla
+ * oynatıyor ve modelin izi değişmiyor. Sormak istemcinin işi.
+ */
+export function strands(state: LiteState, chainId: ChainId, stage: Stage, count = 1): boolean {
+  if (stage === 2) return false;
+  const open = CHAIN_IDS.filter((id) => chainUnlocked(state, id));
+  if (open.some((id) => state.chains[id].levels[2] > 0)) return false;
+  const left = state.cash - upgradeCost(chainId, stage, state.chains[chainId].levels[stage], count);
+  return open.every((id) => upgradeCost(id, 2, 0) > left);
+}
+
 // ------------------------------------------------------------ olay ve politika etkileri
 
 function eventIs(state: LiteState, kind: EventKind): boolean {
