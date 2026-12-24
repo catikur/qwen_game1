@@ -3,11 +3,15 @@
  *
  *   paper → (card → done) × 3 → night → paper … → end
  *
+ * İlk şehirde gazete, rakip ve gece planı sırayla açılıyor (CITY_PLAN): gazete
+ * yokken gün `card` ile başlıyor, plan yokken gecenin tek seçeneği düz gece.
+ *
  * `apply` yeni bir durum döndürüyor, girdiye dokunmuyor. Zarların hepsi adlı
  * sıralardan (rng.ts): bir hamle sonraki eli, haberi, planı değiştirmiyor.
  */
 import {
   BUILDINGS,
+  CITY_PLAN,
   COLORS,
   EXTRA_CARD,
   FRESH_PRICE,
@@ -31,6 +35,7 @@ import {
   rivalGrowth,
   CHAINS,
   type BuildingId,
+  type CityKind,
   type Level,
   type MasterId,
   type NewsId,
@@ -41,6 +46,7 @@ import { cityIncome, own, tileIncome, type Board, type Color, type OwnTile, type
 import { stream } from './rng';
 
 export interface Setup {
+  kind: CityKind;
   seed: number;
   /** Oyuncunun kaçıncı şehri: rakip buna göre sertleşiyor. */
   no: number;
@@ -50,6 +56,13 @@ export interface Setup {
   /** Haftanın şehri: el oyuncunun binasına göre düzeltilmiyor. */
   fixedHands: boolean;
 }
+
+/**
+ * Herkesin ilk şehri. Tohum elle seçildi: ilk el Fırın, Değirmen ve Evler;
+ * meydanın yanında değirmene, onun yanında bereketli toprağa yer var. Yani ilk
+ * günün dersi (tarla → değirmen → meydandaki fırın) bu haritada kurulabiliyor.
+ */
+export const FIRST_CITY: Setup = { kind: 'first', seed: 1694, no: 1, pool: { families: ['bread', 'coffee'], specials: ['house'] }, masters: [], rules: 1, fixedHands: false };
 
 export interface Card {
   k: BuildingId;
@@ -212,8 +225,10 @@ function dealHand(g: Game): void {
 }
 
 // ------------------------------------------------------------------ akış
+const NO_PAPER: Paper = { ids: [], truth: NEWS_IDS[0], fake: null, ready: null };
+
 function startDay(g: Game): void {
-  g.phase = 'paper';
+  const { opens } = CITY_PLAN[g.city.kind];
   g.part = 0;
   g.hand = [];
   g.deals = 0;
@@ -225,13 +240,15 @@ function startDay(g: Game): void {
   // İlk gün hep 1: mimarın hazır binaları ilk dükkânı pahalandırmasın.
   const income = g.day === 1 ? 0 : cityIncome(g, 'calm').total;
   g.landPrice = Math.max(g.landPrice, Math.round(10 + (income * 10) / (LAND_PRICE.income + income / LAND_PRICE.ease)) / 10);
-  g.paper = drawPaper(g.setup, g.city, g.day);
-  g.plans = drawPlans(g.setup, g.city, g.day);
-  g.rival = { ...g.rival, next: chooseSite(g) };
+  g.paper = g.day < opens.paper ? NO_PAPER : drawPaper(g.setup, g.city, g.day);
+  g.plans = g.day < opens.plans ? [] : drawPlans(g.setup, g.city, g.day);
+  g.rival = { ...g.rival, next: g.day < opens.rival ? null : chooseSite(g) };
+  g.phase = g.paper.ids.length ? 'paper' : 'card';
+  if (g.phase === 'card') dealHand(g);
 }
 
 export function newGame(setup: Setup): Game {
-  const city = describeCity(setup.seed, setup.pool, setup.rules);
+  const city = describeCity(setup.seed, setup.pool, setup.rules, setup.kind);
   const g: Game = {
     setup,
     city,
@@ -249,7 +266,7 @@ export function newGame(setup: Setup): Game {
     extra: 0,
     fresh: 0,
     moves: 1,
-    paper: { ids: [], truth: NEWS_IDS[0], fake: null, ready: null },
+    paper: NO_PAPER,
     plans: [],
     rival: { cash: 0, next: null },
   };
@@ -349,7 +366,7 @@ function rivalBuilds(g: Game, guarded: boolean): void {
     power = RIVAL.displaced;
   }
   if (site === null) return;
-  const tile: RivalTile = { rival: true, copy: null, rate: RIVAL.base * RIVAL.power[g.city.rival] * power * (g.city.land[site] === 'plaza' ? RIVAL.plaza : 1) };
+  const tile: RivalTile = { rival: true, copy: null, rate: RIVAL.base * RIVAL.power[g.city.rival] * CITY_PLAN[g.city.kind].rival * power * (g.city.land[site] === 'plaza' ? RIVAL.plaza : 1) };
   if (g.city.rival === 'aras') {
     const shops = g.tiles.flatMap((t) => (own(t) && BUILDINGS[own(t)!.k].role === 'shop' ? [own(t)!] : []));
     tile.copy = shops.length ? shops.reduce((a, b) => (b.l > a.l ? b : a)).k : null;
@@ -357,7 +374,7 @@ function rivalBuilds(g: Game, guarded: boolean): void {
   g.tiles[site] = tile;
 }
 
-function night(g: Game, plan: PlanId): void {
+function night(g: Game, plan: PlanId | null): void {
   earn(g, nightHours(g), plan === 'shift' ? PLAN_EFFECT.shift : 1);
   g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * nightHours(g) };
   if (g.live?.id !== 'crunch') rivalBuilds(g, plan === 'guard');
@@ -478,8 +495,8 @@ export function apply(game: Game, move: Move): Outcome {
     case 'sleep': {
       if (g.phase !== 'night') return refuse('phase');
       const plan = g.plans[move[1]];
-      if (!plan) return refuse('card');
-      night(g, plan);
+      if (!plan && (g.plans.length || move[1] !== 0)) return refuse('card');
+      night(g, plan ?? null);
       return done;
     }
   }
@@ -487,6 +504,7 @@ export function apply(game: Game, move: Move): Outcome {
 
 /** Öğlen: üç başlıktan biri gerçek oluyor. */
 function turnOut(g: Game): void {
+  if (!g.paper.ids.length) return;
   const id = g.paper.truth;
   let tile = -1;
   if (id === 'critic') {

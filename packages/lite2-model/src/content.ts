@@ -98,7 +98,6 @@ export const SUPPORT_LAND: Partial<Record<BuildingId, LandId>> = { turbine: 'hil
 
 // ------------------------------------------------------------------ şehir
 export const SIZE = 5;
-export const DAYS = 6;
 export const PART_HOURS = 4;
 export const NIGHT_HOURS = 12;
 /** Satışta gelirin kaç saati sayılıyor. */
@@ -106,6 +105,19 @@ export const SALE_HOURS = 60;
 export const START_CASH = 190;
 /** Şehir adlarının sayısı (adlar ekranda). */
 export const CITY_NAMES = 12;
+/** `first`: oyunu öğreten ilk şehir (§4.7). `town`: kasaba. */
+export const CITY_KINDS = ['first', 'town'] as const;
+export type CityKind = (typeof CITY_KINDS)[number];
+/**
+ * Şehrin günü, destesi ve neyin kaçıncı gün açıldığı: gazete sabah, rakip o
+ * gece, gece planı akşam. `rival`: rakibin binalarının katı. İlk şehirde yalnız
+ * iki gece kurduğu için büyük kuruyor; bir kat olsaydı rastgele oynayan bile hep
+ * üç yıldız alıyordu, yıldızın ne istediği öğrenilmiyordu.
+ */
+export const CITY_PLAN: Record<CityKind, { days: number; families: number; specials: number; opens: { paper: number; rival: number; plans: number }; rival: number }> = {
+  first: { days: 4, families: 2, specials: 1, opens: { paper: 2, rival: 3, plans: 4 }, rival: 2.2 },
+  town: { days: 6, families: 3, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1 },
+};
 
 export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket'] as const;
 export type RuleId = (typeof RULE_IDS)[number];

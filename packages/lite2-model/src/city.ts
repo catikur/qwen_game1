@@ -2,7 +2,7 @@
 import {
   CHAINS,
   CITY_NAMES,
-  DAYS,
+  CITY_PLAN,
   FAMILY_IDS,
   RIVAL_IDS,
   RULE_IDS,
@@ -11,6 +11,7 @@ import {
   SPECIAL_IDS,
   SUPPORT_LAND,
   type BuildingId,
+  type CityKind,
   type FamilyId,
   type LandId,
   type RivalId,
@@ -26,6 +27,7 @@ export interface Pool {
 }
 
 export interface City {
+  kind: CityKind;
   seed: number;
   /** Şehir adının sırası (adlar ekranda). */
   name: number;
@@ -71,17 +73,20 @@ function drawLand(seed: number, deck: readonly BuildingId[]): (LandId | null)[] 
   return land;
 }
 
-export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1): City {
+/** `ruleCount` ilk şehirde sayılmıyor: orada belediye kuralı yok. */
+export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, kind: CityKind = 'town'): City {
+  const plan = CITY_PLAN[kind];
   const rng = stream(seed, 'deck');
   // Açılış sırası karışmasın: aynı tohum ve aynı açılanlar her zaman aynı şehir.
-  const families = rng.shuffle(FAMILY_IDS.filter((id) => pool.families.includes(id))).slice(0, 3);
-  const specials = rng.shuffle(SPECIAL_IDS.filter((id) => pool.specials.includes(id))).slice(0, 3);
+  const families = rng.shuffle(FAMILY_IDS.filter((id) => pool.families.includes(id))).slice(0, plan.families);
+  const specials = rng.shuffle(SPECIAL_IDS.filter((id) => pool.specials.includes(id))).slice(0, plan.specials);
   const deck: BuildingId[] = [...families.flatMap((f) => [...CHAINS[f]]), ...specials];
   return {
+    kind,
     seed,
     name: rng.int(CITY_NAMES),
     size: SIZE,
-    days: DAYS,
+    days: plan.days,
     land: drawLand(seed, deck),
     families,
     common: families[0]!,
@@ -89,7 +94,7 @@ export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1): Ci
     specials,
     deck,
     rival: rng.pick(RIVAL_IDS),
-    rules: rng.shuffle(RULE_IDS).slice(0, ruleCount),
+    rules: rng.shuffle(RULE_IDS).slice(0, kind === 'first' ? 0 : ruleCount),
   };
 }
 

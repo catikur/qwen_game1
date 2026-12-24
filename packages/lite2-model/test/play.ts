@@ -2,7 +2,7 @@
 import { FAMILY_IDS, SPECIAL_IDS, apply, canPlace, newGame, stream, type Game, type Move, type Pool, type Setup } from '../src/index';
 
 export const POOL: Pool = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
-export const setup = (seed: number, over: Partial<Setup> = {}): Setup => ({ seed, no: 1, pool: POOL, masters: [], rules: 1, fixedHands: false, ...over });
+export const setup = (seed: number, over: Partial<Setup> = {}): Setup => ({ kind: 'town', seed, no: 1, pool: POOL, masters: [], rules: 1, fixedHands: false, ...over });
 
 /** Bütün oyunu rastgele oynar; `see` her durumda çağrılıyor. Yalnız kabul edilen hamleler dönüyor. */
 export function randomGame(options: Setup, player: number, see: (game: Game) => void = () => {}): { game: Game; moves: Move[] } {
