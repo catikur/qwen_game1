@@ -114,8 +114,8 @@ export const RULE_EFFECT = { verticalUpgrade: 0.65, greenPark: 2, nightlife: 1.4
 
 export const RIVAL_IDS = ['kemal', 'deniz', 'aras'] as const;
 export type RivalId = (typeof RIVAL_IDS)[number];
-/** Rakibin bir binasının saatlik geliri: taban × güç. */
-export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94 }, plaza: 1.5, displaced: 0.75, buyoutHours: 60 } as const;
+/** Rakibin bir binasının saatlik geliri: taban × güç. `buyout`: satın almanın bedeli, binanın rakibe daha getireceğinin katı. */
+export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94 }, plaza: 1.5, displaced: 0.75, buyout: 1.5 } as const;
 /** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
 export const RIVAL_GROWTH = { first: 1.07, step: 0.06, max: 1.31 } as const;
 

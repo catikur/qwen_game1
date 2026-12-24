@@ -286,20 +286,33 @@ function earn(g: Game, hours: number, times = 1): void {
   });
 }
 
-/** Rakibin saatlik geliri: binaları her gün büyüyor. */
-export function rivalRate(g: Game): number {
+/** Rakibin binalarının o güne kadarki büyümesi. */
+function rivalGrown(g: Game, day: number): number {
   let growth = 1;
-  for (let day = 1; day < g.day; day++) growth *= rivalGrowth(g.setup.no);
-  return growth * g.tiles.reduce((sum, tile) => sum + (tile && 'rival' in tile ? tile.rate : 0), 0);
+  for (let d = 1; d < day; d++) growth *= rivalGrowth(g.setup.no);
+  return growth;
 }
 
+/** Rakibin saatlik geliri: binaları her gün büyüyor. */
+export function rivalRate(g: Game): number {
+  return rivalGrown(g, g.day) * g.tiles.reduce((sum, tile) => sum + (tile && 'rival' in tile ? tile.rate : 0), 0);
+}
+
+const nightHours = (g: Game): number => NIGHT_HOURS * (g.city.rules.includes('nightlife') ? RULE_EFFECT.nightlife : 1);
+
+/**
+ * Rakibin binasını satın alıp yıkmanın bedeli: binanın ona şehrin sonuna kadar
+ * getireceği (satış değeriyle) × `RIVAL.buyout`. Yalnız o günkü gelire baksaydı
+ * erken satın almak neredeyse bedava yıldız olurdu.
+ */
 export function buyoutCost(g: Game, i: number): number {
   const tile = g.tiles[i];
   if (!tile || !('rival' in tile)) return 0;
-  let growth = 1;
-  for (let day = 1; day < g.day; day++) growth *= rivalGrowth(g.setup.no);
+  const today = (g.phase === 'night' ? 0 : (3 - g.part) * PART_HOURS) + nightHours(g);
+  let worth = today * rivalGrown(g, g.day) + SALE_HOURS * rivalGrown(g, g.city.days);
+  for (let day = g.day + 1; day <= g.city.days; day++) worth += (3 * PART_HOURS + nightHours(g)) * rivalGrown(g, day);
   const half = g.live?.id === 'crunch' && g.live.ready ? NEWS.crunch.times![1] : 1;
-  return Math.round(tile.rate * growth * RIVAL.buyoutHours * half);
+  return Math.round(tile.rate * worth * RIVAL.buyout * half);
 }
 
 /** Rakibin bu gece kuracağı arsa: sabahtan bayrakla belli. Yer yoksa null. */
@@ -343,9 +356,8 @@ function rivalBuilds(g: Game): void {
 }
 
 function night(g: Game, plan: PlanId): void {
-  const long = g.city.rules.includes('nightlife') ? RULE_EFFECT.nightlife : 1;
-  earn(g, NIGHT_HOURS, (plan === 'shift' ? PLAN_EFFECT.shift : 1) * long);
-  g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * NIGHT_HOURS * long };
+  earn(g, nightHours(g), plan === 'shift' ? PLAN_EFFECT.shift : 1);
+  g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * nightHours(g) };
   if (plan !== 'guard' && g.live?.id !== 'crunch') rivalBuilds(g);
   if (g.day >= g.city.days) {
     // Satış günü: kalan mal da toptancıya gidiyor.

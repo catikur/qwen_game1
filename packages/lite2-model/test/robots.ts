@@ -12,6 +12,7 @@ import {
   PART_HOURS,
   SALE_HOURS,
   apply,
+  buyoutCost,
   canPlace,
   cardPrice,
   cityIncome,
@@ -33,7 +34,7 @@ import {
   type Setup,
 } from '../src/index';
 
-export type RobotName = 'novice' | 'average' | 'planner' | 'bread' | 'coffee' | 'fashion' | 'leather' | 'neighbour';
+export type RobotName = 'novice' | 'average' | 'planner' | 'buyer' | 'bread' | 'coffee' | 'fashion' | 'leather' | 'neighbour';
 export interface Played {
   game: Game;
   stars: 1 | 2 | 3;
@@ -115,7 +116,7 @@ function needsMet(g: Game, id: Game['paper']['ids'][number]): boolean {
 
 function decide(g: Game, robot: RobotName, rng: Rng): Move {
   const smart = robot !== 'novice' && robot !== 'average';
-  const focus = robot === 'neighbour' ? 'special' : robot === 'planner' || !smart ? null : (robot as FamilyId);
+  const focus = robot === 'neighbour' ? 'special' : robot === 'planner' || robot === 'buyer' || !smart ? null : (robot as FamilyId);
   if (g.phase === 'paper') {
     if (!smart) return ['ready', rng.int(2)];
     const worth = g.paper.ids.map((id, n) => (id === g.paper.fake ? 0 : NEWS_ODDS[n]!) * (needsMet(g, id) ? 1 : 0.2));
@@ -142,11 +143,25 @@ function decide(g: Game, robot: RobotName, rng: Rng): Move {
     const best = seen.map((o) => [incomeWith(g, o), o] as const).reduce((a, b) => (b[0] > a[0] ? b : a))[1];
     return ['place', best.card, best.tile];
   }
+  if (robot === 'buyer') {
+    const tile = buyoutForStars(g);
+    if (tile !== null) return ['buyout', tile];
+  }
   const cost = extraCost(g);
   if (smart ? g.extra < 5 && cost + 1.5 * cardPrice(g, 'bakery', 0) < g.cash : g.extra <= g.part && cost * 2 < g.cash) return ['extra'];
   return ['next'];
 }
 
+
+/**
+ * Satın alan robot: `planner` gibi oynuyor, son akşam kasasıyla rakibin
+ * binalarını topluyor. Satın alma ucuzsa üç yıldızın en kolay yolu bu olurdu.
+ */
+function buyoutForStars(g: Game): number | null {
+  if (g.day < g.city.days || g.part < 2 || result(g).stars === 3) return null;
+  const costs = g.tiles.flatMap((tile, i) => (tile && 'rival' in tile ? [[buyoutCost(g, i), i] as const] : [])).filter(([cost]) => cost <= g.cash);
+  return costs.sort((a, b) => b[0] - a[0])[0]?.[1] ?? null;
+}
 
 export function mainFamily(g: Game): FamilyId | null {
   const { rates } = cityIncome(g, 'calm');

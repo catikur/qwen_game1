@@ -62,7 +62,7 @@ function jobs(): Job[] {
   add('planlar', PLANS, CITIES, 1);
   add('mahalle', ['neighbour'], PEOPLE, 1);
   for (let no = 1; no <= 10; no++) add('ilk on şehir', PLAYERS, PEOPLE, no);
-  add('sonrası', PLAYERS, PEOPLE * 2, 20);
+  add('sonrası', [...PLAYERS, 'buyer'], PEOPLE * 2, 20);
   return out;
 }
 
@@ -131,6 +131,8 @@ function report(rows: Row[], seconds: number): number {
   check('iyi oyuncu, 1–10. şehir', three.good <= 0.75, `${pct(three.good)} üç yıldız (en çok %75)`);
   check('orta oyuncu, 1–10. şehir', three.usual >= 0.15 && three.usual <= 0.45, `${pct(three.usual)} üç yıldız (%15–45)`);
   check('iyi oyuncu, sonrası', three.later <= 0.75, `${pct(three.later)} üç yıldız (en çok %75)`);
+  const bought = share(of('sonrası', 'buyer'), 3);
+  check('rakibi satın alan, sonrası', bought <= 0.75, `${pct(bought)} üç yıldız (en çok %75): satın alma bir seçenek, kestirme değil`);
   // Orta oyuncunun sonraki onluklardaki payı uzmanlıkları, sermayeyi ve açılımları bekliyor (Tur 125–126).
   console.log(`· orta oyuncu, sonrası: ${pct(share(of('sonrası', 'average'), 3))} üç yıldız (hedef %15–45, Tur 126'da denetlenecek)`);
   console.log(`· üç yıldız, 1.–10. şehir: ${PLAYERS.map((robot) => `${robot} ${Array.from({ length: 10 }, (_, i) => Math.round(share(of('ilk on şehir', robot).filter((r) => r.no === i + 1), 3) * 100)).join(' ')}`).join(' · ')}`);

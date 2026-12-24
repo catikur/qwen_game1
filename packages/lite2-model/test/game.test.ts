@@ -21,6 +21,10 @@ const deepFreeze = <T>(x: T): T => {
   return x;
 };
 
+/** Kart oynamadan bir hamle ileri. */
+const step = (game: Game): Game => run(game, game.phase === 'paper' ? ['ready', 0] : game.phase === 'card' ? ['pass'] : game.phase === 'night' ? ['sleep', 0] : ['next']);
+const idleTo = (game: Game): Game => (game.phase === 'end' ? game : idleTo(step(game)));
+
 test('yeni şehir: 1. günün sabahı, gazete açık, kasada 190 ₺', () => {
   const game = newGame(setup(13));
   assert.deepEqual([game.day, game.part, game.phase, game.cash], [1, 0, 'paper', 190]);
@@ -302,4 +306,38 @@ test('rakibin geliri şehirlerin sırasıyla sertleşiyor', () => {
   const tile: Tile = { rival: true, copy: null, rate: 80 };
   const at = (no: number): number => rivalRate({ ...newGame(setup(4, { no })), day: 6, tiles: [tile] });
   assert.ok(at(2) > at(1) && at(4) > at(2));
+});
+
+test('satın almanın bedeli binanın rakibe daha getireceğinin bir buçuk katı: her günde ve anda', () => {
+  for (const seed of [4, 11, 23, 37]) {
+    const spot = freeTiles(newGame(setup(seed)))[0]!;
+    const at = (rate: number): Game => midday(seed, { [spot]: { rival: true, copy: null, rate } });
+    let [small, big] = [at(80), at(180)];
+    const quotes: [number, number][] = [];
+    // Bundan sonra getireceği: sondaki değer eksi bugüne kadar kazandırdığı.
+    const finish = (game: Game): number => result(idleTo(game)).rival - game.rival.cash;
+    while (small.phase !== 'end') {
+      if (small.live?.id !== 'crunch') quotes.push([buyoutCost(big, spot) - buyoutCost(small, spot), finish(big) - finish(small)]);
+      [small, big] = [step(small), step(big)];
+    }
+    assert.ok(quotes.length > 20);
+    for (const [cost, worth] of quotes.filter(([, worth]) => worth > 0)) assert.ok(Math.abs(cost / 1.5 - worth) <= worth * 1e-6 + 2, `tohum ${seed}: ${cost} ↔ ${worth}`);
+  }
+});
+
+test('arsa fiyatı: 1. gün 1, sabahki gelirle artıyor, gün içinde sabit, hiç ucuzlamıyor', () => {
+  let rises = 0;
+  for (let seed = 0; seed < 60; seed++) {
+    let last = { day: 1, price: 1 };
+    randomGame(setup(seed), 6, (game) => {
+      if (game.day === last.day) assert.equal(game.landPrice, last.price);
+      else if (game.landPrice > last.price) rises += 1;
+      assert.ok(game.landPrice >= last.price);
+      last = { day: game.day, price: game.landPrice };
+    });
+  }
+  assert.ok(rises > 100);
+  const night = (l: 1 | 3): Game => run({ ...midday(4, {}), phase: 'night', tiles: newGame(setup(4)).tiles.map((_, i) => (newGame(setup(4)).city.land[i] === null ? { k: 'mill', l } : null)) }, ['sleep', 0]);
+  assert.ok(night(3).landPrice > night(1).landPrice && night(1).landPrice > 1);
+  assert.equal(cardPrice(newGame(setup(4)), 'mill', 0), BUILDINGS.mill.price);
 });
