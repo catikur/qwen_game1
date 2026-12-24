@@ -1,6 +1,7 @@
 /** Oyuncak parçaları: yuvarlatılmış kutu, silindir, küre ve onlardan yapılan küçük şeyler. `y` hep parçanın altı. */
 import { BoxGeometry, BufferGeometry, CylinderGeometry, ExtrudeGeometry, Group, Mesh, Shape, SphereGeometry, TorusGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import type { Level } from '@capital/lite2-model';
 import type { Paint } from './bake';
 
 export type Coat = string | Paint;
@@ -27,8 +28,8 @@ export function cyl(g: Group, coat: Coat, top: number, bottom: number, h: number
 export function sph(g: Group, coat: Coat, r: number, x = 0, y = 0, z = 0, detail = 12): Mesh {
   return put(g, new SphereGeometry(r, detail, Math.ceil(detail * 0.6)), coat, x, y, z);
 }
-export function ring(g: Group, coat: Coat, radius: number, thick: number, x = 0, y = 0, z = 0, arc = Math.PI * 2): Mesh {
-  return put(g, new TorusGeometry(radius, thick, 8, 24, arc), coat, x, y, z);
+export function ring(g: Group, coat: Coat, radius: number, thick: number, x = 0, y = 0, z = 0, arc = Math.PI * 2, sides = 24): Mesh {
+  return put(g, new TorusGeometry(radius, thick, Math.min(8, Math.ceil(sides / 2.5)), sides, arc), coat, x, y, z);
 }
 /** Düz şekil, kalınlığı `depth`: çatı üçgeni, üçgen tabela. */
 export function slab(g: Group, coat: Coat, points: [number, number][], depth: number, x = 0, y = 0, z = 0): Mesh {
@@ -111,3 +112,30 @@ export function sack(g: Group, x: number, z: number, coat = '#eddcb4', scale = 1
   bag.scale.y = 1.12;
   cyl(g, coat, 0.022 * scale, 0.012 * scale, 0.026 * scale, x, 0.1 * scale, z, 7);
 }
+
+/** Dükkânın gövdesi: duvar, saçak, vitrin, kapı, tente. Çatının yüksekliğini veriyor. */
+export function shop(g: Group, l: Level, wall: string, trim: string): number {
+  const [w, d] = [[0, 0.46, 0.6, 0.62][l]!, [0, 0.4, 0.5, 0.52][l]!];
+  const [x, z] = [-0.03, -0.06];
+  const h = [0, 0.25, 0.33, 0.33][l]!;
+  const front = z + d / 2;
+  const side = x + w / 2;
+  box(g, wall, w, h, d, x, 0, z, 0.035);
+  box(g, trim, w + 0.05, 0.05, d + 0.05, x, h, z, 0.02);
+  door(g, trim, x + w * 0.27, front + 0.006);
+  box(g, glass(0), w * 0.42, 0.14, 0.02, x - w * 0.2, 0.06, front + 0.004, 0.008);
+  box(g, glass(3), 0.02, 0.14, d * 0.5, side + 0.004, 0.06, z, 0.008);
+  awning(g, trim, w * 0.94, x, h * 0.72, front + 0.05);
+  if (l > 1) awning(g, trim, d * 0.88, side + 0.05, h * 0.72, z, true);
+  if (l < 3) return h + 0.05;
+  box(g, wall, w * 0.9, 0.3, d * 0.88, x, h + 0.05, z, 0.03);
+  windows(g, w * 0.9, d * 0.88, x, z, h + 0.09, 0.22, 1, 3);
+  box(g, GOLD, w * 0.97, 0.035, d * 0.96, x, h + 0.34, z, 0.014);
+  return h + 0.375;
+}
+/** Kapıdaki müşteriler; seviye arttıkça kalabalık. */
+export const crowd = (g: Group, l: Level, colors: readonly string[]): void => {
+  const spots: [number, number][] = [[0.3, 0.33], [-0.32, 0.36], [0.2, 0.4], [0.4, 0.12]];
+  spots.slice(0, l + 1).forEach(([x, z], i) => person(g, x, z, colors[i % colors.length]!));
+};
+export const field = (g: Group, soil: string): void => void box(g, soil, 0.88, 0.035, 0.88, 0, 0, 0, 0.03);

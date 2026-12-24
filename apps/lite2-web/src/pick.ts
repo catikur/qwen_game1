@@ -1,5 +1,5 @@
 /** Seçim: hangi kart, hangi arsa. Dokunuşun ne anlama geldiği burada; ekran yalnız çiziyor. */
-import { canPlace, cardPrice, own, preview, type Game, type Move } from '@capital/lite2-model';
+import { canMove, canPlace, cardPrice, own, preview, type Game, type Move } from '@capital/lite2-model';
 
 export interface Pick {
   /** Eldeki kartın sırası. */
@@ -30,7 +30,7 @@ export function tapTile(g: Game, p: Pick, tile: number | null): Tapped {
   if (tile === null) return { pick: p.card !== null ? { ...NOTHING, card: p.card } : NOTHING };
   if (p.moving !== null) {
     if (tile === p.moving) return { pick: NOTHING };
-    if (g.tiles[tile] || g.city.land[tile] === 'water') return { pick: p, refused: 'tile' };
+    if (!canMove(g, p.moving, tile)) return { pick: p, refused: 'tile' };
     return { pick: NOTHING, move: ['move', p.moving, tile] };
   }
   const card = p.card === null || g.phase !== 'card' ? undefined : g.hand[p.card];
@@ -58,8 +58,8 @@ export function marks(g: Game, p: Pick): [number, Mark][] {
   const out = new Map<number, Mark>();
   const card = p.card === null || g.phase !== 'card' ? undefined : g.hand[p.card];
   if (p.moving !== null) {
-    g.tiles.forEach((tile, i) => {
-      if (!tile && g.city.land[i] !== 'water') out.set(i, 'open');
+    g.tiles.forEach((_, i) => {
+      if (canMove(g, p.moving!, i)) out.set(i, 'open');
     });
     out.set(p.moving, 'chosen');
   } else if (card) {

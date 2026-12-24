@@ -36,7 +36,7 @@ test('su 2–4 karo, bitişik ve kenarda', () => {
 });
 
 test('meydan her şehirde var; destenin ham maddesinin toprağı da', () => {
-  const soil = { wheat: 'fertile', cotton: 'fertile', coffeefarm: 'hill', ranch: 'grove' } as const;
+  const soil = { wheat: 'fertile', cotton: 'fertile', coffeefarm: 'hill', ranch: 'grove', silicon: 'hill', solar: 'fertile', mine: 'hill', alloy: 'road' } as const;
   for (const city of CITIES) {
     assert.ok(city.land.includes('plaza'));
     for (const [raw, land] of Object.entries(soil)) if (city.deck.includes(raw as keyof typeof soil)) assert.ok(city.land.includes(land), `${raw} için ${land} yok`);
@@ -50,11 +50,11 @@ test('aynı tohum aynı şehir; kural sayısı 2 ise iki farklı kural', () => {
   assert.deepEqual({ ...describeCity(9, POOL, 2), rules: [] }, { ...describeCity(9, POOL, 1), rules: [] }, 'kural sayısı şehrin gerisini değiştirmiyor');
 });
 
-test('dört aileden dört ayrı üçlü çıkıyor, her aile şehirlerin %65–85\'inde', () => {
-  assert.equal(new Set(CITIES.map((c) => [...c.families].sort().join())).size, 4);
+test('sekiz aileden 56 ayrı üçlü çıkıyor, her aile şehirlerin %30–45\'inde', () => {
+  assert.equal(new Set(CITIES.map((c) => [...c.families].sort().join())).size, 56);
   for (const f of FAMILY_IDS) {
     const share = CITIES.filter((c) => c.families.includes(f)).length / CITIES.length;
-    assert.ok(share > 0.65 && share < 0.85, `${f} ${share}`);
+    assert.ok(share > 0.3 && share < 0.45, `${f} ${share}`);
   }
 });
 

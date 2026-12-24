@@ -61,7 +61,7 @@ describe('içerik', () => {
   });
 
   test('haberlerin notu modelin katını söylüyor', () => {
-    for (const id of ['cold', 'school', 'fashionweek', 'harvest', 'festival', 'tourists', 'storm', 'critic'] as const) {
+    for (const id of ['cold', 'school', 'fashionweek', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'launch', 'heatwave', 'autoshow', 'holiday'] as const) {
       const [bare, ready] = NEWS[id].times!;
       assert.ok(tr.news[id].plain.includes(times(bare)), id);
       assert.ok(tr.news[id].ready.includes(times(ready)), id);

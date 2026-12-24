@@ -54,6 +54,17 @@ export function neighbours(i: number, size: number): number[] {
   return out;
 }
 
+/** İki karo arası: kaç komşu adım. */
+export function tileDistance(a: number, b: number, size: number): number {
+  return Math.abs((a % size) - (b % size)) + Math.abs(Math.floor(a / size) - Math.floor(b / size));
+}
+
+/** Bu bina bu arsada durabilir mi: su değil, Liman ise suyun yanı. */
+export function canStand(city: Pick<City, 'land' | 'size'>, k: BuildingId, i: number): boolean {
+  if (city.land[i] === 'water') return false;
+  return k !== 'harbor' || neighbours(i, city.size).some((j) => city.land[j] === 'water');
+}
+
 function drawLand(seed: number, deck: readonly BuildingId[]): (LandId | null)[] {
   const rng = stream(seed, 'land');
   const land: (LandId | null)[] = Array(SIZE * SIZE).fill(null);
@@ -79,6 +90,8 @@ export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, kin
   const rng = stream(seed, 'deck');
   // Açılış sırası karışmasın: aynı tohum ve aynı açılanlar her zaman aynı şehir.
   const families = rng.shuffle(FAMILY_IDS.filter((id) => pool.families.includes(id))).slice(0, plan.families);
+  // Havayolu bir tane olabiliyor ve pahalı: öne çıkan aile o olursa ilk el alınamaz.
+  if (families[0] === 'aviation') families.push(families.shift()!);
   const specials = rng.shuffle(SPECIAL_IDS.filter((id) => pool.specials.includes(id))).slice(0, plan.specials);
   const deck: BuildingId[] = [...families.flatMap((f) => [...CHAINS[f]]), ...specials];
   return {

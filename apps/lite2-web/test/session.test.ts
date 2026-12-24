@@ -159,7 +159,7 @@ describe('şehirden şehre', () => {
     assert.equal(open(disk).game!.phase, 'end', 'satış sayfası yeniden açılabiliyor');
   });
 
-  test('ilk şehirden sonra ikinci sıra: üç aday, dört aileden, yenilemeyle değişmiyor', () => {
+  test('ilk şehirden sonra ikinci sıra: üç aday, sekiz aileden, yenilemeyle değişmiyor', () => {
     const disk = new FakeDisk();
     const session = open(disk);
     finish(session);
@@ -178,7 +178,7 @@ describe('şehirden şehre', () => {
       other.leave();
       return other.offers().flatMap((city) => city.families);
     }).flat();
-    assert.equal(new Set(pools).size, 4);
+    assert.equal(new Set(pools).size, 8);
   });
 
   test('başka oyuncunun adayları başka', () => {

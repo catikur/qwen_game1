@@ -42,7 +42,8 @@ const SEED = TUNE ? 100_000 : 900_000;
 const POOL = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
 const PLANS: RobotName[] = ['planner', ...FAMILY_IDS];
 const PLAYERS: RobotName[] = ['novice', 'average', 'planner'];
-const CITIES = 240;
+/** Plan karşılaştırmasının şehirleri. Bir aile sekiz şehrin üçünde destede: 480 şehirde ~180 kez, payın gürültüsü ±3 puan. */
+const CITIES = 480;
 /** İlk on şehrin her birinden ve sonrasından kaç tane. */
 const PEOPLE = 80;
 /** Her belediye kuralından kaç şehir: az şehirle iki kuralın farkı gürültüde kayboluyor. */
@@ -110,7 +111,7 @@ function report(rows: Row[], seconds: number): number {
   }
   console.log('');
 
-  // 1. Dört ailenin planı ile planlayan: aynı şehirde oranları.
+  // 1. Ailelerin planı ile planlayan: aynı şehirde oranları.
   const planner = new Map(of('planlar', 'planner').map((r) => [r.city, r]));
   const strength = new Map<string, number>([['planner', 1]]);
   for (const family of FAMILY_IDS) strength.set(family, median(of('planlar', family).map((r) => r.value / planner.get(r.city)!.value)));

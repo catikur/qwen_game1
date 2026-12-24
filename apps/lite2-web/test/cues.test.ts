@@ -116,3 +116,16 @@ test('kapılan arsada bayrak yok: gösteri bitince de geri gelmiyor', () => {
   assert.equal(flagOf(after), null);
   assert.equal(flagOf(with_(g, { phase: 'end' })), null);
 });
+
+test('oto bayi: gün içinde parası uçmuyor, akşam bitince toplu geliyor; son gece kalan da', () => {
+  const dealer = { k: 'dealer', l: 1 } as const;
+  const at = (over: Partial<Game>): Game => with_(base, { phase: 'done', tiles: base.tiles.map((tile, i) => (i === 6 ? dealer : i === 7 ? { k: 'bakery', l: 1 } : tile)), ...over });
+  const paid = (g: Game, move: Move): number[] => only(step(g, move).list, 'earn')[0]!.tiles.map(([i]) => i).sort((a, b) => a - b);
+  assert.deepEqual(paid(at({ part: 1 }), ['next']), [7]);
+  const evening = step(at({ part: 2 }), ['next']);
+  const [cash] = only(evening.list, 'earn');
+  assert.deepEqual(cash!.tiles.map(([i]) => i).sort((a, b) => a - b), [6, 7]);
+  assert.ok(Math.abs(cash!.tiles.reduce((sum, [, x]) => sum + x, 0) - cash!.total) < 1e-6);
+  const last = with_(evening.after, { day: 6, plans: ['shift'] });
+  assert.deepEqual(paid(last, ['sleep', 0]), [6, 7]);
+});

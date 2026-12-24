@@ -89,3 +89,11 @@ test('kart seçiliyken binanın gövdesi yalnız kart onu büyütebiliyorsa tutu
   assert.equal(solid(g, { ...NOTHING, card: 0 }, 7), false, 'Değirmen kartı arkadaki arsayı istiyor');
   assert.equal(solid(g, { ...NOTHING, moving: 7 }, 7), false);
 });
+
+test('Liman yalnız kıyıda işaretleniyor ve oraya taşınıyor; ikinci Belediye için boş arsa yok', () => {
+  const g: Game = { ...start, hand: [{ k: 'harbor' }, { k: 'cityhall' }], tiles: start.tiles.map((_, i) => (i === 13 ? { k: 'harbor', l: 1 } : i === 0 ? { k: 'cityhall', l: 1 } : null)) };
+  assert.deepEqual(of(marks(g, { ...NOTHING, card: 0 }), 'open').sort((a, b) => a - b), [9, 18, 23]);
+  assert.deepEqual(of(marks(g, { ...NOTHING, moving: 13 }), 'open').sort((a, b) => a - b), [9, 18, 23]);
+  assert.deepEqual(tapTile(g, { ...NOTHING, moving: 13 }, 7), { pick: { ...NOTHING, moving: 13 }, refused: 'tile' });
+  assert.deepEqual(marks(g, { ...NOTHING, card: 1 }), [[0, 'grow']]);
+});
