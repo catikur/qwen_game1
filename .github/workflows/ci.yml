@@ -143,3 +143,33 @@ jobs:
           path: ${{ runner.temp }}/lite-web-shots
           retention-days: 14
 
+  lite2-web:
+    name: Lite 2 web · uçtan uca ve kareler
+    # Playwright'ın Chromium'u için 24.04 (yukarıdaki işler gibi).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright ve Chromium
+        run: |
+          npm install -g playwright@1.56.1
+          npx -y playwright@1.56.1 install --with-deps chromium
+          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+      # Üç ekran boyunda dokunarak bir şehir baştan sona; ölçüler, çevrimdışı
+      # açılış, iki sekme, klavye, çizim yükü.
+      - name: Uçtan uca test
+        env:
+          SHOTS: ${{ runner.temp }}/lite2-web-shots
+        run: node tools/lite2-web-e2e.mjs
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: lite2-web-shots
+          path: ${{ runner.temp }}/lite2-web-shots
+          retention-days: 14

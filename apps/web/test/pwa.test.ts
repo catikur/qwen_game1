@@ -18,6 +18,8 @@ describe('önbellek listesi ve sürüm', () => {
       'sw.js',
       'lite/index.html',
       'lite/sw.js',
+      'lite2/index.html',
+      'lite2/sw.js',
       'manifest.webmanifest',
       'icon-192.png',
     ];
@@ -146,6 +148,7 @@ describe('hizmet çalışanı', () => {
     await worker.run('install', {});
     assert.equal(await worker.fetch('https://oyun.test/qwen_game1/lite/', 'navigate'), null);
     assert.equal(await worker.fetch('https://oyun.test/qwen_game1/lite/assets/app.js'), null);
+    assert.equal(await worker.fetch('https://oyun.test/qwen_game1/lite2/', 'navigate'), null);
     assert.equal(await worker.fetch('https://oyun.test/qwen_game1/assets/index-a1.js.map'), null);
     assert.equal(await worker.fetch('https://lig.test/qwen_game1/assets/index-a1.js'), null);
   });

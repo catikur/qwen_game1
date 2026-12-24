@@ -99,6 +99,7 @@ export function App({ session }: { session: Session }) {
     setView(game);
     setPick(NOTHING);
     setBusy(false);
+    setToast('');
     if (!game) return;
     setCash({ value: game.cash, ms: 0 });
     const mine = ++epoch.current;

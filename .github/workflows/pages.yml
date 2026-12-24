@@ -53,6 +53,13 @@ jobs:
           pnpm --filter @capital/lite-web build
           rm -rf apps/web/dist/lite
           cp -r apps/lite-web/dist apps/web/dist/lite
+      # Lite 2 yapım aşamasında /lite2/ altında, aramalara kapalı; geçişte
+      # Lite'ın yerini alacak (docs/LITE-2-TASARIMI.md §7).
+      - name: Lite 2 web sürümü
+        run: |
+          pnpm --filter @capital/lite2-web build
+          rm -rf apps/web/dist/lite2
+          cp -r apps/lite2-web/dist apps/web/dist/lite2
       - uses: actions/upload-pages-artifact@v4
         with:
           path: apps/web/dist
