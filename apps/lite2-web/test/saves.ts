@@ -5,7 +5,7 @@
  * Kullanım: node tools/run-node-script.mjs apps/lite2-web/test/saves.ts <dizin>
  */
 import { writeFileSync } from 'node:fs';
-import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, describeCity, newGame, own, preview, silence, stockWorth, type BuildingId, type Game, type Move, type Setup } from '@capital/lite2-model';
+import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, describeCity, newGame, own, preview, silence, specReady, stockWorth, type BuildingId, type City, type Game, type Move, type Setup } from '@capital/lite2-model';
 import { Session } from '../src/session';
 
 const dir = process.argv[2]!;
@@ -59,11 +59,12 @@ while (session.game!.phase !== 'end') {
 save('satis');
 
 const step = (g: Game): Move => (g.phase === 'paper' ? ['ready', 0] : g.phase === 'night' ? ['sleep', 0] : g.phase === 'done' ? ['next'] : best(g));
-/** Destesinde `needs` olan şehirlerden, `at` anına gelen ilkini o anda bırakıyor. */
-function hunt(name: string, needs: BuildingId[], at: (g: Game) => boolean): void {
+/** `needs` şehirlerinden (destesinde o binalar olan ya da koşula uyan), `at` anına gelen ilkini o anda bırakıyor. */
+function hunt(name: string, needs: BuildingId[] | ((city: City) => boolean), at: (g: Game) => boolean): void {
   for (let seed = 1; seed < 4000; seed++) {
-    const setup: Setup = { kind: 'town', seed, no: 2, pool: { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] }, masters: [], rules: 1, fixedHands: false };
-    if (!needs.every((k) => describeCity(seed, setup.pool, 1).deck.includes(k))) continue;
+    const setup: Setup = { kind: 'town', seed, no: 2, pool: { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] }, masters: [], rules: 1, fixedHands: false, edition: 2 };
+    const city = describeCity(seed, setup.pool, 1, 'town', 2);
+    if (!(typeof needs === 'function' ? needs(city) : needs.every((k) => city.deck.includes(k)))) continue;
     const moves: Move[] = [];
     let g = newGame(setup);
     while (g.phase !== 'end' && !at(g)) {
@@ -75,10 +76,15 @@ function hunt(name: string, needs: BuildingId[], at: (g: Game) => boolean): void
     }
     if (g.phase === 'end') continue;
     const sold = [{ no: 1, name: 0, value: 5000, rival: 3000, stars: 2 }];
-    return writeFileSync(`${dir}/${name}.json`, JSON.stringify({ v: 2, root: 7, setup, moves, sold, settings: { sound: 2, text: 0, calm: false } }));
+    return writeFileSync(`${dir}/${name}.json`, JSON.stringify({ v: 3, root: 7, setup, moves, sold, settings: { sound: 2, text: 0, calm: false, buzz: true } }));
   }
   throw new Error(`${name}: aranan an hiçbir şehirde gelmedi`);
 }
+const after = (g: Game, n: number, i: number): Game => {
+  const out = apply(g, ['place', n, i]);
+  if (!out.ok) throw new Error(out.reason);
+  return out.game;
+};
 const has = (g: Game, k: BuildingId): boolean => g.tiles.some((tile) => own(tile)?.k === k);
 /** Kart boş bir arsaya parası yeterek konabiliyor. */
 const fresh = (g: Game, k: BuildingId): boolean => cardPrice(g, k, 0) <= g.cash && g.tiles.some((tile, i) => !tile && canPlace(g, k, i));
@@ -88,3 +94,8 @@ hunt('galeri', ['dealer'], (g) => g.phase === 'done' && g.part === 2 && g.tiles.
 hunt('sessiz', ['house', 'grid'], (g) => g.phase === 'card' && g.day > 1 && g.hand.some((card) => card.k === 'house' && fresh(g, 'house')) && g.tiles.some((tile, i) => !tile && canPlace(g, 'house', i) && silence(g, 'house', i)));
 hunt('liman', ['harbor', 'depot'], (g) => g.phase === 'card' && g.day > 2 && has(g, 'depot') && g.hand.some((card) => card.k === 'harbor' && fresh(g, 'harbor')));
 hunt('tek', ['airline', 'cityhall', 'billboard'], (g) => g.phase === 'card' && g.hand.some((card) => UNIQUE.includes(card.k) && has(g, card.k) && g.tiles.some((_, i) => canPlace(g, card.k, i))));
+hunt('bilgi', ['boutique', 'house'], (g) => g.phase === 'card' && g.moves > 0 && has(g, 'boutique') && has(g, 'house') && g.tiles.some((tile) => tile && 'rival' in tile) && g.city.land.some((land, i) => land === 'water' && !g.tiles[i]) && g.tiles.some((tile, i) => !tile && !g.city.land[i] && !g.rival.next.includes(i)));
+hunt('uzman', () => true, (g) => g.phase === 'card' && g.hand.some((card, n) => g.tiles.some((tile, i) => own(tile)?.l === 2 && canPlace(g, card.k, i) && cardPrice(g, card.k, 2) <= g.cash && specReady(after(g, n, i), i))));
+hunt('teklif', (city) => city.rival === 'ela', (g) => g.phase === 'done' && g.part === 0 && !!g.rival.offer);
+hunt('iki-bayrak', (city) => city.rival === 'selin', (g) => g.phase === 'night' && g.day > 1 && g.rival.next.length === 2 && g.rival.next.every((i) => !g.tiles[i]) && g.plans.some((id) => id !== 'guard' && id !== 'crunch'));
+hunt('erken', (city) => city.rules.includes('earlynews'), (g) => g.phase === 'paper');

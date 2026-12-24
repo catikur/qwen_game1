@@ -302,7 +302,7 @@ export const tr = {
   specLater: 'Geliri hemen değişmez',
   specSoon: 'Kurunca uzmanlık seçersin',
   specialise: 'Uzmanlaştır',
-  specialiseNote: 'bedava, bir kez',
+  specialiseNote: 'bedava',
   later: 'Sonra',
 
   /** Ela’nın teklifi. */
