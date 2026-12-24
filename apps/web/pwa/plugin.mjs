@@ -20,7 +20,7 @@ import { join, relative } from 'node:path';
  * Önbelleğe girecek dosyalar: çıktının hepsi, şunlar hariç:
  * - kaynak haritaları (yalnız geliştirici araçları istiyor, oyunun iki katı boyda);
  * - çalışanın kendisi (tarayıcı onu ayrıca ve hep ağdan denetliyor);
- * - `lite/` (Pages'te aynı kapsamın altındaki ayrı uygulama);
+ * - `lite/` ve `lite2/` (Pages'te aynı kapsamın altındaki ayrı uygulamalar);
  * - `tanitim/` (web'in vitrini, Tur 111: oyuncunun önbelleğine kareleriyle
  *   ~2 MB yük olurdu; sayfa durağan, ağdan geliyor).
  * Sıra sabit: özet ve test aynı listeyi görsün.
@@ -28,7 +28,7 @@ import { join, relative } from 'node:path';
 export function precacheEntries(files) {
   // Windows'ta klasör ayracı ters bölü; listede hep düz bölü.
   return [...new Set(files.map((file) => file.replaceAll('\\', '/')))]
-    .filter((file) => !file.endsWith('.map') && file !== 'sw.js' && !file.startsWith('lite/') && !file.startsWith('tanitim/'))
+    .filter((file) => !file.endsWith('.map') && file !== 'sw.js' && !file.startsWith('lite/') && !file.startsWith('lite2/') && !file.startsWith('tanitim/'))
     .sort();
 }
 

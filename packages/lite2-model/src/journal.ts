@@ -3,7 +3,7 @@
  * telefon da aynı listeyi baştan oynatıyor; dışarıdan gelen liste güvenilmez,
  * bozuk hamle oyunu düşürmeden sırası ve nedeniyle geri çevriliyor.
  */
-import { FAMILY_IDS, MASTER_IDS, MAX_MASTERS, SPECIAL_IDS } from './content';
+import { CITY_KINDS, CITY_PLAN, FAMILY_IDS, MASTER_IDS, MAX_MASTERS, SPECIAL_IDS, type CityKind } from './content';
 import { apply, newGame, type Game, type Move, type Refusal, type Setup } from './game';
 
 export const JOURNAL = {
@@ -26,14 +26,18 @@ function subset(x: unknown, all: readonly string[], min: number, max: number): b
 
 export function validSetup(x: unknown): x is Setup {
   if (!x || typeof x !== 'object') return false;
-  const { seed, no, pool, masters, rules, fixedHands } = x as Record<string, unknown>;
+  const { kind, seed, no, pool, masters, rules, fixedHands } = x as Record<string, unknown>;
+  if (!CITY_KINDS.includes(kind as CityKind)) return false;
   if (!Number.isInteger(seed) || (seed as number) < 0 || (seed as number) > 0xffffffff) return false;
   if (!Number.isInteger(no) || (no as number) < 1 || (no as number) > JOURNAL.maxCityNo) return false;
   if (rules !== 1 && rules !== 2) return false;
   if (typeof fixedHands !== 'boolean' || !subset(masters, MASTER_IDS, 0, MAX_MASTERS)) return false;
   if (!pool || typeof pool !== 'object') return false;
   const { families, specials } = pool as Record<string, unknown>;
-  return subset(families, FAMILY_IDS, 3, FAMILY_IDS.length) && subset(specials, SPECIAL_IDS, 3, SPECIAL_IDS.length);
+  // İlk şehrin destesi sabit; kasabanınki açılanlardan seçiliyor.
+  const plan = CITY_PLAN[kind as CityKind];
+  const most = kind === 'first' ? plan : { families: FAMILY_IDS.length, specials: SPECIAL_IDS.length };
+  return subset(families, FAMILY_IDS, plan.families, most.families) && subset(specials, SPECIAL_IDS, plan.specials, most.specials);
 }
 
 export type Replay = { ok: true; game: Game } | { ok: false; at: number; reason: Refusal | 'shape' | 'long'; game: Game };

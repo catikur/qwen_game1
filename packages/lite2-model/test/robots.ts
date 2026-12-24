@@ -142,6 +142,7 @@ function decide(g: Game, robot: RobotName, rng: Rng): Move {
   const stocked = g.tiles.findIndex((_, i) => stockWorth(g, i) > 0);
   if (stocked >= 0 && (g.live?.id === 'school' || (smart ? g.day <= 3 : rng.next() < 0.5))) return ['sell', stocked];
   if (g.phase === 'night') {
+    if (!g.plans.length) return ['sleep', 0];
     if (!smart) return ['sleep', rng.int(g.plans.length)];
     if (robot === 'guard' && g.plans.includes('guard')) return ['sleep', g.plans.indexOf('guard')];
     const worth = g.plans.map((plan) => planWorth(g, plan));
@@ -215,9 +216,9 @@ export function mainFamily(g: Game): FamilyId | null {
   return [...sums].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 }
 
-/** `see` her hamleden önceki durumu görüyor (yalnız ölçüm için). */
-export function playCity(setup: Setup, robot: RobotName, see: (g: Game) => void = () => {}): Played {
-  const rng = stream(setup.seed, 'masters', 77);
+/** `see` her hamleden önceki durumu görüyor (yalnız ölçüm için); `player` aynı şehirde başka bir oyuncu. */
+export function playCity(setup: Setup, robot: RobotName, see: (g: Game) => void = () => {}, player = 77): Played {
+  const rng = stream(setup.seed, 'masters', player);
   let g = newGame(setup);
   let hands = 0;
   let dead = 0;

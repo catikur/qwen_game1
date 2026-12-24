@@ -260,15 +260,27 @@ robotlarla oynatılır ve eli kilitleyen tohum elenir.
 
 ### 4.7 İlk şehir öğretir
 
-İlk şehir dört gün, iki aile, bir özel bina. Her gün bir şey açılır:
+İlk şehir dört gün, iki aile (Ekmek, Kahve), bir özel bina (Evler). Her gün bir
+şey açılır:
 
 1. kart, arsa ve komşu;
-2. gazete;
+2. gazete, ayrıca kartları değiştirmek ve ek kart;
 3. rakip ve bayrağı;
 4. gece planı ve satış.
 
 Metin en çok iki kısa cümle; gerisi arsanın üstünde gösterilir. Oyunu bilen
 "Atla" diyebilir.
+
+Tur 123'te ekranla birlikte netleşenler:
+
+- **Hep aynı şehir.** Kıyıköy'ün arazisi, ilk eli (Fırın, Değirmen, Evler),
+  rakibi ve haberleri her oyuncuda aynı. Meydandaki Fırın'ın yanında Değirmen'e,
+  onun yanında bereketli toprağa yer var: ilk günün dersi haritada kurulabiliyor.
+- **Rakip burada büyük kuruyor** (×2,2). Yalnız iki gece kurduğu için bir katta
+  rastgele oynayan robot bile hep üç yıldız alıyordu. Şimdi acemi robotun %99'u
+  en az iki, %33'ü üç yıldız alıyor; plan yapan robot hep üç.
+- **Ders balonu** panelin üstünde, gösterdiği arsalar tahtada yanıp sönüyor.
+  Dersin yapılması gerekmiyor: başka bir hamle de dersi geçiriyor.
 
 ### 4.8 Tur 122'de değişen kurallar
 

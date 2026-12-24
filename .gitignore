@@ -72,3 +72,4 @@ apps/desktop/src-tauri/gen/
 
 # Lite web: uçtan uca test kareleri (tools/lite-web-e2e.mjs)
 apps/lite-web/shots/
+apps/lite2-web/shots/

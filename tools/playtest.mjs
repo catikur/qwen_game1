@@ -10435,8 +10435,9 @@ async function finish(browser, consoleErrors) {
     check('Liman kenti kuruluyor: üst barda rozet (adı ve açıklaması), üç üretim bölgesi',
       port.type === 'port' && port.chip === 'Liman kenti' && port.chipType === 'port' && port.title.includes('denizden') && port.production === 3,
       JSON.stringify({ ...port, rivals: undefined }).slice(0, 200));
+    // Rakip sayısı haritanın arsasıyla ölçekleniyor (`rivalSlotsFor`): 40 şehrin birinde beşinci de var. Türün kadrosu ilk dördü.
     check('Limanda kahve çekirdeği %20 ucuz, kavrulmuş kahve referansta; kadro limanın tüccarları',
-      Math.abs(port.coffee - 0.8) < 1e-6 && Math.abs(port.roasted - 1) < 1e-6 && port.rivals.join() === 'meridyen,anadolu_gida,veri_sanayi,atlas_yapi',
+      Math.abs(port.coffee - 0.8) < 1e-6 && Math.abs(port.roasted - 1) < 1e-6 && port.rivals.slice(0, 4).join() === 'meridyen,anadolu_gida,veri_sanayi,atlas_yapi',
       `kahve ×${port.coffee.toFixed(3)} · kavrulmuş ×${port.roasted.toFixed(3)} · ${port.rivals.join(', ')}`);
     // Kayıt türü taşıyor.
     await tp.locator('.topbar-actions [data-panel="saves"]').click();
@@ -10501,7 +10502,7 @@ async function finish(browser, consoleErrors) {
       `${JSON.stringify(form)} · ${blurb.slice(0, 60)}`);
     check('Yeni şehir başkent: rozet, kurucu şehir liman, haber türünü söylüyor, kadro başkentin',
       opened.type === 'capital' && opened.chip === 'Başkent' && opened.founder === 'port' && opened.news.includes('Şehrin türü: Başkent') &&
-        opened.rivals.join() === 'meridyen,kule_gayrimenkul,atlas_yapi,veri_sanayi',
+        opened.rivals.slice(0, 4).join() === 'meridyen,kule_gayrimenkul,atlas_yapi,veri_sanayi',
       JSON.stringify({ ...opened, news: opened.news.slice(-60) }).slice(0, 220));
     await tContext.close();
 

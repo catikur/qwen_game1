@@ -10,7 +10,7 @@
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { FAMILY_IDS, MASTER_IDS, MAX_MASTERS, RULE_IDS, SPECIAL_IDS, describeCity, stream, type FamilyId, type MasterId, type Setup } from '../src/index';
+import { FAMILY_IDS, FIRST_CITY, MASTER_IDS, MAX_MASTERS, RULE_IDS, SPECIAL_IDS, describeCity, stream, type FamilyId, type MasterId, type Setup } from '../src/index';
 import { TRICKS, playCity, type RobotName } from './robots';
 
 interface Row {
@@ -33,6 +33,8 @@ interface Job {
   robot: RobotName;
   city: number;
   setup: Setup;
+  /** Aynı şehrin kaçıncı oyuncusu (ilk şehir herkese aynı). */
+  player?: number;
 }
 
 const TUNE = process.argv.includes('--seeds=tune');
@@ -57,11 +59,12 @@ function jobs(): Job[] {
       const deck = describeCity(seed, POOL).families as readonly string[];
       for (const robot of robots) {
         if ((FAMILY_IDS as readonly string[]).includes(robot) && !deck.includes(robot)) continue;
-        out.push({ group, robot, city, setup: { seed, no, pool: POOL, masters, rules: 1, fixedHands: false } });
+        out.push({ group, robot, city, setup: { kind: 'town', seed, no, pool: POOL, masters, rules: 1, fixedHands: false } });
       }
     }
   };
   add('planlar', PLANS, CITIES, 1);
+  for (let n = 0; n < PEOPLE; n++) for (const robot of PLAYERS) out.push({ group: 'ilk şehir', robot, city: n, setup: FIRST_CITY, player: SEED + n });
   add('mahalle', ['neighbour'], PEOPLE, 1);
   for (let no = 1; no <= 10; no++) add('ilk on şehir', PLAYERS, PEOPLE, no);
   add('sonrası', [...PLAYERS, ...TRICKS.filter((robot) => robot !== 'planner')], PEOPLE * 2, 20);
@@ -74,13 +77,13 @@ function jobs(): Job[] {
     if (found.get(rule)! >= PER_RULE) continue;
     found.set(rule, found.get(rule)! + 1);
     const masters = stream(seed, 'offers', 10).shuffle(MASTER_IDS).slice(0, MAX_MASTERS);
-    out.push({ group: `kural ${rule}`, robot: 'planner', city: n, setup: { seed, no: 10, pool: POOL, masters, rules: 1, fixedHands: false } });
+    out.push({ group: `kural ${rule}`, robot: 'planner', city: n, setup: { kind: 'town', seed, no: 10, pool: POOL, masters, rules: 1, fixedHands: false } });
   }
   return out;
 }
 
 function run(job: Job): Row {
-  const p = playCity(job.setup, job.robot);
+  const p = playCity(job.setup, job.robot, undefined, job.player);
   return { group: job.group, robot: job.robot, city: job.city, no: job.setup.no, stars: p.stars, value: p.value, rival: p.rival, main: p.mainFamily, hands: p.hands, dead: p.dead, picks: p.picks, days: p.days };
 }
 
@@ -134,8 +137,13 @@ function report(rows: Row[], seconds: number): number {
   const dead = smart.reduce((sum, r) => sum + r.dead, 0) / smart.reduce((sum, r) => sum + r.hands, 0);
   check('oynanamayan el', dead < 0.01, `${pct(dead)} (%1'in altı)`);
 
-  // 4. Yeni başlayan ilk üç şehirde.
+  // 4. İlk şehir öğretiyor, elemiyor: acemi çoğunlukla kazanıyor, düşünen hep üç yıldız alıyor.
   const share = (list: Row[], stars: number): number => list.filter((r) => r.stars >= stars).length / list.length;
+  const first = PLAYERS.map((robot) => [share(of('ilk şehir', robot), 2), share(of('ilk şehir', robot), 3)] as const);
+  check('ilk şehir, yeni başlayan', first[0]![0] >= 0.6 && first[0]![1] <= 0.6, `${pct(first[0]![0])} iki yıldız ve üstü (en az %60), ${pct(first[0]![1])} üç yıldız (en çok %60)`);
+  check('ilk şehir, iyi oyuncu', first[2]![1] === 1, `${pct(first[2]![1])} üç yıldız (hepsi)`);
+
+  // Yeni başlayan ilk üç şehirde.
   const novice = share(of('ilk on şehir', 'novice').filter((r) => r.no <= 3), 2);
   check('yeni başlayan, ilk üç şehir', novice >= 0.25, `${pct(novice)} iki yıldız ve üstü (en az %25)`);
 

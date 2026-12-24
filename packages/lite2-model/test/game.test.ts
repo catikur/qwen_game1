@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  BUILDINGS, NEWS, RIVAL, apply, buyoutCost, canPlace, cardPrice, cityIncome, extraCost, fits, freshCost, newGame, own, preview, result, rivalRate, stockWorth,
+  BUILDINGS, FIRST_CITY, NEWS, RIVAL, apply, buyoutCost, canPlace, cardPrice, cityIncome, extraCost, fits, freshCost, newGame, own, preview, result, rivalRate, stockWorth,
   type BuildingId, type Game, type Move, type OwnTile, type Tile,
 } from '../src/index';
 import { idleDay, randomGame, run, setup } from './play';
@@ -416,4 +416,32 @@ test('arsa fiyatı: 1. gün 1, sabahki gelirle artıyor, gün içinde sabit, hi�
   const night = (l: 1 | 3): Game => run({ ...midday(4, {}), phase: 'night', tiles: newGame(setup(4)).tiles.map((_, i) => (newGame(setup(4)).city.land[i] === null ? { k: 'mill', l } : null)) }, ['sleep', 0]);
   assert.ok(night(3).landPrice > night(1).landPrice && night(1).landPrice > 1);
   assert.equal(cardPrice(newGame(setup(4)), 'mill', 0), BUILDINGS.mill.price);
+});
+
+test('önizleme bugünü de söylüyor: kart konunca gelir tam o kadar değişiyor', () => {
+  let differs = 0;
+  for (let seed = 0; seed < 120; seed++) randomGame(setup(seed), 2, (game) => {
+    if (game.phase !== 'card') return;
+    game.hand.forEach((_, card) => game.tiles.forEach((_, i) => {
+      const seen = preview(game, card, i);
+      if (!seen || seen.cost > game.cash) return;
+      const out = apply(game, ['place', card, i]);
+      assert.ok(out.ok);
+      const gain = cityIncome(out.game).total - cityIncome(game).total;
+      assert.ok(Math.abs(seen.today.delta - gain) < 1e-6, `${seen.today.delta} / ${gain}`);
+      if (Math.abs(seen.today.delta - seen.delta) > 1) differs += 1;
+      for (const reason of seen.today.reasons) assert.ok(['color', 'news', 'flyers', 'strike', 'marginBought', 'marginPartial', 'marginFull', 'flour'].includes(reason.code), reason.code);
+    }));
+  });
+  assert.ok(differs > 500, String(differs));
+});
+
+test('ilk şehirde rakip çıkmadan "Rakibin kasası sıkıştı" haberi yok; kasabada var', () => {
+  let g = newGame(FIRST_CITY);
+  while (g.phase !== 'paper') g = run(g, g.phase === 'card' ? ['pass'] : g.phase === 'done' ? ['next'] : ['sleep', 0]);
+  assert.equal(g.day, 2);
+  assert.equal(new Set(g.paper.ids).size, 3);
+  assert.ok(!g.paper.ids.includes('crunch'), g.paper.ids.join());
+  assert.ok(g.paper.ids.includes(g.paper.truth));
+  assert.ok(Array.from({ length: 40 }, (_, seed) => newGame(setup(seed))).some((town) => town.paper.ids.includes('crunch')));
 });

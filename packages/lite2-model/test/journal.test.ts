@@ -109,5 +109,6 @@ test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor',
     randomGame(setup(seed + 50, { fixedHands: true }), 9).game,
     playCity(setup(seed + 100), 'planner').game,
   ]).flat();
-  assert.equal(fnv(JSON.stringify(games)), GOLDEN);
+  // Şehrin türü (Tur 123) özete girmiyor: kasabanın kuralları onsuz da aynı kaldı.
+  assert.equal(fnv(JSON.stringify(games, (key, value: unknown) => (key === 'kind' ? undefined : value))), GOLDEN);
 });

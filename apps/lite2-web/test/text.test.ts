@@ -1,0 +1,99 @@
+/** Metinler: her içeriğin adı ve notu var, notlardaki sayılar modelden geliyor, sayılar kısa ve doğru yazılıyor. */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, FAMILY_IDS, FIRST_CITY, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, apply, newGame, type Game, type Move, type Setup } from '@capital/lite2-model';
+import { money, percent, signed, times } from '../src/text/format';
+import { tr } from '../src/text/tr';
+
+/** Bölünmeyen boşluk, karşılaştırırken düz boşluk. */
+const plain = (text: string): string => text.replaceAll('\u00a0', ' ');
+const LANDS = ['water', 'plaza', 'fertile', 'hill', 'grove', 'road'] as const;
+
+describe('sayılar', () => {
+  test('para kısa yazılıyor, "1000 B" hiç görünmüyor', () => {
+    const cases: [number, string][] = [
+      [0, '0 ₺'], [-0.2, '0 ₺'], [999, '999 ₺'], [9_999.4, '9.999 ₺'], [9_999.6, '10 B ₺'], [12_340, '12,3 B ₺'], [99_960, '100 B ₺'], [262_400, '262 B ₺'],
+      [999_499, '999 B ₺'], [999_600, '1 M ₺'], [1_254_000, '1,25 M ₺'], [-4_200, '−4.200 ₺'],
+    ];
+    for (const [x, text] of cases) assert.equal(plain(money(x)), text, String(x));
+  });
+
+  test('işaretli para, yüzde ve kat', () => {
+    assert.deepEqual([signed(396), signed(-1_500), signed(0), signed(0.3)].map(plain), ['+396 ₺', '−1.500 ₺', '0 ₺', '0 ₺']);
+    assert.deepEqual([percent(0.25), percent(-0.13), percent(1)], ['+%25', '−%13', '+%100']);
+    assert.deepEqual([times(2.5), times(2), times(0.8)], ['×2,5', '×2', '×0,8']);
+  });
+});
+
+describe('içerik', () => {
+  const filled = (list: string[], what: string): void => {
+    for (const text of list) {
+      assert.ok(text && text.trim() === text, `${what}: boş ya da taşan boşluk`);
+      assert.doesNotMatch(text, /undefined|NaN|\[object|null/, `${what}: ${text}`);
+    }
+  };
+
+  test('her binanın, haberin, planın, kuralın, rakibin ve arazinin adı ve notu var; adlar ayrı', () => {
+    const groups: [string, { name: string; note?: string }[]][] = [
+      ['bina', BUILDING_IDS.map((id) => tr.building[id])],
+      ['haber', NEWS_IDS.map((id) => tr.news[id])],
+      ['plan', PLAN_IDS.map((id) => tr.plan[id])],
+      ['kural', RULE_IDS.map((id) => tr.rule[id])],
+      ['rakip', RIVAL_IDS.map((id) => tr.rival[id])],
+      ['arazi', LANDS.map((id) => tr.land[id])],
+    ];
+    for (const [what, list] of groups) {
+      filled(list.flatMap((x) => Object.values(x)), what);
+      assert.equal(new Set(list.map((x) => x.name)).size, list.length, `${what}: iki ayrı şeyin adı aynı`);
+    }
+    assert.equal(new Set(tr.city).size, CITY_NAMES);
+    assert.equal(tr.color.length, COLORS);
+    assert.equal(new Set(tr.color.map((c) => c.shape)).size, COLORS, 'her rengin ayrı şekli');
+  });
+
+  test('gelirin her nedeni okunuyor', () => {
+    for (const code of REASON_CODES) for (const value of [0, 0.2, 0.55, 0.8, 2, 3]) filled([tr.reason({ code, how: 'add', value })], code);
+    assert.equal(tr.reason({ code: 'marginPartial', how: 'margin', value: 0.55 }), 'Malı kendi binandan: marj %55');
+    assert.equal(tr.reason({ code: 'house', how: 'add', value: 0.4 }), 'Evler +%40');
+    assert.equal(tr.reason({ code: 'crowd', how: 'times', value: 0.87 }), 'Müşteri bölünüyor −%13');
+    assert.equal(tr.reason({ code: 'news', how: 'times', value: 0 }), 'Haber: bugün satamıyor');
+    assert.equal(tr.reason({ code: 'marketKinds', how: 'times', value: 0 }), 'Yanında dükkân yok');
+  });
+
+  test('haberlerin notu modelin katını söylüyor', () => {
+    for (const id of ['cold', 'school', 'fashionweek', 'harvest', 'festival', 'tourists', 'storm', 'critic'] as const) {
+      const [bare, ready] = NEWS[id].times!;
+      assert.ok(tr.news[id].plain.includes(times(bare)), id);
+      assert.ok(tr.news[id].ready.includes(times(ready)), id);
+    }
+    assert.match(tr.news.subsidy.plain, /yarı/);
+    assert.match(tr.news.subsidy.ready, /%75/);
+  });
+
+  test('kart notları kısa: kartta iki satıra sığıyor', () => {
+    for (const id of BUILDING_IDS) assert.ok(tr.building[id].note.length <= 46, `${id}: ${tr.building[id].note.length}`);
+    for (const id of BUILDING_IDS) assert.ok(tr.building[id].name.length <= 15, id);
+    assert.match(tr.building.wheat.note, /×2,5/);
+    assert.match(tr.building.bakery.note, /%40/);
+    assert.equal(BUILDINGS.wheat.family, 'bread');
+  });
+});
+
+test('pazar araştırması modeldeki gibi anlatılıyor: ertesi gün her el beş kart', () => {
+  const setup: Setup = { ...FIRST_CITY, kind: 'town', pool: { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] } };
+  const go = (g: Game, move: Move): Game => {
+    const out = apply(g, move);
+    assert.ok(out.ok, JSON.stringify(move));
+    return out.game;
+  };
+  let g = newGame(setup);
+  while (g.phase !== 'night') g = go(g, g.phase === 'paper' ? ['ready', 0] : g.phase === 'card' ? ['pass'] : ['next']);
+  g = go({ ...g, plans: ['scout'] }, ['sleep', 0]);
+  const hands: number[] = [];
+  while (g.phase !== 'night') {
+    if (g.phase === 'card') hands.push(g.hand.length);
+    g = go(g, g.phase === 'paper' ? ['ready', 0] : g.phase === 'card' ? ['pass'] : ['next']);
+  }
+  assert.deepEqual(hands, [5, 5, 5]);
+  assert.match(tr.plan.scout.note, /^Yarın her elde üç yerine beş kart\.$/);
+});
