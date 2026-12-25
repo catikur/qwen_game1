@@ -107,6 +107,24 @@ const opened = (page) => page.waitForFunction(() => document.querySelector('.pla
 const settled = (page) => page.waitForFunction(() => !document.querySelector('[data-busy]'), null, { timeout: 60_000 });
 const saved = (page) => page.evaluate((key) => localStorage.getItem(key), KEY);
 const stats = (page) => page.evaluate(() => document.querySelector('canvas').stats());
+/** Çizim durdu mu: tarayıcının art arda 30 karesinde sahne hiç çizilmedi. Saatle değil kareyle: takılan makine durmuş sayılmıyor. */
+const still = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((done) => {
+        const drawn = () => document.querySelector('canvas').stats().frames;
+        const from = performance.now();
+        let [last, same] = [drawn(), 0];
+        const look = () => {
+          const now = drawn();
+          same = now === last ? same + 1 : 0;
+          last = now;
+          if (same >= 30 || performance.now() - from > 40_000) done(same >= 30);
+          else requestAnimationFrame(look);
+        };
+        requestAnimationFrame(look);
+      }),
+  );
 const lotPoint = (page, i) =>
   page.evaluate((n) => {
     const lot = document.querySelector(`[data-lot="${n}"]`);
@@ -970,18 +988,21 @@ const SCENES = {
   },
 
   async bosta(scene) {
-    const page = await scene.page(await scene.context([390, 844], { motion: true }), { save: 'son-gece' });
-    await page.waitForTimeout(600);
-    const { calls, triangles } = await stats(page);
+    const context = await scene.context([390, 844], { motion: true });
+    const night = await scene.page(context, { save: 'son-gece' });
+    await night.waitForTimeout(600);
+    const { calls, triangles } = await stats(night);
     scene.check(calls <= 200 && triangles <= 250_000, `şehrin en dolu gecesinde ${calls} çizim çağrısı, ${triangles} üçgen`);
-    await page.mouse.click(5, 420);
-    const busy = (await stats(page)).frames;
-    await page.waitForTimeout(1000);
-    scene.check((await stats(page)).frames > busy, 'dokunuştan sonra şehir hareket ediyor');
-    await page.waitForTimeout(8500);
+    await night.close();
+    // Gündüz: gecenin plan sayfası şehri örtüyor, dokunuş perdeye gidiyordu. `tap` örtülü tuvalde kalıyor.
+    const page = await scene.page(context, { save: 'el' });
+    scene.check(await still(page), 'açılıştan sonra dokunulmayınca çizim duruyor (pil)');
     const { frames } = await stats(page);
-    await page.waitForTimeout(1200);
-    scene.check((await stats(page)).frames === frames, 'dokunulmayınca çizim duruyor (pil)');
+    await page.locator('canvas').tap({ position: { x: 5, y: 420 } });
+    // İki kareden çok: tek kare yalnız dokunuşun kendisi olabilir, şehrin yürümesi değil.
+    await page.waitForFunction((n) => document.querySelector('canvas').stats().frames > n + 2, frames);
+    scene.check(true, 'dokunuştan sonra şehir hareket ediyor');
+    scene.check(await still(page), 'dokunuşun ardından çizim yine duruyor');
   },
 
   async cevrimdisi(scene) {
