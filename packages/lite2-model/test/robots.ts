@@ -150,7 +150,7 @@ function specWorth(g: Game, i: number, n: 0 | 1): number {
   const open = hoursLeft(g) - SALE_HOURS;
   const extra: Partial<Record<SpecId, number>> = {
     couture: (rate * (SPEC_EFFECT.couture - FASHION.match) * open) / 3,
-    basics: rate * (SPEC_EFFECT.basics - (FASHION.match + 2 * FASHION.miss) / 3) * open,
+    basics: -rate * ((FASHION.match + 2 * FASHION.miss) / 3 - 1) * open,
     bespoke: rate * open * 0.1 * Math.max(0, g.city.days - g.day - 2),
     sport: -rate * open * 0.15 * (g.city.days - g.day),
     lab: cityIncome(g, 'calm').total * hoursLeft(g) * 0.04 * (g.city.days - g.day),
@@ -164,7 +164,7 @@ function dealWorth(g: Game): number {
   const without = cityIncome({ ...g, tiles: g.tiles.map((t, i) => (i === tile ? null : t)) }, 'calm').total;
   const lost = (cityIncome(g, 'calm').total - without) * hoursLeft(g);
   const sold = apply({ ...g, live: null }, ['deal']);
-  const theirs = sold.ok ? (2 * buyoutCost(sold.game, tile)) / RIVAL.buyout : 0;
+  const theirs = sold.ok ? (2 * buyoutCost({ ...sold.game, tiles: sold.game.tiles.map((t) => (t && 'rival' in t ? { ...t, paid: 0 } : t)) }, tile)) / RIVAL.buyout : 0;
   return price * (1 + 0.15 * (g.city.days - g.day)) - lost - theirs;
 }
 

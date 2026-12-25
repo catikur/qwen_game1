@@ -7,7 +7,7 @@ import { Panel } from './Panel';
 import { Evening, Lesson, Menu, Offers, Paper, Sale, Special, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
 import { lesson } from './lesson';
-import { NOTHING, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
+import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
 import type { Session } from './session';
@@ -41,6 +41,8 @@ export function App({ session }: { session: Session }) {
   const [night, setNight] = useState<Night | null>(null);
   /** Uzmanlığı sorulan dükkânın arsası. */
   const [special, setSpecial] = useState<number | null>(null);
+  /** Son gecenin uzmanlık sorusunu geçti. */
+  const [passed, setPassed] = useState(false);
   const [drag, setDrag] = useState<{ x: number; y: number; text: string; bad: boolean } | null>(null);
 
   const drawn = useRef<Game | null>(null);
@@ -107,6 +109,7 @@ export function App({ session }: { session: Session }) {
     setView(game);
     setPick(NOTHING);
     setSpecial(null);
+    setPassed(false);
     setBusy(false);
     // Bu değişikliğin nedenini anlatan yazı kalıyor, eski şehrinki siliniyor.
     if (again) setToast((was) => (was === tr.otherTab ? was : ''));
@@ -189,6 +192,7 @@ export function App({ session }: { session: Session }) {
     if (!stage || busy) return;
     const out = session.play(move);
     setPick(NOTHING);
+    setSpecial(null);
     if (!out.ok) return refuse(out.reason);
     const { before, after } = out;
     drawn.current = after;
@@ -368,14 +372,14 @@ export function App({ session }: { session: Session }) {
 
   // ---------------------------------------------------------------- çizim
   const ready = !!stage && !busy;
-  const asking = view && special !== null && (view.phase === 'card' || view.phase === 'done') && specReady(view, special) ? special : null;
+  const asking = view && askSpec(view, special, passed);
   const page =
     !ready ? null
     : !view ? (game ? null : <Offers session={session} onMenu={() => setMenu(true)} />)
     : view.phase === 'paper' ? <Paper key={view.day} g={view} night={view.day > 1 ? night : null} play={act} />
+    : asking !== null ? <Special key={`${view.day} ${asking}`} g={view} tile={asking} play={act} onClose={() => (view.phase === 'night' ? setPassed(true) : setSpecial(null))} />
     : view.phase === 'night' ? <Evening key={view.day} g={view} play={act} />
     : view.phase === 'end' ? <Sale g={view} onNext={() => session.leave()} />
-    : asking !== null ? <Special key={`${view.day} ${asking}`} g={view} tile={asking} play={act} onClose={() => setSpecial(null)} />
     : null;
   // Kart ya da arsa seçiliyken panel oyuncunun kendi dokunuşuyla açıldı: beklemiyor. Seçim kalkınca yerine zamanı ilerleten düğmeler geliyor.
   const idle = pick.card === null && pick.info === null && pick.moving === null;

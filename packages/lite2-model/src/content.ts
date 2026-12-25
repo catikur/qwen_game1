@@ -169,9 +169,10 @@ export const SPEC_EFFECT = {
   /** İki karoya kadar her başka dükkâna. */
   takeaway: 0.12,
   takeawayReach: 2,
-  /** Moda gününün katı; her günün katı. İkisi de satış değerine girmiyor: o renge bakmıyor. */
+  /** Moda gününün katı; satış değerine girmiyor: o renge bakmıyor. */
   couture: 3.2,
-  basics: 1.5,
+  /** Her günün katı, renge bakmadan; satışta da. */
+  basics: 1.3,
   /** Beklemeden, her saat nakit; katı. */
   sport: 1.4,
   /** Günde kaç hediye kart. */

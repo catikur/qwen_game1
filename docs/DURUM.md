@@ -14619,16 +14619,17 @@ oyunun ve bugünkü Lite'ın davranışı aynı.
 - **Üç yeni rakip.** Selin bir gece iki, bir gece bir bina kuruyor ve yan yana
   binaları birbirini büyütüyor. Can ilk iki gece bekliyor, son iki gece ikişer
   kuruyor. Ela iki gecede bir kuruyor, öbür günler bir binanı satın almak istiyor.
-- **Teklif.** Ela'nın istediği binanın köşesinde tabela, bilgisinde "Sat" düğmesi
-  var. Yazan para (birikmiş malıyla) kasaya giriyor, gelirin ne kadar düşeceği
-  yanında yazıyor. Bina yıkılmıyor, onun oluyor.
+- **Teklif.** Ela'nın istediği binanın köşesinde tabela, bilgisinde "Binayı sat"
+  düğmesi var. Yazan para (birikmiş malıyla) kasaya giriyor, gelirin ne kadar düşeceği
+  yanında yazıyor. Bina yıkılmıyor, onun oluyor; ödediğinden ucuza geri vermiyor.
 - **Uzmanlık.** Dükkân üçüncü seviyeye çıkınca iki yoldan biri seçiliyor; sayfa
-  ikisinin bugünkü farkını söylüyor. "Sonra" denebiliyor.
+  ikisinin farkını söylüyor, haber ya da moda bugünü değiştiriyorsa normal günü
+  ayrı yazıyor. "Sonra" denebiliyor; son gece bir kez daha soruluyor.
 - **Altı kural:** konut hamlesi, sahil düzenlemesi, atölye teşviki, çarşı düzeni,
   panayır, erken baskı. **Sekiz haber**, tek binaya değil bir düzene bakıyor
   (Evler'in yanı, Depo'dan geçen mal, meydan ve anayol).
 - **Üç gece planı:** muhabir dostu, eğitim gecesi, rakibin müşterileri. Bu gece
-  para getirenler ne kadar getireceğini yazıyor.
+  para getirenler ne kadar getireceğini, işi olmayanlar bunu yazıyor.
 - **Taşıma.** İlk dokunuş gelirin farkını gösteriyor, ikincisi ya da düğme taşıyor.
 - **Titreşim.** Kurmada, zincirde, haberde ve satışta; menüden kapanıyor. Ayar
   yalnız titreyebilen cihazda görünüyor.
@@ -14639,10 +14640,10 @@ oyunun ve bugünkü Lite'ın davranışı aynı.
 |---|---|---|
 | Ailenin kazandıran plan olduğu şehirler | %20–50 | %25 (Deri) – %47 (Ekmek) |
 | Planların farkı | en çok %25 | %19 |
-| Kuralların kolaylık farkı | en çok 30 puan | 25 |
+| Kuralların kolaylık farkı | en çok 30 puan | 26 |
 | Rakiplerin kolaylık farkı | en çok 30 puan | 22 |
 | Her uzmanlığın öbüründen iyi olduğu şehirler | en az %20 | en düşüğü %23 |
-| İyi oyuncu, 1–10. şehir, üç yıldız | en çok %75 | %69 |
+| İyi oyuncu, 1–10. şehir, üç yıldız | en çok %75 | %68 |
 | Orta oyuncu, 1–10. şehir, üç yıldız | %15–45 | %23 |
 
 Uzmanlıklar şehri zenginleştirdi: iyi oyuncu %87 üç yıldız almaya başladı. Yeni
@@ -14652,6 +14653,21 @@ Uzmanlıklar şehri zenginleştirdi: iyi oyuncu %87 üç yıldız almaya başlad
 başlanmış şehir aynı rakip, haber, plan ve kasayla sürüyor; sonraki şehir yeni
 baskı. Baskısız şehirlerin izi değişmedi (`f8768e8837d5e902`), ikinci baskınınki
 de sabitlendi. Kaydın sürümü 3: açık kalmış eski sekme yeni kayda dokunmuyor.
+
+**İncelemenin bulguları.** Onu da düzeltildi:
+
+- Uzmanlık sayfasının "Şimdi +179" yazdığı haber gününde gelir 536 artıyordu:
+  yazan, normal günün sayısıydı. Robot şehirlerinde sayfaların %15'i böyleydi.
+- "Günlük giyim" her gün ×1,5 diyor ama satış değerine sayılmıyordu. Artık
+  sayılıyor, katı bu yüzden ×1,3. Terzihane modanın satışta sayılmadığını yazıyor.
+- Son gün "Sonra" denen uzmanlık sessizce yanıyordu.
+- Rakibin kuramadığı gecede bekçi, binası olmayan rakipte "müşterileri" planı
+  bir işe yarayacakmış gibi duruyordu.
+- Çizili başlıktan sonra gazete kalanların eski yüzdesini yazıyordu.
+- Ela'ya satıp aynı gün yarı fiyatına geri almak bedava paraydı: 100 şehrin
+  59–73'ünde ikisini birden yapmak hiç satmamaktan iyiydi.
+- Geri kalanı: teklif fiyatının sınırı artık testte, satış düğmesi "Binayı sat",
+  uzmanlık sayfası başka binada kendiliğinden açılmıyor, belgede eski bir satır.
 
 **Plandan sapmalar.** Ölçüm altı sayıyı değiştirdi. İlk fiyatlarla Ela'ya satmak
 hiçbir zaman değmiyordu; "Filo" ile "Galeri" çoğu şehirde birebir eşitti; "Spor"

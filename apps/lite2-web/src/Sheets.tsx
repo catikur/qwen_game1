@@ -1,6 +1,6 @@
 /** Sayfalar: sabah gazetesi, gece planı, satış, sıradaki şehir, menü. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BUILDINGS, NEWS_ODDS, dealPreview, own, result, rivalRate, specPreview, specsOf, stepGain, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
+import { BUILDINGS, dealPreview, idlePlan, own, paperOdds, result, rivalRate, specPreview, specsOf, stepGain, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
 import { Star } from './icons';
 import { lesson } from './lesson';
 import type { Session, Settings } from './session';
@@ -33,6 +33,7 @@ export interface Night {
 
 export function Paper({ g, night, play }: { g: Game; night: Night | null; play: (move: Move) => void }) {
   const deal = dealPreview(g);
+  const odds = paperOdds(g.paper);
   return (
     <Sheet title={tr.paper(tr.city[g.city.name]!)} aside={tr.dayNo(g.day)} tone="paper">
       {night && <p className="last"><strong>{tr.nightResult(night.gain)}.</strong> {night.rival}</p>}
@@ -42,7 +43,7 @@ export function Paper({ g, night, play }: { g: Game; night: Night | null; play: 
         {g.paper.ids.map((id, n) => (
           <button key={id} className="choice" data-news={id} disabled={g.paper.fake === id} onClick={() => play(['ready', n])}>
             <strong>{tr.news[id].name}</strong>
-            <em>{tr.oddsLabel(NEWS_ODDS[n]!, tr.odds[n]!)}</em>
+            <em>{g.paper.fake === id ? tr.oddsFalse : tr.oddsLabel(odds[n]!, tr.odds[n]!)}</em>
             <span>{tr.news[id].plain}. <b>{tr.ifReady}</b> {tr.news[id].ready}.</span>
           </button>
         ))}
@@ -73,7 +74,7 @@ export function Evening({ g, play }: { g: Game; play: (move: Move) => void }) {
             <button key={id} className="choice" data-plan={id} onClick={() => play(['sleep', n])}>
               <strong>{tr.plan[id].name}</strong>
               {more >= 0.5 && <em>{signed(more)}</em>}
-              <span>{tr.plan[id].note}</span>
+              <span>{(idlePlan(g, id) && tr.idlePlan[id]) || tr.plan[id].note}</span>
             </button>
           );
         })}
@@ -82,24 +83,31 @@ export function Evening({ g, play }: { g: Game; play: (move: Move) => void }) {
   );
 }
 
-/** Üçüncü seviyeye çıkan dükkânın iki yolu. "Sonra" denirse binanın bilgisinden yeniden açılıyor. */
+/** Uzmanlığın farkı. Haber ya da moda bugünü değiştiriyorsa normal gün ayrı yazılıyor (iki sayı, kendi satırında): seçim sona kadar geçerli. */
+function SpecGain({ delta, today }: { delta: number; today: number }) {
+  if (Math.abs(delta) < 0.5) return <em>{Math.abs(today) < 0.5 ? tr.specLater : tr.specToday(today)}</em>;
+  return Math.abs(today - delta) < 0.5 ? <em>{tr.specNow(delta)}</em> : <em className="wide">{tr.specDays(delta, today)}</em>;
+}
+
+/** Üçüncü seviyeye çıkan dükkânın iki yolu. "Sonra" denirse binanın bilgisinden yeniden açılıyor; son gece bir kez daha soruluyor. */
 export function Special({ g, tile, play, onClose }: { g: Game; tile: number; play: (move: Move) => void; onClose: () => void }) {
+  const last = g.phase === 'night';
   return (
     <Sheet title={tr.specTitle(tr.building[own(g.tiles[tile])!.k].name)} tone="low" onClose={onClose}>
-      <p className="soft">{tr.specNote}</p>
+      <p className="soft">{last ? tr.specLast : tr.specNote}</p>
       <div className="list">
         {specsOf(g, tile).map((id, n) => {
           const { delta, today } = specPreview(g, tile, n as 0 | 1);
           return (
             <button key={id} className="choice" data-spec={id} onClick={() => play(['spec', tile, n])}>
               <strong>{tr.spec[id].name}</strong>
-              <em>{Math.abs(delta) >= 0.5 ? tr.specNow(delta) : Math.abs(today) >= 0.5 ? tr.specToday(today) : tr.specLater}</em>
+              <SpecGain delta={delta} today={today} />
               <span>{tr.spec[id].note}</span>
             </button>
           );
         })}
       </div>
-      <div className="buttons"><button onClick={onClose}>{tr.later}</button></div>
+      <div className="buttons"><button onClick={onClose}>{last ? tr.specSkip : tr.later}</button></div>
     </Sheet>
   );
 }

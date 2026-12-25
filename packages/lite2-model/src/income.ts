@@ -48,6 +48,8 @@ export interface RivalTile {
   /** Aras'ın kopyaladığı dükkân. */
   copy: BuildingId | null;
   rate: number;
+  /** Ela'nın senden alırken ödediği (₺). */
+  paid?: number;
 }
 export type Tile = OwnTile | RivalTile;
 export interface Live {
@@ -285,10 +287,10 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     if (t.spec === 'palace' && chain === 2) by('spec', SPEC_EFFECT.palace);
     if (t.spec === 'sport') by('spec', SPEC_EFFECT.sport);
     if (t.spec === 'online') plus('spec', SPEC_EFFECT.online);
-    if (t.k === 'boutique' && when === 'now') {
+    if (t.spec === 'basics') by('spec', SPEC_EFFECT.basics);
+    else if (t.k === 'boutique' && when === 'now') {
       const match = t.color === fashionColor(b.city.seed, b.day);
-      if (t.spec === 'basics') by('spec', SPEC_EFFECT.basics);
-      else if (t.spec === 'couture' && match) by('spec', SPEC_EFFECT.couture);
+      if (t.spec === 'couture' && match) by('spec', SPEC_EFFECT.couture);
       else by('color', match ? FASHION.match : FASHION.miss);
     }
   }

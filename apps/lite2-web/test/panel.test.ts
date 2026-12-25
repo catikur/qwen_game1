@@ -133,6 +133,37 @@ test('uzmanlık sayfası iki yolun bugünkü farkını modelden yazıyor', () =>
   assert.ok(page.includes(tr.later));
 });
 
+test('haber bugünü değiştiriyorsa uzmanlık sayfası iki farkı ayrı söylüyor', () => {
+  const chain = { 12: { k: 'electronics', l: 3 }, 7: 'chipfab', 2: 'silicon' } as Spec;
+  const quiet = game(chain);
+  const busy = game(chain, { live: { id: 'launch', ready: true, tile: -1 } });
+  const { delta, today } = specPreview(busy, 12, 1);
+  assert.ok(today > delta * 1.5);
+  const special = (g: Game): string => read(html(Special, { g, tile: 12, play() {}, onClose() {} }));
+  assert.ok(special(busy).includes(plain(tr.specDays(delta, today))), special(busy));
+  assert.ok(!special(busy).includes(plain(tr.specNow(delta))));
+  assert.ok(special(quiet).includes(plain(tr.specNow(specPreview(quiet, 12, 1).delta))));
+});
+
+test('çizili başlık varken gazete kalanların gerçek olasılığını yazıyor', () => {
+  const page = (fake: 'harvest' | null): string => read(html(Paper, { g: game({}, { phase: 'paper', paper: { ids: ['harvest', 'strike', 'critic'], truth: 'critic', fake, ready: null } }), night: null, play() {} }));
+  assert.ok(['%50', '%30', '%20'].every((x) => page(null).includes(x)));
+  assert.ok(['%60', '%40'].every((x) => page('harvest').includes(x)) && !page('harvest').includes('%50'), page('harvest'));
+});
+
+test('bu gece işi olmayan plan bunu söylüyor', () => {
+  const night = (tiles: Spec): string => read(html(Evening, { g: game(tiles, { day: 3, part: 2, phase: 'night', plans: ['guard', 'shift'], rival: { cash: 0, next: [6], offer: null }, paper: { ids: [], truth: 'harvest', fake: null, ready: null } }), play() {} }));
+  assert.ok(night({}).includes(tr.plan.guard.note) && !night({}).includes(tr.idlePlan.guard));
+  assert.ok(night({ 6: 'mill' }).includes(tr.idlePlan.guard) && !night({ 6: 'mill' }).includes(tr.plan.guard.note));
+});
+
+test('Ela’dan geri alırken bedelin nedeni yazıyor', () => {
+  const g = game({ 12: 'cafe', 13: 'bakery' }, { day: 2, city: { ...town.city, land: town.city.land.map(() => null), rules: [], rival: 'ela' }, rival: { cash: 0, next: [], offer: { tile: 12, price: 90000 } } });
+  const sold = after(g, ['deal']);
+  assert.ok(read(panel(sold, { info: 12 })).includes(tr.paid) && read(panel(sold, { info: 12 })).includes(plain(money(90000))));
+  assert.ok(!read(panel({ ...sold, tiles: tilesOf({ 12: { rival: true, copy: null, rate: 9 } }) }, { info: 12 })).includes(tr.paid));
+});
+
 test('taşıma: önce arsa seçtiriyor, sonra gelirin farkını ve taşıma düğmesini gösteriyor', () => {
   const g = game({ 12: 'cafe', 13: 'bakery', 14: 'boutique' }, { phase: 'done', moves: 1 });
   assert.ok(read(panel(g, { moving: 12 })).includes(tr.chooseSpot(tr.building.cafe.name)));

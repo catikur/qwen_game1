@@ -1,5 +1,5 @@
 /** Seçim: hangi kart, hangi arsa. Dokunuşun ne anlama geldiği burada; ekran yalnız çiziyor. */
-import { UNIQUE, canMove, canPlace, canStand, cardPrice, levelAfter, movePreview, own, preview, type BuildingId, type Change, type Color, type Game, type Level, type Move, type SpecId } from '@capital/lite2-model';
+import { UNIQUE, canMove, canPlace, canStand, cardPrice, levelAfter, movePreview, own, preview, specReady, type BuildingId, type Change, type Color, type Game, type Level, type Move, type SpecId } from '@capital/lite2-model';
 
 export interface Pick {
   /** Eldeki kartın sırası. */
@@ -103,4 +103,15 @@ export function marks(g: Game, p: Pick): [number, Mark][] {
   }
   if (p.info !== null) out.set(p.info, 'chosen');
   return [...out];
+}
+
+/**
+ * Uzmanlığı şimdi sorulacak dükkân: oyuncunun açtığı. Son gece seçmediği varsa
+ * bir kez daha soruluyor (`passed`: "seçmeden geç" dedi): sabahı yok, şehir satılıyor.
+ */
+export function askSpec(g: Game, opened: number | null, passed: boolean): number | null {
+  if (g.phase === 'card' || g.phase === 'done') return opened !== null && specReady(g, opened) ? opened : null;
+  if (g.phase !== 'night' || g.day < g.city.days || passed) return null;
+  const waiting = g.tiles.findIndex((_, i) => specReady(g, i));
+  return waiting < 0 ? null : waiting;
 }

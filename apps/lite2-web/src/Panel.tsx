@@ -250,6 +250,7 @@ function Info({ g, pick, faces, setPick, play, onSpec }: PanelProps) {
           <h2>{tr.rivalBuilding}</h2>
           <p className="big minus">{tr.perHour(rivalTileRate(g, i))}</p>
           <p className="soft">{tile.copy ? tr.rivalCopy(tr.building[tile.copy].name) : `${rival.name}, ${rival.job}. ${rival.note}`}</p>
+          {tile.paid !== undefined && <p className="soft">{tr.paid}</p>}
         </div>
         <div className="buttons">
           {close}

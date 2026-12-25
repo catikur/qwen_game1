@@ -140,8 +140,8 @@ const spec: Record<SpecId, { name: string; note: string }> = {
   local: { name: 'Mahalle fırını', note: `Yanındaki başka dükkânlara ${add(SPEC_EFFECT.local)} müşteri getirir.` },
   library: { name: 'Kitaplı kafe', note: `Yanındaki her başka dükkândan ${add(SPEC_EFFECT.library)} daha alır.` },
   takeaway: { name: 'Paket servis', note: `${SPEC_EFFECT.takeawayReach} arsa uzağa kadar başka dükkânlara ${add(SPEC_EFFECT.takeaway)} kazandırır.` },
-  couture: { name: 'Terzihane', note: `Rengi günün modasıysa ${times(FASHION.match)} yerine ${times(SPEC_EFFECT.couture)} satar.` },
-  basics: { name: 'Günlük giyim', note: `Renge bakmaz, her gün ${times(SPEC_EFFECT.basics)} satar.` },
+  couture: { name: 'Terzihane', note: `Rengi günün modasıysa ${times(FASHION.match)} yerine ${times(SPEC_EFFECT.couture)} satar. Şehir satılırken moda sayılmaz.` },
+  basics: { name: 'Günlük giyim', note: `Renge bakmaz, her gün ${times(SPEC_EFFECT.basics)} satar. Şehir satılırken de sayılır.` },
   bespoke: { name: 'Ismarlama', note: `Malı ${WHOLESALE_LONG.length - 1} güne kadar değerlenir, en çok ${times(WHOLESALE_LONG.at(-1)!)}.` },
   sport: { name: 'Spor ayakkabı', note: `Mal biriktirmez. Her saat nakit satar ve ${times(SPEC_EFFECT.sport)} kazanır.` },
   lab: { name: 'Laboratuvar', note: `Günde bir yerine ${SPEC_EFFECT.lab} hediye kart verir.` },
@@ -298,18 +298,22 @@ export const tr = {
   specTitle: (name: string) => `${name}: hangi yoldan büyüsün?`,
   specNote: 'Üçüncü seviyeye çıktı. İki yoldan birini seç: bedava, geri dönüşü yok.',
   specNow: (delta: number) => `Şimdi ${signed(delta)} / saat`,
+  specDays: (delta: number, today: number) => `Normal günde ${signed(delta)}, bugün ${signed(today)} / saat`,
   specToday: (delta: number) => `Bugün ${signed(delta)} / saat`,
   specLater: 'Geliri hemen değişmez',
   specSoon: 'Kurunca uzmanlık seçersin',
   specialise: 'Uzmanlaştır',
   specialiseNote: 'bedava',
   later: 'Sonra',
+  specLast: 'Son gece: şehir satılmadan seçebileceğin son an. Bedava, geri dönüşü yok.',
+  specSkip: 'Seçmeden geç',
 
   /** Ela’nın teklifi. */
   offer: (name: string, price: string) => `${name} bu bina için ${price} veriyor. Bugün geçerli.`,
   offerLoss: (loss: number) => (loss >= 0.5 ? `Satarsan bina onun olur, gelirin saatte ${money(loss)} düşer.` : 'Satarsan bina onun olur.'),
   offerPaper: (name: string, building: string, price: string) => `${name} ${building} binanı ${price} karşılığında almak istiyor. Binanın başında tabelası duruyor.`,
-  accept: 'Sat',
+  accept: 'Binayı sat',
+  paid: 'Bu binayı senden aldı: ödediğinden ucuza geri vermez.',
 
   paper: (city: string) => `${city} Postası`,
   dayNo: (day: number) => `${day}. gün`,
@@ -317,6 +321,7 @@ export const tr = {
   paperEarly: 'Üç başlıktan yalnız biri doğru ve hemen gerçek olur. Birine hazırlan: çıkarsa etkisi büyür.',
   odds: ['güçlü söylenti', 'söylenti', 'zayıf söylenti'],
   oddsLabel: (chance: number, tag: string) => `%${Math.round(chance * 100)} · ${tag}`,
+  oddsFalse: 'doğru değil',
   ifReady: 'Hazırlanırsan:',
   ready: 'Hazırdın',
   nightResult: (gain: number) => `Gece kazancın ${signed(gain)}`,
@@ -327,6 +332,8 @@ export const tr = {
     : flagged ? `${name} bayraklı arsanın birine kurdu, öbürünü alamayınca başka yere küçük kurdu.`
     : `${name} istediği ${elsewhere > 1 ? 'arsaları alamadı, başka yerlere' : 'arsayı alamadı, başka yere'} küçük kurdu.`,
 
+  /** Bu gece işi olmayan planın notu (`idlePlan`). */
+  idlePlan: { guard: 'Bu gece işi yok: rakip bayrak diktiği arsaya kuramıyor.', poach: 'Bu gece işi yok: rakibin binası yok.' } as Partial<Record<PlanId, string>>,
   planTitle: 'Bu gece için bir plan',
   planNote: 'Sen yokken şehir çalışmaya devam eder. Hiçbir plan para kaybettirmez.',
 

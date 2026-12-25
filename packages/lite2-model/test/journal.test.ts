@@ -116,7 +116,7 @@ test('kuralların izi: aynı kurulum ve hamleler her zaman aynı oyunu veriyor',
 });
 
 /** İkinci baskının izi (Tur 125): yeni rakipler, haberler, kurallar, planlar ve uzmanlıklar. */
-const GOLDEN_2 = '5ccbdbc69b79dc64';
+const GOLDEN_2 = '7a986a5b729a938d';
 
 test('ikinci baskının izi de sabit', () => {
   const games = Array.from({ length: 8 }, (_, seed) => [

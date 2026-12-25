@@ -425,7 +425,8 @@ const poach = (g: Game): number => rivalRate(g) * nightHours(g) * PLAN_EFFECT.po
 /**
  * Rakibin binasını satın alıp yıkmanın bedeli: binanın ona şehrin sonuna kadar
  * getireceği (satış değeriyle) × `RIVAL.buyout`. Yalnız o günkü gelire baksaydı
- * erken satın almak neredeyse bedava yıldız olurdu.
+ * erken satın almak neredeyse bedava yıldız olurdu. Senden aldığını ödediğinden
+ * ucuza vermiyor: satıp geri almak bedava paraydı.
  */
 export function buyoutCost(g: Game, i: number): number {
   const tile = rivalAt(g, i);
@@ -436,7 +437,18 @@ export function buyoutCost(g: Game, i: number): number {
   let worth = today * rivalGrown(g, g.day) + SALE_HOURS * rivalGrown(g, g.city.days);
   for (let day = g.day + 1; day <= g.city.days; day++) worth += (3 * PART_HOURS + nightHours(g)) * rivalGrown(g, day);
   const half = g.live?.id === 'crunch' && g.live.ready ? NEWS.crunch.times![1] : 1;
-  return Math.round(lost * worth * RIVAL.buyout * half);
+  return Math.max(tile.paid ?? 0, Math.round(lost * worth * RIVAL.buyout * half));
+}
+
+/** Bu gece hiçbir işe yaramayacak plan: bekçinin koruyacağı boş bayraklı arsa ya da müşterisi çekilecek bina yok. */
+export const idlePlan = (g: Game, id: PlanId): boolean =>
+  (id === 'guard' && (g.live?.id === 'crunch' || g.rival.next.every((flag) => !!g.tiles[flag]))) || (id === 'poach' && rivalRate(g) <= 0);
+
+/** Başlıkların gerçek olma olasılığı. Biri çizilince onunki kalanlara kendi oranlarında dağılıyor. */
+export function paperOdds({ ids, fake }: Paper): number[] {
+  const odds = ids.map((id, n): number => (id === fake ? 0 : NEWS_ODDS[n]!));
+  const all = odds.reduce((sum, x) => sum + x, 0);
+  return fake ? odds.map((x) => x / all) : odds;
 }
 
 /** Binanın sakin günde şehre kattığı saatlik gelir. */
@@ -624,7 +636,7 @@ export function apply(game: Game, move: Move): Outcome {
       // Birikmiş mal seninle kalıyor: bina onsuz el değiştiriyor.
       g.cash += offer.price + stockWorth(g, offer.tile);
       g.tiles[offer.tile] = null;
-      g.tiles[offer.tile] = rivalTile(g, offer.tile, RIVAL.offer.rate);
+      g.tiles[offer.tile] = { ...rivalTile(g, offer.tile, RIVAL.offer.rate), paid: offer.price };
       g.rival = { ...g.rival, offer: null };
       return done;
     }

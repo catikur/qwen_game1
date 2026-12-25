@@ -1,8 +1,8 @@
 /** Seçim: karta, arsaya ve binaya dokununca ne oluyor; arsaların işaretleri. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FIRST_CITY, apply, newGame, own, preview, type Game, type Move } from '@capital/lite2-model';
-import { NOTHING, ghostOf, marks, solid, tapCard, tapTile, type Mark } from '../src/pick';
+import { FIRST_CITY, apply, newGame, own, preview, type Game, type Move, type Tile } from '@capital/lite2-model';
+import { NOTHING, askSpec, ghostOf, marks, solid, tapCard, tapTile, type Mark } from '../src/pick';
 
 const run = (g: Game, ...moves: Move[]): Game => moves.reduce((game, move) => {
   const out = apply(game, move);
@@ -64,6 +64,22 @@ test('taşıma: ilk dokunuş farkı gösteriyor, ikincisi taşıyor; dolu arsa v
   assert.deepEqual(tapTile(g, moving, 14), { pick: moving, refused: 'tile' });
   assert.deepEqual(tapTile(g, moving, 7), { pick: NOTHING });
   assert.deepEqual(of(marks(g, moving), 'open').length, 25 - 3 - 1);
+});
+
+test('uzmanlık açılan dükkânda soruluyor; seçilmemişse son gece bir kez daha', () => {
+  const shop: Tile = { k: 'bakery', l: 3 };
+  const town = newGame({ ...FIRST_CITY, kind: 'town', no: 2, fixedHands: false, edition: 2 });
+  const at: Record<number, Tile> = { 6: shop, 12: { k: 'cafe', l: 3, spec: 'library' }, 13: { k: 'cafe', l: 2 } };
+  const g: Game = { ...town, phase: 'card', tiles: town.tiles.map((_, i) => at[i] ?? null) };
+  const last = { ...g, day: g.city.days };
+  assert.equal(askSpec(g, 6, false), 6);
+  assert.equal(askSpec(g, null, false), null);
+  assert.equal(askSpec(g, 12, false), null, 'seçmiş');
+  assert.equal(askSpec(last, null, false), null, 'son gün, gece değil');
+  assert.equal(askSpec({ ...g, phase: 'night' }, 6, false), null, 'yarın da seçebilir');
+  assert.equal(askSpec({ ...last, phase: 'night' }, null, false), 6);
+  assert.equal(askSpec({ ...last, phase: 'night' }, null, true), null, 'geçti');
+  assert.equal(askSpec({ ...last, phase: 'night', tiles: g.tiles.map((t, i) => (i === 6 ? { ...shop, spec: 'palace' as const } : t)) }, null, false), null);
 });
 
 test('işaretler: kurulabilen arsalar, büyütülebilen bina, seçilen ve etkilenen', () => {

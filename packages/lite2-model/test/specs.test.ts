@@ -43,7 +43,7 @@ test('Kafe: kitaplı kafe komşu dükkânlardan, paket servis iki karoya kadar b
   near(gain('cafe', 'takeaway', { 14: 'cafe' }, 14), 1);
 });
 
-test('Butik: terzihane moda gününde çok satıyor, günlük giyim renge bakmıyor; şehrin değerine ikisi de dokunmuyor', () => {
+test('Butik: terzihane moda gününde çok satıyor, günlük giyim renge bakmıyor ve her günkü katı satışta da sayılıyor', () => {
   const today = fashionColor(board({}).city.seed, 1);
   const other = ((today + 1) % 3) as Color;
   const at = (color: Color, spec?: SpecId): number => rate(board({ 12: shop('boutique', spec, { color }) }));
@@ -51,7 +51,8 @@ test('Butik: terzihane moda gününde çok satıyor, günlük giyim renge bakmı
   near(at(other, 'couture') / at(other), 1);
   near(at(today, 'basics') / at(today), SPEC_EFFECT.basics / FASHION.match);
   near(at(other, 'basics') / at(other), SPEC_EFFECT.basics / FASHION.miss);
-  for (const spec of SPECS.boutique) near(gain('boutique', spec, {}, 12, 'calm'), 1, spec);
+  near(gain('boutique', 'couture', {}, 12, 'calm'), 1);
+  near(gain('boutique', 'basics', {}, 12, 'calm'), SPEC_EFFECT.basics);
 });
 
 test('Elektronikçi, Enerji Satışı, Oto Bayi, Havayolu', () => {

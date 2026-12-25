@@ -567,6 +567,27 @@ const SCENES = {
     await scene.shot(shop, 'uzman');
     scene.check(!(await shop.locator('[data-special]').count()), `"Sonra" denince seçim binanın bilgisinde duruyor (${(await label(shop, spot)).match(/uzmanlığı ([^,]*)/)[1]})`);
 
+    // Son gece bekleyen seçim bir kez daha soruluyor; geçilirse gece planı geliyor, sayfa yenilenince yine soruluyor.
+    const end = await open('son-uzman');
+    await end.waitForSelector('[data-spec]');
+    scene.check(/Son gece/.test(await end.locator('.sheet').textContent()) && /Normal günde .*, bugün .* \/ saat/.test(await end.locator('.sheet').textContent()), 'son gece uzmanlık bir kez daha soruluyor; normal günle bugün ayrı yazıyor');
+    await audit(scene, end, 'son gecenin uzmanlığı');
+    await scene.shot(end, 'son-uzmanlik');
+    await tap(end.locator('.sheet .buttons button'));
+    await end.waitForSelector('[data-plan]');
+    scene.check(/işi yok/.test(await end.locator('[data-plan="guard"]').textContent()), 'koruyacak bayrağı olmayan bekçi bunu söylüyor');
+    await audit(scene, end, 'işi olmayan plan');
+    await scene.shot(end, 'issiz-plan');
+    await end.reload();
+    await end.waitForSelector('[data-spec]');
+    await settled(end);
+    await tap(end.locator('[data-spec]').first());
+    await end.waitForSelector('[data-plan]');
+    await settled(end);
+    await tap(end.locator('[data-plan]').first());
+    await end.waitForSelector('.stars', { timeout: 60_000 });
+    scene.check(true, 'seçince gece planı, sonra satış');
+
     // Ela'nın teklifi: düğmenin yanında yazan para kasaya giriyor.
     const deal = await open('teklif');
     const [wanted] = await lots(deal, 'teklif ediyor');

@@ -5,7 +5,7 @@
  * Kullanım: node tools/run-node-script.mjs apps/lite2-web/test/saves.ts <dizin>
  */
 import { writeFileSync } from 'node:fs';
-import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, describeCity, newGame, own, preview, silence, specReady, stockWorth, type BuildingId, type City, type Game, type Move, type Setup } from '@capital/lite2-model';
+import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, describeCity, idlePlan, newGame, own, preview, silence, specPreview, specReady, stockWorth, type BuildingId, type City, type Game, type Move, type Setup } from '@capital/lite2-model';
 import { Session } from '../src/session';
 
 const dir = process.argv[2]!;
@@ -49,10 +49,12 @@ while (session.game!.phase !== 'end') {
   }
   if (g.day === 4 && g.phase === 'paper') save('gazete');
   if (g.day === 4 && g.phase === 'night') save('gece');
-  if (g.day === g.city.days && g.phase === 'night') save('son-gece');
+  // Son gecenin sayfası doğrudan plan olsun: bekleyen uzmanlık önce seçiliyor (sorusu "son-uzman"da).
+  const waiting = g.day === g.city.days && g.phase === 'night' ? g.tiles.findIndex((_, i) => specReady(g, i)) : -1;
+  if (waiting < 0 && g.day === g.city.days && g.phase === 'night') save('son-gece');
   if (g.hand.length > 3 && g.phase === 'card') save('bes-kart');
   // Pazar araştırması çıkarsa onu seçiyor: beş kartlık el de lazım.
-  const move: Move = g.phase === 'paper' ? ['ready', 0] : g.phase === 'night' ? ['sleep', Math.max(0, g.plans.indexOf('scout'))] : g.phase === 'done' ? ['next'] : best(g);
+  const move: Move = waiting >= 0 ? ['spec', waiting, 0] : g.phase === 'paper' ? ['ready', 0] : g.phase === 'night' ? ['sleep', Math.max(0, g.plans.indexOf('scout'))] : g.phase === 'done' ? ['next'] : best(g);
   const out = session.play(move);
   if (!out.ok) throw new Error(`${move.join(' ')}: ${out.reason}`);
 }
@@ -98,4 +100,7 @@ hunt('bilgi', ['boutique', 'house'], (g) => g.phase === 'card' && g.moves > 0 &&
 hunt('uzman', () => true, (g) => g.phase === 'card' && g.hand.some((card, n) => g.tiles.some((tile, i) => own(tile)?.l === 2 && canPlace(g, card.k, i) && cardPrice(g, card.k, 2) <= g.cash && specReady(after(g, n, i), i))));
 hunt('teklif', (city) => city.rival === 'ela', (g) => g.phase === 'done' && g.part === 0 && !!g.rival.offer);
 hunt('iki-bayrak', (city) => city.rival === 'selin', (g) => g.phase === 'night' && g.day > 1 && g.rival.next.length === 2 && g.rival.next.every((i) => !g.tiles[i]) && g.plans.some((id) => id !== 'guard' && id !== 'crunch'));
+/** Son gece bir dükkân hâlâ uzmanlığını bekliyor, haber bugünkü farkı değiştiriyor ve bekçinin koruyacağı bayrak yok. */
+const twoDays = (g: Game, i: number): boolean => specReady(g, i) && ([0, 1] as const).some((n) => { const { delta, today } = specPreview(g, i, n); return Math.abs(delta) >= 1 && Math.abs(today - delta) >= 1; });
+hunt('son-uzman', () => true, (g) => g.phase === 'night' && g.day === g.city.days && g.tiles.filter((_, i) => specReady(g, i)).length === 1 && g.tiles.some((_, i) => twoDays(g, i)) && g.plans.includes('guard') && idlePlan(g, 'guard'));
 hunt('erken', (city) => city.rules.includes('earlynews'), (g) => g.phase === 'paper');
