@@ -8,14 +8,14 @@
  * İçeriğin baskısı: hangi listeden kaç tane oynanıyor. Başlanmış bir şehir
  * kurulduğu baskıyla bitiyor; yoksa yeni bir rakip ya da haber, aynı tohumda
  * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125,
- * 3: Tur 126 (holding). `rival`: rakibin binalarının katı; uzmanlıklar şehri
- * zenginleştirdiği için ikinci baskıda daha güçlü.
+ * 3: Tur 126 (holding). `rival`: rakiplerin binalarının katı; uzmanlıklar şehri
+ * zenginleştirdiği için ikinci baskıda daha güçlü (üçüncüde `RIVAL_SIZE`e bölünüyor).
  */
 export type Edition = 1 | 2 | 3;
-export const EDITIONS: Record<Edition, { names: number; rivals: number; rules: number; news: number; plans: number; specs: boolean; rival: number }> = {
-  1: { names: 12, rivals: 3, rules: 6, news: 16, plans: 5, specs: false, rival: 1 },
-  2: { names: 12, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: 1.14 },
-  3: { names: 40, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: 1.14 },
+export const EDITIONS: Record<Edition, { names: number; rivals: number; rules: number; news: number; plans: number; specs: boolean; rival: Partial<Record<RivalId, number>> & { all: number } }> = {
+  1: { names: 12, rivals: 3, rules: 6, news: 16, plans: 5, specs: false, rival: { all: 1 } },
+  2: { names: 12, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: { all: 1.14 } },
+  3: { names: 40, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: { all: 1, selin: 0.95, ela: 1.08, can: 1.03 } },
 };
 
 /** Sıra kayıtlı şehirleri tutuyor: yenisi sona ekleniyor. */
@@ -228,8 +228,16 @@ export type CityKind = (typeof CITY_KINDS)[number];
 export const CITY_PLAN: Record<CityKind, { size: number; days: number; families: number; specials: number; opens: { paper: number; rival: number; plans: number }; rival: number; pace: number }> = {
   first: { size: 5, days: 4, families: 2, specials: 1, opens: { paper: 2, rival: 3, plans: 4 }, rival: 2.2, pace: 1 },
   town: { size: 5, days: 6, families: 3, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1, pace: 1 },
-  metro: { size: 6, days: 8, families: 4, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1.2, pace: 5 / 7 },
+  metro: { size: 6, days: 8, families: 4, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1, pace: 5 / 7 },
 };
+/** Haritadaki şehrin büyüklüğü: kasaba bir kuralla, şehir iki kuralla, büyükşehir 6×6. */
+export const CITY_SIZES = ['town', 'city', 'metro'] as const;
+export type CitySize = (typeof CITY_SIZES)[number];
+/**
+ * Üçüncü baskıda rakibin binalarının katı: büyük şehrin rakibi daha dişli,
+ * sermayesi daha çok. Üç adaydan hangisinin sana göre olduğunu sen seçiyorsun.
+ */
+export const RIVAL_SIZE: Record<CitySize, number> = { town: 0.74, city: 1.35, metro: 1.33 };
 
 export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket', 'housing', 'seaside', 'workshops', 'terrace', 'fair', 'earlynews'] as const;
 export type RuleId = (typeof RULE_IDS)[number];
@@ -250,10 +258,11 @@ export type RivalId = (typeof RIVAL_IDS)[number];
 export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.52, ela: 1.8, can: 1.65 }, plaza: 1.5, displaced: 0.9, buyout: 1.5, pair: 0.35, offer: { min: 1, max: 2.4, rate: 0.2 } } as const;
 /**
  * Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert.
- * Oyuncunun oyununa bakmıyor. İlk iki baskı `max`'ta duruyor; üçüncüsü `late`
- * adımıyla son açılımların şehrine (`until`) kadar sürüyor: oyuncu da ustalarla güçleniyor.
+ * Oyuncunun oyununa bakmıyor. İlk iki baskı beşinci şehirde duruyor; üçüncüsü
+ * (`steps`: kaçıncı şehirde kaç, arası doğru çizgi) açılımlar bitene kadar
+ * sürüyor: oyuncu da ustalarla ve yeni ailelerle güçleniyor.
  */
-export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36, late: 0.006, until: 30 } as const;
+export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36, steps: [[1, 1.16], [3, 1.32], [12, 1.32], [32, 1.34]] as readonly (readonly [number, number])[] } as const;
 
 /** Rakip o gece kaç bina kuruyor. Selin ucuz ve çok, Ela seyrek, Can geç ama son iki gece ikişer. */
 export function rivalBuilds(rival: RivalId, day: number, days: number): 0 | 1 | 2 {
@@ -264,10 +273,12 @@ export function rivalBuilds(rival: RivalId, day: number, days: number): 0 | 1 | 
 }
 
 export function rivalGrowth(no: number, edition: Edition = 1): number {
-  const early = Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
-  if (edition < 3) return early;
-  const calm = 1 + (RIVAL_GROWTH.max - RIVAL_GROWTH.first) / RIVAL_GROWTH.step;
-  return early + RIVAL_GROWTH.late * Math.max(0, Math.min(no, RIVAL_GROWTH.until) - calm);
+  if (edition < 3) return Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
+  const { steps } = RIVAL_GROWTH;
+  const next = steps.findIndex(([at]) => at > no);
+  if (next < 0) return steps.at(-1)![1];
+  const [[a, low], [b, high]] = [steps[next - 1]!, steps[next]!];
+  return low + ((high - low) * (no - a)) / (b - a);
 }
 
 /** İlk sekizi Tur 122'den; `coder`den başlayarak Tur 126. */
@@ -284,6 +295,8 @@ export const MASTER_EFFECT = {
   accountantPrice: 0.85,
   /** Ham madde ve işleme kartlarının katı. */
   foremanPrice: 0.6,
+  /** Günün ilk ek kartının katı. */
+  traderPrice: 0.4,
   /** Gecenin kaç katı kadar kazanılıyor; rakibin gecesi uzamıyor. */
   nightowl: 1.25,
 } as const;
@@ -369,10 +382,19 @@ export const LEVEL_PRICE = [1, 2, 3.5] as const;
 export const EXTRA_CARD = { price: 60, growth: 2 } as const;
 export const FRESH_PRICE = 22;
 
+/**
+ * Üçüncü baskıda sonradan çıkanlar ve kaçıncı şehirden: yeni şeyler ilk
+ * günlere yığılmasın, otuzuncu şehirde de bir ilk olsun (§4.5, §8).
+ */
+export const ARRIVALS: Partial<Record<RuleId | RivalId | NewsId | PlanId, number>> = {
+  industrial: 4, housing: 7, seaside: 11, fair: 16, terrace: 21, workshops: 26, earlynews: 31,
+  selin: 5, ela: 13, can: 25,
+  crunch: 4, smallshops: 33, parade: 32, subsidy: 31,
+  tip: 6, training: 19, poach: 31,
+};
+export const arrived = (id: RuleId | RivalId | NewsId | PlanId, no: number, edition: Edition): boolean => edition < 3 || no >= (ARRIVALS[id] ?? 1);
+
 // ------------------------------------------------------------------ holding
-/** Haritadaki şehrin büyüklüğü: kasaba bir kuralla, şehir iki kuralla, büyükşehir 6×6. */
-export const CITY_SIZES = ['town', 'city', 'metro'] as const;
-export type CitySize = (typeof CITY_SIZES)[number];
 /** Oyuncunun ilk destesi; kalanı sermayeyle açılıyor. */
 export const START_FAMILIES = ['bread', 'coffee', 'fashion'] as const satisfies readonly FamilyId[];
 export const START_SPECIALS = ['house', 'park', 'turbine'] as const satisfies readonly SpecialId[];
@@ -387,17 +409,17 @@ export type OpeningId = (typeof OPENING_IDS)[number];
 export type OpeningKind = 'family' | 'special' | 'spec' | 'metro' | 'slot';
 export const HOLDING = {
   /** Satılan şehrin sermayesi, yıldıza göre. */
-  sale: { town: [1000, 1400, 1800], city: [1200, 1700, 2200], metro: [1700, 2400, 3100] },
+  sale: { town: [1500, 1700, 1900], city: [1700, 1900, 2150], metro: [2000, 2350, 2700] },
   /** Haritadaki şehrin saatlik kâr payı, yıldıza göre. */
-  dividend: { town: [2, 3, 4], city: [3, 4, 5], metro: [5, 6, 8] },
+  dividend: { town: [2, 3, 4], city: [3, 4, 5], metro: [4, 5, 6] },
   /** Kâr payı son toplamadan sonra en çok bu kadar saat birikiyor. */
   hours: 24,
   /** Bu kadar saatten uzun ayrılıkta bir olay geliyor. */
   away: 4,
   /** Olayın sermayesi: kaç saatlik kâr payı, en az. */
-  event: { hours: 3, min: 100 },
+  event: { hours: 1.5, min: 100 },
   /** Açılımın fiyatı: (ilk + açılmış olan sayısı × adım) × türün katı, `round`a yuvarlı. */
-  price: { first: 1000, step: 280, round: 50, kind: { family: 1, special: 0.8, spec: 0.9, metro: 1.4, slot: 1.2 } as Record<OpeningKind, number> },
+  price: { first: 1000, step: 455, round: 50, kind: { family: 1.2, special: 0.7, spec: 0.8, metro: 1.4, slot: 1.1 } as Record<OpeningKind, number> },
   /** Kaçıncı satıştan sonra iki kurallı şehir çıkıyor. */
   cityAfter: 3,
   /** Son bu kadar şehrin adı yeni adaylarda çıkmıyor. */

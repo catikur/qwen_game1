@@ -29,6 +29,7 @@ import {
   PLAN_EFFECT,
   PLAN_IDS,
   RIVAL,
+  RIVAL_SIZE,
   RULE_EFFECT,
   SALE_HOURS,
   SPECS,
@@ -36,17 +37,20 @@ import {
   START_CASH,
   STOCK_NEWS,
   UNIQUE,
+  arrived,
   rivalBuilds,
   rivalGrowth,
   CHAINS,
   type BuildingId,
   type CityKind,
+  type CitySize,
   type Edition,
   type HelpId,
   type Level,
   type MasterId,
   type NewsId,
   type PlanId,
+  type RivalId,
   type ShopId,
   type SpecId,
 } from './content';
@@ -70,8 +74,16 @@ export interface Setup {
   edition?: 2 | 3;
 }
 const editionOf = (setup: Setup): Edition => setup.edition ?? 1;
+/** Kurulumun büyüklüğü: iki kurallı kasaba tahtası "şehir". */
+export const sizeOf = (setup: Setup): CitySize => (setup.kind === 'metro' ? 'metro' : setup.kind === 'town' && setup.rules === 2 ? 'city' : 'town');
+/** Rakibin boş bir arsaya kurduğu binanın saatlik geliri: kendi gücü, şehrin türü, baskısı ve büyüklüğü. */
+export function rivalStrength(setup: Setup, rival: RivalId): number {
+  const edition = editionOf(setup);
+  const book = EDITIONS[edition].rival;
+  return RIVAL.base * RIVAL.power[rival] * CITY_PLAN[setup.kind].rival * book.all * (book[rival] ?? 1) * (edition >= 3 ? RIVAL_SIZE[sizeOf(setup)] : 1);
+}
 /** Kurulumun şehri. */
-export const cityOf = (setup: Setup): City => describeCity(setup.seed, setup.pool, setup.rules, setup.kind, editionOf(setup));
+export const cityOf = (setup: Setup): City => describeCity(setup.seed, setup.pool, setup.rules, setup.kind, editionOf(setup), setup.no);
 
 /**
  * Herkesin ilk şehri. Tohum elle seçildi: ilk el Fırın, Değirmen ve Evler;
@@ -143,7 +155,7 @@ const building = (city: City, day: number): boolean => day >= CITY_PLAN[city.kin
 /** `tipped`: dün gece muhabirle konuşuldu; bir yanlış başlık çizili geliyor. */
 function drawPaper(setup: Setup, city: City, day: number, tipped: boolean): Paper {
   // Bir haber üst üste iki gün çıkmasın: tek günler destenin bir yarısından, çiftler öbüründen.
-  const open = NEWS_IDS.slice(0, EDITIONS[editionOf(setup)].news).filter((id) => NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k)));
+  const open = NEWS_IDS.slice(0, EDITIONS[editionOf(setup)].news).filter((id) => arrived(id, setup.no, editionOf(setup)) && (NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k))));
   // Rakibin kurmayacağı gece onun kasasından söz edilmiyor (ilk şehrin ikinci günü, Can'ın ilk iki gecesi).
   const early = !building(city, day);
   const half = stream(setup.seed, 'news').shuffle(open).filter((id, i) => i % 2 === day % 2 && !(early && id === 'crunch'));
@@ -155,7 +167,7 @@ function drawPaper(setup: Setup, city: City, day: number, tipped: boolean): Pape
 }
 
 function drawPlans(setup: Setup, city: City, day: number): PlanId[] {
-  const book = PLAN_IDS.slice(0, EDITIONS[editionOf(setup)].plans);
+  const book = PLAN_IDS.slice(0, EDITIONS[editionOf(setup)].plans).filter((id) => arrived(id, setup.no, editionOf(setup)));
   const idle = (id: PlanId): boolean =>
     (id === 'guard' && !building(city, day)) ||
     (id === 'poach' && !Array.from({ length: day - 1 }, (_, n) => n + 1).some((d) => building(city, d))) ||
@@ -223,12 +235,11 @@ export function cardPrice(g: Game, k: BuildingId, level: number): number {
   return Math.round(price);
 }
 
-/** Günün kaçıncı ek kartıysa her seferinde iki katı; simsar ilkini bedava getiriyor. */
+/** Aynı gün her ek kart öncekinin iki katı; simsar ilkini ucuza getiriyor. */
 export function extraCost(g: Game): number {
-  const paid = g.extra - (g.masters.includes('trader') ? 1 : 0);
-  if (paid < 0) return 0;
   let price = EXTRA_CARD.price * g.landPrice;
-  for (let n = 0; n < paid; n++) price *= EXTRA_CARD.growth;
+  for (let n = 0; n < g.extra; n++) price *= EXTRA_CARD.growth;
+  if (g.extra === 0 && g.masters.includes('trader')) price *= MASTER_EFFECT.traderPrice;
   if (g.city.rules.includes('fair')) price *= RULE_EFFECT.fair;
   return Math.round(price);
 }
@@ -482,7 +493,7 @@ function makeOffer(g: Game): Game['rival']['offer'] {
 
 /** Rakibin bir binası; Aras en iyi dükkânını kopyalıyor. */
 function rivalTile(g: Game, i: number, power = 1): RivalTile {
-  const tile: RivalTile = { rival: true, copy: null, rate: RIVAL.base * RIVAL.power[g.city.rival] * CITY_PLAN[g.city.kind].rival * EDITIONS[editionOf(g.setup)].rival * power * (g.city.land[i] === 'plaza' ? RIVAL.plaza : 1) };
+  const tile: RivalTile = { rival: true, copy: null, rate: rivalStrength(g.setup, g.city.rival) * power * (g.city.land[i] === 'plaza' ? RIVAL.plaza : 1) };
   if (g.city.rival === 'aras') {
     const shops = g.tiles.flatMap((t) => (own(t) && BUILDINGS[own(t)!.k].role === 'shop' ? [own(t)!] : []));
     tile.copy = shops.length ? shops.reduce((a, b) => (b.l > a.l ? b : a)).k : null;
@@ -507,8 +518,8 @@ function chooseSites(g: Game): number[] {
 function chooseSite(g: Game, closed: readonly number[] = []): number | null {
   const shops = g.tiles.flatMap((tile, i) => (own(tile) && BUILDINGS[own(tile)!.k].role === 'shop' ? [i] : []));
   if (g.masters.includes('lawyer')) {
-    // Avukat: dükkânlarının yanı kapalı; başka boş yer kalmadıysa oraya da kuruyor.
-    const barred = [...new Set([...closed, ...shops.flatMap((i) => neighbours(i, g.city.size))])];
+    // Avukat: binalarının yanı kapalı; başka boş yer kalmadıysa oraya da kuruyor.
+    const barred = [...new Set([...closed, ...g.tiles.flatMap((tile, i) => (own(tile) ? neighbours(i, g.city.size) : []))])];
     const free = g.tiles.some((tile, i) => !tile && !barred.includes(i) && g.city.land[i] !== 'water');
     if (free) closed = barred;
   }

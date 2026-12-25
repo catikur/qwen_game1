@@ -35,7 +35,7 @@ import {
   type SpecialId,
 } from './content';
 import type { City, Pool } from './city';
-import { cityOf, result, type Game, type Setup } from './game';
+import { cityOf, result, sizeOf, type Game, type Setup } from './game';
 import { own } from './income';
 import { stream } from './rng';
 
@@ -116,8 +116,6 @@ export function collect(h: Holding, now: number): Holding {
 }
 
 // ------------------------------------------------------------------ satış
-/** Kurulumun büyüklüğü: iki kurallı kasaba tahtası "şehir". */
-export const sizeOf = (setup: Setup): CitySize => (setup.kind === 'metro' ? 'metro' : setup.kind === 'town' && setup.rules === 2 ? 'city' : 'town');
 /** Büyüklüğün tahtası: bir kenarı kaç karo. */
 export const boardOf = (size: CitySize): number => CITY_PLAN[size === 'metro' ? 'metro' : 'town'].size;
 

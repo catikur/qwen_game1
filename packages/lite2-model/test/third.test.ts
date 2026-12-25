@@ -2,6 +2,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ARRIVALS,
   BUILDINGS,
   CHAINS,
   FAMILY_IDS,
@@ -121,11 +122,10 @@ describe('ustalar', () => {
     }
   });
 
-  test('simsarın günün ilk ek kartı bedava, ikincisi ilk fiyattan', () => {
+  test('simsar günün yalnız ilk ek kartını ucuza getiriyor', () => {
     const [plain, g] = [day([]), day(['trader'])];
-    assert.equal(extraCost(g), 0);
-    assert.equal(extraCost({ ...g, extra: 1 }), extraCost(plain));
-    assert.equal(extraCost({ ...g, extra: 2 }), extraCost({ ...plain, extra: 1 }));
+    assert.equal(extraCost(g), Math.round(extraCost(plain) * MASTER_EFFECT.traderPrice));
+    for (const extra of [1, 2]) assert.equal(extraCost({ ...g, extra }), extraCost({ ...plain, extra }));
   });
 
   test('gececi geceyi uzatıyor; rakibin gecesi uzamıyor', () => {
@@ -143,13 +143,13 @@ describe('ustalar', () => {
     assert.equal(d.rival.cash, c.rival.cash);
   });
 
-  test('avukat varken bayrak, başka yer oldukça, senin dükkânının yanına dikilmiyor', () => {
+  test('avukat varken bayrak, başka yer oldukça, senin binanın yanına dikilmiyor', () => {
     let beside = 0;
     for (let seed = 0; seed < 60; seed++) {
       for (const masters of [['lawyer'], []] as MasterId[][]) {
         randomGame(setup(seed, { ...THIRD, masters }), 6, (g) => {
           if (g.phase !== 'paper') return;
-          const guarded = (i: number): boolean => neighbours(i, 5).some((j) => own(g.tiles[j]) && BUILDINGS[own(g.tiles[j])!.k].role === 'shop');
+          const guarded = (i: number): boolean => neighbours(i, 5).some((j) => own(g.tiles[j]));
           const free = g.tiles.flatMap((tile, i) => (!tile && g.city.land[i] !== 'water' && !guarded(i) ? [i] : []));
           const bad = g.rival.next.filter(guarded).length;
           if (!masters.length) beside += bad;
@@ -157,7 +157,7 @@ describe('ustalar', () => {
         });
       }
     }
-    assert.ok(beside > 20, 'avukatsız bayrak dükkânın yanına da dikiliyor');
+    assert.ok(beside > 20, 'avukatsız bayrak binanın yanına da dikiliyor');
   });
 
   test('emlakçı üçüncü baskıda satın almayı da ucuzlatıyor; eskisinde yalnız taşıma', () => {
@@ -209,4 +209,35 @@ test('kurulum: üçüncü baskının yeni alanları denetleniyor', () => {
     { ...good, edition: 4 },
     { ...good, kind: 'mega' },
   ]) assert.equal(validSetup(bad), false, JSON.stringify(bad));
+});
+
+describe('sonradan gelenler', () => {
+  const upTo = (no: number, edition: 2 | 3 = 3): Set<string> => {
+    const met = new Set<string>();
+    for (let seed = 0; seed < 150; seed++) {
+      randomGame(setup(seed, { pool: FULL, edition, no, rules: 2 }), 3, (g) => [g.city.rival, ...g.city.rules, ...g.paper.ids, ...g.plans].forEach((id) => met.add(id)));
+    }
+    return met;
+  };
+  test('kural, rakip, haber ve gece planı kendi şehrinden önce çıkmıyor, sonra hepsi çıkıyor', () => {
+    const late = Object.entries(ARRIVALS) as [string, number][];
+    assert.ok(late.length >= 12);
+    const [first, last] = [upTo(1), upTo(40)];
+    for (const [id, no] of late) {
+      assert.ok(no > 1 && no <= 33, id);
+      assert.ok(!first.has(id), `${id} ilk günden çıkıyor`);
+      assert.ok(last.has(id), `${id} hiç çıkmıyor`);
+    }
+    const old = upTo(1, 2);
+    for (const [id] of late) assert.ok(old.has(id), `${id}: ikinci baskı değişmiyor`);
+  });
+  test('en dar destede bile gazetenin üç başlığı var', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      let g = newGame(setup(seed, { ...THIRD, pool: { families: ['bread', 'coffee', 'fashion'], specials: ['house', 'park', 'turbine'], specs: [] } }));
+      while (g.phase !== 'end') {
+        assert.equal(new Set(g.paper.ids).size, 3);
+        g = idleDay(g);
+      }
+    }
+  });
 });
