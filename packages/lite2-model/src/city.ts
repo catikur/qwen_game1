@@ -118,14 +118,3 @@ export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, kin
     rules: rng.shuffle(RULE_IDS.slice(0, book.rules).filter((id) => here(id) && useful(id))).slice(0, kind === 'first' ? 0 : ruleCount),
   };
 }
-
-/** Üç aday: rakibi, kuralı ve adı farklı. */
-export function cityOffers(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, edition: Edition = 1): City[] {
-  const rng = stream(seed, 'offers');
-  const out: City[] = [];
-  while (out.length < 3) {
-    const city = describeCity(rng.int(0x7fffffff), pool, ruleCount, 'town', edition);
-    if (out.every((o) => o.rival !== city.rival && o.name !== city.name && o.rules[0] !== city.rules[0])) out.push(city);
-  }
-  return out;
-}

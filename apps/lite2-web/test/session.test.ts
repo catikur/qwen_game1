@@ -1,10 +1,11 @@
 /** Oturum: kayıt, hamle, şehirden şehre geçiş. Disk sahte; ekran yok. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FAMILY_IDS, FIRST_CITY, MASTER_IDS, NEWS_IDS, PLAN_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, newGame, type Game, type Move } from '@capital/lite2-model';
+import { EVENT_IDS, FAMILY_IDS, FIRST_CITY, HOLDING, MASTER_IDS, NEWS_IDS, OPENING_IDS, PLAN_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, cityOf, dividend, newGame, saleCapital, type Game, type Holding, type Move } from '@capital/lite2-model';
 import { Session, type Disk } from '../src/session';
 import old from './eski-kayit.json';
 import old124 from './eski-kayit-124.json';
+import old125 from './eski-kayit-125.json';
 
 class FakeDisk implements Disk {
   full = false;
@@ -20,7 +21,10 @@ class FakeDisk implements Disk {
     return true;
   }
 }
-const open = (disk: Disk = new FakeDisk(), root = 12345): Session => new Session(disk, () => root);
+const HOUR = 3_600_000;
+/** Testin saati: elle ilerliyor. */
+let now = Date.UTC(2027, 0, 1);
+const open = (disk: Disk = new FakeDisk(), root = 12345): Session => new Session(disk, () => root, () => now);
 const step = (g: Game): Move => (g.phase === 'paper' ? ['ready', 0] : g.phase === 'card' ? ['pass'] : g.phase === 'done' ? ['next'] : ['sleep', 0]);
 /** Kart oynamadan şehrin sonuna. */
 function finish(session: Session): void {
@@ -51,7 +55,7 @@ describe('kayıt', () => {
     assert.deepEqual({ day, part, cash, hand, tiles, moves }, old.game);
     finish(session);
     session.leave();
-    assert.deepEqual([session.no, session.offers().length], [3, 3], 'sonraki şehirler sekiz aileden');
+    assert.deepEqual([session.no, session.offers().length], [3, 3]);
   });
 
   test('Tur 124’te başlanmış şehir yeni içerikle değişmiyor: aynı rakip, gazete, plan ve kasa; sıradaki şehir yeni baskı', () => {
@@ -61,22 +65,22 @@ describe('kayıt', () => {
     finish(session);
     session.leave();
     const offer = session.offers()[0]!;
-    session.open(offer);
-    assert.equal(session.game!.setup.edition, 2);
-    assert.deepEqual(session.game!.city, offer, 'aday listesindeki rakip ve kural açılan şehirde de aynı');
+    assert.ok(session.open(offer));
+    assert.equal(session.game!.setup.edition, 3);
+    assert.deepEqual(session.game!.city, cityOf(offer), 'aday listesindeki rakip ve kural açılan şehirde de aynı');
   });
 
   // Eski sürüm yeni rakibi ve kuralı tanımıyor: kendi sürümüyle yazsaydık açık kalmış sekmesi şehri bozuk sanıp silerdi. Büyüğüne dokunmuyor.
-  test('kayıt 3 diye yazılıyor; eskisi açılınca hamleleriyle 3 oluyor', () => {
+  test('kayıt 4 diye yazılıyor; eskisi açılınca hamleleriyle 4 oluyor', () => {
     const disk = new FakeDisk(JSON.stringify(old.save));
     const session = open(disk);
     assert.equal(session.trouble, null);
     session.set({ sound: 1 });
     const now = JSON.parse(disk.text!);
-    assert.deepEqual([now.v, now.setup, now.moves], [3, old.save.setup, old.save.moves]);
+    assert.deepEqual([now.v, now.setup, now.moves], [4, old.save.setup, old.save.moves]);
     assert.deepEqual(open(disk).game, session.game);
     // Deste, usta ya da kural eklenince sürüm de artmalı: buradaki sayılar değişiyorsa `VERSION`'ı artır.
-    assert.deepEqual([FAMILY_IDS.length, SPECIAL_IDS.length, MASTER_IDS.length, RULE_IDS.length, RIVAL_IDS.length, NEWS_IDS.length, PLAN_IDS.length], [8, 8, 8, 12, 6, 24, 8]);
+    assert.deepEqual([FAMILY_IDS, SPECIAL_IDS, MASTER_IDS, RULE_IDS, RIVAL_IDS, NEWS_IDS, PLAN_IDS, OPENING_IDS, EVENT_IDS].map((list) => list.length), [8, 8, 16, 12, 6, 24, 8, 21, 8]);
   });
 
   test('bozuk kayıt ilk şehri açıyor', () => {
@@ -88,9 +92,9 @@ describe('kayıt', () => {
     }
     // Oyuncunun tohumu, ayar ya da satış listesi bozuksa şehir korunuyor.
     assert.ok(open(new FakeDisk(JSON.stringify({ ...save, root: 'x' }))).game!.tiles[7]);
-    const odd = open(new FakeDisk(JSON.stringify({ ...save, settings: { sound: 99, text: 'x' }, sold: [{ no: 1 }, 5] })));
+    const odd = open(new FakeDisk(JSON.stringify({ ...save, settings: { sound: 99, text: 'x' }, holding: { cities: [{ no: 1 }, 5], capital: -3 } })));
     assert.ok(odd.game!.tiles[7]);
-    assert.deepEqual([odd.settings, odd.sold], [{ sound: 2, text: 0, calm: false, buzz: true }, []]);
+    assert.deepEqual([odd.settings, odd.sold, odd.holding.capital], [{ sound: 2, text: 0, calm: false, buzz: true }, [], 0]);
   });
 
   test('yalnız şehri okunamayan kayıt: satışlar, ayarlar ve oyuncunun tohumu duruyor', () => {
@@ -190,12 +194,14 @@ describe('şehirden şehre', () => {
     const session = open(disk);
     finish(session);
     assert.equal(session.sold.length, 1);
-    assert.deepEqual({ ...session.sold[0]!, rival: 0 }, { no: 1, name: session.game!.city.name, value: 190, rival: 0, stars: 1 });
+    const { look, ...city } = session.sold[0]!;
+    assert.deepEqual({ ...city, rival: 0 }, { no: 1, name: session.game!.city.name, value: 190, rival: 0, stars: 1, size: 'town' });
+    assert.equal(look.length > 0, true);
     assert.equal(open(disk).sold.length, 1);
     assert.equal(open(disk).game!.phase, 'end', 'satış sayfası yeniden açılabiliyor');
   });
 
-  test('ilk şehirden sonra ikinci sıra: üç aday, sekiz aileden, yenilemeyle değişmiyor', () => {
+  test('ilk şehirden sonra ikinci sıra: üç aday, yenilemeyle değişmiyor', () => {
     const disk = new FakeDisk();
     const session = open(disk);
     finish(session);
@@ -205,22 +211,9 @@ describe('şehirden şehre', () => {
     assert.equal(offers.length, 3);
     assert.deepEqual(open(disk).offers(), offers);
     session.open(offers[1]!);
-    assert.deepEqual(session.game!.city, offers[1]);
+    assert.deepEqual(session.game!.city, cityOf(offers[1]!));
     assert.equal(session.game!.setup.no, 2);
     assert.deepEqual(open(disk).game, session.game);
-    const pools = Array.from({ length: 30 }, (_, root) => {
-      const other = open(new FakeDisk(), root);
-      finish(other);
-      other.leave();
-      return other.offers().flatMap((city) => city.families);
-    }).flat();
-    assert.equal(new Set(pools).size, 8);
-    const rivals = Array.from({ length: 30 }, (_, root) => {
-      const other = open(new FakeDisk(), root);
-      other.skip();
-      return other.offers().map((city) => city.rival);
-    }).flat();
-    assert.equal(new Set(rivals).size, RIVAL_IDS.length, 'ilk şehri atlayan da altı rakiple karşılaşıyor');
   });
 
   test('başka oyuncunun adayları başka', () => {
@@ -237,7 +230,7 @@ describe('şehirden şehre', () => {
     session.play(['place', 0, 7]);
     session.skip();
     assert.deepEqual([session.game, session.no, session.sold.length], [null, 1, 0]);
-    for (const city of session.offers()) assert.deepEqual([...city.families].sort(), ['bread', 'coffee', 'fashion']);
+    for (const setup of session.offers()) assert.deepEqual([...cityOf(setup).families].sort(), ['bread', 'coffee', 'fashion']);
   });
 
   test('bitmemiş şehirden aday seçimine geçilmiyor; baştan başlamak aynı şehri sıfırlıyor', () => {
@@ -264,5 +257,168 @@ describe('şehirden şehre', () => {
     assert.deepEqual(open(disk).settings, { sound: 0, text: 2, calm: true, buzz: true });
     session.set({ buzz: false });
     assert.equal(open(disk).settings.buzz, false);
+  });
+});
+
+describe('holding', () => {
+  /** İlk şehri satmış, aday seçimindeki oyuncu. */
+  const sold = (disk: Disk = new FakeDisk()): Session => {
+    const session = open(disk);
+    finish(session);
+    session.leave();
+    return session;
+  };
+  const rate = (h: Holding): number => h.cities.reduce((sum, city) => sum + dividend(city), 0);
+
+  test('Tur 125 kaydı: şehrin ortası aynı kasayla sürüyor, satışlar haritada, karşılığı sermaye hazır', () => {
+    const disk = new FakeDisk(JSON.stringify(old125.save));
+    const session = open(disk);
+    const { day, part, phase, cash, hand, tiles, moves, paper, plans, rival, city } = session.game!;
+    const { name, rules, rival: flag, ...rest } = old125.game;
+    assert.deepEqual({ day, part, phase, cash, hand, tiles, moves, paper, plans }, rest);
+    assert.deepEqual([city.name, city.rules, rival], [name, rules, flag]);
+    const { holding } = session;
+    assert.deepEqual(holding.cities.map(({ no, value, stars, size, look }) => ({ no, value, stars, size, look })), old125.save.sold.map(({ no, value, stars }) => ({ no, value, stars, size: 'town', look: '' })));
+    assert.deepEqual([holding.capital, holding.owed, session.pending().amount], [3 * saleCapital('town', 3), 3, 0]);
+    // Bir kez yazıldıktan sonra sermaye ikinci kez verilmiyor.
+    session.set({ sound: 0 });
+    assert.equal(open(disk).holding.capital, holding.capital);
+    finish(session);
+    session.leave();
+    assert.deepEqual([session.no, session.sold.length, session.sold[3]!.look.length > 0], [5, 4, true]);
+    assert.ok(session.openUp('leather'));
+    assert.equal(open(disk).holding.opened[0], 'leather');
+  });
+
+  test('satış sermayeye, haritaya ve usta borcuna yazılıyor; sayfa o an kapansa da usta seçimi duruyor', () => {
+    const disk = new FakeDisk();
+    const session = open(disk);
+    finish(session);
+    const again = open(disk);
+    assert.equal(again.game!.phase, 'end');
+    assert.deepEqual([again.holding.capital, again.holding.owed, again.hires().length], [saleCapital('town', 1), 1, 3]);
+    assert.deepEqual(again.hires(), session.hires());
+    again.leave();
+    const [first, second] = open(disk).hires();
+    assert.ok(again.hire(second!));
+    assert.equal(again.hire(first!), false, 'bir satışa bir usta');
+    assert.deepEqual([open(disk).holding.masters, open(disk).hires()], [[second], []]);
+  });
+
+  test('kâr payı gerçek saatle birikiyor, 24 saatte duruyor, bir kez toplanıyor', () => {
+    const disk = new FakeDisk();
+    const session = sold(disk);
+    const { capital } = session.holding;
+    now += 3 * HOUR;
+    assert.equal(session.pending().amount, 3 * rate(session.holding));
+    now += 60 * HOUR;
+    assert.deepEqual(session.pending(), { amount: 24 * rate(session.holding), full: 1 });
+    assert.equal(session.collect(), 24 * rate(session.holding));
+    assert.equal(session.collect(), 0);
+    assert.equal(open(disk).holding.capital, capital + 24 * rate(session.holding));
+  });
+
+  test('öbür sekmede toplanan kâr payı ikinci kez toplanamıyor; harcanan sermaye de geri gelmiyor', () => {
+    const disk = new FakeDisk();
+    const a = sold(disk);
+    const b = open(disk);
+    now += 10 * HOUR;
+    const got = a.collect();
+    assert.ok(got > 0);
+    assert.equal(b.collect(), 0);
+    assert.equal(b.holding.capital, a.holding.capital);
+    assert.ok(a.openUp('leather'));
+    // Açık kalan sekme gizlenirken eski sermayeyi geri yazmıyor.
+    b.touch();
+    assert.deepEqual([b.holding.opened, open(disk).holding.capital], [['leather'], a.holding.capital]);
+  });
+
+  test('saat geri ya da çok ileri alınınca sayılar sağlam', () => {
+    const disk = new FakeDisk();
+    const session = sold(disk);
+    const start = now;
+    const { capital } = session.holding;
+    for (const at of [start - 400 * 24 * HOUR, start + 9000 * 24 * HOUR, start - HOUR, 0, start]) {
+      now = at;
+      session.back();
+      const { amount, full } = open(disk).pending();
+      assert.ok(amount >= 0 && amount <= 24 * rate(session.holding) && full >= 0 && full <= 1, `${at}: ${amount} ${full}`);
+    }
+    now = start;
+    assert.ok(open(disk).holding.capital === capital);
+  });
+
+  test('dört saatten uzun ayrılıktan sonra olay geliyor; seçim birikeni de alıyor', () => {
+    const disk = new FakeDisk();
+    const session = sold(disk);
+    session.touch();
+    now += 3 * HOUR;
+    session.back();
+    assert.equal(session.holding.event, null);
+    session.touch();
+    now += 5 * HOUR;
+    assert.ok(open(disk).holding.event, 'yeni açılışta');
+    session.back();
+    const { capital, event } = session.holding;
+    assert.deepEqual(open(disk).holding.event, event, 'yenilemeyle değişmiyor');
+    const due = session.pending().amount;
+    assert.ok(due > 0 && session.answer(0));
+    assert.deepEqual([session.holding.event, session.pending().amount, session.holding.capital], [null, 0, capital + due + HOLDING.event.min]);
+    assert.equal(session.answer(0), false);
+    assert.equal(open(disk).holding.event, null);
+  });
+
+  test('yardım sıradaki şehre gidiyor; takım ancak eldeki ustalardan', () => {
+    const disk = new FakeDisk();
+    const session = sold(disk);
+    session.touch();
+    now += 5 * HOUR;
+    session.back();
+    session.answer(1);
+    const help = session.holding.help!;
+    assert.ok(help);
+    const [setup] = session.offers();
+    const [master] = session.hires();
+    assert.equal(session.open(setup!, [master!]), false, 'daha tutulmamış usta');
+    assert.equal(session.game, null);
+    session.hire(master!);
+    assert.ok(session.open(setup!, [master!]));
+    assert.deepEqual([session.game!.setup.help, session.game!.setup.masters, session.holding.help], [help, [master], null]);
+    assert.deepEqual(open(disk).game, session.game);
+  });
+
+  test('açılan aile hemen adaylara giriyor; parası yetmeyen ya da kilitli açılım bir şey değiştirmiyor', () => {
+    const session = sold();
+    const before = JSON.stringify(session.offers());
+    assert.equal(session.openUp('spec-leather'), false, 'önce ailesi');
+    assert.ok(session.openUp('leather'));
+    assert.notEqual(JSON.stringify(session.offers()), before);
+    assert.ok(session.offers().some((setup) => cityOf(setup).families.includes('leather')));
+    assert.equal(session.openUp('tech'), false, 'sermaye yetmiyor');
+    assert.deepEqual(session.holding.opened, ['leather']);
+  });
+
+  test('öbür sekmenin yalnız saati yazması bu sekmenin şehrini baştan kurdurmuyor', () => {
+    const disk = new FakeDisk();
+    const a = open(disk);
+    a.play(['place', 0, 7]);
+    const b = open(disk);
+    const { game } = a;
+    now += HOUR;
+    b.touch();
+    a.reload();
+    assert.equal(a.game, game);
+  });
+
+  test('holdingi bozuk kayıt: şehir ve sağlam alanlar duruyor', () => {
+    const disk = new FakeDisk();
+    const session = sold(disk);
+    session.openUp('leather');
+    session.open(session.offers()[0]!);
+    const save = JSON.parse(disk.text!);
+    const odd = open(new FakeDisk(JSON.stringify({ ...save, holding: { ...save.holding, capital: 'çok', since: null, masters: ['x'] } })));
+    assert.deepEqual([odd.holding.capital, odd.holding.opened, odd.sold.length, odd.game!.setup], [0, ['leather'], 1, session.game!.setup]);
+    const none = open(new FakeDisk(JSON.stringify({ ...save, holding: 7 })));
+    assert.deepEqual([none.sold.length, none.game!.setup], [0, session.game!.setup]);
   });
 });

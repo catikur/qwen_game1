@@ -1,40 +1,42 @@
 /**
- * Oturum: oyuncunun kaydı ve sıradaki şehir. Kayıt kurulum ve hamlelerden
- * oluşuyor (docs/LITE-2-TASARIMI.md §6); oyunun durumu açılışta baştan
- * oynatılıyor. Ekranı ve tarayıcıyı bilmiyor: disk dışarıdan geliyor.
+ * Oturum: oyuncunun kaydı, holdingi ve sıradaki şehir. Şehrin kaydı kurulum ve
+ * hamlelerden oluşuyor (docs/LITE-2-TASARIMI.md §6); oyunun durumu açılışta
+ * baştan oynatılıyor. Ekranı ve tarayıcıyı bilmiyor: disk ve saat dışarıdan geliyor.
  */
 import {
-  CITY_NAMES,
-  FAMILY_IDS,
   FIRST_CITY,
-  SPECIAL_IDS,
+  answer,
   apply,
-  cityOffers,
+  collect,
+  comeBack,
+  hire,
+  hires,
   newGame,
+  newHolding,
+  nextCities,
+  openUp,
+  pending,
+  readHolding,
   replay,
-  result,
-  stream,
+  saleCapital,
+  sellCity,
+  startCity,
+  touch,
   validSetup,
-  type City,
   type Game,
+  type Holding,
+  type MasterId,
   type Move,
-  type Pool,
+  type OpeningId,
   type Refusal,
   type Setup,
+  type Sold,
 } from '@capital/lite2-model';
 
 export interface Disk {
   read(): string | null;
   /** Yazılamadıysa false: oyun bellekte sürüyor. */
   write(text: string): boolean;
-}
-export interface Sold {
-  no: number;
-  /** Şehir adının sırası. */
-  name: number;
-  value: number;
-  rival: number;
-  stars: 1 | 2 | 3;
 }
 export interface Settings {
   /** 0 kapalı, 3 yüksek. */
@@ -49,19 +51,17 @@ export interface Settings {
  * Kaydın sürümü. Eski sürüm, tanımadığı bir destenin kaydını bozuk sanıp
  * üstüne yazar; sürümü kendisininkinden büyükse dokunmuyor. Deste, haber, usta
  * ya da kural eklenen her turda bir artıyor. 1: Tur 123, dört aile. 2: Tur 124,
- * sekiz aile. 3: Tur 125, içeriğin ikinci baskısı.
+ * sekiz aile. 3: Tur 125, içeriğin ikinci baskısı. 4: Tur 126, holding.
  */
-const VERSION = 3;
-/** Yeni açılan şehirlerin içeriği; başlanmış olanlar kendi kurulumundaki baskıyla sürüyor. */
-const EDITION = 2;
+const VERSION = 4;
 interface Save {
   v: typeof VERSION;
-  /** Oyuncunun kendi tohumu: şehir adayları bundan. */
+  /** Oyuncunun kendi tohumu: şehir ve usta adayları, dönüş olayları bundan. */
   root: number;
   /** null: sıradaki şehir seçiliyor. */
   setup: Setup | null;
   moves: Move[];
-  sold: Sold[];
+  holding: Holding;
   settings: Settings;
 }
 /** Kayıt neden tutulamıyor: tarayıcı yazmıyor ya da diskteki kayıt daha yeni bir sürümün. */
@@ -69,9 +69,6 @@ export type Trouble = 'disk' | 'newer';
 export type Played = { ok: true; before: Game; after: Game } | { ok: false; reason: Refusal | 'stale' };
 
 const DEFAULTS: Settings = { sound: 2, text: 0, calm: false, buzz: true };
-/** İlk şehri atlayanın destesi; ilk satıştan sonra hepsi açık. Açılımlar sermayeyle Tur 126'da. */
-const START_POOL: Pool = { families: ['bread', 'coffee', 'fashion'], specials: ['house', 'park', 'turbine'] };
-const FULL_POOL: Pool = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
 
 const int = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
 const record = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
@@ -86,16 +83,18 @@ function readSettings(x: unknown): Settings {
   };
 }
 
-function readSold(x: unknown): Sold[] {
-  if (!Array.isArray(x)) return [];
-  return x.filter((s): s is Sold => {
-    const { no, name, value, rival, stars } = record(s);
-    return int(no, 1, 1e6) && int(name, 0, CITY_NAMES - 1) && Number.isFinite(value) && Number.isFinite(rival) && int(stars, 1, 3);
-  });
+/**
+ * Tur 126'dan önceki kaydın holdingi: satılmış şehirler haritaya kasaba olarak
+ * giriyor, satışlarının sermayesi ve ustaları hazır bekliyor.
+ */
+function fromSales(sold: unknown, now: number): Holding {
+  const list = Array.isArray(sold) ? sold.map((city) => ({ ...record(city), size: 'town', look: '' })) : [];
+  const { cities } = readHolding({ cities: list }, now);
+  return { ...newHolding(now), cities, owed: cities.length, capital: cities.reduce((sum, city) => sum + saleCapital(city.size, city.stars), 0) };
 }
 
 /** Bozuk olan parça yerine yenisi geliyor, sağlam kalanlar (satışlar, ayarlar) duruyor. `newer`: kayıt bu sürümden yeni. */
-function parse(text: string | null, root: () => number): { save: Save; newer: boolean } {
+function parse(text: string | null, root: () => number, now: number): { save: Save; newer: boolean } {
   let found: Record<string, unknown> = {};
   try {
     found = record(JSON.parse(text ?? 'null'));
@@ -104,16 +103,16 @@ function parse(text: string | null, root: () => number): { save: Save; newer: bo
   }
   const newer = typeof found.v === 'number' && found.v > VERSION;
   if (!int(found.v, 1, VERSION)) found = {};
-  const sold = readSold(found.sold);
+  const holding = int(found.v, 1, 3) ? fromSales(found.sold, now) : readHolding(found.holding, now);
   const whole = found.setup === null || validSetup(found.setup);
   return {
     newer,
     save: {
       v: VERSION,
       root: int(found.root, 0, 0xffffffff) ? found.root : root(),
-      setup: whole ? (found.setup as Setup | null) : sold.length ? null : FIRST_CITY,
+      setup: whole ? (found.setup as Setup | null) : holding.cities.length ? null : FIRST_CITY,
       moves: whole && Array.isArray(found.moves) ? (found.moves as Move[]) : [],
-      sold,
+      holding,
       settings: readSettings(found.settings),
     },
   };
@@ -132,6 +131,7 @@ export class Session {
   constructor(
     private readonly disk: Disk,
     private readonly root: () => number,
+    private readonly clock: () => number,
   ) {
     this.#save = this.#load();
   }
@@ -139,8 +139,11 @@ export class Session {
   get game(): Game | null {
     return this.#game;
   }
+  get holding(): Holding {
+    return this.#save.holding;
+  }
   get sold(): readonly Sold[] {
-    return this.#save.sold;
+    return this.#save.holding.cities;
   }
   get settings(): Settings {
     return this.#save.settings;
@@ -150,7 +153,7 @@ export class Session {
   }
   /** Oynanan ya da sıradaki şehrin sırası. */
   get no(): number {
-    return this.#save.setup?.no ?? this.#save.sold.length + 1;
+    return this.#save.setup?.no ?? this.sold.length + 1;
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -166,20 +169,66 @@ export class Session {
     if (!out.ok) return out;
     this.#game = out.game;
     this.#save = { ...this.#save, moves: [...this.#save.moves, move] };
-    if (out.game.phase === 'end') this.#record(out.game);
+    if (out.game.phase === 'end') this.#save.holding = sellCity(this.holding, out.game, this.clock());
     this.#write();
     return { ok: true, before, after: out.game };
   }
 
-  /** Sıradaki şehrin üç adayı: oyuncuya ve sıraya bağlı, yenilemeyle değişmiyor. */
-  offers(): City[] {
-    const seed = stream(this.#save.root, 'offers', this.no).int(0x7fffffff);
-    return cityOffers(seed, this.#pool(), 1, EDITION);
+  /** Sıradaki şehrin üç adayı: oyuncuya, sıraya ve açılanlara bağlı, yenilemeyle değişmiyor. */
+  offers(): Setup[] {
+    return nextCities(this.holding, this.#save.root);
   }
 
-  open(city: City): void {
-    if (this.#stale() || this.#game) return;
-    this.#begin({ kind: 'town', seed: city.seed, no: this.no, pool: this.#pool(), masters: [], rules: 1, fixedHands: false, edition: EDITION });
+  /** Seçilen adaya ustalarla ve bekleyen yardımla başlıyor. */
+  open(setup: Setup, masters: readonly MasterId[] = []): boolean {
+    if (this.#stale() || this.#game) return false;
+    const start = startCity(this.holding, setup, masters);
+    if (!start) return false;
+    this.#save.holding = start.holding;
+    this.#begin(start.setup);
+    return true;
+  }
+
+  // ---------------------------------------------------------------- holding
+  /** Toplanabilecek kâr payı ve sayacın doluluğu, şu an. */
+  pending(): { amount: number; full: number } {
+    return pending(this.holding, this.clock());
+  }
+
+  /** Alınan sermaye. */
+  collect(): number {
+    if (this.#stale()) return 0;
+    const { capital } = this.holding;
+    this.#change(collect(this.holding, this.clock()));
+    return this.holding.capital - capital;
+  }
+
+  openUp(id: OpeningId): boolean {
+    return !this.#stale() && this.#change(openUp(this.holding, id));
+  }
+
+  /** Son satışın usta adayları; seçilecek usta yoksa boş. */
+  hires(): MasterId[] {
+    return hires(this.holding, this.#save.root);
+  }
+
+  hire(id: MasterId): boolean {
+    return !this.#stale() && this.#change(hire(this.holding, this.#save.root, id));
+  }
+
+  /** Dönüş olayının seçimi: 0 sermaye, 1 sıradaki şehre yardım. Birikeni de alıyor: dönüş tek dokunuş. */
+  answer(n: 0 | 1): boolean {
+    return !this.#stale() && this.#change(answer(collect(this.holding, this.clock()), n));
+  }
+
+  /** Oyuncu ekrana döndü. */
+  back(): void {
+    if (!this.#stale()) this.#change(comeBack(this.holding, this.#save.root, this.clock()));
+  }
+
+  /** Oyuncu ekrandan ayrılıyor: son görüldüğü an yazılıyor. */
+  touch(): void {
+    if (!this.#stale()) this.#write();
   }
 
   /** Satılan şehirden aday seçimine. */
@@ -209,8 +258,11 @@ export class Session {
     this.#tell();
   }
 
-  #pool(): Pool {
-    return this.#save.sold.length ? FULL_POOL : START_POOL;
+  #change(holding: Holding | null): boolean {
+    if (!holding) return false;
+    this.#save = { ...this.#save, holding };
+    this.#write();
+    return true;
   }
 
   #begin(setup: Setup | null): void {
@@ -219,16 +271,15 @@ export class Session {
     this.#write();
   }
 
-  #record(game: Game): void {
-    const { value, rival, stars } = result(game);
-    this.#save.sold = [...this.#save.sold, { no: game.setup.no, name: game.city.name, value: Math.round(value), rival: Math.round(rival), stars }];
-  }
-
   #load(): Save {
     this.#seen = this.disk.read();
-    const { save, newer } = parse(this.#seen, this.root);
+    const now = this.clock();
+    const { save, newer } = parse(this.#seen, this.root, now);
+    save.holding = comeBack(save.holding, save.root, now);
     if (newer) this.#trouble = 'newer';
     else if (this.#trouble === 'newer') this.#trouble = null;
+    const was = this.#save;
+    if (this.#game && was && JSON.stringify([was.setup, was.moves]) === JSON.stringify([save.setup, save.moves])) return save;
     this.#game = null;
     if (!save.setup) return save;
     // Kural değişmiş ya da kayıt bozulmuş olabilir: tutan hamleler korunuyor.
@@ -246,6 +297,7 @@ export class Session {
 
   #write(): void {
     // Açık kalmış eski sekme ya da önbellekteki eski sürüm, yeninin kaydını ezmiyor.
+    this.#save.holding = touch(this.holding, this.clock());
     if (this.#trouble !== 'newer') {
       const text = JSON.stringify(this.#save);
       const done = this.disk.write(text);

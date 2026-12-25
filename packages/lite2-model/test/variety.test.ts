@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, EFFECT, NEWS, NEWS_IDS, NEWS_ODDS, PART_HOURS, PLAN_EFFECT, PLAN_IDS, RIVAL, RIVAL_IDS, RULE_EFFECT, RULE_IDS, RULE_NEEDS, SALE_HOURS,
-  apply, buyoutCost, canPlace, cityIncome, cityOffers, describeCity, dealPreview, extraCost, idlePlan, neighbours, newGame, nightHours, own, paperOdds, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
+  apply, buyoutCost, canPlace, cityIncome, describeCity, dealPreview, extraCost, idlePlan, neighbours, newGame, nightHours, own, paperOdds, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
   type Board, type BuildingId, type City, type Game, type Level, type NewsId, type RivalId, type RivalTile, type RuleId, type Tile,
 } from '../src/index';
 import { FULL, NEW, THIRD, idleDay, run, setup } from './play';
@@ -54,9 +54,8 @@ test('eski kurulum yalnız eski listelerden çekiyor, yeni kurulumda hepsi çık
 
 test('yeni baskıda işe yaramayan kural çıkmıyor: Evler yoksa konut hamlesi, Park yoksa yeşil belediye', () => {
   for (let seed = 0; seed < 600; seed++) {
-    for (const city of [describeCity(seed, FULL, 2, 'town', 2), ...cityOffers(seed, FULL, 1, 2)]) {
-      for (const id of city.rules) assert.ok(!RULE_NEEDS[id] || city.deck.includes(RULE_NEEDS[id]!), `${seed}: ${id}`);
-    }
+    const city = describeCity(seed, FULL, 2, 'town', 2);
+    for (const id of city.rules) assert.ok(!RULE_NEEDS[id] || city.deck.includes(RULE_NEEDS[id]!), `${seed}: ${id}`);
   }
 });
 
