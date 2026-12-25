@@ -1,18 +1,18 @@
 /** Ekran: oturumu, sahneyi ve panelleri birbirine bağlıyor. Kural modelde, dokunuşun anlamı `pick`te, gösteri `show`da. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointer } from 'react';
-import { canPlace, cardPrice, own, preview, type Game, type Move } from '@capital/lite2-model';
+import { canPlace, cardPrice, own, preview, specReady, type Game, type Move } from '@capital/lite2-model';
 import { Board } from './Board';
 import { Header } from './Header';
 import { Panel } from './Panel';
-import { Evening, Lesson, Menu, Offers, Paper, Sale, type Night } from './Sheets';
+import { Evening, Lesson, Menu, Offers, Paper, Sale, Special, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
 import { lesson } from './lesson';
-import { NOTHING, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
+import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
 import type { Session } from './session';
-import { show, type Host } from './show';
-import { play as playSound, unlock, type Sound } from './sound';
+import { rivalLine, show, type Host } from './show';
+import { buzz, play as playSound, unlock, type Sound } from './sound';
 import { money, signed } from './text/format';
 import { tr } from './text/tr';
 
@@ -39,6 +39,10 @@ export function App({ session }: { session: Session }) {
   const [menu, setMenu] = useState(false);
   const [toast, setToast] = useState('');
   const [night, setNight] = useState<Night | null>(null);
+  /** Uzmanlığı sorulan dükkânın arsası. */
+  const [special, setSpecial] = useState<number | null>(null);
+  /** Son gecenin uzmanlık sorusunu geçti. */
+  const [passed, setPassed] = useState(false);
   const [drag, setDrag] = useState<{ x: number; y: number; text: string; bad: boolean } | null>(null);
 
   const drawn = useRef<Game | null>(null);
@@ -49,7 +53,11 @@ export function App({ session }: { session: Session }) {
   const session_ = useRef(session);
   session_.current = session;
   const calm = useCallback(() => session_.current.settings.calm || reduced.matches, []);
-  const sound = useCallback((name: Sound) => playSound(name, session_.current.settings.sound), []);
+  const sound = useCallback((name: Sound) => {
+    const { settings } = session_.current;
+    playSound(name, settings.sound);
+    if (settings.buzz) buzz(name);
+  }, []);
 
   const hush = useRef(0);
   const say = useCallback((text: string) => {
@@ -100,6 +108,8 @@ export function App({ session }: { session: Session }) {
     drawn.current = game;
     setView(game);
     setPick(NOTHING);
+    setSpecial(null);
+    setPassed(false);
     setBusy(false);
     // Bu değişikliğin nedenini anlatan yazı kalıyor, eski şehrinki siliniyor.
     if (again) setToast((was) => (was === tr.otherTab ? was : ''));
@@ -182,6 +192,7 @@ export function App({ session }: { session: Session }) {
     if (!stage || busy) return;
     const out = session.play(move);
     setPick(NOTHING);
+    setSpecial(null);
     if (!out.ok) return refuse(out.reason);
     const { before, after } = out;
     drawn.current = after;
@@ -190,7 +201,8 @@ export function App({ session }: { session: Session }) {
     else {
       setView(after);
       setCash({ value: after.cash, ms: calm() ? 0 : 500 });
-      if (move[0] !== 'place') sound(move[0] === 'sell' ? 'coin' : 'tap');
+      // Kurmanın, satışın ve uzmanlığın sesi gösterinin içinde.
+      if (move[0] !== 'place' && move[0] !== 'deal' && move[0] !== 'spec') sound(move[0] === 'sell' ? 'coin' : 'tap');
     }
     if (move[0] === 'sell') {
       say(`${tr.sell}: ${signed(after.cash - before.cash)}`);
@@ -201,7 +213,7 @@ export function App({ session }: { session: Session }) {
       const list = cues(before, move, after);
       const gain = after.cash - before.cash;
       const rival = list.find((cue) => cue.t === 'rival');
-      setNight({ gain, rival: rival ? tr.rivalNight[rival.why](tr.rival[after.city.rival].name) : null });
+      setNight({ gain, rival: rival ? rivalLine(rival, tr.rival[after.city.rival].name) : null });
     }
     const mine = epoch.current;
     playing.current += 1;
@@ -209,7 +221,10 @@ export function App({ session }: { session: Session }) {
       .then(() => (epoch.current === mine ? show(stage, before, move, after, host) : undefined))
       .then(() => {
         playing.current -= 1;
-        if (!long || epoch.current !== mine) return;
+        if (epoch.current !== mine) return;
+        // Üçüncü seviye önce tahtada görülüyor, sonra soruluyor; oyuncu bu arada oynadıysa sormuyor, seçim binanın bilgisinde.
+        if (move[0] === 'place' && drawn.current === after && specReady(after, move[2])) setSpecial(move[2]);
+        if (!long) return;
         setView(after);
         setCash((was) => (was.value === after.cash ? was : { value: after.cash, ms: 0 }));
         setBusy(false);
@@ -357,16 +372,18 @@ export function App({ session }: { session: Session }) {
 
   // ---------------------------------------------------------------- çizim
   const ready = !!stage && !busy;
+  const asking = view && askSpec(view, special, passed);
   const page =
     !ready ? null
     : !view ? (game ? null : <Offers session={session} onMenu={() => setMenu(true)} />)
     : view.phase === 'paper' ? <Paper key={view.day} g={view} night={view.day > 1 ? night : null} play={act} />
+    : asking !== null ? <Special key={`${view.day} ${asking}`} g={view} tile={asking} play={act} onClose={() => (view.phase === 'night' ? setPassed(true) : setSpecial(null))} />
     : view.phase === 'night' ? <Evening key={view.day} g={view} play={act} />
     : view.phase === 'end' ? <Sale g={view} onNext={() => session.leave()} />
     : null;
   // Kart ya da arsa seçiliyken panel oyuncunun kendi dokunuşuyla açıldı: beklemiyor. Seçim kalkınca yerine zamanı ilerleten düğmeler geliyor.
   const idle = pick.card === null && pick.info === null && pick.moving === null;
-  const fresh = menu ? 'menu' : page ? `sayfa ${view ? `${view.day} ${view.phase}` : session.no}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
+  const fresh = menu ? 'menu' : page ? `sayfa ${view ? `${view.day} ${view.phase} ${asking ?? ''}` : session.no}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
   useLayoutEffect(() => {
     if (!fresh) return;
     const open = (): void => {
@@ -388,7 +405,7 @@ export function App({ session }: { session: Session }) {
           {stage && <Board g={view} stage={stage} marks={list} onTile={onTile} />}
           <div ref={dock} className="dock">
             {taught && !page && <Lesson key={taught.id} text={taught.text} onAsk={asked} onSkip={taught.id === 'pickCard' ? () => session.skip() : undefined} />}
-            {!busy && <Panel g={view} pick={pick} faces={faces} setPick={setPick} play={act} onCard={onCard} onGrab={onGrab} />}
+            {!busy && <Panel g={view} pick={pick} faces={faces} setPick={setPick} play={act} onCard={onCard} onGrab={onGrab} onSpec={setSpecial} />}
           </div>
         </div>
       )}

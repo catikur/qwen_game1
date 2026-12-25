@@ -60,7 +60,7 @@ test('akşamın gösterisi 1,5 saniye: saniyede 10 kare çizen telefonda da; par
     clock.tick(10_000);
     const floats: number[] = [];
     const none = () => undefined;
-    const stage = { tween: (ms: number, step: (t: number) => void, ease = flat) => clock.add(ms, step, ease), light: (_: unknown, ms: number) => clock.add(ms, none, flat), goods: none, pulse: none, flag: none, roads: none } as unknown as Stage;
+    const stage = { tween: (ms: number, step: (t: number) => void, ease = flat) => clock.add(ms, step, ease), light: (_: unknown, ms: number) => clock.add(ms, none, flat), goods: none, pulse: none, signs: none, roads: none } as unknown as Stage;
     const host: Host = { say: none, float: (i) => void floats.push(i), count: none, sound: none };
     const took = await play(clock, frame, show(stage, before, ['next'], out.game, host));
     assert.ok(took <= 1500 + 2 * frame + 50, `${frame} ms kare: ${took} ms`);

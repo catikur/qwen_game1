@@ -42,13 +42,13 @@ test('gazete ikinci gün açılıyor: birinci gün kartla başlıyor, öğlen ha
 
 test('rakip üçüncü günün sabahında bayrak dikiyor, o gece kuruyor', () => {
   const rivals = (game: Game): number => game.tiles.filter((tile) => tile && !own(tile)).length;
-  assert.deepEqual([1, 2, 3].map((day) => [morning(day).rival.next !== null, rivals(morning(day))]), [[false, 0], [false, 0], [true, 0]]);
+  assert.deepEqual([1, 2, 3].map((day) => [morning(day).rival.next.length > 0, rivals(morning(day))]), [[false, 0], [false, 0], [true, 0]]);
   const fourth = morning(4);
   assert.equal(rivals(fourth), 1);
-  const built = fourth.tiles[morning(3).rival.next!];
+  const built = fourth.tiles[morning(3).rival.next[0]!];
   assert.ok(built && 'rival' in built, 'bayraklı arsaya kurdu');
   // Meydanı istiyor (×1,5); yalnız iki gece kurduğu için binası kasabadakinin 2,2 katı.
-  assert.equal(fourth.city.land[morning(3).rival.next!], 'plaza');
+  assert.equal(fourth.city.land[morning(3).rival.next[0]!], 'plaza');
   assert.ok(Math.abs(built.rate - 80 * 1.5 * 2.2) < 1e-9);
 });
 

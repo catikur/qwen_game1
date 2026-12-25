@@ -5,23 +5,29 @@ import {
   buyoutCost,
   canPlace,
   cardPrice,
+  dealPreview,
   extraCost,
   fits,
   freshCost,
+  movePreview,
   own,
   preview,
-  rivalRate,
+  rivalTileRate,
   silence,
+  specReady,
+  specsOf,
   stepGain,
   stockWorth,
   tileIncome,
-  WHOLESALE,
+  wholesaleOf,
   type BuildingId,
   type Card,
+  type Change,
   type Game,
   type Move,
   type Reason,
 } from '@capital/lite2-model';
+import { flagsOf } from './cues';
 import { joined } from './why';
 import { Icon, Shape } from './icons';
 import { NOTHING, type Pick } from './pick';
@@ -38,6 +44,8 @@ export interface PanelProps {
   play: (move: Move) => void;
   onCard: (card: number) => void;
   onGrab: (event: PointerEvent, card: number) => void;
+  /** Uzmanlık sayfasını açıyor. */
+  onSpec: (tile: number) => void;
 }
 
 function Face({ card, faces }: { card: Card | 'rival'; faces: Map<string, string> }) {
@@ -115,14 +123,60 @@ function Hand({ g, pick, faces, setPick, play, onCard, onGrab }: PanelProps) {
   );
 }
 
+/** Binanın yeni yerinde ne kazanacağı ve kimi etkilediği: kart konurken de taşınırken de. */
+function Effects({ g, k, at, seen, children }: { g: Game; k: BuildingId; at: number; seen: Change; children?: ReactNode }) {
+  const earns = BUILDINGS[k].base > 0;
+  const today = Math.abs(seen.today.delta - seen.delta) >= 0.5;
+  const others = seen.others.filter(({ delta }) => Math.abs(delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  return (
+    <Why reasons={earns ? seen.own.reasons : []}>
+      {!earns && <li className="plain">{tr.noIncome}</li>}
+      {today && <li className="plain" data-today={Math.round(seen.today.delta)}>{tr.todayGain(seen.today.delta)}</li>}
+      {earns && today && seen.today.reasons.map((r, n) => <li key={`bugün ${n}`} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
+      {others.map(({ tile, delta }) => <li key={tile} className={delta < 0 ? 'bad' : ''}>{tr.building[own(g.tiles[tile])!.k].name} {signed(delta)}</li>)}
+      <Silent g={g} k={k} at={at} />
+      {children}
+      {flagsOf(g).includes(at) && <li className="flagged"><Icon name="flag" />{tr.grabFlag}</li>}
+    </Why>
+  );
+}
+
+/** Taşırken: önce yer seçiliyor, sonra farkı görünüyor. */
+function Moving({ g, pick, faces, setPick, play }: PanelProps) {
+  const from = pick.moving!;
+  const mine = own(g.tiles[from])!;
+  const seen = pick.tile === null ? null : movePreview(g, from, pick.tile);
+  if (!seen) {
+    return (
+      <div className="ask">
+        <p><strong>{tr.chooseSpot(tr.building[mine.k].name)}</strong><span className="go">{tr.chooseSpotNote}</span></p>
+        <button className="small" onClick={() => setPick(NOTHING)}><span>{tr.cancel}</span></button>
+      </div>
+    );
+  }
+  return (
+    <>
+      <div className="about">
+        <Face card={mine} faces={faces} />
+        <h2>{tr.building[mine.k].name}<small> · {tr.level(mine.l)}</small></h2>
+        <p className={seen.delta < 0 ? 'big minus' : 'big'} data-delta={Math.round(seen.delta)}>{tr.perHourGain(seen.delta)}</p>
+        <p className="soft">{tr.moveNote(g.moves)}</p>
+      </div>
+      <Effects g={g} k={mine.k} at={pick.tile!} seen={seen} />
+      <div className="buttons">
+        <button onClick={() => setPick({ ...NOTHING, moving: from })}>{tr.cancel}</button>
+        <button className="main" disabled={g.moves < 1} onClick={() => play(['move', from, pick.tile!])}>{tr.moveHere}</button>
+      </div>
+    </>
+  );
+}
+
 function Preview({ g, pick, faces, setPick, play }: PanelProps) {
   const tile = pick.tile!;
   const card = g.hand[pick.card!]!;
   const seen = preview(g, pick.card!, tile);
   if (!seen) return null;
   const poor = seen.cost > g.cash;
-  const earns = BUILDINGS[card.k].base > 0;
-  const others = seen.others.filter(({ delta }) => Math.abs(delta) >= 0.5).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
   return (
     <>
       <div className="about">
@@ -131,14 +185,9 @@ function Preview({ g, pick, faces, setPick, play }: PanelProps) {
         <p className={seen.delta < 0 ? 'big minus' : 'big'} data-delta={Math.round(seen.delta)}>{tr.perHourGain(seen.delta)}</p>
         <p className="soft">{tr.price(seen.cost)}</p>
       </div>
-      <Why reasons={earns ? seen.own.reasons : []}>
-        {!earns && <li className="plain">{tr.noIncome}</li>}
-        {Math.abs(seen.today.delta - seen.delta) >= 0.5 && <li className="plain" data-today={Math.round(seen.today.delta)}>{tr.todayGain(seen.today.delta)}</li>}
-        {earns && Math.abs(seen.today.delta - seen.delta) >= 0.5 && seen.today.reasons.map((r, n) => <li key={`bugün ${n}`} className={bad(r) ? 'bad' : ''}>{tr.reason(r)}</li>)}
-        {others.map(({ tile: i, delta }) => <li key={i} className={delta < 0 ? 'bad' : ''}>{tr.building[own(g.tiles[i])!.k].name} {signed(delta)}</li>)}
-        <Silent g={g} k={card.k} at={tile} />
-        {g.rival.next === tile && !g.tiles[tile] && <li className="flagged"><Icon name="flag" />{tr.grabFlag}</li>}
-      </Why>
+      <Effects g={g} k={card.k} at={tile} seen={seen}>
+        {seen.level === 3 && g.setup.edition && specsOf(g, tile).length > 0 && <li className="plain">{tr.specSoon}</li>}
+      </Effects>
       <div className="buttons">
         <button onClick={() => setPick({ ...NOTHING, card: pick.card })}>{tr.cancel}</button>
         <button className="main" disabled={poor} onClick={() => play(['place', pick.card!, tile])}>{poor ? tr.poor : own(g.tiles[tile]) ? tr.grow : tr.build}</button>
@@ -147,7 +196,7 @@ function Preview({ g, pick, faces, setPick, play }: PanelProps) {
   );
 }
 
-function Info({ g, pick, faces, setPick, play }: PanelProps) {
+function Info({ g, pick, faces, setPick, play, onSpec }: PanelProps) {
   const i = pick.info!;
   const tile = g.tiles[i];
   const mine = own(tile);
@@ -155,44 +204,53 @@ function Info({ g, pick, faces, setPick, play }: PanelProps) {
   const playing = g.phase === 'card' || g.phase === 'done';
   const close = <button onClick={() => setPick(NOTHING)}>{tr.close}</button>;
   const ground = kind && <li className="plain">{tr.land[kind].name}</li>;
+  const rival = tr.rival[g.city.rival];
   if (mine) {
     const { reasons, rate, stocked } = tileIncome(g, i);
     const worth = stockWorth(g, i);
-    const waited = Math.min(WHOLESALE.length - 1, g.day - (mine.since ?? g.day));
+    const steps = wholesaleOf(mine);
+    const waited = Math.min(steps.length - 1, g.day - (mine.since ?? g.day));
+    const deal = playing ? dealPreview(g) : null;
     return (
       <>
         <div className="about">
           <Face card={{ k: mine.k, color: mine.color }} faces={faces} />
           <h2>{tr.building[mine.k].name}<small> · {tr.level(mine.l)}</small></h2>
           <p className="big">{stocked ? tr.stockHour(rate) : BUILDINGS[mine.k].base ? tr.perHour(rate) : tr.noIncome}</p>
-          <p className="soft">{tr.building[mine.k].note}</p>
+          <p className="soft">{mine.spec ? `${tr.spec[mine.spec].name}: ${tr.spec[mine.spec].note}` : tr.building[mine.k].note}</p>
         </div>
         <Why reasons={BUILDINGS[mine.k].base ? reasons : []}>
           {!reasons.length && ground}
           <Silent g={g} k={mine.k} at={i} />
-          {mine.k !== 'dealer' && stocked && worth > 0 && <li className="plain">{tr.stock(money(worth), WHOLESALE[waited]!)}</li>}
-          {mine.k !== 'dealer' && stocked && worth > 0 && g.day < g.city.days && <li className="plain">{WHOLESALE[waited + 1] ? tr.stockWait(WHOLESALE[waited + 1]!) : tr.stockFull}</li>}
+          {mine.k !== 'dealer' && worth > 0 && <li className="plain">{tr.stock(money(worth), steps[waited]!)}</li>}
+          {mine.k !== 'dealer' && worth > 0 && g.day < g.city.days && <li className="plain">{steps[waited + 1] ? tr.stockWait(steps[waited + 1]!) : tr.stockFull}</li>}
           {mine.k === 'dealer' && worth > 0 && <li className="plain">{tr.evening(money(worth))}</li>}
         </Why>
+        {deal?.tile === i && (
+          <div className="deal">
+            <p><b>{tr.offer(rival.name, money(deal.cash))}</b> {tr.offerLoss(-deal.delta)}</p>
+            <button data-deal onClick={() => play(['deal'])}>{tr.accept}</button>
+          </div>
+        )}
         <div className="buttons">
           {close}
           {playing && <button disabled={g.moves < 1} onClick={() => setPick({ ...NOTHING, moving: i })}>{tr.move}<small>{tr.moveNote(g.moves)}</small></button>}
+          {playing && specReady(g, i) && <button className="main" data-special onClick={() => onSpec(i)}>{tr.specialise}<small>{tr.specialiseNote}</small></button>}
           {mine.k === 'shoe' && worth > 0 && <button className="main" onClick={() => play(['sell', i])}>{tr.sell}<small>{money(worth)}</small></button>}
         </div>
       </>
     );
   }
-  const rival = tr.rival[g.city.rival];
   if (tile && 'rival' in tile) {
     const cost = buyoutCost(g, i);
-    const total = g.tiles.reduce((sum, t) => sum + (t && 'rival' in t ? t.rate : 0), 0);
     return (
       <>
         <div className="about">
           <Face card="rival" faces={faces} />
           <h2>{tr.rivalBuilding}</h2>
-          <p className="big minus">{tr.perHour((rivalRate(g) * tile.rate) / total)}</p>
+          <p className="big minus">{tr.perHour(rivalTileRate(g, i))}</p>
           <p className="soft">{tile.copy ? tr.rivalCopy(tr.building[tile.copy].name) : `${rival.name}, ${rival.job}. ${rival.note}`}</p>
+          {tile.paid !== undefined && <p className="soft">{tr.paid}</p>}
         </div>
         <div className="buttons">
           {close}
@@ -206,7 +264,7 @@ function Info({ g, pick, faces, setPick, play }: PanelProps) {
       <div className="about bare">
         <h2>{kind ? tr.land[kind].name : tr.emptyLot}</h2>
         <p className="soft">{kind ? tr.land[kind].note : tr.emptyLotNote}</p>
-        {g.rival.next === i && <p className="flagged"><Icon name="flag" />{tr.flagNote(rival.name)}</p>}
+        {flagsOf(g).includes(i) && <p className="flagged"><Icon name="flag" />{tr.flagNote(rival.name)}</p>}
       </div>
       <div className="buttons">{close}</div>
     </>
@@ -226,15 +284,9 @@ function Done({ g, play }: PanelProps) {
 }
 
 export function Panel(props: PanelProps) {
-  const { g, pick, setPick } = props;
-  const moving = pick.moving === null ? null : own(g.tiles[pick.moving]);
+  const { g, pick } = props;
   const body =
-    moving ? (
-      <div className="ask">
-        <p><strong>{tr.chooseSpot(tr.building[moving.k].name)}</strong></p>
-        <button className="small" onClick={() => setPick(NOTHING)}><span>{tr.cancel}</span></button>
-      </div>
-    )
+    pick.moving !== null && own(g.tiles[pick.moving]) ? <Moving {...props} />
     : pick.info !== null ? <Info {...props} />
     : g.phase === 'card' && pick.card !== null && pick.tile !== null ? <Preview {...props} />
     : g.phase === 'card' ? <Hand {...props} />

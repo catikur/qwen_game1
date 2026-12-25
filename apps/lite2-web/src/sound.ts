@@ -1,4 +1,4 @@
-/** Sesler: dosya yok, her biri birkaç kısa nota. Ses açılamazsa oyun sessiz sürüyor. */
+/** Sesler ve titreşim. Ses dosyası yok, her biri birkaç kısa nota; ses açılamazsa oyun sessiz sürüyor. */
 export type Sound = 'tap' | 'build' | 'grow' | 'coin' | 'link' | 'chain' | 'news' | 'rival' | 'night' | 'morning' | 'sold' | 'refuse';
 
 /** [frekans, başlangıç sn, süre sn, ses, bitiş frekansı?] */
@@ -48,4 +48,14 @@ export function play(sound: Sound, level: 0 | 1 | 2 | 3): void {
     tone.start(start);
     tone.stop(start + length + 0.02);
   }
+}
+
+/** Titreyebilen cihaz: dokunmatik telefon. Masaüstü tarayıcı da `vibrate` tanıyor ama titremiyor. */
+export const canBuzz = (): boolean => typeof navigator !== 'undefined' && 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
+/** Milisaniye: [titre, dur, titre …]. Dokunuş ve para sessiz: sürekli titreyen telefon yoruyor. */
+const BUZZ: Partial<Record<Sound, number[]>> = { build: [14], grow: [10], link: [12], chain: [12, 50, 12, 50, 30], news: [18], rival: [26, 60, 26], sold: [16, 70, 16, 70, 45], refuse: [20, 40, 20] };
+
+export function buzz(sound: Sound): void {
+  const pattern = BUZZ[sound];
+  if (pattern && canBuzz()) navigator.vibrate(pattern);
 }

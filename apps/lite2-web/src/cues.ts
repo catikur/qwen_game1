@@ -3,7 +3,7 @@
  * hesaplamıyor, hamleden önceki ve sonraki durumu karşılaştırıyor; böylece
  * ekranda görünen ile kasaya giren her zaman aynı.
  */
-import { BUILDINGS, CITY_PLAN, haulsOf, own, stepGain, supplyOf, type FamilyId, type Game, type Move, type NewsId } from '@capital/lite2-model';
+import { BUILDINGS, haulsOf, own, rivalTileRate, stepGain, supplyOf, type BuildingId, type FamilyId, type Game, type Move, type NewsId, type SpecId } from '@capital/lite2-model';
 
 export type Light = 'morning' | 'noon' | 'evening' | 'night';
 export type Cue =
@@ -16,15 +16,22 @@ export type Cue =
   | { t: 'earn'; night: boolean; hours: number; total: number; tiles: [number, number][] }
   | { t: 'light'; to: Light }
   | { t: 'news'; id: NewsId; ready: boolean }
-  | { t: 'rival'; i: number | null; why: 'flag' | 'elsewhere' | 'none' }
+  /** Rakibin gece kurdukları: arsa ve bayraklı mıydı. Boş: kurmak istedi, kuramadı. */
+  | { t: 'rival'; built: [number, boolean][] }
+  /** Bina Ela'ya satıldı. */
+  | { t: 'dealt'; i: number; k: BuildingId; cash: number }
+  | { t: 'special'; i: number; spec: SpecId }
   | { t: 'sold' };
 
 export function lightOf(g: Game): Light {
   return g.phase === 'night' || g.phase === 'end' ? 'night' : (['morning', 'noon', 'evening'] as const)[g.part];
 }
 
-/** Rakibin bu gece kuracağı arsa. Oyuncu orayı kaptıysa bayrak kalkıyor; model niyeti geceye kadar saklıyor. */
-export const flagOf = (g: Game): number | null => (g.phase === 'end' || g.rival.next === null || g.tiles[g.rival.next] ? null : g.rival.next);
+/** Rakibin bu gece kuracağı arsalar. Oyuncu birini kaptıysa bayrağı kalkıyor; model niyeti geceye kadar saklıyor. */
+export const flagsOf = (g: Game): number[] => (g.phase === 'end' ? [] : g.rival.next.filter((i) => !g.tiles[i]));
+
+/** Ela'nın bugün almak istediği bina; yalnız satılabilirken. */
+export const offerAt = (g: Game): number | null => (g.phase === 'paper' || g.phase === 'card' || g.phase === 'done' ? (g.rival.offer?.tile ?? null) : null);
 
 /** Aracın gideceği komşular: tarladan işlemeye, işlemeden dükkâna; arada depo varsa ona uğruyor. */
 export function links(g: Game): { from: number; to: number; family: FamilyId }[] {
@@ -43,17 +50,25 @@ function linked(before: Game, after: Game, was: (shop: number) => number): Cue[]
   });
 }
 
-/** Kasaya giren para, onu kazanan binalara bölünmüş. */
+/** Kasaya giren para, onu kazanan binalara bölünmüş; rakipten alınan pay onun binalarının üstünde. */
 function earned(before: Game, move: Move, after: Game): Cue {
   const night = move[0] === 'sleep';
-  const { hours, tiles } = stepGain(before, night ? (before.plans[move[1] as number] ?? null) : null);
-  return { t: 'earn', night, hours, total: after.cash - before.cash, tiles };
+  const plan = night ? (before.plans[move[1] as number] ?? null) : null;
+  const { hours, tiles, total } = stepGain(before, plan);
+  const taken = total - tiles.reduce((sum, [, x]) => sum + x, 0);
+  const rates = plan === 'poach' ? before.tiles.flatMap((tile, i): [number, number][] => (tile && 'rival' in tile ? [[i, rivalTileRate(before, i)]] : [])) : [];
+  const all = rates.reduce((sum, [, x]) => sum + x, 0);
+  return { t: 'earn', night, hours, total: after.cash - before.cash, tiles: [...tiles, ...rates.map(([i, x]): [number, number] => [i, (taken * x) / all])] };
 }
+/** Haber bu hamleyle gerçek oldu: öğlen, erken baskıda sabah. */
+const turned = (before: Game, after: Game): Cue[] => (after.live && !before.live ? [{ t: 'news', id: after.live.id, ready: after.live.ready }] : []);
 
 export function cues(before: Game, move: Move, after: Game): Cue[] {
-  const flag = before.rival.next;
-  const claimed = (i: number): Cue[] => (i === flag && !before.tiles[i] ? [{ t: 'claimed' }] : []);
+  const flags = before.rival.next;
+  const claimed = (i: number): Cue[] => (flags.includes(i) && !before.tiles[i] ? [{ t: 'claimed' }] : []);
   switch (move[0]) {
+    case 'ready':
+      return turned(before, after);
     case 'place': {
       const i = move[2];
       return [{ t: 'tile', i, how: before.tiles[i] ? 'grow' : 'drop' }, ...linked(before, after, (shop) => shop), ...claimed(i)];
@@ -64,16 +79,17 @@ export function cues(before: Game, move: Move, after: Game): Cue[] {
     }
     case 'buyout':
       return [{ t: 'tile', i: move[1], how: 'gone' }];
-    case 'next': {
-      const out = [earned(before, move, after), { t: 'light', to: lightOf(after) } as const];
-      return after.live && !before.live ? [...out, { t: 'news', id: after.live.id, ready: after.live.ready }] : out;
+    case 'deal': {
+      const i = before.rival.offer!.tile;
+      return [{ t: 'dealt', i, k: own(before.tiles[i])!.k, cash: after.cash - before.cash }];
     }
+    case 'spec':
+      return [{ t: 'special', i: move[1], spec: own(after.tiles[move[1]])!.spec! }];
+    case 'next':
+      return [earned(before, move, after), { t: 'light', to: lightOf(after) }, ...turned(before, after)];
     case 'sleep': {
       const out: Cue[] = [earned(before, move, after)];
-      if (before.day >= CITY_PLAN[before.city.kind].opens.rival) {
-        const i = after.tiles.findIndex((tile, j) => tile && 'rival' in tile && !before.tiles[j]);
-        out.push(i < 0 ? { t: 'rival', i: null, why: 'none' } : { t: 'rival', i, why: i === flag ? 'flag' : 'elsewhere' });
-      }
+      if (flags.length) out.push({ t: 'rival', built: after.tiles.flatMap((tile, i): [number, boolean][] => (tile && 'rival' in tile && !before.tiles[i] ? [[i, flags.includes(i)]] : [])) });
       return [...out, after.phase === 'end' ? { t: 'sold' } : { t: 'light', to: 'morning' }];
     }
     default:

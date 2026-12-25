@@ -1,6 +1,6 @@
 /** Gösteri: `cues` sırasını sahnede oynatıyor. Bitince sahne yeni durumla aynı. */
 import { BUILDINGS, own, type Game, type Move } from '@capital/lite2-model';
-import { cues, flagOf, links, type Cue } from './cues';
+import { cues, flagsOf, links, offerAt, type Cue } from './cues';
 import { FAMILY_COLOR } from './scene/buildings';
 import type { Stage } from './scene/stage';
 import type { Sound } from './sound';
@@ -20,6 +20,12 @@ export interface Host {
 const FLOATS = 6;
 /** Paraların uçuş arası, ms. */
 const FLOAT_GAP = 110;
+
+/** Rakibin gecesi tek cümlede: gösteride ve sabahki gazetede aynı. */
+export function rivalLine({ built }: Extract<Cue, { t: 'rival' }>, name: string): string {
+  const flagged = built.filter(([, on]) => on).length;
+  return tr.rivalNight(name, flagged, built.length - flagged);
+}
 
 export async function show(stage: Stage, before: Game, move: Move, after: Game, host: Host): Promise<void> {
   const list = cues(before, move, after);
@@ -66,6 +72,7 @@ export async function show(stage: Stage, before: Game, move: Move, after: Game, 
         }
         break;
       case 'moved':
+        if (offerAt(before) === cue.from) stage.signs(flagsOf(before), null);
         void stage.tile(cue.from, null, 'set');
         void pause(330).then(() => host.sound('build'));
         await stage.tile(cue.to, after.tiles[cue.to]!, 'drop');
@@ -82,7 +89,7 @@ export async function show(stage: Stage, before: Game, move: Move, after: Game, 
         break;
       }
       case 'claimed':
-        stage.flag(null);
+        stage.signs(flagsOf(after), offerAt(after));
         host.say(tr.say.claimed);
         break;
       case 'earn':
@@ -104,14 +111,36 @@ export async function show(stage: Stage, before: Game, move: Move, after: Game, 
         break;
       }
       case 'rival':
-        stage.flag(null);
-        host.say(tr.rivalNight[cue.why](rival));
-        if (cue.i !== null) {
-          void pause(330).then(() => host.sound('rival'));
-          await stage.tile(cue.i, after.tiles[cue.i]!, 'drop');
-          stage.glow([cue.i], true);
+        stage.signs([], null);
+        host.say(rivalLine(cue, rival));
+        if (cue.built.length) {
+          // İki bina art arda iniyor: ikisi de görülsün.
+          await Promise.all(
+            cue.built.map(async ([i], order) => {
+              await pause(1 + order * 320);
+              void pause(330).then(() => host.sound('rival'));
+              await stage.tile(i, after.tiles[i]!, 'drop');
+              stage.glow([i], true);
+            }),
+          );
           await pause(700);
         } else await pause(900);
+        break;
+      case 'dealt':
+        stage.signs(flagsOf(after), null);
+        host.count(600);
+        host.float(cue.i, signed(cue.cash));
+        host.sound('coin');
+        host.say(tr.say.dealt(tr.building[cue.k].name, cue.cash));
+        void pause(330).then(() => host.sound('rival'));
+        await stage.tile(cue.i, after.tiles[cue.i]!, 'drop');
+        stage.glow([cue.i], true);
+        break;
+      case 'special':
+        host.sound('chain');
+        host.say(tr.say.special(name(cue.i), tr.spec[cue.spec].name));
+        stage.confetti(cue.i);
+        await stage.tile(cue.i, after.tiles[cue.i]!, 'grow');
         break;
       case 'sold':
         host.sound('sold');
@@ -120,6 +149,6 @@ export async function show(stage: Stage, before: Game, move: Move, after: Game, 
         break;
     }
   }
-  stage.flag(flagOf(after));
+  stage.signs(flagsOf(after), offerAt(after));
   if (list.length) stage.roads(links(after));
 }

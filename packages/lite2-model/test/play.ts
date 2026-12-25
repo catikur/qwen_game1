@@ -1,9 +1,11 @@
 /** Testlerin ortak oyuncusu: kurallara uygun rastgele hamleler. */
-import { FAMILY_IDS, SPECIAL_IDS, apply, canPlace, newGame, stream, type Game, type Move, type Pool, type Setup } from '../src/index';
+import { FAMILY_IDS, SPECIAL_IDS, apply, canPlace, newGame, specReady, stream, type Game, type Move, type Pool, type Setup } from '../src/index';
 
 /** Tur 123'ün destesi: kayıtlı şehirler bununla kuruldu, izleri değişmiyor. */
 export const POOL: Pool = { families: ['bread', 'coffee', 'fashion', 'leather'], specials: ['house', 'park', 'turbine', 'market'] };
 export const FULL: Pool = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
+/** Tur 125'in kurulumu: bütün aileler, bütün rakipler, haberler, kurallar, planlar ve uzmanlıklar. */
+export const NEW: Partial<Setup> = { pool: FULL, edition: 2 };
 export const setup = (seed: number, over: Partial<Setup> = {}): Setup => ({ kind: 'town', seed, no: 1, pool: POOL, masters: [], rules: 1, fixedHands: false, ...over });
 
 /** Bütün oyunu rastgele oynar; `see` her durumda çağrılıyor. Yalnız kabul edilen hamleler dönüyor. */
@@ -26,6 +28,10 @@ export function randomGame(options: Setup, player: number, see: (game: Game) => 
       options2.push(['pass'], ['fresh'], ['move', rng.int(25), rng.int(25)], ['buyout', rng.int(25)], ['sell', rng.int(25)]);
     }
     if (game.phase === 'done') options2.push(['next'], ['next'], ['extra'], ['sell', rng.int(25)], ['buyout', rng.int(25)], ['move', rng.int(25), rng.int(25)]);
+    if (options.edition === 2 && game.phase !== 'paper') {
+      if (game.rival.offer) options2.push(['deal']);
+      game.tiles.forEach((_, i) => specReady(game, i) && options2.push(['spec', i, rng.int(2)]));
+    }
     const move = rng.pick(options2);
     const result = apply(game, move);
     if (!result.ok) continue;

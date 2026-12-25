@@ -369,7 +369,22 @@ function banner(g: Group, coat: string, x: number, z: number, h: number, name = 
   if (name) group(g, x, h, z).name = name;
 }
 
-export function building(k: BuildingId, l: Level, color: Color = 0): Group {
+/** Uzman dükkânın köşesindeki nişan: birinci yol yıldız, ikincisi baklava. */
+const STAR = Array.from({ length: 10 }, (_, i): [number, number] => {
+  const r = i % 2 ? 0.045 : 0.1;
+  return [Math.sin((i * Math.PI) / 5) * r, Math.cos((i * Math.PI) / 5) * r];
+});
+const DIAMOND: [number, number][] = [[0, 0.1], [0.075, 0], [0, -0.1], [-0.075, 0]];
+function badge(g: Group, path: 0 | 1): void {
+  const b = group(g, 0.36, 0, 0.38);
+  cyl(b, WHITE, 0.014, 0.014, 0.6, 0, 0.02, 0, 7);
+  const plate = cyl(b, path ? '#1f8f86' : '#7c4dd6', 0.125, 0.125, 0.026, 0, 0.6, 0, 20);
+  plate.rotation.x = Math.PI / 2;
+  slab(b, { color: '#ffd75e', glow: 0.5 }, path ? DIAMOND : STAR, 0.03, 0, 0.613, 0.012);
+}
+
+/** `path`: üçüncü seviyede seçilen uzmanlığın sırası. */
+export function building(k: BuildingId, l: Level, color: Color = 0, path?: 0 | 1): Group {
   const g = new Group();
   // Taban: toprak, taş, altın kenarlı mermer.
   if (l === 3) box(g, GOLD, 0.96, 0.03, 0.96, 0, -0.012, 0, 0.03);
@@ -377,6 +392,7 @@ export function building(k: BuildingId, l: Level, color: Color = 0): Group {
   box(g, ['', '#e6cfa0', '#f5e8cf', '#fff8e6'][l]!, size, 0.034, size, 0, 0, 0, 0.03);
   MODEL[k](group(g, 0, 0.032, 0, l === 1 ? 0.9 : 1), l, color);
   if (l === 3) for (const [x, z] of [[-0.42, 0.42], [0.42, -0.42]] as const) lamp(g, x, z);
+  if (path !== undefined) badge(g, path);
   return bake(g);
 }
 
@@ -410,6 +426,20 @@ export function flagpole(): Group {
   sph(g, GOLD, 0.03, 0, 0.74, 0, 9);
   slab(g, { color: RIVAL_COLOR, glow: 0.35 }, [[0, 0], [0.34, 0.1], [0, 0.2]], 0.02, 0.012, 0.5, 0);
   group(g, 0, 0.7, 0).name = 'rival-flag';
+  return bake(g, { shade: false });
+}
+
+/** Ela'nın almak istediği binanın köşesindeki tabela: kırmızı çerçevede altın para. */
+export function offerSign(): Group {
+  const g = new Group();
+  cyl(g, WHITE, 0.016, 0.016, 0.72, 0, 0, 0, 8);
+  box(g, { color: RIVAL_COLOR, glow: 0.35 }, 0.32, 0.3, 0.03, 0, 0.62, 0, 0.012);
+  box(g, { color: '#ffffff', glow: 0.25 }, 0.27, 0.25, 0.036, 0, 0.645, 0, 0.012);
+  const coin = cyl(g, { color: '#ffc02e', gloss: 0.75, glow: 0.4 }, 0.095, 0.095, 0.05, 0, 0.745, 0, 22);
+  coin.rotation.x = Math.PI / 2;
+  const middle = cyl(g, { color: '#fff0b8', glow: 0.4 }, 0.06, 0.06, 0.06, 0, 0.74, 0, 18);
+  middle.rotation.x = Math.PI / 2;
+  group(g, 0, 0.92, 0).name = 'offer-sign';
   return bake(g, { shade: false });
 }
 

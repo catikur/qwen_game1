@@ -13,7 +13,7 @@ export const JOURNAL = {
 } as const;
 
 /** Hamlenin adından sonra kaç sayı geliyor. */
-const ARGS = new Map<unknown, number>(Object.entries({ ready: 1, place: 2, pass: 0, extra: 0, fresh: 0, move: 2, buyout: 1, sell: 1, next: 0, sleep: 1 } satisfies Record<Move[0], number>));
+const ARGS = new Map<unknown, number>(Object.entries({ ready: 1, place: 2, pass: 0, extra: 0, fresh: 0, move: 2, buyout: 1, deal: 0, spec: 2, sell: 1, next: 0, sleep: 1 } satisfies Record<Move[0], number>));
 
 export function validMove(x: unknown): x is Move {
   if (!Array.isArray(x)) return false;
@@ -26,11 +26,12 @@ function subset(x: unknown, all: readonly string[], min: number, max: number): b
 
 export function validSetup(x: unknown): x is Setup {
   if (!x || typeof x !== 'object') return false;
-  const { kind, seed, no, pool, masters, rules, fixedHands } = x as Record<string, unknown>;
+  const { kind, seed, no, pool, masters, rules, fixedHands, edition } = x as Record<string, unknown>;
   if (!CITY_KINDS.includes(kind as CityKind)) return false;
   if (!Number.isInteger(seed) || (seed as number) < 0 || (seed as number) > 0xffffffff) return false;
   if (!Number.isInteger(no) || (no as number) < 1 || (no as number) > JOURNAL.maxCityNo) return false;
   if (rules !== 1 && rules !== 2) return false;
+  if (edition !== undefined && edition !== 2) return false;
   if (typeof fixedHands !== 'boolean' || !subset(masters, MASTER_IDS, 0, MAX_MASTERS)) return false;
   if (!pool || typeof pool !== 'object') return false;
   const { families, specials } = pool as Record<string, unknown>;

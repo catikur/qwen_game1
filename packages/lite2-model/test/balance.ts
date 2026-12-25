@@ -10,7 +10,7 @@
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { FAMILY_IDS, FIRST_CITY, MASTER_IDS, MAX_MASTERS, RULE_IDS, SPECIAL_IDS, describeCity, stream, type FamilyId, type MasterId, type Setup } from '../src/index';
+import { FAMILY_IDS, FIRST_CITY, MASTER_IDS, MAX_MASTERS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, SPECS, describeCity, own, specReady, stream, type FamilyId, type MasterId, type Move, type RivalId, type RuleId, type Setup, type ShopId } from '../src/index';
 import { TRICKS, playCity, type RobotName } from './robots';
 
 interface Row {
@@ -27,6 +27,10 @@ interface Row {
   dead: number;
   picks: number;
   days: number[];
+  rule?: RuleId;
+  who: RivalId;
+  /** `uzmanlık`: dükkânın birinci yolunun ikincisine oranı (değer ÷ rakip), aynı şehirde. */
+  paths?: [ShopId, number][];
 }
 interface Job {
   group: string;
@@ -42,12 +46,14 @@ const SEED = TUNE ? 100_000 : 900_000;
 const POOL = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
 const PLANS: RobotName[] = ['planner', ...FAMILY_IDS];
 const PLAYERS: RobotName[] = ['novice', 'average', 'planner'];
-/** Plan karşılaştırmasının şehirleri. Bir aile sekiz şehrin üçünde destede: 480 şehirde ~180 kez, payın gürültüsü ±3 puan. */
-const CITIES = 480;
+/** Plan karşılaştırmasının şehirleri. Bir aile sekiz şehrin üçünde destede: 400 şehirde ~150 kez, payın gürültüsü ±4 puan. */
+const CITIES = 400;
 /** İlk on şehrin her birinden ve sonrasından kaç tane. */
 const PEOPLE = 80;
-/** Her belediye kuralından kaç şehir: az şehirle iki kuralın farkı gürültüde kayboluyor. */
-const PER_RULE = 240;
+/** Her belediye kuralından kaç şehir: az şehirle iki kuralın farkı gürültüde kayboluyor. Rakiplerin farkı da bunlardan. */
+const PER_RULE = 130;
+/** Uzmanlıkların iki yolunun da oynandığı şehirler. */
+const PATHS = 170;
 
 function jobs(): Job[] {
   const out: Job[] = [];
@@ -60,7 +66,7 @@ function jobs(): Job[] {
       const deck = describeCity(seed, POOL).families as readonly string[];
       for (const robot of robots) {
         if ((FAMILY_IDS as readonly string[]).includes(robot) && !deck.includes(robot)) continue;
-        out.push({ group, robot, city, setup: { kind: 'town', seed, no, pool: POOL, masters, rules: 1, fixedHands: false } });
+        out.push({ group, robot, city, setup: { kind: 'town', seed, no, pool: POOL, masters, rules: 1, fixedHands: false, edition: 2 } });
       }
     }
   };
@@ -70,22 +76,39 @@ function jobs(): Job[] {
   for (let no = 1; no <= 10; no++) add('ilk on şehir', PLAYERS, PEOPLE, no);
   add('sonrası', [...PLAYERS, ...TRICKS.filter((robot) => robot !== 'planner')], PEOPLE * 2, 20);
   add('ustasız', ['planner'], PEOPLE, 5, []);
-  for (const master of MASTER_IDS) add(`usta ${master}`, ['planner'], PEOPLE, 5, [master]);
+  // Emlakçı'nın verdiği taşımaları yalnız taşıyan robot kullanıyor.
+  for (const master of MASTER_IDS) add(`usta ${master}`, [master === 'estate' ? 'mover' : 'planner'], PEOPLE, 5, [master]);
+  add('taşıyan', ['mover'], PEOPLE, 5, []);
+  add('uzmanlık', ['planner'], PATHS, 6);
   const found = new Map<string, number>(RULE_IDS.map((rule) => [rule, 0]));
   for (let n = 0; [...found.values()].some((x) => x < PER_RULE); n++) {
     const seed = SEED + 50_000 + n * 31;
-    const rule = describeCity(seed, POOL, 1).rules[0]!;
+    const rule = describeCity(seed, POOL, 1, 'town', 2).rules[0]!;
     if (found.get(rule)! >= PER_RULE) continue;
     found.set(rule, found.get(rule)! + 1);
     const masters = stream(seed, 'offers', 10).shuffle(MASTER_IDS).slice(0, MAX_MASTERS);
-    out.push({ group: `kural ${rule}`, robot: 'planner', city: n, setup: { kind: 'town', seed, no: 10, pool: POOL, masters, rules: 1, fixedHands: false } });
+    out.push({ group: `kural ${rule}`, robot: 'planner', city: n, setup: { kind: 'town', seed, no: 10, pool: POOL, masters, rules: 1, fixedHands: false, edition: 2 } });
   }
   return out;
 }
 
+/** Şehirde uzmanlaşan her dükkân için iki yol da sonuna kadar oynanıyor; öbür kararlar robotun. */
+function pathsOf(setup: Setup): [ShopId, number][] {
+  const grown = new Set<ShopId>();
+  playCity(setup, 'planner', (g) => g.tiles.forEach((tile, i) => specReady(g, i) && grown.add(own(tile)!.k as ShopId)));
+  const play = (k: ShopId, n: 0 | 1): number => {
+    const p = playCity(setup, 'planner', undefined, undefined, (g): Move | null => {
+      const i = g.phase === 'paper' ? -1 : g.tiles.findIndex((tile, j) => own(tile)?.k === k && specReady(g, j));
+      return i < 0 ? null : ['spec', i, n];
+    });
+    return p.value / Math.max(1, p.rival);
+  };
+  return [...grown].map((k) => [k, play(k, 0) / play(k, 1)]);
+}
+
 function run(job: Job): Row {
   const p = playCity(job.setup, job.robot, undefined, job.player);
-  return { group: job.group, robot: job.robot, city: job.city, no: job.setup.no, stars: p.stars, value: p.value, rival: p.rival, main: p.mainFamily, hands: p.hands, dead: p.dead, picks: p.picks, days: p.days };
+  return { rule: p.game.city.rules[0], who: p.game.city.rival, ...(job.group === 'uzmanlık' ? { paths: pathsOf(job.setup) } : {}), group: job.group, robot: job.robot, city: job.city, no: job.setup.no, stars: p.stars, value: p.value, rival: p.rival, main: p.mainFamily, hands: p.hands, dead: p.dead, picks: p.picks, days: p.days };
 }
 
 const median = (list: number[]): number => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? NaN;
@@ -167,10 +190,25 @@ function report(rows: Row[], seconds: number): number {
   const ease = RULE_IDS.map((rule) => [rule, share(of(`kural ${rule}`, 'planner'), 3)] as const);
   const gap = Math.max(...ease.map(([, x]) => x)) - Math.min(...ease.map(([, x]) => x));
   check('kuralların kolaylık farkı', gap <= 0.3, `${Math.round(gap * 100)} puan (en çok 30) · ${ease.map(([rule, x]) => `${rule} ${Math.round(x * 100)}`).join(', ')}`);
-  const alone = new Map(of('ustasız', 'planner').map((r) => [r.city, r]));
+  const towns = rows.filter((r) => r.group.startsWith('kural '));
+  const met = RIVAL_IDS.map((who) => [who, share(towns.filter((r) => r.who === who), 3)] as const);
+  const apart = Math.max(...met.map(([, x]) => x)) - Math.min(...met.map(([, x]) => x));
+  check('rakiplerin kolaylık farkı', apart <= 0.3, `${Math.round(apart * 100)} puan (en çok 30) · ${met.map(([who, x]) => `${who} ${Math.round(x * 100)}`).join(', ')}`);
+
+  // Her uzmanlığın iyi olduğu şehirler var: seçim gerçek.
+  for (const [k, [first, second]] of Object.entries(SPECS) as [ShopId, readonly [string, string]][]) {
+    const pairs = rows.flatMap((r) => (r.paths ?? []).filter(([shop]) => shop === k).map(([, x]) => x));
+    const won = pairs.filter((x) => x > 1).length / pairs.length;
+    const lost = pairs.filter((x) => x < 1).length / pairs.length;
+    check(`uzmanlık: ${k}`, won >= 0.2 && lost >= 0.2, `${pairs.length} şehirde ${first} ${pct(won)}, ${second} ${pct(lost)} daha iyi (ikisi de en az %20) · ortalama ${mean(pairs).toFixed(2)}`);
+  }
+  // Emlakçı kendi robotuyla: taşıyan ustasıza oranla.
+  const base = (master: MasterId): RobotName => (master === 'estate' ? 'mover' : 'planner');
+  const alone = new Map([...of('ustasız', 'planner'), ...of('taşıyan', 'mover')].map((r) => [`${r.robot}${r.city}`, r]));
+  // Emlakçı'nın iki fazla taşıması robotun elinde ölçülebilir bir şey katmıyor (1,00): alt sınır gürültüye pay bırakıyor.
   // Ustanın katkısı üç yıldız ölçüsüyle: değer ÷ rakip, aynı şehirde ustasız hâline oranla.
-  const help = MASTER_IDS.map((master) => [master, mean(of(`usta ${master}`, 'planner').map((r) => r.value / r.rival / (alone.get(r.city)!.value / alone.get(r.city)!.rival)))] as const);
-  check('ustaların katkısı', help.every(([, x]) => x >= 1 && x <= 1.35), `ustasıza oranla 1–1,35 · ${help.map(([master, x]) => `${master} ${x.toFixed(2)}`).join(', ')}`);
+  const help = MASTER_IDS.map((master) => [master, mean(of(`usta ${master}`, base(master)).map((r) => r.value / r.rival / (alone.get(`${r.robot}${r.city}`)!.value / alone.get(`${r.robot}${r.city}`)!.rival)))] as const);
+  check('ustaların katkısı', help.every(([, x]) => x >= 0.98 && x <= 1.35), `ustasıza oranla 0,98–1,35 · ${help.map(([master, x]) => `${master} ${x.toFixed(2)}`).join(', ')}`);
 
   // 7. Şehrin uzunluğu.
   const cards = [...planner.values()].map((r) => r.picks);

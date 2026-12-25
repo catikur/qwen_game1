@@ -1,7 +1,7 @@
 /** Metinler: her içeriğin adı ve notu var, notlardaki sayılar modelden geliyor, sayılar kısa ve doğru yazılıyor. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, FAMILY_IDS, FIRST_CITY, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, apply, newGame, type Game, type Move, type Setup, type Reason } from '@capital/lite2-model';
+import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, FAMILY_IDS, FIRST_CITY, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, SPECS, SPEC_EFFECT, apply, newGame, type Game, type Move, type Setup, type SpecId, type Reason } from '@capital/lite2-model';
 import { joined } from '../src/why';
 import { money, percent, signed, times } from '../src/text/format';
 import { tr } from '../src/text/tr';
@@ -42,6 +42,7 @@ describe('içerik', () => {
       ['kural', RULE_IDS.map((id) => tr.rule[id])],
       ['rakip', RIVAL_IDS.map((id) => tr.rival[id])],
       ['arazi', LANDS.map((id) => tr.land[id])],
+      ['uzmanlık', (Object.values(SPECS).flat() as SpecId[]).map((id) => tr.spec[id])],
     ];
     for (const [what, list] of groups) {
       filled(list.flatMap((x) => Object.values(x)), what);
@@ -59,16 +60,29 @@ describe('içerik', () => {
     assert.equal(tr.reason({ code: 'crowd', how: 'times', value: 0.87 }), 'Müşteri bölünüyor −%13');
     assert.equal(tr.reason({ code: 'news', how: 'times', value: 0 }), 'Haber: bugün satamıyor');
     assert.equal(tr.reason({ code: 'marketKinds', how: 'times', value: 0 }), 'Yanında dükkân yok');
+    assert.equal(tr.reason({ code: 'spec', how: 'times', value: 1.4 }), 'Uzmanlığı ×1,4');
+    assert.equal(tr.reason({ code: 'spec', how: 'add', value: 0.5 }), 'Uzmanlığı +%50');
   });
 
   test('haberlerin notu modelin katını söylüyor', () => {
-    for (const id of ['cold', 'school', 'fashionweek', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'launch', 'heatwave', 'autoshow', 'holiday'] as const) {
+    for (const id of ['cold', 'school', 'fashionweek', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'launch', 'heatwave', 'autoshow', 'holiday', 'movein', 'bazaar', 'stockup', 'campaign', 'cruise', 'concert', 'smallshops', 'parade'] as const) {
       const [bare, ready] = NEWS[id].times!;
       assert.ok(tr.news[id].plain.includes(times(bare)), id);
       assert.ok(tr.news[id].ready.includes(times(ready)), id);
     }
     assert.match(tr.news.subsidy.plain, /yarı/);
     assert.match(tr.news.subsidy.ready, /%75/);
+  });
+
+  test('uzmanlıkların notu modelin sayısını söylüyor ve kısa', () => {
+    for (const [id, text] of [['palace', times(SPEC_EFFECT.palace)], ['local', percent(SPEC_EFFECT.local)], ['couture', times(SPEC_EFFECT.couture)], ['bespoke', '5 güne'], ['lab', '2 hediye'], ['charter', percent(SPEC_EFFECT.charter)]] as const) assert.ok(tr.spec[id].note.includes(text), `${id}: ${tr.spec[id].note}`);
+    for (const { name, note } of Object.values(tr.spec)) assert.ok(name.length <= 18 && note.length <= 82, `${name}: ${note.length}`);
+  });
+
+  test('rakibin gecesi: kurduğu her binanın yeri tek cümlede', () => {
+    const lines = [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2], [1, 1]].map(([a, b]) => tr.rivalNight('Selin Aktaş', a!, b!));
+    assert.equal(new Set(lines).size, 6);
+    filled(lines, 'gece');
   });
 
   test('kart notları kısa: kartta iki satıra sığıyor', () => {

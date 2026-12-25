@@ -1,10 +1,10 @@
 /** Seçim: hangi kart, hangi arsa. Dokunuşun ne anlama geldiği burada; ekran yalnız çiziyor. */
-import { UNIQUE, canMove, canPlace, canStand, cardPrice, levelAfter, own, preview, type BuildingId, type Card, type Game, type Level, type Move } from '@capital/lite2-model';
+import { UNIQUE, canMove, canPlace, canStand, cardPrice, levelAfter, movePreview, own, preview, specReady, type BuildingId, type Change, type Color, type Game, type Level, type Move, type SpecId } from '@capital/lite2-model';
 
 export interface Pick {
   /** Eldeki kartın sırası. */
   card: number | null;
-  /** Kartın önizlendiği arsa. */
+  /** Kartın ya da taşınan binanın önizlendiği arsa. */
   tile: number | null;
   /** Bilgisi açık arsa (kart seçili değilken). */
   info: number | null;
@@ -23,6 +23,13 @@ export interface Tapped {
 /** `open` kurulabilir, `grow` büyütülebilir, `chosen` seçilen, `helps`/`hurts` seçilen yerin etkilediği binalar. */
 export type Mark = 'open' | 'grow' | 'chosen' | 'helps' | 'hurts';
 
+/** Binanın görünüşü: eldeki kart ya da tahtadaki bina. */
+export interface Look {
+  k: BuildingId;
+  color?: Color;
+  spec?: SpecId;
+}
+
 export function tapCard(g: Game, p: Pick, card: number): Pick {
   if (g.phase !== 'card' || !g.hand[card] || p.card === card) return NOTHING;
   return { ...NOTHING, card };
@@ -40,6 +47,7 @@ export function tapTile(g: Game, p: Pick, tile: number | null): Tapped {
   if (p.moving !== null) {
     if (tile === p.moving) return { pick: NOTHING };
     if (!canMove(g, p.moving, tile)) return { pick: p, refused: whyNot(g, own(g.tiles[p.moving])!.k, tile) };
+    if (p.tile !== tile) return { pick: { ...NOTHING, moving: p.moving, tile } };
     return { pick: NOTHING, move: ['move', p.moving, tile] };
   }
   const card = p.card === null || g.phase !== 'card' ? undefined : g.hand[p.card];
@@ -64,8 +72,10 @@ export function solid(g: Game, p: Pick, tile: number): boolean {
   return !card || (!!own(g.tiles[tile]) && canPlace(g, card.k, tile));
 }
 
-/** Seçilen arsada beliren bina: kart konunca olacağı seviyede. */
-export function ghostOf(g: Game, p: Pick): { card: Card; tile: number; level: Level } | null {
+/** Seçilen arsada beliren bina: kart konunca olacağı seviyede ya da taşınan binanın kendisi. */
+export function ghostOf(g: Game, p: Pick): { card: Look; tile: number; level: Level } | null {
+  const moving = p.moving === null || p.tile === null ? null : own(g.tiles[p.moving]);
+  if (moving) return { card: moving, tile: p.tile!, level: moving.l };
   const card = p.card === null || p.tile === null ? undefined : g.hand[p.card];
   return card ? { card, tile: p.tile!, level: levelAfter(card, own(g.tiles[p.tile!])?.l ?? 0) } : null;
 }
@@ -74,20 +84,34 @@ export function ghostOf(g: Game, p: Pick): { card: Card; tile: number; level: Le
 export function marks(g: Game, p: Pick): [number, Mark][] {
   const out = new Map<number, Mark>();
   const card = p.card === null || g.phase !== 'card' ? undefined : g.hand[p.card];
+  const touch = (seen: Change | null): void => {
+    for (const j of seen?.own.links ?? []) out.set(j, 'helps');
+    for (const { tile, delta } of seen?.others ?? []) out.set(tile, delta > 0 ? 'helps' : 'hurts');
+    if (p.tile !== null) out.set(p.tile, 'chosen');
+  };
   if (p.moving !== null) {
     g.tiles.forEach((_, i) => {
       if (canMove(g, p.moving!, i)) out.set(i, 'open');
     });
+    if (p.tile !== null) touch(movePreview(g, p.moving, p.tile));
     out.set(p.moving, 'chosen');
   } else if (card) {
     g.tiles.forEach((tile, i) => {
       if (canPlace(g, card.k, i)) out.set(i, tile ? 'grow' : 'open');
     });
-    const seen = p.tile === null ? null : preview(g, p.card!, p.tile);
-    for (const j of seen?.own.links ?? []) out.set(j, 'helps');
-    for (const { tile, delta } of seen?.others ?? []) out.set(tile, delta > 0 ? 'helps' : 'hurts');
-    if (p.tile !== null) out.set(p.tile, 'chosen');
+    touch(p.tile === null ? null : preview(g, p.card!, p.tile));
   }
   if (p.info !== null) out.set(p.info, 'chosen');
   return [...out];
+}
+
+/**
+ * Uzmanlığı şimdi sorulacak dükkân: oyuncunun açtığı. Son gece seçmediği varsa
+ * bir kez daha soruluyor (`passed`: "seçmeden geç" dedi): sabahı yok, şehir satılıyor.
+ */
+export function askSpec(g: Game, opened: number | null, passed: boolean): number | null {
+  if (g.phase === 'card' || g.phase === 'done') return opened !== null && specReady(g, opened) ? opened : null;
+  if (g.phase !== 'night' || g.day < g.city.days || passed) return null;
+  const waiting = g.tiles.findIndex((_, i) => specReady(g, i));
+  return waiting < 0 ? null : waiting;
 }

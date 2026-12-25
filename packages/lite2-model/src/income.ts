@@ -16,13 +16,17 @@ import {
   SHOP_MASTER,
   SHOP_NEWS,
   SOIL,
+  SPEC_EFFECT,
   STOCK_NEWS,
   SUPPORT_LAND,
+  WHOLESALE,
+  WHOLESALE_LONG,
   type BuildingId,
   type Level,
   type MasterId,
   type NewsId,
   type PlanId,
+  type SpecId,
 } from './content';
 import { neighbours, tileDistance, type City } from './city';
 import { stream } from './rng';
@@ -36,12 +40,16 @@ export interface OwnTile {
   /** Ayakkabıcı ve oto bayi: satılmamış mal (₺, kat uygulanmadan) ve birikmeye başladığı gün. */
   stock?: number;
   since?: number;
+  /** Üçüncü seviyede seçilen uzmanlık. */
+  spec?: SpecId;
 }
 export interface RivalTile {
   rival: true;
   /** Aras'ın kopyaladığı dükkân. */
   copy: BuildingId | null;
   rate: number;
+  /** Ela'nın senden alırken ödediği (₺). */
+  paid?: number;
 }
 export type Tile = OwnTile | RivalTile;
 export interface Live {
@@ -63,7 +71,7 @@ export interface Board {
 
 export const REASON_CODES = [
   'marginBought', 'marginPartial', 'marginFull', 'strike', 'delivery', 'plaza', 'road', 'soil', 'shore', 'house', 'park', 'turbine',
-  'otherShop', 'flour', 'goods', 'depot', 'power', 'billboard', 'harbor', 'processKinds', 'shopKinds', 'color', 'crowd', 'guild', 'marketKinds', 'denizBoard', 'master', 'flyers', 'news',
+  'otherShop', 'flour', 'goods', 'depot', 'power', 'billboard', 'harbor', 'processKinds', 'shopKinds', 'color', 'crowd', 'guild', 'marketKinds', 'denizBoard', 'master', 'flyers', 'news', 'seaside', 'terrace', 'workshops', 'spec', 'specNear',
 ] as const;
 export type ReasonCode = (typeof REASON_CODES)[number];
 export interface Reason {
@@ -87,6 +95,11 @@ const NONE: TileIncome = { rate: 0, stocked: false, chain: 0, links: [], reasons
 export function own(tile: Tile | null | undefined): OwnTile | null {
   return tile && !('rival' in tile) ? tile : null;
 }
+
+/** Kazandığı kasaya değil stoğa mı giriyor. Spor ayakkabı beklemeden satıyor. */
+export const stocks = (t: OwnTile): boolean => !!STOCK_NEWS[t.k] && t.spec !== 'sport';
+/** Bekleyen malın gün gün katı. Değerlenen yalnız ayakkabı; oto bayi zaten her akşam satıyor. */
+export const wholesaleOf = (t: OwnTile): readonly number[] => (t.k !== 'shoe' ? [1] : t.spec === 'bespoke' ? WHOLESALE_LONG : WHOLESALE);
 
 /** O gün moda olan renk. */
 export function fashionColor(seed: number, day: number): Color {
@@ -212,6 +225,10 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
   let chain: 0 | 1 | 2 = 0;
   /** Dükkânın işlemesi; işlemenin kendisi. */
   let maker = i;
+  /** Dükkânın malı depodan geçiyor; panosu onu görüyor; limanı ona müşteri getiriyor. */
+  let stored = false;
+  let seen = false;
+  let ships = false;
   if (shop) {
     const { chain: supply, depots } = route(b, i);
     chain = supply.length as 0 | 1 | 2;
@@ -223,7 +240,8 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     maker = supply[0] ?? -1;
     const delivery = deliveryOf(b, maker);
     if (delivery) plus('delivery', delivery);
-    if (depots.length) plus('depot', depotOf(b, depots));
+    stored = depots.length > 0;
+    if (stored) plus('depot', depotOf(b, depots));
     for (const j of depots) links.add(j);
     if (land === 'plaza') plus('plaza', EFFECT.plaza);
     if (land === 'road') plus('road', EFFECT.road);
@@ -236,26 +254,48 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     if (same > 0) by('crowd', 1 - Math.min(EFFECT.crowdMax, EFFECT.crowd * same) * (b.city.rules.includes('openmarket') ? RULE_EFFECT.openCrowd : 1));
     if (t.k === 'dealer') {
       const others = [...kindsOf(b, 'process')].filter((k) => k !== CHAINS.auto[1]).length;
-      if (others > 0) plus('processKinds', EFFECT.dealerKinds * others);
+      if (others > 0) plus('processKinds', (t.spec === 'gallery' ? SPEC_EFFECT.gallery : EFFECT.dealerKinds) * others);
+      const customers = b.tiles.filter((o) => own(o) && own(o)!.k !== 'dealer' && BUILDINGS[own(o)!.k].role === 'shop').length;
+      if (t.spec === 'fleet' && customers > 0) plus('spec', SPEC_EFFECT.fleet * customers);
     }
     if (t.k === 'airline') {
       const others = kindsOf(b, 'shop').size - 1;
-      if (others > 0) plus('shopKinds', EFFECT.airlineKinds * others);
+      if (others > 0) plus('shopKinds', (t.spec === 'charter' ? SPEC_EFFECT.charter : EFFECT.airlineKinds) * others);
     }
     b.tiles.forEach((tile, j) => {
       const at = own(tile);
-      const seen = at?.k === 'billboard' && (j % b.city.size === i % b.city.size || Math.floor(j / b.city.size) === Math.floor(i / b.city.size));
-      if (seen || at?.k === 'harbor') {
+      const poster = at?.k === 'billboard' && (j % b.city.size === i % b.city.size || Math.floor(j / b.city.size) === Math.floor(i / b.city.size));
+      if (poster) seen = true;
+      if (at?.k === 'harbor') ships = true;
+      if (poster || at?.k === 'harbor') {
         plus(at!.k as 'billboard' | 'harbor', EFFECT[at!.k as 'billboard' | 'harbor'] * support(at!.l));
+        links.add(j);
+      }
+      // Uzmanlaşmış dükkânın uzaktan etkisi; kendi ailesini büyütmüyor.
+      if (at && at.k !== t.k && (at.spec === 'hub' || (at.spec === 'takeaway' && tileDistance(i, j, b.city.size) <= SPEC_EFFECT.takeawayReach))) {
+        plus('specNear', SPEC_EFFECT[at.spec]);
+        links.add(j);
+      }
+      if (t.spec === 'greenpower' && (at?.k === 'solar' || at?.k === 'turbine')) {
+        plus('spec', SPEC_EFFECT.greenpower);
         links.add(j);
       }
     });
     if (when === 'now' && b.boost === 'flyers') plus('flyers', EFFECT.flyers);
     const master = SHOP_MASTER[t.k];
     if (master && b.masters.includes(master)) plus('master', EFFECT.master);
-    if (t.k === 'boutique' && when === 'now') by('color', t.color === fashionColor(b.city.seed, b.day) ? FASHION.match : FASHION.miss);
+    if (t.spec === 'palace' && chain === 2) by('spec', SPEC_EFFECT.palace);
+    if (t.spec === 'sport') by('spec', SPEC_EFFECT.sport);
+    if (t.spec === 'online') plus('spec', SPEC_EFFECT.online);
+    if (t.spec === 'basics') by('spec', SPEC_EFFECT.basics);
+    else if (t.k === 'boutique' && when === 'now') {
+      const match = t.color === fashionColor(b.city.seed, b.day);
+      if (t.spec === 'couture' && match) by('spec', SPEC_EFFECT.couture);
+      else by('color', match ? FASHION.match : FASHION.miss);
+    }
   }
   if (SOIL[t.k] && land === SOIL[t.k]) by('soil', EFFECT.soil);
+  if ((def.role === 'raw' || def.role === 'process') && b.city.rules.includes('workshops')) by('workshops', RULE_EFFECT.workshops);
   // Elektrik: işlemenin kendisi ve ondan mal alan dükkân.
   const power = powerOf(b, maker);
   if (power) {
@@ -266,6 +306,8 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
   let shore = false;
   let park = false;
   let wind = false;
+  let home = false;
+  let hall = false;
   const kindsNear = new Set<BuildingId>();
   for (const j of near) {
     if (b.city.land[j] === 'water') shore = true;
@@ -277,7 +319,11 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     }
     const before = reasons.length;
     const grow = support(tile.l) * (SUPPORT_LAND[tile.k] && b.city.land[j] === SUPPORT_LAND[tile.k] ? 2 : 1);
-    if (tile.k === 'house' && shop && !silence(b, 'house', j)) plus('house', (t.k === 'bakery' ? EFFECT.houseBakery : EFFECT.houseShop) * grow);
+    if (tile.k === 'house' && shop && !silence(b, 'house', j)) {
+      home = true;
+      plus('house', (t.k === 'bakery' ? EFFECT.houseBakery : EFFECT.houseShop) * grow * (b.city.rules.includes('housing') ? RULE_EFFECT.housing : 1));
+    }
+    if (tile.k === 'cityhall') hall = true;
     if (tile.k === 'park' && (shop || t.k === 'house')) {
       park = true;
       const base = t.k === 'house' ? EFFECT.parkHouse : t.k === 'boutique' ? EFFECT.parkBoutique : EFFECT.parkShop;
@@ -290,11 +336,16 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
     const otherShop = BUILDINGS[tile.k].role === 'shop';
     if (otherShop) kindsNear.add(tile.k);
     if (t.k === 'cafe' && otherShop && tile.k !== 'cafe') plus('otherShop', EFFECT.cafeOtherShop);
+    if (t.spec === 'library' && otherShop && tile.k !== 'cafe') plus('spec', SPEC_EFFECT.library);
+    if (tile.spec === 'local' && shop && t.k !== tile.k) plus('specNear', SPEC_EFFECT.local);
+    if (tile.spec === 'charger') plus('specNear', SPEC_EFFECT.charger);
     if (t.k === 'cafe' && tile.k === 'mill') plus('flour', EFFECT.cafeFlour);
     if (GOODS[t.k]?.includes(tile.k)) plus('goods', EFFECT.goods);
+    if (shop && b.city.rules.includes('terrace')) plus('terrace', EFFECT.terrace);
     if (reasons.length > before || (t.k === 'market' && otherShop)) links.add(j);
   }
   if (shore && (t.k === 'cafe' || t.k === 'house')) plus('shore', EFFECT.shore);
+  if (shore && shop && b.city.rules.includes('seaside')) plus('seaside', EFFECT.seaside);
   if (t.k === 'market') by('marketKinds', kindsNear.size);
 
   const hit = (id: NewsId, touched: boolean): void => {
@@ -308,11 +359,20 @@ export function tileIncome(b: Board, i: number, when: 'now' | 'calm' = 'now'): T
   hit('storm', wind);
   hit('critic', live?.tile === i);
   hit('strike', shop && !!live?.ready);
+  // Stoklamayan ayakkabıcı haberi satarken değil o an görüyor.
+  hit('school', t.spec === 'sport');
+  hit('movein', home);
+  hit('stockup', stored);
+  hit('campaign', seen);
+  hit('cruise', ships);
+  hit('concert', hall);
+  hit('smallshops', shop && t.l === 1);
+  hit('parade', shop && (land === 'plaza' || land === 'road'));
   if (live?.id === 'flour' && t.k === 'bakery') {
     if (chain > 0) hit('flour', true);
     else if (!live.ready) by('news', 0);
   }
-  return { rate: rate * Math.max(0.2, 1 + add) * times, stocked: !!STOCK_NEWS[t.k], chain, links: [...links], reasons };
+  return { rate: rate * Math.max(0.2, 1 + add) * times, stocked: stocks(t), chain, links: [...links], reasons };
 }
 
 export function cityIncome(b: Board, when: 'now' | 'calm' = 'now'): { cash: number; stock: number; total: number; rates: number[] } {

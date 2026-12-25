@@ -42,13 +42,18 @@ export interface Settings {
   text: 0 | 1 | 2;
   /** Hareketi azalt (cihazın ayarı ayrıca geçerli). */
   calm: boolean;
+  /** Titreşim; yalnız titreyebilen cihazın menüsünde. */
+  buzz: boolean;
 }
 /**
  * Kaydın sürümü. Eski sürüm, tanımadığı bir destenin kaydını bozuk sanıp
  * üstüne yazar; sürümü kendisininkinden büyükse dokunmuyor. Deste, haber, usta
- * ya da kural eklenen her turda bir artıyor. 1: Tur 123, dört aile.
+ * ya da kural eklenen her turda bir artıyor. 1: Tur 123, dört aile. 2: Tur 124,
+ * sekiz aile. 3: Tur 125, içeriğin ikinci baskısı.
  */
-const VERSION = 2;
+const VERSION = 3;
+/** Yeni açılan şehirlerin içeriği; başlanmış olanlar kendi kurulumundaki baskıyla sürüyor. */
+const EDITION = 2;
 interface Save {
   v: typeof VERSION;
   /** Oyuncunun kendi tohumu: şehir adayları bundan. */
@@ -63,7 +68,7 @@ interface Save {
 export type Trouble = 'disk' | 'newer';
 export type Played = { ok: true; before: Game; after: Game } | { ok: false; reason: Refusal | 'stale' };
 
-const DEFAULTS: Settings = { sound: 2, text: 0, calm: false };
+const DEFAULTS: Settings = { sound: 2, text: 0, calm: false, buzz: true };
 /** İlk şehri atlayanın destesi; ilk satıştan sonra hepsi açık. Açılımlar sermayeyle Tur 126'da. */
 const START_POOL: Pool = { families: ['bread', 'coffee', 'fashion'], specials: ['house', 'park', 'turbine'] };
 const FULL_POOL: Pool = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
@@ -72,11 +77,12 @@ const int = (x: unknown, min: number, max: number): x is number => Number.isInte
 const record = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 
 function readSettings(x: unknown): Settings {
-  const { sound, text, calm } = record(x);
+  const { sound, text, calm, buzz } = record(x);
   return {
     sound: int(sound, 0, 3) ? (sound as Settings['sound']) : DEFAULTS.sound,
     text: int(text, 0, 2) ? (text as Settings['text']) : DEFAULTS.text,
     calm: calm === true,
+    buzz: buzz !== false,
   };
 }
 
@@ -168,12 +174,12 @@ export class Session {
   /** Sıradaki şehrin üç adayı: oyuncuya ve sıraya bağlı, yenilemeyle değişmiyor. */
   offers(): City[] {
     const seed = stream(this.#save.root, 'offers', this.no).int(0x7fffffff);
-    return cityOffers(seed, this.#pool());
+    return cityOffers(seed, this.#pool(), 1, EDITION);
   }
 
   open(city: City): void {
     if (this.#stale() || this.#game) return;
-    this.#begin({ kind: 'town', seed: city.seed, no: this.no, pool: this.#pool(), masters: [], rules: 1, fixedHands: false });
+    this.#begin({ kind: 'town', seed: city.seed, no: this.no, pool: this.#pool(), masters: [], rules: 1, fixedHands: false, edition: EDITION });
   }
 
   /** Satılan şehirden aday seçimine. */

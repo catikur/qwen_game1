@@ -38,7 +38,7 @@ test('her gün kendi yeniliği: gazete, bayrak, son gün; dersler günde kalıyo
   const two = until(start, (g) => g.day === 2);
   assert.equal(lesson(two)!.id, 'paper');
   const three = until(start, (g) => g.day === 3 && g.phase === 'card');
-  assert.deepEqual(lesson(three), { id: 'flag', text: tr.lesson.flag, tiles: [three.rival.next!] });
+  assert.deepEqual(lesson(three), { id: 'flag', text: tr.lesson.flag, tiles: three.rival.next });
   assert.equal(lesson({ ...three, part: 1 }), null, 'bir kez söyleniyor');
   assert.equal(lesson(until(start, (g) => g.day === 4 && g.phase === 'card'))!.id, 'plan');
   assert.equal(lesson(until(start, (g) => g.phase === 'end')), null);

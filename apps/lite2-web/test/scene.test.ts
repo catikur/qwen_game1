@@ -2,11 +2,12 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Box3, Mesh, type Object3D } from 'three';
-import { BUILDING_IDS, type BuildingId, type LandId, type Level } from '@capital/lite2-model';
-import { building, flagpole, rivalBuilding, truck } from '../src/scene/buildings';
+import { BUILDING_IDS, SPECS, type BuildingId, type LandId, type Level, type ShopId } from '@capital/lite2-model';
+import { building, flagpole, offerSign, rivalBuilding, truck } from '../src/scene/buildings';
 import { ground } from '../src/scene/ground';
 
 const LEVELS: Level[] = [1, 2, 3];
+const SHOPS = Object.keys(SPECS) as ShopId[];
 const meshes = (root: Object3D): Mesh[] => {
   const out: Mesh[] = [];
   root.traverse((o) => void (o instanceof Mesh && out.push(o)));
@@ -35,6 +36,7 @@ describe('binalar', () => {
   test('binalar arsasından taşmıyor: komşusuna girmiyor, yolu kapatmıyor', () => {
     const all: [string, Object3D][] = [
       ...BUILDING_IDS.flatMap((k) => LEVELS.map((l) => [`${k} ${l}`, building(k, l)] as [string, Object3D])),
+      ...SHOPS.flatMap((k) => ([0, 1] as const).map((path) => [`${k} uzman ${path}`, building(k, 3, 0, path)] as [string, Object3D])),
       ['rakip', rivalBuilding(null)],
       ...(['bakery', 'cafe', 'boutique', 'shoe'] as const).map((k) => [`rakip ${k}`, rivalBuilding(k)] as [string, Object3D]),
     ];
@@ -49,6 +51,19 @@ describe('binalar', () => {
   test('butiğin üç rengi yalnız renkle değil, tabelanın şekliyle de ayrılıyor', () => {
     const counts = ([0, 1, 2] as const).map((c) => vertices(building('boutique', 2, c)));
     assert.equal(new Set(counts).size, 3);
+  });
+
+  test('uzman dükkânın nişanı var; iki yolun nişanı renkle değil şekille ayrılıyor', () => {
+    for (const k of SHOPS) {
+      const looks = [building(k, 3), building(k, 3, 0, 0), building(k, 3, 0, 1)].map(vertices);
+      assert.equal(new Set(looks).size, 3, `${k}: ${looks.join(' ')}`);
+    }
+  });
+
+  test('teklif tabelası arsanın köşesinde duracak kadar küçük, damların arasında görünecek kadar yüksek', () => {
+    const { min, max } = new Box3().setFromObject(offerSign());
+    assert.ok(max.x - min.x <= 0.34 && max.z - min.z <= 0.34 && max.y >= 0.8 && max.y < 1.6, [min, max].map((v) => v.toArray().map((x) => x.toFixed(2)).join(' ')).join(' / '));
+    assert.ok(offerSign().getObjectByName('offer-sign'));
   });
 
   test('rakibin binası her zaman bayraklı; kopyası benim dükkânımla karışmıyor', () => {
@@ -73,13 +88,14 @@ describe('zemin', () => {
   });
 });
 
-test('bütçe: en ağır binalarla dolu tahta, on iki araç ve çevre ≤ 200 çağrı, ≤ 250.000 üçgen', () => {
-  const heavy = BUILDING_IDS.flatMap((k) => LEVELS.map((l) => ({ name: `${k} ${l}`, tri: triangles(building(k, l)), calls: calls(building(k, l)) })));
+test('bütçe: en ağır binalarla dolu tahta, on iki araç, bayraklar, tabela ve çevre ≤ 200 çağrı, ≤ 250.000 üçgen', () => {
+  const every: [string, Object3D][] = [...BUILDING_IDS.flatMap((k) => LEVELS.map((l) => [`${k} ${l}`, building(k, l)] as [string, Object3D])), ...SHOPS.flatMap((k) => ([0, 1] as const).map((path) => [`${k} uzman ${path}`, building(k, 3, 0, path)] as [string, Object3D]))];
+  const heavy = every.map(([name, root]) => ({ name, tri: triangles(root), calls: calls(root) }));
   const tri = Math.max(...heavy.map((b) => b.tri));
   const call = Math.max(...heavy.map((b) => b.calls));
   const land = Array.from({ length: 25 }, (_, i): LandId | null => (['grove', 'fertile', 'hill', 'plaza', 'road', null] as const)[i % 6]!);
   const { board, around } = ground(land, 5);
-  const cars = Array.from({ length: 12 }, () => truck('#f0a020'));
+  const cars = [...Array.from({ length: 12 }, () => truck('#f0a020')), flagpole(), flagpole(), offerSign()];
   // Gölge yalnız gölge düşürenleri yeniden çiziyor; üçgeni iki kez say.
   const total = 25 * tri * 2 + triangles(board) * 2 + triangles(around) + cars.reduce((sum, c) => sum + triangles(c), 0);
   const drawn = 25 * call + calls(board) + calls(around) + cars.reduce((sum, c) => sum + calls(c), 0);

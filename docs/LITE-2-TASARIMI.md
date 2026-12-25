@@ -105,7 +105,8 @@ Gerekçe tasarım notlarında ve DURUM'da.
      içinde değişmiyor, ucuzlamıyor (Tur 122; nedeni §4.8'de).
   3. *Gece planı:* sekiz plandan üçü sunuluyor (denemede beş plan vardı), biri
      seçiliyor. Hiçbir plan para kaybettirmiyor.
-  4. *Rakip:* gece bir bina kuruyor. Yeri akşamdan bayrakla görünüyor.
+  4. *Rakip:* gece kuruyor; huyuna göre hiç, bir ya da iki bina. Her birinin yeri
+     sabahtan bayrakla görünüyor.
 - **Son:** şehir satılıyor. Değeri = kasa + 60 saatlik gelir. Rakibi geçen iki,
   ikiye katlayan üç yıldız alıyor; geçemeyen bir yıldızla yine devam ediyor.
 - **Önizleme:** kart arsanın üstündeyken kendi geliri, komşulara etkisi ve
@@ -191,6 +192,24 @@ bıraktığı yerler böyle dolduruldu:
   olanlardan dükkâna en çok kazandıran sayılır.
 - **Haber:** dört yeni ailenin haberi Tur 125'ten öne alındı.
 
+**Tur 125'in netleştirdikleri: uzmanlıklar.** Seçim bedava ve geri alınmıyor.
+Üçüncü seviyede kendiliğinden soruluyor; "Sonra" denirse binanın bilgisinde
+duruyor, seçilmeden kalırsa son gece bir kez daha soruluyor. Uzman binanın köşesinde nişanı var: birinci yol yıldız, ikincisi baklava.
+
+| Dükkân | Birinci yol | İkinci yol |
+|---|---|---|
+| Fırın | Saray fırını: zinciri tamsa ×1,3 | Mahalle fırını: yanındaki başka dükkânlara +%30 |
+| Kafe | Kitaplı kafe: her komşu dükkândan +%30 daha | Paket servis: iki arsa uzağa kadar dükkânlara +%12 |
+| Butik | Terzihane: moda günü ×2,2 yerine ×3,2 (satışta moda sayılmaz) | Günlük giyim: renge bakmaz, her gün ve satışta ×1,3 |
+| Ayakkabıcı | Ismarlama: malı beş güne kadar değerlenir, en çok ×2,5 | Spor: biriktirmez, her saat satar, ×1,4 |
+| Elektronikçi | Laboratuvar: günde iki hediye kart | İnternet satışı: her zaman +%50 |
+| Enerji Satışı | Yeşil elektrik: şehirdeki her güneş ve rüzgâr +%13 | Şarj istasyonu: yanındaki her binana +%30 |
+| Oto Bayi | Büyük galeri: her başka işleme türü +%20 yerine +%40 | Filo satışı: şehirdeki her başka dükkân +%15 |
+| Havayolu | Aktarma merkezi: bütün başka dükkânlara +%12 | Kiralık uçak: her dükkân türü +%35 yerine +%55 |
+
+Ölçümde her uzmanlık, dükkânının üçüncü seviyeye çıktığı şehirlerin en az
+%20'sinde öbüründen iyi (en düşüğü %23).
+
 ### 4.4 Rakip
 
 Rakip aynı tahtaya bina koyuyor. Sıradaki arsası bayraklı: ondan önce al,
@@ -202,9 +221,15 @@ kadrosundan:
 | Kemal Doruk, müteahhit | Meydanı ve en değerli arsayı kapar |
 | Deniz Yalın, pazarlamacı | Yanındaki dükkânlarından müşteri çalar |
 | Aras Tunç, operasyon mühendisi | En iyi dükkânını kopyalar |
-| Selin Aktaş, bakkal çırağı | Ucuz ve çok kurar; tek binası zayıf, yan yana gelince güçlü |
-| Ela Berk, finansçı | Az kurar; iki günde bir bir arsana teklif verir, satarsan parası peşin |
-| Can Oral, teknoloji girişimcisi | Geç başlar; son iki gün iki bina kurar |
+| Selin Aktaş, bakkal çırağı | Bir gece iki, bir gece bir bina kurar; tek binası zayıf, yanındaki her binası +%35 |
+| Ela Berk, finansçı | İki gecede bir kurar; öbür günler bir binana teklif verir, satarsan parası peşin |
+| Can Oral, teknoloji girişimcisi | İlk iki gece kurmaz; son iki gece ikişer kurar, binası güçlü |
+
+**Ela'nın teklifi** (Tur 125). Almak istediği binanın köşesinde tabela var;
+bilgisinde kasaya girecek para (birikmiş malıyla) ve gelirin ne kadar düşeceği
+yazıyor. Fiyat, binanın satışa kadar getireceğinin 1–2,4 katı: ölçümde şehirlerin
+yaklaşık üçte birinde satmak doğru. Bina yıkılmıyor, onun oluyor ve kendi
+kurduklarının beşte biri kadar kazandırıyor. Ödediğinden ucuza geri vermiyor.
 
 İlk şehirde rakip yumuşak, her şehirde biraz güçlü. Denemede büyümesi günde
 ×1,20'den başlayıp beşinci şehirde ×1,43'te duruyordu; Lite 2'de açılımlar
@@ -321,7 +346,8 @@ başka yere, onda biri küçük kuruyor. Tamamen durdurduğunda her gece seçile
 tek doğru düğmeydi (iyi robot %66 yerine %99 üç yıldız), yani §2'nin yasakladığı
 şey.
 
-**Son gece.** Yalnız o gece işe yarayan planlar sunuluyor: vardiya ve bekçi.
+**Son gece.** Yalnız o gece işe yarayabilen planlar sunuluyor: vardiya, bekçi ve
+rakibin müşterileri. O gece işi kalmayan plan bunu düğmesinde yazıyor.
 Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
 
 **Açık pazar.** Aynı dükkânı çoğaltmanın cezasını kaldırmıyor, yarıya indiriyor:

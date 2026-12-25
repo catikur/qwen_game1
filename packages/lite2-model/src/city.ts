@@ -3,15 +3,18 @@ import {
   CHAINS,
   CITY_NAMES,
   CITY_PLAN,
+  EDITIONS,
   FAMILY_IDS,
   RIVAL_IDS,
   RULE_IDS,
+  RULE_NEEDS,
   SIZE,
   SOIL,
   SPECIAL_IDS,
   SUPPORT_LAND,
   type BuildingId,
   type CityKind,
+  type Edition,
   type FamilyId,
   type LandId,
   type RivalId,
@@ -85,7 +88,7 @@ function drawLand(seed: number, deck: readonly BuildingId[]): (LandId | null)[] 
 }
 
 /** `ruleCount` ilk şehirde sayılmıyor: orada belediye kuralı yok. */
-export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, kind: CityKind = 'town'): City {
+export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, kind: CityKind = 'town', edition: Edition = 1): City {
   const plan = CITY_PLAN[kind];
   const rng = stream(seed, 'deck');
   // Açılış sırası karışmasın: aynı tohum ve aynı açılanlar her zaman aynı şehir.
@@ -94,6 +97,8 @@ export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, kin
   if (families[0] === 'aviation') families.push(families.shift()!);
   const specials = rng.shuffle(SPECIAL_IDS.filter((id) => pool.specials.includes(id))).slice(0, plan.specials);
   const deck: BuildingId[] = [...families.flatMap((f) => [...CHAINS[f]]), ...specials];
+  const book = EDITIONS[edition];
+  const useful = (id: RuleId): boolean => edition === 1 || !RULE_NEEDS[id] || deck.includes(RULE_NEEDS[id]!);
   return {
     kind,
     seed,
@@ -106,17 +111,17 @@ export function describeCity(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, kin
     rare: families[families.length - 1]!,
     specials,
     deck,
-    rival: rng.pick(RIVAL_IDS),
-    rules: rng.shuffle(RULE_IDS).slice(0, kind === 'first' ? 0 : ruleCount),
+    rival: rng.pick(RIVAL_IDS.slice(0, book.rivals)),
+    rules: rng.shuffle(RULE_IDS.slice(0, book.rules).filter(useful)).slice(0, kind === 'first' ? 0 : ruleCount),
   };
 }
 
 /** Üç aday: rakibi, kuralı ve adı farklı. */
-export function cityOffers(seed: number, pool: Pool, ruleCount: 1 | 2 = 1): City[] {
+export function cityOffers(seed: number, pool: Pool, ruleCount: 1 | 2 = 1, edition: Edition = 1): City[] {
   const rng = stream(seed, 'offers');
   const out: City[] = [];
   while (out.length < 3) {
-    const city = describeCity(rng.int(0x7fffffff), pool, ruleCount);
+    const city = describeCity(rng.int(0x7fffffff), pool, ruleCount, 'town', edition);
     if (out.every((o) => o.rival !== city.rival && o.name !== city.name && o.rules[0] !== city.rules[0])) out.push(city);
   }
   return out;
