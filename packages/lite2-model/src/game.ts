@@ -70,6 +70,8 @@ export interface Setup {
   edition?: 2 | 3;
 }
 const editionOf = (setup: Setup): Edition => setup.edition ?? 1;
+/** Kurulumun şehri. */
+export const cityOf = (setup: Setup): City => describeCity(setup.seed, setup.pool, setup.rules, setup.kind, editionOf(setup));
 
 /**
  * Herkesin ilk şehri. Tohum elle seçildi: ilk el Fırın, Değirmen ve Evler;
@@ -318,7 +320,7 @@ function startDay(g: Game): void {
 }
 
 export function newGame(setup: Setup): Game {
-  const city = describeCity(setup.seed, setup.pool, setup.rules, setup.kind, editionOf(setup));
+  const city = cityOf(setup);
   const g: Game = {
     setup,
     city,

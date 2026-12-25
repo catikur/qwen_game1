@@ -4,3 +4,4 @@ export * from './city';
 export * from './income';
 export * from './game';
 export * from './journal';
+export * from './holding';

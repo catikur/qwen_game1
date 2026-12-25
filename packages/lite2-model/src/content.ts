@@ -368,3 +368,42 @@ export const LEVEL_PRICE = [1, 2, 3.5] as const;
 /** Ek kart: aynı gün her seferinde iki katı. */
 export const EXTRA_CARD = { price: 60, growth: 2 } as const;
 export const FRESH_PRICE = 22;
+
+// ------------------------------------------------------------------ holding
+/** Haritadaki şehrin büyüklüğü: kasaba bir kuralla, şehir iki kuralla, büyükşehir 6×6. */
+export const CITY_SIZES = ['town', 'city', 'metro'] as const;
+export type CitySize = (typeof CITY_SIZES)[number];
+/** Oyuncunun ilk destesi; kalanı sermayeyle açılıyor. */
+export const START_FAMILIES = ['bread', 'coffee', 'fashion'] as const satisfies readonly FamilyId[];
+export const START_SPECIALS = ['house', 'park', 'turbine'] as const satisfies readonly SpecialId[];
+/** Sermayenin açtıkları: beş aile, beş özel bina, sekiz ailenin uzmanlığı, büyükşehir, iki usta yeri. */
+export const OPENING_IDS = [
+  'leather', 'tech', 'energy', 'auto', 'aviation',
+  'market', 'depot', 'billboard', 'harbor', 'cityhall',
+  'spec-bread', 'spec-coffee', 'spec-fashion', 'spec-leather', 'spec-tech', 'spec-energy', 'spec-auto', 'spec-aviation',
+  'metro', 'slot2', 'slot3',
+] as const satisfies readonly (FamilyId | SpecialId | `spec-${FamilyId}` | 'metro' | 'slot2' | 'slot3')[];
+export type OpeningId = (typeof OPENING_IDS)[number];
+export type OpeningKind = 'family' | 'special' | 'spec' | 'metro' | 'slot';
+export const HOLDING = {
+  /** Satılan şehrin sermayesi, yıldıza göre. */
+  sale: { town: [1000, 1400, 1800], city: [1200, 1700, 2200], metro: [1700, 2400, 3100] },
+  /** Haritadaki şehrin saatlik kâr payı, yıldıza göre. */
+  dividend: { town: [2, 3, 4], city: [3, 4, 5], metro: [5, 6, 8] },
+  /** Kâr payı son toplamadan sonra en çok bu kadar saat birikiyor. */
+  hours: 24,
+  /** Bu kadar saatten uzun ayrılıkta bir olay geliyor. */
+  away: 4,
+  /** Olayın sermayesi: kaç saatlik kâr payı, en az. */
+  event: { hours: 3, min: 100 },
+  /** Açılımın fiyatı: (ilk + açılmış olan sayısı × adım) × türün katı, `round`a yuvarlı. */
+  price: { first: 1000, step: 280, round: 50, kind: { family: 1, special: 0.8, spec: 0.9, metro: 1.4, slot: 1.2 } as Record<OpeningKind, number> },
+  /** Kaçıncı satıştan sonra iki kurallı şehir çıkıyor. */
+  cityAfter: 3,
+  /** Son bu kadar şehrin adı yeni adaylarda çıkmıyor. */
+  names: 20,
+} as const;
+/** Dönüş olayları ve seçilince sıradaki şehre verdikleri yardım. */
+export const EVENTS = { newspaper: 'tip', wholesaler: 'wholesale', graduates: 'training', printer: 'flyers', surveyor: 'scout', festival: 'flyers', harvest: 'wholesale', architects: 'scout' } as const satisfies Record<string, HelpId>;
+export type EventId = keyof typeof EVENTS;
+export const EVENT_IDS = Object.keys(EVENTS) as EventId[];
