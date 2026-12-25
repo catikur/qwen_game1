@@ -33,12 +33,19 @@ export function Star({ on }: { on: boolean }) {
   return <svg {...box} className={on ? 'star on' : 'star'}><path d="m12 2.6 2.9 6.1 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.6l6.6-.9Z" /></svg>;
 }
 
-export function Icon({ name }: { name: 'menu' | 'fresh' | 'pass' | 'flag' }) {
+/** Sermaye: şehrin içindeki ₺'den ayrı para. */
+export function Coin() {
+  return <svg {...box} className="coin"><path d="M12 2.5 20 7v10l-8 4.5L4 17V7Z" fill="#ffc02e" stroke="#b97a00" strokeWidth="1.6" strokeLinejoin="round" /><path d="M12 7.2 16 9.5v5l-4 2.3-4-2.3v-5Z" fill="#fff3c9" /></svg>;
+}
+
+export function Icon({ name }: { name: 'menu' | 'fresh' | 'pass' | 'flag' | 'person' | 'board' }) {
   const d = {
     menu: 'M5 7h14M5 12h14M5 17h14',
     fresh: 'M19 12a7 7 0 1 1-2.1-5M19 4v4h-4',
     pass: 'm6 6 6 6-6 6M13 6l6 6-6 6',
     flag: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6',
+    person: 'M12 11.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.5 20.5a7.5 7.5 0 0 1 15 0',
+    board: 'M4 4h16v16H4ZM4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16',
   }[name];
   return <svg {...box} className="icon"><path d={d} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }

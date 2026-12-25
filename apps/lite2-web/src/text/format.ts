@@ -15,6 +15,9 @@ export function money(x: number): string {
   return `${sign}${text}${NARROW}₺`;
 }
 
+/** Sermaye ve benzeri: 23.450. Birimi yanında yazıyla ya da simgeyle. */
+export const count = (x: number): string => number(Math.round(x), 0);
+
 export function signed(x: number): string {
   return Math.round(x) > 0 ? `+${money(x)}` : money(x);
 }

@@ -27,7 +27,7 @@ addEventListener('storage', (event) => {
   if (event.key === KEY || event.key === null) session.reload();
 });
 // Sen yokken: ayrılırken saat yazılıyor, dönünce birikene ve olaya bakılıyor.
-addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? session.touch() : session.back()));
+document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? session.touch() : session.back()));
 addEventListener('pagehide', () => session.touch());
 addEventListener('pageshow', (event) => event.persisted && session.back());
 

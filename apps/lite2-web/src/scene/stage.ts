@@ -57,7 +57,8 @@ const LIGHT: Record<Light, { sky: string; earth: string; soft: number; sun: stri
 const MARK_COLOR: Record<Mark | 'glow' | 'bad', string> = { open: '#ffffff', grow: '#ffd23d', chosen: '#ffe45c', helps: '#19d873', hurts: '#ff5142', glow: '#ffd23d', bad: '#ff5142' };
 
 const PITCH = (45 * Math.PI) / 180;
-const YAW = (22 * Math.PI) / 180;
+/** Şehre bakış açısı. Büyükşehirde daha düz: 360 px telefonda da arsa parmak boyunda kalıyor. */
+const yawOf = (size: number): number => ((size > 5 ? 10 : 22) * Math.PI) / 180;
 /** Oyuncunun şehri çevirebileceği açı. */
 const TURN = 0.42;
 /** Son dokunuştan sonra çevrenin hareket ettiği süre (ms). */
@@ -107,7 +108,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
 
   let size = 5;
   let kinds: readonly (LandId | null)[] = [];
-  let yaw = YAW;
+  let yaw = yawOf(size);
   let insets: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
   let lost = false;
   const viewers = new Set<() => void>();
@@ -254,7 +255,9 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   }
 
   function city(g: Game): void {
+    const other = size !== g.city.size;
     size = g.city.size;
+    if (other) face(yawOf(size));
     kinds = g.city.land;
     for (const root of [land, town, over]) {
       root.traverse((o) => {
@@ -504,12 +507,13 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     draw();
     for (const fn of viewers) fn();
   }
-  function turn(dx: number): void {
-    yaw = Math.min(YAW + TURN, Math.max(YAW - TURN, yaw - dx * 0.006));
+  function face(next: number): void {
+    yaw = next;
     aim();
     wake();
     for (const fn of viewers) fn();
   }
+  const turn = (dx: number): void => face(Math.min(yawOf(size) + TURN, Math.max(yawOf(size) - TURN, yaw - dx * 0.006)));
 
   const ray = new Raycaster();
   const hit = new Vector3();

@@ -1,10 +1,11 @@
 /** Ekran: oturumu, sahneyi ve panelleri birbirine bağlıyor. Kural modelde, dokunuşun anlamı `pick`te, gösteri `show`da. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointer } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointer, type ReactNode } from 'react';
 import { canPlace, cardPrice, own, preview, specReady, type Game, type Move } from '@capital/lite2-model';
 import { Board } from './Board';
 import { Header } from './Header';
+import { Back, Hire, HoldingPage } from './Holding';
 import { Panel } from './Panel';
-import { Evening, Lesson, Menu, Offers, Paper, Sale, Special, type Night } from './Sheets';
+import { Evening, Lesson, Menu, Paper, Sale, Special, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
 import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
@@ -37,6 +38,8 @@ export function App({ session }: { session: Session }) {
   const [pick, setPick] = useState<Pick>(NOTHING);
   const [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState(false);
+  /** Şehir sürerken menüden açılan holding. */
+  const [office, setOffice] = useState(false);
   const [toast, setToast] = useState('');
   const [night, setNight] = useState<Night | null>(null);
   /** Uzmanlığı sorulan dükkânın arsası. */
@@ -111,6 +114,7 @@ export function App({ session }: { session: Session }) {
     setSpecial(null);
     setPassed(false);
     setBusy(false);
+    setOffice(false);
     // Bu değişikliğin nedenini anlatan yazı kalıyor, eski şehrinki siliniyor.
     if (again) setToast((was) => (was === tr.otherTab ? was : ''));
     if (!game) return;
@@ -373,9 +377,17 @@ export function App({ session }: { session: Session }) {
   // ---------------------------------------------------------------- çizim
   const ready = !!stage && !busy;
   const asking = view && askSpec(view, special, passed);
+  const stale = (): void => refuse('stale');
+  const { holding } = session;
+  const hires = game ? [] : session.hires();
+  const desk = (inCity: boolean): ReactNode => (
+    <HoldingPage session={session} faces={faces} inCity={inCity} onClose={() => setOffice(false)} onMenu={() => setMenu(true)} onNew={asked} sound={sound} say={say} onStale={stale} />
+  );
   const page =
-    !ready ? null
-    : !view ? (game ? null : <Offers session={session} onMenu={() => setMenu(true)} />)
+    !ready || (!view && game) ? null
+    : holding.event ? <Back key={holding.events} h={holding} amount={session.pending().amount} onPick={(n) => (session.answer(n) ? sound(n ? 'news' : 'coin') : stale())} />
+    : !view ? (hires.length ? <Hire key={holding.masters.length} h={holding} list={hires} onPick={(id) => (session.hire(id) ? (sound('grow'), say(tr.hired(tr.master[id].name))) : stale())} /> : desk(false))
+    : office ? desk(true)
     : view.phase === 'paper' ? <Paper key={view.day} g={view} night={view.day > 1 ? night : null} play={act} />
     : asking !== null ? <Special key={`${view.day} ${asking}`} g={view} tile={asking} play={act} onClose={() => (view.phase === 'night' ? setPassed(true) : setSpecial(null))} />
     : view.phase === 'night' ? <Evening key={view.day} g={view} play={act} />
@@ -383,7 +395,8 @@ export function App({ session }: { session: Session }) {
     : null;
   // Kart ya da arsa seçiliyken panel oyuncunun kendi dokunuşuyla açıldı: beklemiyor. Seçim kalkınca yerine zamanı ilerleten düğmeler geliyor.
   const idle = pick.card === null && pick.info === null && pick.moving === null;
-  const fresh = menu ? 'menu' : page ? `sayfa ${view ? `${view.day} ${view.phase} ${asking ?? ''}` : session.no}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
+  const between = holding.event ? `olay ${holding.events}` : office ? 'holding' : `${session.no} ${holding.masters.length}`;
+  const fresh = menu ? 'menu' : page ? `sayfa ${view && !holding.event && !office ? `${view.day} ${view.phase} ${asking ?? ''}` : between}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
   useLayoutEffect(() => {
     if (!fresh) return;
     const open = (): void => {
@@ -410,7 +423,7 @@ export function App({ session }: { session: Session }) {
         </div>
       )}
       {page && <div inert={menu}>{page}</div>}
-      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} />}
+      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} />}
       {drag && <div className={drag.bad ? 'drag bad' : 'drag'} style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -230%)` }}>{drag.text}</div>}
       <div className={toast ? 'toast on' : 'toast'} role="status">{toast}</div>
       {!stage && <div className="splash"><h1>{tr.title}</h1><p>{broken === 'none' ? tr.noScene : tr.loading}</p></div>}

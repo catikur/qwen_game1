@@ -1,11 +1,11 @@
-/** Sayfalar: sabah gazetesi, gece planı, satış, sıradaki şehir, menü. */
+/** Sayfalar: sabah gazetesi, gece planı, uzmanlık, satış, menü. Şehirler arası `Holding`de. */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BUILDINGS, dealPreview, idlePlan, own, paperOdds, result, rivalRate, specPreview, specsOf, stepGain, supplyOf, type City, type Game, type LandId, type Move } from '@capital/lite2-model';
-import { Star } from './icons';
+import { BUILDINGS, dealPreview, dividend, idlePlan, own, paperOdds, result, rivalRate, saleCapital, sizeOf, specPreview, specsOf, stepGain, supplyOf, type Game, type Move } from '@capital/lite2-model';
+import { Coin, Star } from './icons';
 import { lesson } from './lesson';
 import type { Session, Settings } from './session';
 import { canBuzz } from './sound';
-import { money, signed } from './text/format';
+import { count, money, signed } from './text/format';
 import { tr } from './text/tr';
 
 export function Sheet({ title, aside, tone = '', children, onClose }: { title: string; aside?: string; tone?: string; children: ReactNode; onClose?: () => void }) {
@@ -114,6 +114,7 @@ export function Special({ g, tile, play, onClose }: { g: Game; tile: number; pla
 
 export function Sale({ g, onNext }: { g: Game; onNext: () => void }) {
   const { value, rival, stars } = result(g);
+  const size = sizeOf(g.setup);
   const name = tr.rival[g.city.rival].name;
   const top = Math.max(value, rival, 1);
   const mine = g.tiles.flatMap((tile) => (own(tile) ? [own(tile)!] : []));
@@ -127,47 +128,14 @@ export function Sale({ g, onNext }: { g: Game; onNext: () => void }) {
         <dt>{tr.yourCity}</dt><dd>{money(value)}</dd><i className="me" style={{ width: `${(value / top) * 100}%` }} />
         <dt>{name}</dt><dd>{money(rival)}</dd><i className="them" style={{ width: `${(rival / top) * 100}%` }} />
       </dl>
+      <p className="earned"><span className="capital"><Coin />{count(saleCapital(size, stars))}</span> {tr.saleCapital(dividend({ size, stars }))}</p>
       <p className="soft">{tr.saleHow}</p>
       <ul className="why">
         <li className="plain">{tr.cards(mine.length)}</li>
         <li className="plain">{tr.chains(full)}</li>
         {shops[0] && <li className="plain">{tr.bestShop(tr.building[shops[0].k].name, shops[0].l)}</li>}
       </ul>
-      <div className="buttons"><button className="main" onClick={onNext}>{tr.nextCity}</button></div>
-    </Sheet>
-  );
-}
-
-const LAND_TONE: Record<LandId | 'plain', string> = { plain: '#8ad66c', water: '#5cc6f5', plaza: '#f3d9a4', fertile: '#9a6638', hill: '#4c9a43', grove: '#2f7f49', road: '#7d849c' };
-function LandMap({ city }: { city: City }) {
-  return (
-    <svg className="map" viewBox={`0 0 ${city.size} ${city.size}`} role="img" aria-label={tr.mapLabel}>
-      {city.land.map((kind, i) => <rect key={i} x={(i % city.size) + 0.04} y={Math.floor(i / city.size) + 0.04} width=".92" height=".92" rx=".16" fill={LAND_TONE[kind ?? 'plain']} />)}
-    </svg>
-  );
-}
-
-export function Offers({ session, onMenu }: { session: Session; onMenu: () => void }) {
-  const best = session.sold.reduce((top, sold) => Math.max(top, sold.value), 0);
-  return (
-    <Sheet title={tr.chooseCity} aside={tr.cityNo(session.no)} tone="full">
-      <p className="soft">{tr.chooseCityNote}</p>
-      <div className="list">
-        {session.offers().map((city) => {
-          const rival = tr.rival[city.rival];
-          return (
-            <button key={city.seed} className="choice town" data-city={city.seed} onClick={() => session.open(city)}>
-              <LandMap city={city} />
-              <strong>{tr.city[city.name]}</strong>
-              {city.rules.map((id) => <span key={id}><b>{tr.rule[id].name}:</b> {tr.rule[id].note}</span>)}
-              <span><b>{rival.name}, {rival.job}.</b> {rival.note}</span>
-              <span>{tr.cityFamilies(city.families.map((id) => tr.family[id]))}. {tr.citySpecials(city.specials.map((id) => tr.building[id].name))}.</span>
-            </button>
-          );
-        })}
-      </div>
-      {session.sold.length > 0 && <p className="soft">{tr.soldCount(session.sold.length, money(best))}</p>}
-      <div className="buttons"><button onClick={onMenu}>{tr.menu}</button></div>
+      <div className="buttons"><button className="main" onClick={onNext}>{tr.toHolding}</button></div>
     </Sheet>
   );
 }
@@ -196,7 +164,7 @@ export function Lesson({ text, onAsk, onSkip }: { text: string; onAsk: () => voi
   );
 }
 
-export function Menu({ session, onClose, onSet, onAsk }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void }) {
+export function Menu({ session, onClose, onSet, onAsk, onHolding }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void }) {
   const [sure, setSure] = useState<'restart' | 'skip' | null>(null);
   const ask = (what: 'restart' | 'skip') => (): void => {
     onAsk();
@@ -213,6 +181,8 @@ export function Menu({ session, onClose, onSet, onAsk }: { session: Session; onC
       {game && (
         <ul className="facts">
           {game.city.rules.map((id) => <li key={id}><b>{tr.rule[id].name}:</b> {tr.rule[id].note}</li>)}
+          {game.masters.length > 0 && <li><b>{tr.yourTeam}:</b> {game.masters.map((id) => tr.master[id].name).join(', ')}.</li>}
+          {game.setup.help && game.day === 1 && <li>{tr.help[game.setup.help]}.</li>}
           <li><b>{tr.rival[game.city.rival].name}, {tr.rival[game.city.rival].job}:</b> {tr.rival[game.city.rival].note} {rivalRate(game) > 0 && tr.rivalEarns(tr.perHour(rivalRate(game)))}</li>
         </ul>
       )}
@@ -222,6 +192,7 @@ export function Menu({ session, onClose, onSet, onAsk }: { session: Session; onC
       <Choice label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
       {canBuzz() && <Choice label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
       <div className="buttons stack">
+        {open && session.sold.length > 0 && <button data-holding="" onClick={leave(onHolding)}>{tr.toHolding}</button>}
         {open && <button className={sure === 'restart' ? 'danger' : ''} onClick={sure === 'restart' ? leave(() => session.restart()) : ask('restart')}>{sure === 'restart' ? tr.restartSure : tr.restart}</button>}
         {open && game.city.kind === 'first' && <button className={sure === 'skip' ? 'danger' : ''} onClick={sure === 'skip' ? leave(() => session.skip()) : ask('skip')}>{sure === 'skip' ? tr.skipSure : tr.skip}</button>}
         <button className="main" onClick={onClose}>{tr.back}</button>

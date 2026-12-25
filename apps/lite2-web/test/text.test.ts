@@ -1,9 +1,9 @@
 /** Metinler: her içeriğin adı ve notu var, notlardaki sayılar modelden geliyor, sayılar kısa ve doğru yazılıyor. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_IDS, BUILDINGS, CITY_NAMES, COLORS, FAMILY_IDS, FIRST_CITY, NEWS, NEWS_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, SPECS, SPEC_EFFECT, apply, newGame, type Game, type Move, type Setup, type SpecId, type Reason } from '@capital/lite2-model';
+import { BUILDING_IDS, BUILDINGS, CHAINS, CITY_NAMES, CITY_PLAN, CITY_SIZES, COLORS, EFFECT, EVENTS, EVENT_IDS, FAMILY_IDS, FIRST_CITY, HELP_IDS, MASTER_EFFECT, MASTER_IDS, NEWS, NEWS_IDS, OPENING_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, SPECS, SPEC_EFFECT, apply, newGame, type Game, type Move, type Setup, type SpecId, type Reason } from '@capital/lite2-model';
 import { joined } from '../src/why';
-import { money, percent, signed, times } from '../src/text/format';
+import { count, money, percent, signed, times } from '../src/text/format';
 import { tr } from '../src/text/tr';
 
 /** Bölünmeyen boşluk, karşılaştırırken düz boşluk. */
@@ -43,6 +43,10 @@ describe('içerik', () => {
       ['rakip', RIVAL_IDS.map((id) => tr.rival[id])],
       ['arazi', LANDS.map((id) => tr.land[id])],
       ['uzmanlık', (Object.values(SPECS).flat() as SpecId[]).map((id) => tr.spec[id])],
+      ['açılım', OPENING_IDS.map((id) => tr.opening[id])],
+      ['usta', MASTER_IDS.map((id) => tr.master[id])],
+      ['olay', EVENT_IDS.map((id) => tr.event[id])],
+      ['büyüklük', CITY_SIZES.map((id) => tr.size[id])],
     ];
     for (const [what, list] of groups) {
       filled(list.flatMap((x) => Object.values(x)), what);
@@ -51,6 +55,23 @@ describe('içerik', () => {
     assert.equal(new Set(tr.city).size, CITY_NAMES);
     assert.equal(tr.color.length, COLORS);
     assert.equal(new Set(tr.color.map((c) => c.shape)).size, COLORS, 'her rengin ayrı şekli');
+  });
+
+  test('holdingin yazıları modelin sayılarını söylüyor', () => {
+    const much = (x: number): string => `%${Math.round(x * 100)}`;
+    const off = (x: number): string => much(1 - x);
+    for (const [id, text] of [
+      ['baker', much(EFFECT.master)], ['pilot', much(EFFECT.master)], ['accountant', off(MASTER_EFFECT.accountantPrice)], ['foreman', off(MASTER_EFFECT.foremanPrice)], ['trader', off(MASTER_EFFECT.traderPrice)],
+      ['estate', String(MASTER_EFFECT.estateMoves)], ['estate', off(MASTER_EFFECT.estateBuyout)], ['nightowl', much(MASTER_EFFECT.nightowl - 1)],
+    ] as const) assert.ok(tr.master[id].note.includes(text), `${id}: ${tr.master[id].note}`);
+    for (const id of FAMILY_IDS) if (id in tr.opening) for (const k of CHAINS[id]) assert.ok(tr.opening[id as 'leather'].note.includes(tr.building[k].name), `${id}: ${k}`);
+    for (const id of FAMILY_IDS) for (const one of SPECS[CHAINS[id][2] as keyof typeof SPECS]) assert.ok(tr.opening[`spec-${id}`].note.includes(tr.spec[one as SpecId].name), `${id}: ${one}`);
+    assert.ok(tr.opening.metro.note.includes(`${CITY_PLAN.metro.size}×${CITY_PLAN.metro.size}`) && tr.opening.metro.note.includes(`${CITY_PLAN.metro.days} gün`));
+    filled(HELP_IDS.map((id) => tr.help[id]), 'yardım');
+    assert.equal(new Set(HELP_IDS.map((id) => tr.help[id])).size, HELP_IDS.length);
+    assert.deepEqual(new Set(Object.values(EVENTS)), new Set(HELP_IDS), 'her yardımın bir olayı var');
+    assert.deepEqual([count(1700), count(0), count(23_450)], ['1.700', '0', '23.450']);
+    for (const id of MASTER_IDS) assert.ok(tr.master[id].note.length <= 70, `${id}: ${tr.master[id].note.length}`);
   });
 
   test('gelirin her nedeni okunuyor', () => {

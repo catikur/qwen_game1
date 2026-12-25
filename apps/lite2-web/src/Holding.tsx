@@ -1,0 +1,319 @@
+/** Şehirler arası: sermaye, sıradaki şehir, harita, yatırım, ustalar; usta seçimi, şehre hazırlık ve dönüş. */
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import {
+  CHAINS,
+  EVENTS,
+  MASTER_IDS,
+  cityOf,
+  dividend,
+  eventGain,
+  masterFamily,
+  openings,
+  rateOf,
+  saleCapital,
+  sizeOf,
+  slots,
+  suggestTeam,
+  type City,
+  type Holding,
+  type LandId,
+  type MasterId,
+  type Opening,
+  type OpeningId,
+  type OpeningKind,
+  type Setup,
+} from '@capital/lite2-model';
+import { Coin, Icon, Star } from './icons';
+import { MiniCity } from './mini';
+import { FAMILY_COLOR } from './scene/buildings';
+import { portraitKey } from './scene/stage';
+import type { Session } from './session';
+import { Sheet } from './Sheets';
+import type { Sound } from './sound';
+import { count } from './text/format';
+import { tr } from './text/tr';
+
+const LAND_TONE: Record<LandId | 'plain', string> = { plain: '#8ad66c', water: '#5cc6f5', plaza: '#f3d9a4', fertile: '#9a6638', hill: '#4c9a43', grove: '#2f7f49', road: '#7d849c' };
+function LandMap({ city }: { city: City }) {
+  return (
+    <svg className="map" viewBox={`0 0 ${city.size} ${city.size}`} role="img" aria-label={tr.mapLabel}>
+      {city.land.map((kind, i) => <rect key={i} x={(i % city.size) + 0.04} y={Math.floor(i / city.size) + 0.04} width=".92" height=".92" rx=".16" fill={LAND_TONE[kind ?? 'plain']} />)}
+    </svg>
+  );
+}
+
+function Stars({ n }: { n: number }) {
+  return <span className="tiny" role="img" aria-label={tr.stars(n)}>{[1, 2, 3].map((i) => <Star key={i} on={i <= n} />)}</span>;
+}
+
+/** Sermaye miktarı: simgesi ₺'den ayırıyor. */
+export function Capital({ x }: { x: number }) {
+  return <span className="capital"><Coin />{count(x)}</span>;
+}
+
+// ------------------------------------------------------------------ sıradaki şehir
+export function Next({ offers, onPick }: { offers: readonly Setup[]; onPick: (setup: Setup) => void }) {
+  return (
+    <div className="list">
+      {offers.map((setup) => {
+        const city = cityOf(setup);
+        const size = sizeOf(setup);
+        const rival = tr.rival[city.rival];
+        return (
+          <button key={setup.seed} className="choice town" data-city={setup.seed} onClick={() => onPick(setup)}>
+            <LandMap city={city} />
+            <strong>{tr.city[city.name]}</strong>
+            <em>{tr.size[size].name} · {tr.days(city.days)} · {tr.size[size].rival}</em>
+            <em>{tr.saleRange(saleCapital(size, 1), saleCapital(size, 3))}</em>
+            {city.rules.map((id) => <span key={id}><b>{tr.rule[id].name}:</b> {tr.rule[id].note}</span>)}
+            <span><b>{rival.name}, {rival.job}.</b> {rival.note}</span>
+            <span>{tr.cityFamilies(city.families.map((id) => tr.family[id]))}. {tr.citySpecials(city.specials.map((id) => tr.building[id].name))}.</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Seçilen şehre kimler gidiyor. Önerilen takım hazır seçili. */
+export function Prepare({ h, setup, onStart, onClose }: { h: Holding; setup: Setup; onStart: (team: MasterId[]) => void; onClose: () => void }) {
+  const city = cityOf(setup);
+  const [team, setTeam] = useState(() => suggestTeam(h, city));
+  const max = slots(h);
+  const flip = (id: MasterId): void => setTeam((was) => (was.includes(id) ? was.filter((one) => one !== id) : max === 1 ? [id] : was.length < max ? [...was, id] : was));
+  const idle = (id: MasterId): boolean => !!masterFamily(id) && !city.families.includes(masterFamily(id)!);
+  return (
+    <Sheet title={tr.city[city.name]!} aside={tr.size[sizeOf(setup)].name} tone="full" onClose={onClose}>
+      {h.help && <p className="help"><b>{tr.helpTitle}</b> {tr.help[h.help]}.</p>}
+      {h.masters.length > 0 && (
+        <>
+          <h2 className="part">{tr.team}<small>{tr.teamCount(team.length, Math.min(max, h.masters.length))}</small></h2>
+          <div className="list">
+            {[...h.masters].reverse().sort((a, b) => Number(idle(a)) - Number(idle(b))).map((id) => {
+              const on = team.includes(id);
+              return (
+                <button key={id} className="choice person" data-master={id} aria-pressed={on} disabled={!on && max > 1 && team.length >= max} onClick={() => flip(id)}>
+                  <Badge id={id} />
+                  <strong>{tr.master[id].name}</strong>
+                  <span>{idle(id) ? tr.idleMaster : tr.master[id].note}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+      <div className="buttons foot">
+        <button onClick={onClose}>{tr.otherCity}</button>
+        <button className="main" data-start="" onClick={() => onStart(team)}>{tr.start}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+// ------------------------------------------------------------------ ustalar
+function Badge({ id }: { id: MasterId }) {
+  const family = masterFamily(id);
+  return <span className="badge" style={{ '--tint': FAMILY_COLOR[family ?? 'special'] } as CSSProperties}><Icon name="person" /></span>;
+}
+
+export function Hire({ h, list, onPick }: { h: Holding; list: readonly MasterId[]; onPick: (id: MasterId) => void }) {
+  return (
+    <Sheet title={tr.hireTitle} aside={h.owed > 1 ? tr.hireMore(h.owed) : undefined} tone="full">
+      <p className="soft">{tr.hireNote}</p>
+      <div className="list">
+        {list.map((id) => (
+          <button key={id} className="choice person" data-hire={id} onClick={() => onPick(id)}>
+            <Badge id={id} />
+            <strong>{tr.master[id].name}</strong>
+            <span>{tr.master[id].note}</span>
+          </button>
+        ))}
+      </div>
+    </Sheet>
+  );
+}
+
+export function Masters({ h }: { h: Holding }) {
+  return (
+    <>
+      <p className="soft">{tr.mastersCount(h.masters.length, MASTER_IDS.length)} {tr.teamSize(slots(h))}</p>
+      <div className="list">
+        {[...h.masters].reverse().map((id) => (
+          <div key={id} className="choice person">
+            <Badge id={id} />
+            <strong>{tr.master[id].name}</strong>
+            <span>{tr.master[id].note}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ harita
+export function Atlas({ h }: { h: Holding }) {
+  return (
+    <>
+      <p className="soft">{tr.atlasNote(rateOf(h))}</p>
+      <ul className="atlas">
+        {[...h.cities].reverse().map((city, n) => (
+          <li key={h.cities.length - n}>
+            <MiniCity city={city} />
+            <strong>{tr.city[city.name]}</strong>
+            <Stars n={city.stars} />
+            <span>{tr.hourly(dividend(city))}</span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ yatırım
+const GROUPS: { title: string; kinds: OpeningKind[] }[] = [
+  { title: tr.groups.family, kinds: ['family'] },
+  { title: tr.groups.special, kinds: ['special'] },
+  { title: tr.groups.rest, kinds: ['slot', 'metro'] },
+  { title: tr.groups.spec, kinds: ['spec'] },
+];
+
+function Look({ o, faces }: { o: Opening; faces: Map<string, string> }) {
+  const src = o.family ? faces.get(portraitKey(CHAINS[o.family][2])) : faces.get(o.id);
+  return (
+    <span className={src ? 'face' : 'badge'} style={{ '--tint': FAMILY_COLOR[o.family ?? 'special'] } as CSSProperties}>
+      {src ? <img src={src} alt="" draggable={false} /> : <Icon name={o.kind === 'slot' ? 'person' : 'board'} />}
+    </span>
+  );
+}
+
+export function Invest({ h, faces, onOpen }: { h: Holding; faces: Map<string, string>; onOpen: (id: OpeningId) => void }) {
+  const all = openings(h);
+  return (
+    <>
+      <p className="soft">{tr.investNote}</p>
+      {GROUPS.map(({ title, kinds }) => (
+        <section key={title}>
+          <h2 className="part">{title}</h2>
+          <div className="list">
+            {all.filter((o) => kinds.includes(o.kind)).map((o) => (
+              <div key={o.id} className="choice row" data-opening={o.id} data-state={o.state}>
+                <Look o={o} faces={faces} />
+                <strong>{tr.opening[o.id].name}</strong>
+                <span>{tr.opening[o.id].note}</span>
+                {o.state === 'ready' ? <button onClick={() => onOpen(o.id)} aria-label={tr.openLabel(tr.opening[o.id].name, o.price)}><small>{tr.openUp}</small><Capital x={o.price} /></button>
+                : o.state === 'open' ? <em className="done">{tr.opened}</em>
+                : o.state === 'locked' ? <em>{tr.needs(o.needs!)}</em>
+                : <em><Capital x={o.price} />{tr.missing(o.price - h.capital)}</em>}
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ dönüş
+export function Back({ h, amount, onPick }: { h: Holding; amount: number; onPick: (n: 0 | 1) => void }) {
+  const { id, city } = h.event!;
+  const event = tr.event[id];
+  return (
+    <Sheet title={tr.welcome}>
+      {amount > 0 && <p className="earned"><Capital x={amount} /> {tr.whileAway}</p>}
+      <p><b>{tr.city[h.cities[city]!.name]}: {event.name}</b></p>
+      <p className="soft">{event.text}</p>
+      <div className="list">
+        <button className="choice" data-event="0" onClick={() => onPick(0)}>
+          <strong>{event.take}</strong><em>{tr.plus(eventGain(h))}</em>
+          <span>{tr.capitalNow}</span>
+        </button>
+        <button className="choice" data-event="1" onClick={() => onPick(1)}>
+          <strong>{event.help}</strong><em>{tr.helpTag}</em>
+          <span>{tr.help[EVENTS[id]]}.{h.help && ` ${tr.helpReplaced}`}</span>
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+// ------------------------------------------------------------------ sayfa
+/** Sermaye ve birikenin düğmesi. Biriken gözünün önünde artıyor. */
+function Fund({ session, onCollect }: { session: Session; onCollect: () => void }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 20_000);
+    return () => clearInterval(timer);
+  }, []);
+  const { amount, full } = session.pending();
+  return (
+    <div className="fund">
+      <p><small>{tr.capital}</small><Capital x={session.holding.capital} /></p>
+      <button data-collect="" disabled={amount < 1} onClick={onCollect}>
+        <span>{amount < 1 ? tr.hourly(rateOf(session.holding)) : <>{tr.collect} <Capital x={amount} /></>}</span>
+        <small>{full >= 1 ? tr.fullMeter : tr.meterNote}</small>
+        <i><b style={{ width: `${full * 100}%` }} /></i>
+      </button>
+    </div>
+  );
+}
+
+const TABS = ['next', 'atlas', 'invest', 'masters'] as const;
+type Tab = (typeof TABS)[number];
+
+/**
+ * `inCity`: şehir sürerken menüden açıldı; sıradaki şehir yok, kapatınca şehre
+ * dönüyor. `onNew` yeni bir sayfanın açıldığını söylüyor (quiet.ts).
+ */
+export function HoldingPage({ session, faces, inCity, onClose, onMenu, onNew, sound, say, onStale }: { session: Session; faces: Map<string, string>; inCity: boolean; onClose: () => void; onMenu: () => void; onNew: () => void; sound: (name: Sound) => void; say: (text: string) => void; onStale: () => void }) {
+  const [tab, setTab] = useState<Tab>(inCity ? 'atlas' : 'next');
+  const [seed, setSeed] = useState<number | null>(null);
+  const h = session.holding;
+  const offers = inCity ? [] : session.offers();
+  const chosen = offers.find((setup) => setup.seed === seed);
+  const tabs = TABS.filter((id) => id !== 'next' || !inCity);
+  const ready = openings(h).filter((o) => o.state === 'ready').length;
+  const begin = (setup: Setup, team: MasterId[]): void => (session.open(setup, team) ? sound('morning') : onStale());
+  const collect = (): void => {
+    const got = session.collect();
+    if (!got) return onStale();
+    sound('coin');
+    say(tr.collected(got));
+  };
+  const pick = (setup: Setup): void => {
+    sound('tap');
+    if (!h.masters.length && !h.help) return begin(setup, []);
+    onNew();
+    setSeed(setup.seed);
+  };
+  if (chosen) return <Prepare key={chosen.seed} h={h} setup={chosen} onStart={(team) => begin(chosen, team)} onClose={() => (onNew(), setSeed(null))} />;
+  const body: Record<Tab, () => ReactNode> = {
+    next: () => (
+      <>
+        <p className="soft">{tr.chooseCityNote}</p>
+        {ready > 0 && <button className="hint" onClick={() => setTab('invest')}>{tr.investHint}</button>}
+        <Next offers={offers} onPick={pick} />
+      </>
+    ),
+    atlas: () => <Atlas h={h} />,
+    invest: () => <Invest h={h} faces={faces} onOpen={(id) => (session.openUp(id) ? (sound('chain'), say(tr.openedNow(tr.opening[id].name))) : onStale())} />,
+    masters: () => <Masters h={h} />,
+  };
+  return (
+    <Sheet title={h.cities.length ? tr.holding : tr.chooseCity} aside={h.cities.length ? tr.citiesSold(h.cities.length) : tr.cityNo(session.no)} tone="full" onClose={inCity ? onClose : undefined}>
+      {h.cities.length > 0 && (
+        <div className="desk">
+          <Fund session={session} onCollect={collect} />
+          <div className="tabs" role="tablist" aria-label={tr.holding}>
+            {tabs.map((id) => (
+              <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="tab" data-tab={id} onClick={() => (sound('tap'), setTab(id))}>
+                {tr.tabs[id]}{id === 'invest' && ready > 0 && <b aria-label={tr.readyLabel(ready)}>{ready}</b>}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div id="tab" role={h.cities.length ? 'tabpanel' : undefined} aria-labelledby={h.cities.length ? `tab-${tab}` : undefined}>{body[tab]()}</div>
+      <div className="buttons foot"><button onClick={inCity ? onClose : onMenu}>{inCity ? tr.backToCity : tr.menu}</button></div>
+    </Sheet>
+  );
+}
