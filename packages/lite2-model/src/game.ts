@@ -42,6 +42,7 @@ import {
   type BuildingId,
   type CityKind,
   type Edition,
+  type HelpId,
   type Level,
   type MasterId,
   type NewsId,
@@ -63,8 +64,10 @@ export interface Setup {
   rules: 1 | 2;
   /** Haftanın şehri: el oyuncunun binasına göre düzeltilmiyor. */
   fixedHands: boolean;
+  /** Holdingin olayından gelen yardım: o gece planı dün seçilmiş gibi, ilk gün. */
+  help?: HelpId;
   /** İçeriğin baskısı (`EDITIONS`); yazmıyorsa ilki: Tur 125'ten önce başlanmış şehir. */
-  edition?: 2;
+  edition?: 2 | 3;
 }
 const editionOf = (setup: Setup): Edition => setup.edition ?? 1;
 
@@ -212,14 +215,18 @@ export function cardPrice(g: Game, k: BuildingId, level: number): number {
   let price = BUILDINGS[k].price * g.landPrice * LEVEL_PRICE[level]!;
   if (g.city.rules.includes('vertical') && level > 0) price *= RULE_EFFECT.verticalUpgrade;
   if (g.masters.includes('accountant')) price *= MASTER_EFFECT.accountantPrice;
+  if (g.masters.includes('foreman') && ['raw', 'process'].includes(BUILDINGS[k].role)) price *= MASTER_EFFECT.foremanPrice;
   if (g.live?.id === 'subsidy') price *= NEWS.subsidy.times![g.live.ready ? 1 : 0];
   if (g.boost === 'wholesale') price *= PLAN_EFFECT.wholesalePrice;
   return Math.round(price);
 }
 
+/** Günün kaçıncı ek kartıysa her seferinde iki katı; simsar ilkini bedava getiriyor. */
 export function extraCost(g: Game): number {
+  const paid = g.extra - (g.masters.includes('trader') ? 1 : 0);
+  if (paid < 0) return 0;
   let price = EXTRA_CARD.price * g.landPrice;
-  for (let n = 0; n < g.extra; n++) price *= EXTRA_CARD.growth;
+  for (let n = 0; n < paid; n++) price *= EXTRA_CARD.growth;
   if (g.city.rules.includes('fair')) price *= RULE_EFFECT.fair;
   return Math.round(price);
 }
@@ -319,7 +326,7 @@ export function newGame(setup: Setup): Game {
     masters: setup.masters,
     day: 1,
     live: null,
-    boost: null,
+    boost: setup.help ?? null,
     phase: 'paper',
     part: 0,
     cash: START_CASH,
@@ -363,7 +370,7 @@ export function stockWorth(g: Game, i: number): number {
  */
 export function stepGain(g: Game, plan: PlanId | null = null): { hours: number; total: number; tiles: [number, number][] } {
   const night = g.phase === 'night';
-  const hours = night ? nightHours(g) : PART_HOURS;
+  const hours = night ? myNight(g) : PART_HOURS;
   const times = night && plan === 'shift' ? PLAN_EFFECT.shift : 1;
   const after: Game = { ...g, tiles: [...g.tiles] };
   earn(after, hours, times);
@@ -397,7 +404,8 @@ function earn(g: Game, hours: number, times = 1): void {
 /** Rakibin binalarının o güne kadarki büyümesi. */
 function rivalGrown(g: Game, day: number): number {
   let growth = 1;
-  for (let d = 1; d < day; d++) growth *= rivalGrowth(g.setup.no);
+  const daily = rivalGrowth(g.setup.no, editionOf(g.setup)) ** CITY_PLAN[g.city.kind].pace;
+  for (let d = 1; d < day; d++) growth *= daily;
   return growth;
 }
 
@@ -419,6 +427,8 @@ export function rivalRate(g: Game): number {
 }
 
 export const nightHours = (g: Game): number => NIGHT_HOURS * (g.city.rules.includes('nightlife') ? RULE_EFFECT.nightlife : 1);
+/** Senin gecen: gececi usta uzatıyor. */
+const myNight = (g: Game): number => nightHours(g) * (g.masters.includes('nightowl') ? MASTER_EFFECT.nightowl : 1);
 /** `poach` planı bu gece rakipten kaç lira getirir. */
 const poach = (g: Game): number => rivalRate(g) * nightHours(g) * PLAN_EFFECT.poach;
 
@@ -436,7 +446,7 @@ export function buyoutCost(g: Game, i: number): number {
   const today = (g.phase === 'night' ? 0 : (3 - g.part) * PART_HOURS) + nightHours(g);
   let worth = today * rivalGrown(g, g.day) + SALE_HOURS * rivalGrown(g, g.city.days);
   for (let day = g.day + 1; day <= g.city.days; day++) worth += (3 * PART_HOURS + nightHours(g)) * rivalGrown(g, day);
-  const half = g.live?.id === 'crunch' && g.live.ready ? NEWS.crunch.times![1] : 1;
+  const half = (g.live?.id === 'crunch' && g.live.ready ? NEWS.crunch.times![1] : 1) * (g.masters.includes('estate') && editionOf(g.setup) >= 3 ? MASTER_EFFECT.estateBuyout : 1);
   return Math.max(tile.paid ?? 0, Math.round(lost * worth * RIVAL.buyout * half));
 }
 
@@ -494,6 +504,12 @@ function chooseSites(g: Game): number[] {
 /** Rakibin en beğendiği boş arsa; `closed` olanlara bakmıyor. Yer yoksa null. */
 function chooseSite(g: Game, closed: readonly number[] = []): number | null {
   const shops = g.tiles.flatMap((tile, i) => (own(tile) && BUILDINGS[own(tile)!.k].role === 'shop' ? [i] : []));
+  if (g.masters.includes('lawyer')) {
+    // Avukat: dükkânlarının yanı kapalı; başka boş yer kalmadıysa oraya da kuruyor.
+    const barred = [...new Set([...closed, ...shops.flatMap((i) => neighbours(i, g.city.size))])];
+    const free = g.tiles.some((tile, i) => !tile && !barred.includes(i) && g.city.land[i] !== 'water');
+    if (free) closed = barred;
+  }
   let best: number | null = null;
   let bestScore = -Infinity;
   g.tiles.forEach((tile, i) => {
@@ -525,7 +541,7 @@ function buildRival(g: Game, guarded: boolean): void {
 }
 
 function night(g: Game, plan: PlanId | null): void {
-  earn(g, nightHours(g), plan === 'shift' ? PLAN_EFFECT.shift : 1);
+  earn(g, myNight(g), plan === 'shift' ? PLAN_EFFECT.shift : 1);
   const taken = plan === 'poach' ? poach(g) : 0;
   g.cash += taken;
   g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * nightHours(g) - taken };
@@ -712,7 +728,9 @@ export const specsOf = (g: Game, i: number): readonly SpecId[] => SPECS[own(g.ti
 /** Bu dükkân uzmanlığını şimdi seçebilir: üçüncü seviyede ve daha seçmemiş. */
 export function specReady(g: Game, i: number): boolean {
   const mine = own(g.tiles[i]);
-  return EDITIONS[editionOf(g.setup)].specs && !!mine && mine.l === MAX_LEVEL && !mine.spec && specsOf(g, i).length > 0;
+  if (!EDITIONS[editionOf(g.setup)].specs || !mine || mine.l < MAX_LEVEL || mine.spec || !specsOf(g, i).length) return false;
+  const { specs } = g.setup.pool;
+  return !specs || specs.includes(BUILDINGS[mine.k].family!);
 }
 
 /** Uzmanlık seçilince şehrin saatlik geliri ne kadar değişir: sakin günde ve bugün. */

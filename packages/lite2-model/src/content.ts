@@ -7,13 +7,15 @@
 /**
  * İçeriğin baskısı: hangi listeden kaç tane oynanıyor. Başlanmış bir şehir
  * kurulduğu baskıyla bitiyor; yoksa yeni bir rakip ya da haber, aynı tohumda
- * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125.
- * `rival`: rakibin binalarının katı; uzmanlıklar şehri zenginleştirdiği için ikinci baskıda daha güçlü.
+ * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125,
+ * 3: Tur 126 (holding). `rival`: rakibin binalarının katı; uzmanlıklar şehri
+ * zenginleştirdiği için ikinci baskıda daha güçlü.
  */
-export type Edition = 1 | 2;
-export const EDITIONS: Record<Edition, { rivals: number; rules: number; news: number; plans: number; specs: boolean; rival: number }> = {
-  1: { rivals: 3, rules: 6, news: 16, plans: 5, specs: false, rival: 1 },
-  2: { rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: 1.14 },
+export type Edition = 1 | 2 | 3;
+export const EDITIONS: Record<Edition, { names: number; rivals: number; rules: number; news: number; plans: number; specs: boolean; rival: number }> = {
+  1: { names: 12, rivals: 3, rules: 6, news: 16, plans: 5, specs: false, rival: 1 },
+  2: { names: 12, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: 1.14 },
+  3: { names: 40, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: 1.14 },
 };
 
 /** Sıra kayıtlı şehirleri tutuyor: yenisi sona ekleniyor. */
@@ -206,26 +208,27 @@ export const SOIL: Partial<Record<BuildingId, LandId>> = { wheat: 'fertile', cot
 export const SUPPORT_LAND: Partial<Record<BuildingId, LandId>> = { turbine: 'hill', park: 'grove' };
 
 // ------------------------------------------------------------------ şehir
-export const SIZE = 5;
 export const PART_HOURS = 4;
 export const NIGHT_HOURS = 12;
 /** Satışta gelirin kaç saati sayılıyor. */
 export const SALE_HOURS = 60;
 export const START_CASH = 190;
-/** Şehir adlarının sayısı (adlar ekranda). */
-export const CITY_NAMES = 12;
-/** `first`: oyunu öğreten ilk şehir (§4.7). `town`: kasaba. */
-export const CITY_KINDS = ['first', 'town'] as const;
+/** Şehir adlarının sayısı (adlar ekranda); baskının kaçından seçtiği `EDITIONS.names`. */
+export const CITY_NAMES = 40;
+/** `first`: oyunu öğreten ilk şehir (§4.7). `town`: kasaba, iki kuralla şehir. `metro`: büyükşehir. */
+export const CITY_KINDS = ['first', 'town', 'metro'] as const;
 export type CityKind = (typeof CITY_KINDS)[number];
 /**
  * Şehrin günü, destesi ve neyin kaçıncı gün açıldığı: gazete sabah, rakip o
  * gece, gece planı akşam. `rival`: rakibin binalarının katı. İlk şehirde yalnız
  * iki gece kurduğu için büyük kuruyor; bir kat olsaydı rastgele oynayan bile hep
- * üç yıldız alıyordu, yıldızın ne istediği öğrenilmiyordu.
+ * üç yıldız alıyordu, yıldızın ne istediği öğrenilmiyordu. `pace`: binalarının
+ * günlük büyümesinin üssü; sekiz günde altı günlük kadar büyüyor.
  */
-export const CITY_PLAN: Record<CityKind, { days: number; families: number; specials: number; opens: { paper: number; rival: number; plans: number }; rival: number }> = {
-  first: { days: 4, families: 2, specials: 1, opens: { paper: 2, rival: 3, plans: 4 }, rival: 2.2 },
-  town: { days: 6, families: 3, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1 },
+export const CITY_PLAN: Record<CityKind, { size: number; days: number; families: number; specials: number; opens: { paper: number; rival: number; plans: number }; rival: number; pace: number }> = {
+  first: { size: 5, days: 4, families: 2, specials: 1, opens: { paper: 2, rival: 3, plans: 4 }, rival: 2.2, pace: 1 },
+  town: { size: 5, days: 6, families: 3, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1, pace: 1 },
+  metro: { size: 6, days: 8, families: 4, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1.2, pace: 5 / 7 },
 };
 
 export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket', 'housing', 'seaside', 'workshops', 'terrace', 'fair', 'earlynews'] as const;
@@ -245,8 +248,12 @@ export type RivalId = (typeof RIVAL_IDS)[number];
  * binanın kendi kurduklarına oranı.
  */
 export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.52, ela: 1.8, can: 1.65 }, plaza: 1.5, displaced: 0.9, buyout: 1.5, pair: 0.35, offer: { min: 1, max: 2.4, rate: 0.2 } } as const;
-/** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
-export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36 } as const;
+/**
+ * Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert.
+ * Oyuncunun oyununa bakmıyor. İlk iki baskı `max`'ta duruyor; üçüncüsü `late`
+ * adımıyla son açılımların şehrine (`until`) kadar sürüyor: oyuncu da ustalarla güçleniyor.
+ */
+export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36, late: 0.006, until: 30 } as const;
 
 /** Rakip o gece kaç bina kuruyor. Selin ucuz ve çok, Ela seyrek, Can geç ama son iki gece ikişer. */
 export function rivalBuilds(rival: RivalId, day: number, days: number): 0 | 1 | 2 {
@@ -256,15 +263,30 @@ export function rivalBuilds(rival: RivalId, day: number, days: number): 0 | 1 | 
   return 1;
 }
 
-export function rivalGrowth(no: number): number {
-  return Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
+export function rivalGrowth(no: number, edition: Edition = 1): number {
+  const early = Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
+  if (edition < 3) return early;
+  const calm = 1 + (RIVAL_GROWTH.max - RIVAL_GROWTH.first) / RIVAL_GROWTH.step;
+  return early + RIVAL_GROWTH.late * Math.max(0, Math.min(no, RIVAL_GROWTH.until) - calm);
 }
 
-export const MASTER_IDS = ['baker', 'barista', 'tailor', 'cobbler', 'architect', 'estate', 'accountant', 'journalist'] as const;
+/** İlk sekizi Tur 122'den; `coder`den başlayarak Tur 126. */
+export const MASTER_IDS = ['baker', 'barista', 'tailor', 'cobbler', 'architect', 'estate', 'accountant', 'journalist', 'coder', 'electrician', 'mechanic', 'pilot', 'foreman', 'trader', 'nightowl', 'lawyer'] as const;
 export type MasterId = (typeof MASTER_IDS)[number];
 export const MAX_MASTERS = 3;
-export const SHOP_MASTER: Partial<Record<BuildingId, MasterId>> = { bakery: 'baker', cafe: 'barista', boutique: 'tailor', shoe: 'cobbler' };
-export const MASTER_EFFECT = { architectBuildings: 3, estateMoves: 3, accountantPrice: 0.85 } as const;
+/** Ailenin ustası: kendi dükkânına `EFFECT.master`. Öbür sekizi ailesiz. */
+export const SHOP_MASTER: Partial<Record<BuildingId, MasterId>> = { bakery: 'baker', cafe: 'barista', boutique: 'tailor', shoe: 'cobbler', electronics: 'coder', powershop: 'electrician', dealer: 'mechanic', airline: 'pilot' };
+export const MASTER_EFFECT = {
+  architectBuildings: 3,
+  estateMoves: 3,
+  /** Rakibin binasını satın almanın katı (üçüncü baskıda). */
+  estateBuyout: 0.6,
+  accountantPrice: 0.85,
+  /** Ham madde ve işleme kartlarının katı. */
+  foremanPrice: 0.6,
+  /** Gecenin kaç katı kadar kazanılıyor; rakibin gecesi uzamıyor. */
+  nightowl: 1.25,
+} as const;
 
 export const PLAN_IDS = ['shift', 'guard', 'scout', 'flyers', 'wholesale', 'tip', 'training', 'poach'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
@@ -278,6 +300,10 @@ export type PlanId = (typeof PLAN_IDS)[number];
 export const LAST_NIGHT_PLANS: readonly PlanId[] = ['shift', 'guard', 'poach'];
 /** `poach`: rakibin o geceki kazancından sana geçen pay. */
 export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7, poach: 0.5 } as const;
+
+/** Sıradaki şehre başlangıç yardımı (holdingin olaylarından): bu planın ertesi güne verdiği, ilk gün. */
+export const HELP_IDS = ['scout', 'flyers', 'wholesale', 'tip', 'training'] as const satisfies readonly PlanId[];
+export type HelpId = (typeof HELP_IDS)[number];
 
 // ------------------------------------------------------------------ gazete
 export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch', 'launch', 'heatwave', 'autoshow', 'holiday', 'movein', 'bazaar', 'stockup', 'campaign', 'cruise', 'concert', 'smallshops', 'parade'] as const;

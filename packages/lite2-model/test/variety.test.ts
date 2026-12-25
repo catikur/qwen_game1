@@ -6,7 +6,7 @@ import {
   apply, buyoutCost, canPlace, cityIncome, cityOffers, describeCity, dealPreview, extraCost, idlePlan, neighbours, newGame, nightHours, own, paperOdds, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
   type Board, type BuildingId, type City, type Game, type Level, type NewsId, type RivalId, type RivalTile, type RuleId, type Tile,
 } from '../src/index';
-import { FULL, NEW, idleDay, run, setup } from './play';
+import { FULL, NEW, THIRD, idleDay, run, setup } from './play';
 
 const near = (a: number, b: number, text = ''): void => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)), `${text} ${a} ≠ ${b}`);
 type Spec = Readonly<Record<number, BuildingId | Tile>>;
@@ -60,9 +60,9 @@ test('yeni baskıda işe yaramayan kural çıkmıyor: Evler yoksa konut hamlesi,
   }
 });
 
-test('baskı kurulumda ya yok ya 2', () => {
-  assert.ok(validSetup(setup(1)) && validSetup(setup(1, NEW)));
-  for (const edition of [1, 3, '2', null]) assert.equal(validSetup({ ...setup(1), edition }), false, String(edition));
+test('baskı kurulumda ya yok ya 2 ya 3', () => {
+  assert.ok(validSetup(setup(1)) && validSetup(setup(1, NEW)) && validSetup(setup(1, THIRD)));
+  for (const edition of [1, 4, '2', null]) assert.equal(validSetup({ ...setup(1), edition }), false, String(edition));
 });
 
 // ------------------------------------------------------------------ kurallar
