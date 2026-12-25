@@ -40,7 +40,7 @@ export function MiniCity({ city }: { city: Pick<Sold, 'look' | 'size' | 'stars'>
   const place = (i: number): [number, number] => [((i % size) - Math.floor(i / size)) * W, ((i % size) + Math.floor(i / size) + 1) * H];
   const base = size * H;
   return (
-    <svg className="mini" viewBox={`${-size * W} -14 ${2 * size * W} ${2 * base + 19}`} role="img" aria-label={tr.miniLabel}>
+    <svg className="mini" viewBox={`${-size * W} -14 ${2 * size * W} ${2 * base + 19}`} role="img" aria-label={read.length ? tr.miniLabel : tr.miniPlain}>
       <path d={side(0, base, size, 0, -1).replace(/V.*$/, `v4L${-size * W} ${base + 4}Z`)} fill="#a9825a" />
       <path d={side(0, base, size, 0, 1).replace(/V.*$/, `v4L${size * W} ${base + 4}Z`)} fill="#8d6a47" />
       <path d={top(0, base, size, 0)} fill={GRASS} />

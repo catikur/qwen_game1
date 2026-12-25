@@ -262,7 +262,8 @@ export function nextCities(h: Holding, root: number): Setup[] {
   const no = h.cities.length + 1;
   const pool = poolOf(h);
   const rng = stream(root, 'offers', no);
-  const sizes: CitySize[] = h.cities.length < HOLDING.cityAfter ? ['town', 'town', 'town'] : ['town', 'city', h.opened.includes('metro') ? 'metro' : 'city'];
+  const second: CitySize = h.cities.length < HOLDING.cityAfter ? 'town' : 'city';
+  const sizes: CitySize[] = ['town', second, h.opened.includes('metro') ? 'metro' : second];
   const fresh = h.opened.map(describeOpening).map((o, i) => o.family ?? (o.kind === 'special' ? h.opened[i]! : null)).filter(Boolean).at(-1) as FamilyId | SpecialId | undefined;
   const late = h.cities.slice(-HOLDING.names).map((city) => city.name);
   const out: { setup: Setup; city: City }[] = [];

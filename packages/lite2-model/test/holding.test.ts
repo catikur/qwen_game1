@@ -70,6 +70,9 @@ describe('satış', () => {
       assert.ok(saleCapital('town', stars) < saleCapital('city', stars) && saleCapital('city', stars) < saleCapital('metro', stars));
       assert.ok(dividend(sold(stars, 'town')) < dividend(sold(stars, 'city')) && dividend(sold(stars, 'city')) < dividend(sold(stars, 'metro')));
     }
+    // Büyüklük bir seçim: kaybedilen büyük şehir kusursuz kasabadan az, kazanılanı belirgin çok veriyor.
+    for (const size of ['city', 'metro'] as const) assert.ok(saleCapital(size, 1) < saleCapital('town', 3), size);
+    assert.ok(saleCapital('city', 3) > 1.3 * saleCapital('town', 3) && saleCapital('metro', 3) > 1.6 * saleCapital('town', 3));
     assert.equal(rateOf(owning(sold(1), sold(3, 'metro'))), dividend(sold(1)) + dividend(sold(3, 'metro')));
   });
 
@@ -299,6 +302,7 @@ describe('sıradaki şehir', () => {
     for (const n of [3, 4, 30]) assert.deepEqual([...new Set(kinds(after(n)))].sort(), ['city', 'town']);
     const big = after(5, { opened: ['tech', 'metro'] });
     assert.deepEqual(kinds(big).sort(), ['city', 'metro', 'town']);
+    for (const n of [1, 2]) assert.deepEqual(kinds(after(n, { opened: ['tech', 'metro'] })), ['town', 'town', 'metro'], 'parası verilen büyükşehir hemen adaylarda');
   });
 
   test('adayların adı, rakibi ve ilk kuralı farklı; adı haritadaki son şehirlerde yok; kurulumu geçerli', () => {

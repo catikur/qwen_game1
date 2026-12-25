@@ -10,7 +10,7 @@
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
-import { CITY_SIZES, FAMILY_IDS, FIRST_CITY, MASTER_IDS, MAX_MASTERS, OPENING_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, SPECS, cityOf, masterFamily, own, specReady, stream, type FamilyId, type MasterId, type Move, type RivalId, type RuleId, type Setup, type ShopId } from '../src/index';
+import { CITY_SIZES, FAMILY_IDS, FIRST_CITY, MASTER_IDS, MAX_MASTERS, OPENING_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, SPECS, cityOf, masterFamily, own, specReady, stream, type FamilyId, type MasterId, type Move, type RivalId, type RuleId, type CitySize, type Setup, type ShopId } from '../src/index';
 import { playCareer, type Career } from './career';
 import { TRICKS, playCity, type RobotName } from './robots';
 
@@ -45,6 +45,8 @@ interface Job {
 }
 interface Life {
   robot: RobotName;
+  /** Hep bu boyda şehir seçen; yoksa yıldızına göre seçiyor. */
+  always?: CitySize;
   career: Career;
 }
 
@@ -61,6 +63,8 @@ const CITIES = 400;
 const PEOPLE = 80;
 /** Kırk günlük kariyerler, robot başına. */
 const LIVES = 32;
+/** Bunların kaçı bir de hep kasaba seçerek oynanıyor. */
+const TOWN_LIVES = 16;
 const DAYS = 40;
 /** Her usta kaç şehirde ustasız hâliyle karşılaştırılıyor. */
 const PER_MASTER = 60;
@@ -111,8 +115,9 @@ function jobs(): Job[] {
 }
 
 /** Kariyerler: günde bir şehir. Yeni başlayanın yalnız ilk üç şehrine bakılıyor. */
-const lives = (): { robot: RobotName; seed: number; days: number }[] => [
+const lives = (): { robot: RobotName; seed: number; days: number; always?: CitySize }[] => [
   ...(['average', 'planner'] as const).flatMap((robot) => Array.from({ length: LIVES }, (_, n) => ({ robot, seed: SEED + 70_000 + n * 101, days: DAYS }))),
+  ...Array.from({ length: TOWN_LIVES }, (_, n) => ({ robot: 'planner' as const, seed: SEED + 70_000 + n * 101, days: DAYS, always: 'town' as const })),
   ...Array.from({ length: PEOPLE }, (_, n) => ({ robot: 'novice' as const, seed: SEED + 80_000 + n * 101, days: 4 })),
 ];
 
@@ -195,23 +200,28 @@ function report(rows: Row[], people: Life[], seconds: number): number {
   check('ilk şehir, iyi oyuncu', first[2]![1] === 1, `${pct(first[2]![1])} üç yıldız (hepsi)`);
 
   // 5. Kariyerler: günde bir şehir oynayıp iki üç kez giren oyuncu, kırk gün.
-  const of40 = (robot: RobotName): Career[] => people.filter((p) => p.robot === robot).map((p) => p.career);
+  const of40 = (robot: RobotName, always?: CitySize): Career[] => people.filter((p) => p.robot === robot && p.always === always).map((p) => p.career);
   const novice = share(of40('novice').flatMap((c) => c.cities.slice(1, 4)), 2);
-  check('yeni başlayan, ilk üç şehir', novice >= 0.25, `${pct(novice)} iki yıldız ve üstü (en az %25)`);
+  check('yeni başlayan, 2.–4. şehir', novice >= 0.25, `${pct(novice)} iki yıldız ve üstü (en az %25)`);
   for (const [robot, who, low, high] of [['planner', 'iyi oyuncu', 0, 0.75], ['average', 'orta oyuncu', 0.15, 0.45]] as const) {
     const list = of40(robot);
     const decades = [0, 1, 2, 3].map((d) => list.flatMap((c) => c.cities.slice(d * 10, d * 10 + 10)));
     const won = decades.map((cities) => share(cities, 3));
     check(`${who}, 1–40. şehir`, won.every((x) => x >= low && x <= high), `onluk onluk üç yıldız ${won.map(pct).join(' ')} (${low ? `%${low * 100}–${high * 100}` : `en çok %${high * 100}`}) · boyları ${decades.map((cities) => CITY_SIZES.map((size) => Math.round((cities.filter((c) => c.size === size).length / cities.length) * 100)).join('/')).join(' ')}`);
     const by = (days: number): number => mean(list.map((c) => c.openings.filter((day) => day <= days).length));
-    check(`${who}, açılımların hızı`, by(28) / 4 >= 4 && by(28) / 4 <= 5.2, `ilk dört hafta haftada ${(by(28) / 4).toFixed(1)} (4–5) · 7. gün ${by(7).toFixed(1)}, 14. gün ${by(14).toFixed(1)}, 28. gün ${by(28).toFixed(1)}`);
+    check(`${who}, açılımların hızı`, by(28) / 4 >= 4 && by(28) / 4 <= 5.2, `ilk dört hafta haftada ${(by(28) / 4).toFixed(1)} (4–5, en çok 5,2) · 7. gün ${by(7).toFixed(1)}, 14. gün ${by(14).toFixed(1)}, 28. gün ${by(28).toFixed(1)}`);
     const last = mean(list.map((c) => c.openings[OPENING_IDS.length - 1] ?? DAYS + 1));
-    check(`${who}, son açılım`, last >= 28 && last <= 36, `${last.toFixed(1)}. gün (dört beş hafta)`);
+    check(`${who}, son açılım`, last >= 28 && last <= 36, `${last.toFixed(1)}. gün (28–36)`);
     const idle = mean(list.map((c) => c.idle / c.earned));
     check(`${who}, yokken birikenin payı`, idle >= 0.3 && idle <= 0.5, `${pct(idle)} (%30–50)`);
     const fresh = Array.from({ length: 8 }, (_, hour) => mean(list.map((c) => c.fresh[hour] ?? 0)));
     check(`${who}, oyun saati başına yeni şey`, fresh.every((x) => x >= 6), `${fresh.map((x) => x.toFixed(0)).join(' ')} (her saatte en az 6)`);
   }
+  // Büyüklük gerçek bir seçim: hep kasaba yıldızı kolay getiriyor ama yeni yolları belirgin geciktiriyor.
+  const lastOf = (list: Career[]): number => mean(list.map((c) => c.openings[OPENING_IDS.length - 1] ?? DAYS + 1));
+  const towns40 = of40('planner', 'town');
+  const late = lastOf(towns40) / lastOf(of40('planner').slice(0, towns40.length));
+  check('iyi oyuncu, hep kasaba', late >= 1.12, `son açılım ${lastOf(towns40).toFixed(1)}. gün, ${pct(late - 1)} geç (en az %12) · ${pct(share(towns40.flatMap((c) => c.cities), 3))} üç yıldız`);
   // Kestirmeler: hep aynı düğmeye basmak iyi oyunun yerini tutmamalı.
   for (const robot of TRICKS) {
     const won = share(of('kestirme', robot), 3);
@@ -238,6 +248,7 @@ function report(rows: Row[], people: Life[], seconds: number): number {
   }
   // Ustanın katkısı üç yıldız ölçüsüyle: değer ÷ rakip, aynı şehirde ustasız hâline oranla.
   const help = MASTER_IDS.map((master) => [master, mean(rows.filter((r) => r.group === `usta ${master}`).map((r) => r.help!))] as const);
+  check('emlakçı satın alana yarıyor', help.find(([master]) => master === 'estate')![1] > 1, `ustasıza oranla ${help.find(([master]) => master === 'estate')![1].toFixed(2)} (1'in üstünde)`);
   check('ustaların katkısı', help.every(([, x]) => x >= 0.98 && x <= 1.35), `ustasıza oranla 0,98–1,35 · ${help.map(([master, x]) => `${master} ${x.toFixed(2)}`).join(', ')}`);
 
   // 7. Şehrin uzunluğu.
@@ -276,6 +287,6 @@ if (isMainThread) {
 } else {
   const { part, workers } = workerData as { part: number; workers: number };
   const mine = <T>(list: T[]): T[] => list.filter((_, i) => i % workers === part);
-  const people = mine(lives()).map(({ robot, seed, days }) => ({ robot, career: playCareer(robot, seed, days) }));
+  const people = mine(lives()).map(({ robot, seed, days, always }) => ({ robot, always, career: playCareer(robot, seed, days, always) }));
   parentPort!.postMessage({ rows: mine(jobs()).map(run), people } satisfies Part);
 }

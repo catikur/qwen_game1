@@ -663,11 +663,14 @@ const SCENES = {
     const { capital } = await held();
     await tap(page.locator('.hint'));
     await page.waitForSelector('[data-opening]');
+    const focus = () => page.evaluate(() => document.activeElement.dataset.tab ?? document.activeElement.dataset.opening ?? document.activeElement.className);
+    const onTab = await focus();
     await audit(scene, page, 'yatırım');
     await scene.shot(page, 'yatirim');
     await tap(page.locator('[data-opening="leather"] button'));
     await page.waitForSelector('[data-opening="leather"][data-state="open"]');
     const after = await held();
+    scene.check(onTab === 'invest' && (await focus()) === 'leather', `basılan düğme kalkınca odak yerinde kalıyor (${onTab}, ${await focus()})`);
     scene.check(after.opened.join() === 'leather' && after.capital < capital && after.capital >= 0, `aile açıldı (sermaye ${capital} → ${after.capital})`);
     for (const id of ['atlas', 'masters']) {
       await tap(page.locator(`[data-tab="${id}"]`));
@@ -766,11 +769,11 @@ const SCENES = {
     await page.waitForSelector('.fund');
     await context.clock.setFixedTime(now - 98 * hour);
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
-    await page.waitForSelector('[data-collect]:not(:disabled)');
+    await page.waitForSelector('[data-collect][aria-disabled=false]');
     await audit(scene, page, 'toplama');
     await scene.shot(page, 'topla');
     await tap(page.locator('[data-collect]'));
-    await page.waitForSelector('[data-collect]:disabled');
+    await page.waitForSelector('[data-collect][aria-disabled=true]');
     scene.check((await held()).capital === helped.capital + (five / 5) * 2, 'sonraki iki saat normal birikiyor ve toplanıyor');
   },
 

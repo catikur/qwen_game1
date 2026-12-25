@@ -26,7 +26,8 @@ export interface Career {
   fresh: number[];
 }
 
-export function playCareer(robot: RobotName, seed: number, days: number): Career {
+/** `always`: hep o boyda şehir seçen oyuncu (o boy daha gelmediyse en büyüğü). */
+export function playCareer(robot: RobotName, seed: number, days: number, always?: CitySize): Career {
   const rng = stream(seed, 'masters', 7);
   const start = Date.UTC(2027, 0, 1);
   const out: Career = { openings: [], earned: 0, idle: 0, cities: [], fresh: [] };
@@ -89,7 +90,7 @@ export function playCareer(robot: RobotName, seed: number, days: number): Career
       const last = out.cities.at(-1)!.stars;
       reach = Math.max(0, Math.min(2, reach + (last === 3 ? 1 : last === 1 ? -1 : 0)));
       const offers = nextCities(h, seed);
-      const top = Math.min(reach, Math.max(...offers.map(sizeRank)));
+      const top = Math.min(always ? CITY_SIZES.indexOf(always) : reach, Math.max(...offers.map(sizeRank)));
       const next = rng.pick(offers.filter((one) => sizeRank(one) === top));
       // Ekran takımı hazır öneriyor (`suggestTeam`); ikisi de onu alıyor.
       const team = suggestTeam(h, cityOf(next));

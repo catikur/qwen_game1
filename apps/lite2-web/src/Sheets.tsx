@@ -15,6 +15,10 @@ export function Sheet({ title, aside, tone = '', children, onClose }: { title: s
     box.current?.focus({ preventScroll: true });
     return () => was?.isConnected ? was.focus({ preventScroll: true }) : undefined;
   }, []);
+  // Basılan düğme sayfadan kalkınca odak boşa düşüyor; Escape ve Tab sayfada kalsın.
+  useEffect(() => {
+    if (document.activeElement === document.body) box.current?.focus({ preventScroll: true });
+  });
   return (
     <div className={`veil ${tone}`} onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={(e) => e.key === 'Escape' && onClose?.()}>
@@ -182,7 +186,7 @@ export function Menu({ session, onClose, onSet, onAsk, onHolding }: { session: S
         <ul className="facts">
           {game.city.rules.map((id) => <li key={id}><b>{tr.rule[id].name}:</b> {tr.rule[id].note}</li>)}
           {game.masters.length > 0 && <li><b>{tr.yourTeam}:</b> {game.masters.map((id) => tr.master[id].name).join(', ')}.</li>}
-          {game.setup.help && game.day === 1 && <li>{tr.help[game.setup.help]}.</li>}
+          {game.setup.help && game.day === 1 && <li><b>{tr.helpUsed}</b> {tr.helpToday[game.setup.help]}.</li>}
           <li><b>{tr.rival[game.city.rival].name}, {tr.rival[game.city.rival].job}:</b> {tr.rival[game.city.rival].note} {rivalRate(game) > 0 && tr.rivalEarns(tr.perHour(rivalRate(game)))}</li>
         </ul>
       )}

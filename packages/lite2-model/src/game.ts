@@ -738,12 +738,16 @@ function turnOut(g: Game): void {
 /** Binanın seçebileceği iki uzmanlık; dükkân değilse boş. */
 export const specsOf = (g: Game, i: number): readonly SpecId[] => SPECS[own(g.tiles[i])?.k as ShopId] ?? [];
 
+/** Bu şehirde o dükkân üçüncü seviyede uzmanlaşıyor: baskıda var ve ailesininki açılmış. */
+export function specOpen({ setup }: Pick<Game, 'setup'>, k: BuildingId): boolean {
+  const { specs } = setup.pool;
+  return EDITIONS[editionOf(setup)].specs && k in SPECS && (!specs || specs.includes(BUILDINGS[k].family!));
+}
+
 /** Bu dükkân uzmanlığını şimdi seçebilir: üçüncü seviyede ve daha seçmemiş. */
 export function specReady(g: Game, i: number): boolean {
   const mine = own(g.tiles[i]);
-  if (!EDITIONS[editionOf(g.setup)].specs || !mine || mine.l < MAX_LEVEL || mine.spec || !specsOf(g, i).length) return false;
-  const { specs } = g.setup.pool;
-  return !specs || specs.includes(BUILDINGS[mine.k].family!);
+  return !!mine && mine.l >= MAX_LEVEL && !mine.spec && specOpen(g, mine.k);
 }
 
 /** Uzmanlık seçilince şehrin saatlik geliri ne kadar değişir: sakin günde ve bugün. */

@@ -3,9 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement, type FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
-import { EVENTS, EVENT_IDS, HELP_IDS, MASTER_IDS, OPENING_IDS, cityOf, dividend, eventGain, hires, lookOf, masterFamily, newGame, newHolding, nextCities, openings, rateOf, saleCapital, sizeOf, suggestTeam, type Holding, type Sold } from '@capital/lite2-model';
+import { EVENTS, EVENT_IDS, HELP_IDS, MASTER_IDS, OPENING_IDS, cityOf, dividend, eventGain, hires, lookOf, masterFamily, newGame, newHolding, nextCities, openings, rateOf, saleCapital, sizeOf, suggestTeam, type Game, type Holding, type MasterId, type Sold } from '@capital/lite2-model';
 import { Atlas, Back, Hire, Invest, Masters, Next, Prepare } from '../src/Holding';
 import { MiniCity } from '../src/mini';
+import type { Session } from '../src/session';
+import { Menu } from '../src/Sheets';
 import { count } from '../src/text/format';
 import { tr } from '../src/text/tr';
 
@@ -19,7 +21,7 @@ const rows = (markup: string): string[] => markup.split(/(?=<div class="choice r
 
 test('yatırım: alınabilenin fiyatı düğmede, yetmeyenin eksiği, kilitlinin nedeni, alınmışın düğmesi yok', () => {
   const h = holding({ capital: 1_700, opened: ['leather'] });
-  const markup = html(Invest, { h, faces: new Map(), onOpen: nothing });
+  const markup = html(Invest, { h, inCity: false, faces: new Map(), onOpen: nothing });
   const list = rows(markup);
   assert.equal(list.length, OPENING_IDS.length);
   for (const o of openings(h)) {
@@ -33,6 +35,27 @@ test('yatırım: alınabilenin fiyatı düğmede, yetmeyenin eksiği, kilitlinin
     if (o.state === 'open') assert.ok(text.includes(tr.opened), text);
   }
   assert.deepEqual(new Set(openings(h).map((o) => o.state)), new Set(['ready', 'poor', 'locked', 'open']), 'dört durum da görüldü');
+});
+
+test('şehrin ortasında yatırım: açılanın sıradaki şehirden geçerli olduğu yazıyor', () => {
+  const page = (inCity: boolean): string => read(html(Invest, { h: holding(), inCity, faces: new Map(), onOpen: nothing }));
+  assert.ok(page(true).includes(tr.investLater) && !page(false).includes(tr.investLater));
+  assert.match(tr.openedNow('Deri', true), /sıradaki şehir/);
+  assert.doesNotMatch(tr.openedNow('Deri', false), /sıradaki şehir/);
+});
+
+test('menü: yardımı kullanan şehirde ilk gün yardım bugünün sözüyle, ikinci günden sonra hiç', () => {
+  const menu = (over: Partial<Game>): string => {
+    const base = newGame({ ...nextCities(holding(), 5)[0]!, help: 'scout' });
+    const session = { game: { ...base, ...over }, settings: { sound: 0, text: 0, calm: false, buzz: false }, sold: [], trouble: null } as unknown as Session;
+    return read(html(Menu, { session, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing }));
+  };
+  for (const id of HELP_IDS) {
+    const setup = { ...nextCities(holding(), 5)[0]!, help: id };
+    const text = menu({ setup, day: 1 });
+    assert.ok(text.includes(tr.helpToday[id]) && !/[Ss]ıradaki şehr/.test(text), `${id}: ${text}`);
+    assert.ok(!menu({ setup, day: 2 }).includes(tr.helpToday[id]));
+  }
 });
 
 test('adaylar: büyüklüğü, süresi, rakibinin zorluğu ve satışının sermayesi yazıyor', () => {
@@ -58,6 +81,9 @@ test('hazırlık: önerilen takım seçili, yer dolunca fazlası kapalı, bu des
   assert.equal(chosen.length, 2);
   const text = read(markup);
   assert.ok(text.includes(tr.teamCount(2, 2)) && text.includes(tr.idleMaster) && text.includes(tr.help[HELP_IDS[0]]), text);
+  // Muhabir her sabah zaten çiziyor: muhabir yardımı onunla boşa gider, sayfa söylüyor.
+  const twice = (team: MasterId[]): boolean => read(html(Prepare, { h: { ...h, help: 'tip', masters: team }, setup, onStart: nothing, onClose: nothing })).includes(tr.helpTwice);
+  assert.deepEqual([twice(['journalist']), twice(['architect'])], [true, false]);
   const free = read(html(Prepare, { h: { ...h, help: null, masters: ['architect'] }, setup, onStart: nothing, onClose: nothing }));
   assert.ok(!free.includes(tr.idleMaster) && !HELP_IDS.some((id) => free.includes(tr.help[id])));
 });
@@ -68,6 +94,9 @@ test('usta seçimi: üç aday, işiyle; ustalar listesi eldekileri ve kaç yer o
   const text = read(html(Hire, { h, list, onPick: nothing }));
   for (const id of list) assert.ok(text.includes(tr.master[id].name) && text.includes(tr.master[id].note));
   assert.ok(text.includes(tr.hireMore(2)));
+  // Alınacak bir usta kaldıysa beş satış da bekliyor olsa bir seçim var.
+  const last = holding({ owed: 5, masters: MASTER_IDS.slice(1) });
+  assert.ok(!/seçim var/.test(read(html(Hire, { h: last, list: hires(last, 9), onPick: nothing }))));
   const mine = read(html(Masters, { h: { ...h, opened: ['slot2'] } }));
   assert.ok(mine.includes(tr.master.trader.name) && mine.includes(tr.mastersCount(1, MASTER_IDS.length)) && mine.includes(tr.teamSize(2)));
 });
@@ -78,6 +107,7 @@ test('dönüş: birikeni, olayı ve iki seçeneğin ne getireceğini söylüyor;
     const text = read(html(Back, { h, amount: 48, onPick: nothing }));
     for (const part of [tr.city[3]!, tr.event[id].text, tr.event[id].take, tr.event[id].help, tr.plus(eventGain(h)), tr.help[EVENTS[id]], count(48)]) assert.ok(text.includes(part), `${id}: ${part}`);
     assert.ok(!text.includes(tr.helpReplaced));
+    assert.ok(!/kasana/.test(text), 'kasa şehrin ₺’si; bu sermaye');
     assert.ok(read(html(Back, { h: { ...h, help: 'tip' }, amount: 0, onPick: nothing })).includes(tr.helpReplaced));
   }
 });
@@ -101,4 +131,5 @@ test('küçük şehir: tahtadaki her bina çiziliyor, bozuk ya da boş görünü
   assert.equal(blocks(lookOf({ ...g, tiles })), tiles.filter(Boolean).length);
   assert.ok(blocks('') > 0 && blocks('??', 'metro') > 0);
   assert.doesNotMatch(html(MiniCity, { city: city({ look: lookOf(g) }) }), /NaN|undefined/);
+  assert.ok(html(MiniCity, { city: city({ look: lookOf(g) }) }).includes(tr.miniLabel) && !html(MiniCity, { city: city() }).includes(tr.miniLabel), 'tahtası bilinmeyenin resmi satıldığı günkü hâli değil');
 });

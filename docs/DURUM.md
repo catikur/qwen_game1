@@ -14685,7 +14685,7 @@ yokken kazandırıyor, kazancı yeni oynama yolları açıyor. Yalnız `/lite2/`
 değişti; ana oyunun ve bugünkü Lite'ın davranışı aynı.
 
 - **Harita ve kâr payı.** Her şehir, satıldığı günkü binalarıyla küçük bir resim.
-  Saatte 2–6 sermaye ödüyor; sayaç gerçek saatle 24 saatte doluyor. Şehrin
+  Saatte 2–7 sermaye ödüyor; sayaç gerçek saatle 24 saatte doluyor. Şehrin
   ortasında da menüden toplanıyor.
 - **Yatırım.** 21 açılım: beş aile, beş özel bina, sekiz ailenin uzmanlıkları,
   büyükşehir, ikinci ve üçüncü usta yeri. Sıra serbest, her açılım sonrakini
@@ -14698,18 +14698,19 @@ değişti; ana oyunun ve bugünkü Lite'ın davranışı aynı.
 - **Büyükşehir.** 6×6, sekiz gün, dört aileli deste, iki kural. Son gecesinde 28
   çizim çağrısı, 92 bin üçgen (sınır 200 ve 250 bin); 360 px telefonda arsa 49×35 px.
 - **Büyüklük bir zorluk seçimi.** Kasabanın rakibi yumuşak, satışı az sermaye;
-  şehrin ve büyükşehrinki çetin, sermayesi çok.
+  şehrin ve büyükşehrinki çetin, kazanılınca çok, kaybedilince kasabadan az.
 
 **Denge** (`pnpm lite2:balance`, ayarda kullanılmayan tohumlarla; robot 40 gün,
 günde bir şehir ve üç giriş):
 
 | Ölçü | Sınır | Ölçülen |
 |---|---|---|
-| 21 açılımın bittiği gün | 28–35 | iyi oyuncu 30, orta oyuncu 35 |
-| Haftada açılım | 4–5 | 5,0 ve 4,5 |
-| Sermayenin yokken birikeni | %30–50 | %47 |
-| İyi oyuncu, üç yıldız, 1–40. şehrin her onluğu | en çok %75 | %68 · %64 · %69 · %68 |
-| Orta oyuncu, üç yıldız, her onluk | %15–45 | %28 · %22 · %25 · %20 |
+| 21 açılımın bittiği gün | 28–36 | iyi oyuncu 29, orta oyuncu 35 |
+| Hep kasaba seçen iyi oyuncunun gecikmesi | en az %12 | %14 |
+| Haftada açılım | 4–5 | 5,0 ve 4,4 |
+| Sermayenin yokken birikeni | %30–50 | %45 ve %49 |
+| İyi oyuncu, üç yıldız, 1–40. şehrin her onluğu | en çok %75 | %68 · %70 · %73 · %63 |
+| Orta oyuncu, üç yıldız, her onluk | %15–45 | %28 · %19 · %23 · %22 |
 | İlk sekiz oyun saatinin her birinde yeni şey | en az 6 | en az 6 |
 | Ustanın katkısı | ×0,98–1,35 | ×1,01–1,24 |
 
@@ -14720,10 +14721,11 @@ Tur 125'ten kalan açık (orta oyuncu onuncu şehirden sonra %9) kapandı.
 ve ustaları hazır bekliyor. Kaydın sürümü 4. Baskısız, ikinci ve üçüncü baskının
 izleri testte sabit.
 
-**Plandan sapmalar.** Ölçüm dört şeyi değiştirdi. Kurallar, rakipler ve bazı haberler
+**Plandan sapmalar.** Ölçüm beş şeyi değiştirdi. Kurallar, rakipler ve bazı haberler
 şehir sırasıyla geliyor; hepsi baştan gelince yenilik ilk günlere yığılıyordu.
 Simsar'ın ilk ek kartı bedava değil %60 ucuz: bedavayken tek başına ×1,39
-kazandırıyordu. Avukat yalnız dükkânların değil bütün binaların yanını kapatıyor.
+kazandırıyordu. Satışların arası açıldı: ilk sayılarla hep kasaba seçmek yalnız iki
+gün kaybettiriyordu. Avukat yalnız dükkânların değil bütün binaların yanını kapatıyor.
 Uzmanlık denetimi bir standart hata payı tanıyor: elli şehirlik örnek ±6 puan
 oynuyor; bin şehirde en dengesiz çift Havayolu'nun yolları, 26'ya 74.
 

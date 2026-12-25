@@ -67,7 +67,9 @@ describe('içerik', () => {
     for (const id of FAMILY_IDS) if (id in tr.opening) for (const k of CHAINS[id]) assert.ok(tr.opening[id as 'leather'].note.includes(tr.building[k].name), `${id}: ${k}`);
     for (const id of FAMILY_IDS) for (const one of SPECS[CHAINS[id][2] as keyof typeof SPECS]) assert.ok(tr.opening[`spec-${id}`].note.includes(tr.spec[one as SpecId].name), `${id}: ${one}`);
     assert.ok(tr.opening.metro.note.includes(`${CITY_PLAN.metro.size}×${CITY_PLAN.metro.size}`) && tr.opening.metro.note.includes(`${CITY_PLAN.metro.days} gün`));
-    filled(HELP_IDS.map((id) => tr.help[id]), 'yardım');
+    // Sabah dikilen bayrak binandan uzak; yanına sonradan kurarsan rakip yine geliyor.
+    assert.match(tr.master.lawyer.note, /bayrağını/);
+    filled(HELP_IDS.flatMap((id) => [tr.help[id], tr.helpToday[id]]), 'yardım');
     assert.equal(new Set(HELP_IDS.map((id) => tr.help[id])).size, HELP_IDS.length);
     assert.deepEqual(new Set(Object.values(EVENTS)), new Set(HELP_IDS), 'her yardımın bir olayı var');
     assert.deepEqual([count(1700), count(0), count(23_450)], ['1.700', '0', '23.450']);

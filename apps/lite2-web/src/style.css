@@ -208,10 +208,10 @@ div:has(> .veil.full) ~ .toast { top: auto; bottom: calc(5rem + var(--safe-b)); 
 .fund button { position: relative; display: grid; justify-items: start; gap: 1px; min-height: 54px; border-radius: 17px; padding: 7px 14px 13px; background: linear-gradient(#17935a, #0c7a47); color: #fff; font-weight: 800; box-shadow: 0 3px 0 #075431; overflow: hidden; }
 .fund button .capital { color: inherit; font-size: 1.15rem; }
 .fund button small { color: #dcfbe9; }
-.fund button:disabled { background: var(--fill); color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
-.fund button:disabled small { color: var(--soft); }
+.fund button[aria-disabled=true] { background: var(--fill); color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
+.fund button[aria-disabled=true] small { color: var(--soft); }
 .fund i { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgb(0 0 0 / .2); }
-.fund button:disabled i { background: var(--line); }
+.fund button[aria-disabled=true] i { background: var(--line); }
 .fund i b { display: block; height: 100%; background: var(--gold); }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin-top: 10px; background: var(--fill); border-radius: 16px; padding: 4px; }
 .tabs button { position: relative; min-height: 44px; border-radius: 13px; font-weight: 800; font-size: .92rem; }

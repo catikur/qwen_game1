@@ -84,7 +84,7 @@ export function Prepare({ h, setup, onStart, onClose }: { h: Holding; setup: Set
   const idle = (id: MasterId): boolean => !!masterFamily(id) && !city.families.includes(masterFamily(id)!);
   return (
     <Sheet title={tr.city[city.name]!} aside={tr.size[sizeOf(setup)].name} tone="full" onClose={onClose}>
-      {h.help && <p className="help"><b>{tr.helpTitle}</b> {tr.help[h.help]}.</p>}
+      {h.help && <p className="help"><b>{tr.helpTitle}</b> {tr.help[h.help]}.{h.help === 'tip' && team.includes('journalist') && ` ${tr.helpTwice}`}</p>}
       {h.masters.length > 0 && (
         <>
           <h2 className="part">{tr.team}<small>{tr.teamCount(team.length, Math.min(max, h.masters.length))}</small></h2>
@@ -117,8 +117,9 @@ function Badge({ id }: { id: MasterId }) {
 }
 
 export function Hire({ h, list, onPick }: { h: Holding; list: readonly MasterId[]; onPick: (id: MasterId) => void }) {
+  const left = Math.min(h.owed, MASTER_IDS.length - h.masters.length);
   return (
-    <Sheet title={tr.hireTitle} aside={h.owed > 1 ? tr.hireMore(h.owed) : undefined} tone="full">
+    <Sheet title={tr.hireTitle} aside={left > 1 ? tr.hireMore(left) : undefined} tone="full">
       <p className="soft">{tr.hireNote}</p>
       <div className="list">
         {list.map((id) => (
@@ -186,21 +187,21 @@ function Look({ o, faces }: { o: Opening; faces: Map<string, string> }) {
   );
 }
 
-export function Invest({ h, faces, onOpen }: { h: Holding; faces: Map<string, string>; onOpen: (id: OpeningId) => void }) {
+export function Invest({ h, inCity, faces, onOpen }: { h: Holding; inCity: boolean; faces: Map<string, string>; onOpen: (id: OpeningId) => void }) {
   const all = openings(h);
   return (
     <>
-      <p className="soft">{tr.investNote}</p>
+      <p className="soft">{tr.investNote}{inCity && <> <b>{tr.investLater}</b></>}</p>
       {GROUPS.map(({ title, kinds }) => (
         <section key={title}>
           <h2 className="part">{title}</h2>
           <div className="list">
             {all.filter((o) => kinds.includes(o.kind)).map((o) => (
-              <div key={o.id} className="choice row" data-opening={o.id} data-state={o.state}>
+              <div key={o.id} className="choice row" data-opening={o.id} data-state={o.state} tabIndex={-1}>
                 <Look o={o} faces={faces} />
                 <strong>{tr.opening[o.id].name}</strong>
                 <span>{tr.opening[o.id].note}</span>
-                {o.state === 'ready' ? <button onClick={() => onOpen(o.id)} aria-label={tr.openLabel(tr.opening[o.id].name, o.price)}><small>{tr.openUp}</small><Capital x={o.price} /></button>
+                {o.state === 'ready' ? <button onClick={(e) => (e.currentTarget.closest<HTMLElement>('.row')?.focus({ preventScroll: true }), onOpen(o.id))} aria-label={tr.openLabel(tr.opening[o.id].name, o.price)}><small>{tr.openUp}</small><Capital x={o.price} /></button>
                 : o.state === 'open' ? <em className="done">{tr.opened}</em>
                 : o.state === 'locked' ? <em>{tr.needs(o.needs!)}</em>
                 : <em><Capital x={o.price} />{tr.missing(o.price - h.capital)}</em>}
@@ -248,7 +249,7 @@ function Fund({ session, onCollect }: { session: Session; onCollect: () => void 
   return (
     <div className="fund">
       <p><small>{tr.capital}</small><Capital x={session.holding.capital} /></p>
-      <button data-collect="" disabled={amount < 1} onClick={onCollect}>
+      <button data-collect="" aria-disabled={amount < 1} onClick={() => amount >= 1 && onCollect()}>
         <span>{amount < 1 ? tr.hourly(rateOf(session.holding)) : <>{tr.collect} <Capital x={amount} /></>}</span>
         <small>{full >= 1 ? tr.fullMeter : tr.meterNote}</small>
         <i><b style={{ width: `${full * 100}%` }} /></i>
@@ -290,12 +291,12 @@ export function HoldingPage({ session, faces, inCity, onClose, onMenu, onNew, so
     next: () => (
       <>
         <p className="soft">{tr.chooseCityNote}</p>
-        {ready > 0 && <button className="hint" onClick={() => setTab('invest')}>{tr.investHint}</button>}
+        {ready > 0 && <button className="hint" onClick={() => (document.getElementById('tab-invest')?.focus(), setTab('invest'))}>{tr.investHint}</button>}
         <Next offers={offers} onPick={pick} />
       </>
     ),
     atlas: () => <Atlas h={h} />,
-    invest: () => <Invest h={h} faces={faces} onOpen={(id) => (session.openUp(id) ? (sound('chain'), say(tr.openedNow(tr.opening[id].name))) : onStale())} />,
+    invest: () => <Invest h={h} inCity={inCity} faces={faces} onOpen={(id) => (session.openUp(id) ? (sound('chain'), say(tr.openedNow(tr.opening[id].name, inCity))) : onStale())} />,
     masters: () => <Masters h={h} />,
   };
   return (
@@ -305,8 +306,8 @@ export function HoldingPage({ session, faces, inCity, onClose, onMenu, onNew, so
           <Fund session={session} onCollect={collect} />
           <div className="tabs" role="tablist" aria-label={tr.holding}>
             {tabs.map((id) => (
-              <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="tab" data-tab={id} onClick={() => (sound('tap'), setTab(id))}>
-                {tr.tabs[id]}{id === 'invest' && ready > 0 && <b aria-label={tr.readyLabel(ready)}>{ready}</b>}
+              <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="tab" data-tab={id} aria-label={id === 'invest' && ready > 0 ? `${tr.tabs.invest}, ${tr.readyLabel(ready)}` : undefined} onClick={() => (sound('tap'), setTab(id))}>
+                {tr.tabs[id]}{id === 'invest' && ready > 0 && <b>{ready}</b>}
               </button>
             ))}
           </div>

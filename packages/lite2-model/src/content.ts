@@ -390,7 +390,7 @@ export const ARRIVALS: Partial<Record<RuleId | RivalId | NewsId | PlanId, number
   industrial: 4, housing: 7, seaside: 11, fair: 16, terrace: 21, workshops: 26, earlynews: 31,
   selin: 5, ela: 13, can: 25,
   crunch: 4, smallshops: 33, parade: 32, subsidy: 31,
-  tip: 6, training: 19, poach: 31,
+  tip: 6, poach: 31, training: 32,
 };
 export const arrived = (id: RuleId | RivalId | NewsId | PlanId, no: number, edition: Edition): boolean => edition < 3 || no >= (ARRIVALS[id] ?? 1);
 
@@ -408,10 +408,13 @@ export const OPENING_IDS = [
 export type OpeningId = (typeof OPENING_IDS)[number];
 export type OpeningKind = 'family' | 'special' | 'spec' | 'metro' | 'slot';
 export const HOLDING = {
-  /** Satılan şehrin sermayesi, yıldıza göre. */
-  sale: { town: [1500, 1700, 1900], city: [1700, 1900, 2150], metro: [2000, 2350, 2700] },
+  /**
+   * Satılan şehrin sermayesi, yıldıza göre. Aralık büyüklükle açılıyor: kasaba
+   * güvenli ama az veriyor, büyük şehir kaybedilince kusursuz kasabadan az.
+   */
+  sale: { town: [1300, 1600, 1700], city: [1450, 2050, 2350], metro: [1500, 2350, 2800] },
   /** Haritadaki şehrin saatlik kâr payı, yıldıza göre. */
-  dividend: { town: [2, 3, 4], city: [3, 4, 5], metro: [4, 5, 6] },
+  dividend: { town: [2, 3, 4], city: [3, 4, 5], metro: [4, 5, 7] },
   /** Kâr payı son toplamadan sonra en çok bu kadar saat birikiyor. */
   hours: 24,
   /** Bu kadar saatten uzun ayrılıkta bir olay geliyor. */

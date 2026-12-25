@@ -127,7 +127,7 @@ test('ikinci baskının izi de sabit', () => {
 });
 
 /** Üçüncü baskının izi (Tur 126): büyükşehir, sekiz yeni usta, yardım, açılan uzmanlıklar. */
-const GOLDEN_3 = 'e4bfe0f387cf0db5';
+const GOLDEN_3 = '905ab05a730dd810';
 
 test('üçüncü baskının izi de sabit', () => {
   const games = Array.from({ length: 8 }, (_, seed) => [
