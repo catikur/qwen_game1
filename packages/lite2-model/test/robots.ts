@@ -6,7 +6,6 @@
 import {
   BUILDINGS,
   CHAINS,
-  EDITIONS,
   FASHION,
   NEWS,
   NEWS_ODDS,
@@ -28,6 +27,7 @@ import {
   specReady,
   specsOf,
   rivalRate,
+  rivalStrength,
   nightHours,
   tileIncome,
   levelAfter,
@@ -137,7 +137,7 @@ function planWorth(g: Game, plan: PlanId): number {
   if (plan === 'scout') return cash * 2;
   if (g.live?.id === 'crunch') return 0;
   // Bayraklı arsada kuracağı ile başka yerde kuracağının farkı, sona kadar.
-  const full = RIVAL.base * RIVAL.power[g.city.rival] * EDITIONS[g.setup.edition ?? 1].rival;
+  const full = rivalStrength(g.setup, g.city.rival);
   return g.rival.next.reduce((sum, flag) => {
     const at = (rate: number): number => buyoutCost({ ...g, live: null, tiles: g.tiles.map((tile, i) => (i === flag ? { rival: true, copy: null, rate } : tile)) }, flag) / RIVAL.buyout;
     return sum + 2 * (at(full * (g.city.land[flag] === 'plaza' ? RIVAL.plaza : 1)) - at(full * RIVAL.displaced));

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement, type FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
-import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, apply, dealPreview, movePreview, newGame, rivalTileRate, specPreview, stepGain, stockWorth, WHOLESALE, WHOLESALE_LONG, type BuildingId, type Card, type Game, type Move, type OwnTile, type Tile } from '@capital/lite2-model';
+import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, apply, dealPreview, movePreview, newGame, rivalTileRate, specPreview, stepGain, stockWorth, WHOLESALE, WHOLESALE_LONG, type BuildingId, type Card, type FamilyId, type Game, type Move, type OwnTile, type Tile } from '@capital/lite2-model';
 import { Panel } from '../src/Panel';
 import { Evening, Paper, Special } from '../src/Sheets';
 import { NOTHING, type Pick } from '../src/pick';
@@ -121,6 +121,12 @@ test('uzmanlık: üçüncü seviyede bilgide düğme, seçilince düğme gidiyor
   const up = { 12: { k: 'cafe', l: 2 }, 13: 'bakery' } as Spec;
   assert.ok(seen(up, 'cafe', 12).includes(tr.specSoon));
   assert.ok(!seen(up, 'bakery', 13).includes(tr.specSoon));
+});
+
+test('uzmanlığı Yatırım’da açılmamış dükkânın önizlemesi uzmanlık sözü vermiyor', () => {
+  const up = { 12: { k: 'cafe', l: 2 }, 13: 'bakery' } as Spec;
+  const soon = (specs: FamilyId[]): boolean => read(panel(game(up, { hand: [{ k: 'cafe' }], setup: { ...town.setup, edition: 3, pool: { ...town.setup.pool, specs } } }), { card: 0, tile: 12 })).includes(tr.specSoon);
+  assert.deepEqual([soon([]), soon(['bread']), soon(['coffee'])], [false, false, true]);
 });
 
 test('uzmanlık sayfası iki yolun bugünkü farkını modelden yazıyor', () => {

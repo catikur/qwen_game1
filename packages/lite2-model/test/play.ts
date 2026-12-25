@@ -6,6 +6,8 @@ export const POOL: Pool = { families: ['bread', 'coffee', 'fashion', 'leather'],
 export const FULL: Pool = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
 /** Tur 125'in kurulumu: bütün aileler, bütün rakipler, haberler, kurallar, planlar ve uzmanlıklar. */
 export const NEW: Partial<Setup> = { pool: FULL, edition: 2 };
+/** Tur 126'nın kurulumu: büyükşehir, açılan uzmanlıklar, on altı usta, başlangıç yardımı. */
+export const THIRD: Partial<Setup> = { pool: FULL, edition: 3 };
 export const setup = (seed: number, over: Partial<Setup> = {}): Setup => ({ kind: 'town', seed, no: 1, pool: POOL, masters: [], rules: 1, fixedHands: false, ...over });
 
 /** Bütün oyunu rastgele oynar; `see` her durumda çağrılıyor. Yalnız kabul edilen hamleler dönüyor. */
@@ -13,22 +15,23 @@ export function randomGame(options: Setup, player: number, see: (game: Game) => 
   const rng = stream(player, 'masters', options.seed);
   const moves: Move[] = [];
   let game = newGame(options);
+  const lots = game.tiles.length;
   see(game);
   for (let guard = 0; game.phase !== 'end'; guard++) {
     if (guard > 2_000) throw new Error(`oyun bitmiyor: ${options.seed}, ${game.phase}`);
     const options2: Move[] = [];
     if (game.phase === 'paper') options2.push(['ready', rng.int(3)]);
-    if (game.phase === 'night') options2.push(['sleep', rng.int(3)], ['sell', rng.int(25)]);
+    if (game.phase === 'night') options2.push(['sleep', rng.int(3)], ['sell', rng.int(lots)]);
     if (game.phase === 'card') {
       for (let n = 0; n < 6; n++) {
         const card = rng.int(game.hand.length);
         const spots = game.tiles.flatMap((_, i) => (canPlace(game, game.hand[card]!.k, i) ? [i] : []));
         if (spots.length) options2.push(['place', card, rng.pick(spots)]);
       }
-      options2.push(['pass'], ['fresh'], ['move', rng.int(25), rng.int(25)], ['buyout', rng.int(25)], ['sell', rng.int(25)]);
+      options2.push(['pass'], ['fresh'], ['move', rng.int(lots), rng.int(lots)], ['buyout', rng.int(lots)], ['sell', rng.int(lots)]);
     }
-    if (game.phase === 'done') options2.push(['next'], ['next'], ['extra'], ['sell', rng.int(25)], ['buyout', rng.int(25)], ['move', rng.int(25), rng.int(25)]);
-    if (options.edition === 2 && game.phase !== 'paper') {
+    if (game.phase === 'done') options2.push(['next'], ['next'], ['extra'], ['sell', rng.int(lots)], ['buyout', rng.int(lots)], ['move', rng.int(lots), rng.int(lots)]);
+    if (options.edition && game.phase !== 'paper') {
       if (game.rival.offer) options2.push(['deal']);
       game.tiles.forEach((_, i) => specReady(game, i) && options2.push(['spec', i, rng.int(2)]));
     }

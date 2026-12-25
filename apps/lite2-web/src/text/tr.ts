@@ -3,27 +3,39 @@
  * değişince notu da değişiyor. İngilizce ve Almanca (Tur 129) aynı tipe yazılacak.
  */
 import {
+  CHAINS,
+  CITY_PLAN,
   EFFECT,
   FASHION,
+  HOLDING,
   MARGIN,
+  MASTER_EFFECT,
   NEWS,
   PLAN_EFFECT,
   RIVAL,
   RULE_EFFECT,
   SALE_HOURS,
+  SPECS,
   SPEC_EFFECT,
   WHOLESALE_LONG,
   type BuildingId,
+  type CitySize,
+  type EventId,
   type FamilyId,
+  type HelpId,
   type LandId,
+  type MasterId,
   type NewsId,
+  type OpeningId,
   type PlanId,
   type Reason,
   type RivalId,
   type RuleId,
+  type ShopId,
   type SpecId,
+  type SpecialId,
 } from '@capital/lite2-model';
-import { money, percent, signed, times } from './format';
+import { count, money, percent, signed, times } from './format';
 
 const pct = (x: number): string => `%${Math.round(Math.abs(x) * 100)}`;
 const add = percent;
@@ -195,6 +207,76 @@ function reason({ code, how, value }: Reason): string {
 
 const family: Record<FamilyId, string> = { bread: 'Ekmek', coffee: 'Kahve', fashion: 'Moda', leather: 'Deri', tech: 'Teknoloji', energy: 'Enerji', auto: 'Otomotiv', aviation: 'Havacılık' };
 
+const master: Record<MasterId, { name: string; note: string }> = {
+  baker: { name: 'Usta fırıncı', note: `Fırınlar ${pct(EFFECT.master)} fazla kazanır.` },
+  barista: { name: 'Kahve ustası', note: `Kafeler ${pct(EFFECT.master)} fazla kazanır.` },
+  tailor: { name: 'Terzi', note: `Butikler ${pct(EFFECT.master)} fazla kazanır.` },
+  cobbler: { name: 'Kunduracı', note: `Ayakkabıcılar ${pct(EFFECT.master)} fazla kazanır.` },
+  coder: { name: 'Yazılımcı', note: `Elektronikçiler ${pct(EFFECT.master)} fazla kazanır.` },
+  electrician: { name: 'Elektrikçi', note: `Enerji Satışı ${pct(EFFECT.master)} fazla kazanır.` },
+  mechanic: { name: 'Oto ustası', note: `Oto Bayi ${pct(EFFECT.master)} fazla kazanır.` },
+  pilot: { name: 'Kaptan pilot', note: `Havayolu ${pct(EFFECT.master)} fazla kazanır.` },
+  architect: { name: 'Mimar', note: `Şehre ${MASTER_EFFECT.architectBuildings} hazır binayla başlarsın.` },
+  estate: { name: 'Emlakçı', note: `Günde ${MASTER_EFFECT.estateMoves} bina taşırsın. Rakibin binaları ${pct(1 - MASTER_EFFECT.estateBuyout)} ucuz.` },
+  accountant: { name: 'Muhasebeci', note: `Bütün kartlar ${pct(1 - MASTER_EFFECT.accountantPrice)} ucuz.` },
+  journalist: { name: 'Muhabir', note: 'Her sabah yanlış başlıklardan biri çizili gelir.' },
+  foreman: { name: 'Şantiye şefi', note: `Dükkânlara mal veren binaların kartları ${pct(1 - MASTER_EFFECT.foremanPrice)} ucuz.` },
+  trader: { name: 'Simsar', note: `Her gün çektiğin ilk ek kart ${pct(1 - MASTER_EFFECT.traderPrice)} ucuz.` },
+  nightowl: { name: 'Gece müdürü', note: `Geceleri ${pct(MASTER_EFFECT.nightowl - 1)} fazla kazanırsın. Rakibinki değişmez.` },
+  lawyer: { name: 'Avukat', note: 'Başka boş arsa varken rakip bayrağını binalarının yanına dikemez.' },
+};
+
+const size: Record<CitySize, { name: string; rival: string }> = {
+  town: { name: 'Kasaba', rival: 'rakibi yumuşak' },
+  city: { name: 'Şehir', rival: 'rakibi çetin' },
+  metro: { name: 'Büyükşehir', rival: 'rakibi çetin' },
+};
+
+/** Bir şehre giden yardım yalnız ilk gün sürüyor: o şehrin menüsünde bugünün, öncesinde sıradakinin sözü. */
+const helpOf = (first: string, paper: string): Record<HelpId, string> => ({
+  scout: `${first} her elde ${PLAN_EFFECT.scoutCards === 5 ? 'beş' : PLAN_EFFECT.scoutCards} kart`,
+  flyers: `${first} bütün dükkânlar ${add(EFFECT.flyers)}`,
+  wholesale: `${first} kartlar ${pct(1 - PLAN_EFFECT.wholesalePrice)} ucuz`,
+  tip: `${paper} yanlış başlıklardan biri çizili`,
+  training: `${first} bir hediye kart: iki seviye birden kurulur`,
+});
+const help = helpOf('Sıradaki şehrin ilk günü', 'Sıradaki şehrin ilk gazetesinde');
+const helpToday = helpOf('Bugün', 'Bugünün gazetesinde');
+
+const event: Record<EventId, { name: string; text: string; take: string; help: string }> = {
+  newspaper: { name: 'gazeteci dostun', text: 'Şehrin gazetesi yıllık reklamını senden aldı. Muhabiri de sana bir iyilik borçlu.', take: 'Reklam parasını al', help: 'İyiliği iste' },
+  wholesaler: { name: 'toptancının hediyesi', text: 'Toptancı bu yılın en iyi müşterisini seçti: sen.', take: 'Primi al', help: 'İndirim iste' },
+  graduates: { name: 'çıraklar usta oldu', text: 'Dükkânlarında yetişen çıraklar belgelerini aldı.', take: 'Kursun kârını al', help: 'Birini yanına al' },
+  printer: { name: 'matbaada fazla ilan', text: 'Matbaa sipariş ettiğinden çok ilan basmış.', take: 'İlanları sat', help: 'İlanları götür' },
+  surveyor: { name: 'yeni haritalar', text: 'Kadastrocu komşu şehirlerin haritasını çıkarmış.', take: 'Haritayı sat', help: 'Haritayı sakla' },
+  festival: { name: 'meydanda festival', text: 'Bu yılın festivali senin kurduğun meydandaydı.', take: 'Stant kirasını al', help: 'Afişleri götür' },
+  harvest: { name: 'bol hasat', text: 'Tarlalar bu yıl iki kat verdi, depolar doldu.', take: 'Fazlasını sat', help: 'Ucuz mal ayır' },
+  architects: { name: 'mimarlar toplandı', text: 'Mimarlar odası yeni şehir için çizdiklerini sana gösterdi.', take: 'Danışmanlık ücretini al', help: 'Çizimleri al' },
+};
+
+const SLOT = ['', 'bir', 'iki', 'üç'];
+const familyOpening = (id: FamilyId): { name: string; note: string } => ({ name: family[id], note: `${CHAINS[id].map((k) => building[k].name).join(', ')} ve ustası.` });
+const specOpening = (id: FamilyId): { name: string; note: string } => {
+  const shop = CHAINS[id][2];
+  return { name: `${building[shop].name} uzmanlığı`, note: `3. seviyede seçersin: ${SPECS[shop as ShopId].map((one) => spec[one as SpecId].name).join(' ya da ')}.` };
+};
+const specialOpening = (id: SpecialId): { name: string; note: string } => building[id];
+const opening: Record<OpeningId, { name: string; note: string }> = {
+  leather: familyOpening('leather'), tech: familyOpening('tech'), energy: familyOpening('energy'), auto: familyOpening('auto'), aviation: familyOpening('aviation'),
+  market: specialOpening('market'), depot: specialOpening('depot'), billboard: specialOpening('billboard'), harbor: specialOpening('harbor'), cityhall: specialOpening('cityhall'),
+  'spec-bread': specOpening('bread'), 'spec-coffee': specOpening('coffee'), 'spec-fashion': specOpening('fashion'), 'spec-leather': specOpening('leather'),
+  'spec-tech': specOpening('tech'), 'spec-energy': specOpening('energy'), 'spec-auto': specOpening('auto'), 'spec-aviation': specOpening('aviation'),
+  metro: { name: 'Büyükşehir', note: `Adaylardan biri ${CITY_PLAN.metro.size}×${CITY_PLAN.metro.size} arsalık şehir olur: ${CITY_PLAN.metro.days} gün, iki kural, kazanırsan çok sermaye.` },
+  slot2: { name: 'İkinci usta yeri', note: `Şehre ${SLOT[2]} usta götürürsün.` },
+  slot3: { name: 'Üçüncü usta yeri', note: `Şehre ${SLOT[3]} usta götürürsün.` },
+};
+const CITIES = [
+  'Kıyıköy', 'Tepebaşı', 'Ovacık', 'Gülpınar', 'Limanönü', 'Çınaraltı', 'Yelkenli', 'Bağlarbaşı', 'Kumluca', 'Harmanlı', 'Taşköprü', 'Akpınar',
+  'Zeytinli', 'Karaçam', 'Yeşilova', 'Kavaklı', 'Çamlıbel', 'Değirmendere', 'Akçakıyı', 'Güneşli', 'Pınarbaşı', 'Söğütlü', 'Kayabaşı', 'Fenerköy',
+  'Elmalık', 'Mercanköy', 'Sarıkum', 'Alacahöyük', 'Çiçekdağı', 'Yaylapınar', 'Narlıdere', 'Kestanelik', 'İncirli', 'Göksu', 'Turunçova', 'Balıkova',
+  'Rüzgârlı', 'Derebağ', 'Menekşe', 'Uzunköprü',
+] as const;
+
 export const tr = {
   building,
   land,
@@ -205,13 +287,19 @@ export const tr = {
   spec,
   reason,
   family,
+  master,
+  size,
+  help,
+  helpToday,
+  event,
+  opening,
   /** Butik’in renkleri; her birinin kendi şekli var. */
   color: [
     { name: 'kırmızı', shape: 'yuvarlak' },
     { name: 'mavi', shape: 'kare' },
     { name: 'sarı', shape: 'üçgen' },
   ],
-  city: ['Kıyıköy', 'Tepebaşı', 'Ovacık', 'Gülpınar', 'Limanönü', 'Çınaraltı', 'Yelkenli', 'Bağlarbaşı', 'Kumluca', 'Harmanlı', 'Taşköprü', 'Akpınar'],
+  city: CITIES,
   part: ['Sabah', 'Öğle', 'Akşam'],
   night: 'Gece',
 
@@ -346,15 +434,68 @@ export const tr = {
   bestShop: (name: string, level: number) => `En iyisi: ${name}, ${level}. seviye`,
   cards: (n: number) => `${n} bina`,
   chains: (n: number) => `${n} tam zincir`,
-  nextCity: 'Sıradaki şehir',
+  saleCapital: (hourly: number) => `sermaye. Haritanda saatte ${hourly} daha kazandırır.`,
 
   chooseCity: 'Sıradaki şehri seç',
-  chooseCityNote: 'Arazi, kural, rakip ve kartlar her şehirde başka. Rakip her şehirde biraz güçlenir.',
+  chooseCityNote: 'Arazi, kural, rakip ve kartlar her şehirde başka. Çetin rakibin şehri, kazanırsan daha çok sermaye verir.',
   cityFamilies: (list: string[]) => `Aileler: ${list.join(', ')}`,
   citySpecials: (list: string[]) => `Özel binalar: ${list.join(', ')}`,
   mapLabel: 'Şehrin arazisi',
   cityNo: (n: number) => `${n}. şehir`,
-  soldCount: (n: number, best: string) => `Sattığın şehir: ${n}. En değerlisi ${best}.`,
+  days: (n: number) => `${n} gün`,
+  saleRange: (low: number, high: number) => `Satışı ${count(low)}–${count(high)} sermaye`,
+
+  /** Şehirler arası. */
+  holding: 'Holding',
+  toHolding: 'Holdinge git',
+  backToCity: 'Şehre dön',
+  citiesSold: (n: number) => `${n} şehir`,
+  tabs: { next: 'Sıradaki', atlas: 'Harita', invest: 'Yatırım', masters: 'Ustalar' },
+  capital: 'Sermaye',
+  collect: 'Topla',
+  collected: (n: number) => `+${count(n)} sermaye`,
+  hourly: (n: number) => `saatte ${count(n)}`,
+  meterNote: `${HOLDING.hours} saatte dolar`,
+  fullMeter: 'Doldu, artık birikmiyor',
+  plus: (n: number) => `+${count(n)}`,
+
+  atlasNote: (n: number) => `Sattığın şehirler sen yokken de kazanır: saatte ${count(n)} sermaye.`,
+  miniLabel: 'Şehrin satıldığı günkü hâli',
+  miniPlain: 'Sattığın şehir',
+
+  investNote: 'Sermaye yeni oynama yolları açar. Her açılım sonrakini biraz pahalandırır.',
+  investLater: 'Açtıkların sıradaki şehirden başlayarak geçerli.',
+  investHint: 'Sermayen yeni bir şey açmaya yetiyor',
+  groups: { family: 'Aileler', special: 'Özel binalar', rest: 'Büyükşehir ve usta yerleri', spec: 'Uzmanlıklar' },
+  openUp: 'Aç',
+  openLabel: (name: string, price: number) => `${name}: ${count(price)} sermayeye aç`,
+  opened: 'Açık',
+  openedNow: (name: string, inCity: boolean) => `${name} açıldı${inCity ? ', sıradaki şehirden geçerli' : ''}`,
+  missing: (n: number) => `${count(n)} eksik`,
+  needs: (id: OpeningId | 'family') => (id === 'family' ? `Önce ${CITY_PLAN.metro.families}. aile` : `Önce ${opening[id].name}`),
+  readyLabel: (n: number) => `${n} tanesi alınabilir`,
+
+  mastersCount: (n: number, all: number) => `${all} ustadan ${n} tanesi seninle.`,
+  teamSize: (n: number) => `Her şehre en çok ${SLOT[n]} usta gider.`,
+  hireTitle: 'Bir usta seç',
+  hireNote: 'Seçtiğin usta kalıcı olur. Hangi şehre gideceğine sen karar verirsin.',
+  hireMore: (n: number) => `${n} seçim var`,
+  hired: (name: string) => `${name} artık seninle`,
+  team: 'Şehre götüreceğin ustalar',
+  yourTeam: 'Ustaların',
+  teamCount: (n: number, max: number) => `${n} / ${max}`,
+  idleMaster: 'Bu şehirde işi yok: dükkânı destede değil.',
+  helpTitle: 'Yardımın hazır.',
+  helpUsed: 'Yardımın:',
+  helpTwice: 'Muhabir bunu zaten her sabah yapıyor.',
+  start: 'Başla',
+  otherCity: 'Başka şehir seç',
+
+  welcome: 'Tekrar hoş geldin',
+  whileAway: 'sermaye birikti. Seçince senin olur.',
+  capitalNow: 'Hemen sermayene eklenir.',
+  helpTag: 'yardım',
+  helpReplaced: 'Bekleyen yardımının yerine geçer.',
 
   sound: 'Ses',
   soundLevels: ['Kapalı', 'Kısık', 'Orta', 'Yüksek'],

@@ -15,7 +15,7 @@ import {
   rivalTileRate,
   silence,
   specReady,
-  specsOf,
+  specOpen,
   stepGain,
   stockWorth,
   tileIncome,
@@ -186,7 +186,7 @@ function Preview({ g, pick, faces, setPick, play }: PanelProps) {
         <p className="soft">{tr.price(seen.cost)}</p>
       </div>
       <Effects g={g} k={card.k} at={tile} seen={seen}>
-        {seen.level === 3 && g.setup.edition && specsOf(g, tile).length > 0 && <li className="plain">{tr.specSoon}</li>}
+        {seen.level === 3 && specOpen(g, card.k) && <li className="plain">{tr.specSoon}</li>}
       </Effects>
       <div className="buttons">
         <button onClick={() => setPick({ ...NOTHING, card: pick.card })}>{tr.cancel}</button>

@@ -65,14 +65,14 @@ test('gece planı dördüncü gün açılıyor; ondan önce geceyi geçmek düz 
   assert.equal(idleDay(last).phase, 'end');
 });
 
-test('kurulum denetimi: ilk şehir iki aile ve bir özel, kasaba üçer', () => {
+test('kurulum denetimi: ilk şehir iki aile ve bir özel, kasaba üçer, büyükşehir en az dört aile', () => {
   assert.ok(validSetup(FIRST_CITY));
   const town = setup(4);
   for (const bad of [
     { ...FIRST_CITY, pool: town.pool },
     { ...FIRST_CITY, pool: { ...FIRST_CITY.pool, specials: [] } },
     { ...town, pool: FIRST_CITY.pool },
-    { ...town, kind: 'metro' },
+    { ...town, kind: 'metro', pool: { ...town.pool, families: town.pool.families.slice(0, 3) } },
     { ...town, kind: undefined },
   ]) assert.equal(validSetup(bad), false, JSON.stringify(bad));
 });

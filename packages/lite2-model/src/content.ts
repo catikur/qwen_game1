@@ -7,13 +7,15 @@
 /**
  * İçeriğin baskısı: hangi listeden kaç tane oynanıyor. Başlanmış bir şehir
  * kurulduğu baskıyla bitiyor; yoksa yeni bir rakip ya da haber, aynı tohumda
- * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125.
- * `rival`: rakibin binalarının katı; uzmanlıklar şehri zenginleştirdiği için ikinci baskıda daha güçlü.
+ * eskilerin yerini alır ve kaydın hamleleri tutmazdı. 1: Tur 123–124, 2: Tur 125,
+ * 3: Tur 126 (holding). `rival`: rakiplerin binalarının katı; uzmanlıklar şehri
+ * zenginleştirdiği için ikinci baskıda daha güçlü (üçüncüde `RIVAL_SIZE`e bölünüyor).
  */
-export type Edition = 1 | 2;
-export const EDITIONS: Record<Edition, { rivals: number; rules: number; news: number; plans: number; specs: boolean; rival: number }> = {
-  1: { rivals: 3, rules: 6, news: 16, plans: 5, specs: false, rival: 1 },
-  2: { rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: 1.14 },
+export type Edition = 1 | 2 | 3;
+export const EDITIONS: Record<Edition, { names: number; rivals: number; rules: number; news: number; plans: number; specs: boolean; rival: Partial<Record<RivalId, number>> & { all: number } }> = {
+  1: { names: 12, rivals: 3, rules: 6, news: 16, plans: 5, specs: false, rival: { all: 1 } },
+  2: { names: 12, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: { all: 1.14 } },
+  3: { names: 40, rivals: 6, rules: 12, news: 24, plans: 8, specs: true, rival: { all: 1, selin: 0.95, ela: 1.08, can: 1.03 } },
 };
 
 /** Sıra kayıtlı şehirleri tutuyor: yenisi sona ekleniyor. */
@@ -206,27 +208,36 @@ export const SOIL: Partial<Record<BuildingId, LandId>> = { wheat: 'fertile', cot
 export const SUPPORT_LAND: Partial<Record<BuildingId, LandId>> = { turbine: 'hill', park: 'grove' };
 
 // ------------------------------------------------------------------ şehir
-export const SIZE = 5;
 export const PART_HOURS = 4;
 export const NIGHT_HOURS = 12;
 /** Satışta gelirin kaç saati sayılıyor. */
 export const SALE_HOURS = 60;
 export const START_CASH = 190;
-/** Şehir adlarının sayısı (adlar ekranda). */
-export const CITY_NAMES = 12;
-/** `first`: oyunu öğreten ilk şehir (§4.7). `town`: kasaba. */
-export const CITY_KINDS = ['first', 'town'] as const;
+/** Şehir adlarının sayısı (adlar ekranda); baskının kaçından seçtiği `EDITIONS.names`. */
+export const CITY_NAMES = 40;
+/** `first`: oyunu öğreten ilk şehir (§4.7). `town`: kasaba, iki kuralla şehir. `metro`: büyükşehir. */
+export const CITY_KINDS = ['first', 'town', 'metro'] as const;
 export type CityKind = (typeof CITY_KINDS)[number];
 /**
  * Şehrin günü, destesi ve neyin kaçıncı gün açıldığı: gazete sabah, rakip o
  * gece, gece planı akşam. `rival`: rakibin binalarının katı. İlk şehirde yalnız
  * iki gece kurduğu için büyük kuruyor; bir kat olsaydı rastgele oynayan bile hep
- * üç yıldız alıyordu, yıldızın ne istediği öğrenilmiyordu.
+ * üç yıldız alıyordu, yıldızın ne istediği öğrenilmiyordu. `pace`: binalarının
+ * günlük büyümesinin üssü; sekiz günde altı günlük kadar büyüyor.
  */
-export const CITY_PLAN: Record<CityKind, { days: number; families: number; specials: number; opens: { paper: number; rival: number; plans: number }; rival: number }> = {
-  first: { days: 4, families: 2, specials: 1, opens: { paper: 2, rival: 3, plans: 4 }, rival: 2.2 },
-  town: { days: 6, families: 3, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1 },
+export const CITY_PLAN: Record<CityKind, { size: number; days: number; families: number; specials: number; opens: { paper: number; rival: number; plans: number }; rival: number; pace: number }> = {
+  first: { size: 5, days: 4, families: 2, specials: 1, opens: { paper: 2, rival: 3, plans: 4 }, rival: 2.2, pace: 1 },
+  town: { size: 5, days: 6, families: 3, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1, pace: 1 },
+  metro: { size: 6, days: 8, families: 4, specials: 3, opens: { paper: 1, rival: 1, plans: 1 }, rival: 1, pace: 5 / 7 },
 };
+/** Haritadaki şehrin büyüklüğü: kasaba bir kuralla, şehir iki kuralla, büyükşehir 6×6. */
+export const CITY_SIZES = ['town', 'city', 'metro'] as const;
+export type CitySize = (typeof CITY_SIZES)[number];
+/**
+ * Üçüncü baskıda rakibin binalarının katı: büyük şehrin rakibi daha dişli,
+ * sermayesi daha çok. Üç adaydan hangisinin sana göre olduğunu sen seçiyorsun.
+ */
+export const RIVAL_SIZE: Record<CitySize, number> = { town: 0.74, city: 1.35, metro: 1.33 };
 
 export const RULE_IDS = ['vertical', 'green', 'guild', 'industrial', 'nightlife', 'openmarket', 'housing', 'seaside', 'workshops', 'terrace', 'fair', 'earlynews'] as const;
 export type RuleId = (typeof RULE_IDS)[number];
@@ -245,8 +256,13 @@ export type RivalId = (typeof RIVAL_IDS)[number];
  * binanın kendi kurduklarına oranı.
  */
 export const RIVAL = { base: 80, power: { kemal: 1, deniz: 0.92, aras: 0.94, selin: 0.52, ela: 1.8, can: 1.65 }, plaza: 1.5, displaced: 0.9, buyout: 1.5, pair: 0.35, offer: { min: 1, max: 2.4, rate: 0.2 } } as const;
-/** Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert. Oyuncunun oyununa bakmıyor. */
-export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36 } as const;
+/**
+ * Binalarının günlük büyümesi: ilk şehirde yumuşak, her şehirde biraz daha sert.
+ * Oyuncunun oyununa bakmıyor. İlk iki baskı beşinci şehirde duruyor; üçüncüsü
+ * (`steps`: kaçıncı şehirde kaç, arası doğru çizgi) açılımlar bitene kadar
+ * sürüyor: oyuncu da ustalarla ve yeni ailelerle güçleniyor.
+ */
+export const RIVAL_GROWTH = { first: 1.05, step: 0.08, max: 1.36, steps: [[1, 1.16], [3, 1.32], [12, 1.32], [32, 1.34]] as readonly (readonly [number, number])[] } as const;
 
 /** Rakip o gece kaç bina kuruyor. Selin ucuz ve çok, Ela seyrek, Can geç ama son iki gece ikişer. */
 export function rivalBuilds(rival: RivalId, day: number, days: number): 0 | 1 | 2 {
@@ -256,15 +272,34 @@ export function rivalBuilds(rival: RivalId, day: number, days: number): 0 | 1 | 
   return 1;
 }
 
-export function rivalGrowth(no: number): number {
-  return Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
+export function rivalGrowth(no: number, edition: Edition = 1): number {
+  if (edition < 3) return Math.min(RIVAL_GROWTH.max, RIVAL_GROWTH.first + RIVAL_GROWTH.step * (no - 1));
+  const { steps } = RIVAL_GROWTH;
+  const next = steps.findIndex(([at]) => at > no);
+  if (next < 0) return steps.at(-1)![1];
+  const [[a, low], [b, high]] = [steps[next - 1]!, steps[next]!];
+  return low + ((high - low) * (no - a)) / (b - a);
 }
 
-export const MASTER_IDS = ['baker', 'barista', 'tailor', 'cobbler', 'architect', 'estate', 'accountant', 'journalist'] as const;
+/** İlk sekizi Tur 122'den; `coder`den başlayarak Tur 126. */
+export const MASTER_IDS = ['baker', 'barista', 'tailor', 'cobbler', 'architect', 'estate', 'accountant', 'journalist', 'coder', 'electrician', 'mechanic', 'pilot', 'foreman', 'trader', 'nightowl', 'lawyer'] as const;
 export type MasterId = (typeof MASTER_IDS)[number];
 export const MAX_MASTERS = 3;
-export const SHOP_MASTER: Partial<Record<BuildingId, MasterId>> = { bakery: 'baker', cafe: 'barista', boutique: 'tailor', shoe: 'cobbler' };
-export const MASTER_EFFECT = { architectBuildings: 3, estateMoves: 3, accountantPrice: 0.85 } as const;
+/** Ailenin ustası: kendi dükkânına `EFFECT.master`. Öbür sekizi ailesiz. */
+export const SHOP_MASTER: Partial<Record<BuildingId, MasterId>> = { bakery: 'baker', cafe: 'barista', boutique: 'tailor', shoe: 'cobbler', electronics: 'coder', powershop: 'electrician', dealer: 'mechanic', airline: 'pilot' };
+export const MASTER_EFFECT = {
+  architectBuildings: 3,
+  estateMoves: 3,
+  /** Rakibin binasını satın almanın katı (üçüncü baskıda). */
+  estateBuyout: 0.6,
+  accountantPrice: 0.85,
+  /** Ham madde ve işleme kartlarının katı. */
+  foremanPrice: 0.6,
+  /** Günün ilk ek kartının katı. */
+  traderPrice: 0.4,
+  /** Gecenin kaç katı kadar kazanılıyor; rakibin gecesi uzamıyor. */
+  nightowl: 1.25,
+} as const;
 
 export const PLAN_IDS = ['shift', 'guard', 'scout', 'flyers', 'wholesale', 'tip', 'training', 'poach'] as const;
 export type PlanId = (typeof PLAN_IDS)[number];
@@ -278,6 +313,10 @@ export type PlanId = (typeof PLAN_IDS)[number];
 export const LAST_NIGHT_PLANS: readonly PlanId[] = ['shift', 'guard', 'poach'];
 /** `poach`: rakibin o geceki kazancından sana geçen pay. */
 export const PLAN_EFFECT = { shift: 1.5, scoutCards: 5, wholesalePrice: 0.7, poach: 0.5 } as const;
+
+/** Sıradaki şehre başlangıç yardımı (holdingin olaylarından): bu planın ertesi güne verdiği, ilk gün. */
+export const HELP_IDS = ['scout', 'flyers', 'wholesale', 'tip', 'training'] as const satisfies readonly PlanId[];
+export type HelpId = (typeof HELP_IDS)[number];
 
 // ------------------------------------------------------------------ gazete
 export const NEWS_IDS = ['cold', 'school', 'fashionweek', 'flour', 'harvest', 'festival', 'tourists', 'storm', 'critic', 'subsidy', 'strike', 'crunch', 'launch', 'heatwave', 'autoshow', 'holiday', 'movein', 'bazaar', 'stockup', 'campaign', 'cruise', 'concert', 'smallshops', 'parade'] as const;
@@ -342,3 +381,54 @@ export const LEVEL_PRICE = [1, 2, 3.5] as const;
 /** Ek kart: aynı gün her seferinde iki katı. */
 export const EXTRA_CARD = { price: 60, growth: 2 } as const;
 export const FRESH_PRICE = 22;
+
+/**
+ * Üçüncü baskıda sonradan çıkanlar ve kaçıncı şehirden: yeni şeyler ilk
+ * günlere yığılmasın, otuzuncu şehirde de bir ilk olsun (§4.5, §8).
+ */
+export const ARRIVALS: Partial<Record<RuleId | RivalId | NewsId | PlanId, number>> = {
+  industrial: 4, housing: 7, seaside: 11, fair: 16, terrace: 21, workshops: 26, earlynews: 31,
+  selin: 5, ela: 13, can: 25,
+  crunch: 4, smallshops: 33, parade: 32, subsidy: 31,
+  tip: 6, poach: 31, training: 32,
+};
+export const arrived = (id: RuleId | RivalId | NewsId | PlanId, no: number, edition: Edition): boolean => edition < 3 || no >= (ARRIVALS[id] ?? 1);
+
+// ------------------------------------------------------------------ holding
+/** Oyuncunun ilk destesi; kalanı sermayeyle açılıyor. */
+export const START_FAMILIES = ['bread', 'coffee', 'fashion'] as const satisfies readonly FamilyId[];
+export const START_SPECIALS = ['house', 'park', 'turbine'] as const satisfies readonly SpecialId[];
+/** Sermayenin açtıkları: beş aile, beş özel bina, sekiz ailenin uzmanlığı, büyükşehir, iki usta yeri. */
+export const OPENING_IDS = [
+  'leather', 'tech', 'energy', 'auto', 'aviation',
+  'market', 'depot', 'billboard', 'harbor', 'cityhall',
+  'spec-bread', 'spec-coffee', 'spec-fashion', 'spec-leather', 'spec-tech', 'spec-energy', 'spec-auto', 'spec-aviation',
+  'metro', 'slot2', 'slot3',
+] as const satisfies readonly (FamilyId | SpecialId | `spec-${FamilyId}` | 'metro' | 'slot2' | 'slot3')[];
+export type OpeningId = (typeof OPENING_IDS)[number];
+export type OpeningKind = 'family' | 'special' | 'spec' | 'metro' | 'slot';
+export const HOLDING = {
+  /**
+   * Satılan şehrin sermayesi, yıldıza göre. Aralık büyüklükle açılıyor: kasaba
+   * güvenli ama az veriyor, büyük şehir kaybedilince kusursuz kasabadan az.
+   */
+  sale: { town: [1300, 1600, 1700], city: [1450, 2050, 2350], metro: [1500, 2350, 2800] },
+  /** Haritadaki şehrin saatlik kâr payı, yıldıza göre. */
+  dividend: { town: [2, 3, 4], city: [3, 4, 5], metro: [4, 5, 7] },
+  /** Kâr payı son toplamadan sonra en çok bu kadar saat birikiyor. */
+  hours: 24,
+  /** Bu kadar saatten uzun ayrılıkta bir olay geliyor. */
+  away: 4,
+  /** Olayın sermayesi: kaç saatlik kâr payı, en az. */
+  event: { hours: 1.5, min: 100 },
+  /** Açılımın fiyatı: (ilk + açılmış olan sayısı × adım) × türün katı, `round`a yuvarlı. */
+  price: { first: 1000, step: 455, round: 50, kind: { family: 1.2, special: 0.7, spec: 0.8, metro: 1.4, slot: 1.1 } as Record<OpeningKind, number> },
+  /** Kaçıncı satıştan sonra iki kurallı şehir çıkıyor. */
+  cityAfter: 3,
+  /** Son bu kadar şehrin adı yeni adaylarda çıkmıyor. */
+  names: 20,
+} as const;
+/** Dönüş olayları ve seçilince sıradaki şehre verdikleri yardım. */
+export const EVENTS = { newspaper: 'tip', wholesaler: 'wholesale', graduates: 'training', printer: 'flyers', surveyor: 'scout', festival: 'flyers', harvest: 'wholesale', architects: 'scout' } as const satisfies Record<string, HelpId>;
+export type EventId = keyof typeof EVENTS;
+export const EVENT_IDS = Object.keys(EVENTS) as EventId[];

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JOURNAL, replay, result, validMove, validSetup, type Move } from '../src/index';
-import { FULL, NEW, randomGame, setup } from './play';
+import { FULL, NEW, THIRD, randomGame, setup } from './play';
 import { playCity } from './robots';
 
 /** 64 bitlik FNV benzeri özet (`packages/lite-model/test/fingerprint.ts`'teki ile aynı). */
@@ -124,4 +124,16 @@ test('ikinci baskının izi de sabit', () => {
     playCity(setup(seed + 100, NEW), 'planner').game,
   ]).flat();
   assert.equal(fnv(JSON.stringify(games)), GOLDEN_2);
+});
+
+/** Üçüncü baskının izi (Tur 126): büyükşehir, sekiz yeni usta, yardım, açılan uzmanlıklar. */
+const GOLDEN_3 = '905ab05a730dd810';
+
+test('üçüncü baskının izi de sabit', () => {
+  const games = Array.from({ length: 8 }, (_, seed) => [
+    randomGame(setup(seed, { ...THIRD, no: 1 + seed * 5, rules: 2, masters: ['lawyer', 'trader', 'foreman'], help: 'scout' }), 9).game,
+    randomGame(setup(seed + 50, { ...THIRD, kind: 'metro', rules: 2, masters: ['nightowl', 'estate', 'pilot'] }), 9).game,
+    playCity(setup(seed + 100, { ...THIRD, pool: { ...FULL, specs: ['bread', 'coffee'] } }), 'planner').game,
+  ]).flat();
+  assert.equal(fnv(JSON.stringify(games)), GOLDEN_3);
 });

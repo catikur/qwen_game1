@@ -237,6 +237,19 @@ bitene kadar sürer, çünkü oyuncu da ustalarla güçleniyor. Rakip şehrin s�
 göre büyür, senin nasıl oynadığını izlemez: iyi oynamak cezalandırılmaz. Üç
 yıldız otuzuncu şehirde de uğraş ister (§8).
 
+**Şehrin büyüklüğü aynı zamanda zorluğu** (Tur 126). Kasabanın rakibi yumuşak
+(×0,74), şehrin ve büyükşehrinki çetin (×1,35 ve ×1,33). Satışı da öyle:
+kasaba az ama güvenli veriyor, büyük şehir kazanılınca çok, kaybedilince
+kusursuz kasabadan az. Hep kasaba seçen iyi oyuncu şehirlerin %96'sında üç
+yıldız alıyor ama 21 açılımı dört beş gün (%14) geç bitiriyor. Şehrin sırasıyla gelen büyüme üçüncü şehirde ×1,32'ye varıp
+orada duruyor (otuz ikincide ×1,34).
+
+**Çeşit sırayla geliyor** (Tur 126). Altı rakibin, on iki kuralın ve bazı haber
+ile gece planlarının hepsi ilk şehirlerde değil: Kemal, Deniz ve Aras baştan,
+Selin beşinci, Ela on üçüncü, Can yirmi beşinci şehirde; beş kural baştan, on
+ikisi otuz birinci şehirde tamam. "Her oyun saatinde yeni bir şey"
+hedefi (§8) başka türlü tutmuyordu.
+
 ### 4.5 Şehirler arasında: holding
 
 Oyunun "sen yokken" kısmı burası.
@@ -271,6 +284,34 @@ Oyunun "sen yokken" kısmı burası.
 açılım alır; 21'i dört beş haftada biter. Sermayesinin %30–50'si yokken
 birikenden, kalanı şehir satışından gelir. Ondan sonra oyunu şehirlerin farkı
 ve lig taşır.
+
+**Tur 126'nın netleştirdikleri.**
+
+- **Fiyat ve sıra.** Açılımların sırası serbest. Fiyat açılmış olanların
+  sayısıyla artıyor: ilki yaklaşık 1.000, her sonraki 455 daha; aile biraz
+  pahalı (×1,2), özel bina ve uzmanlık ucuz (×0,7–0,8), büyükşehir en pahalısı
+  (×1,4). Bir uzmanlık önce ailesini, üçüncü usta yeri ikincisini, büyükşehir
+  dört aileyi istiyor.
+- **Sermaye.** Satış kasabada 1.300–1.700, şehirde 1.450–2.350, büyükşehirde
+  1.500–2.800; kâr payı şehir başına saatte 2–7. Hepsi yıldıza göre.
+- **Olay.** Birinci seçenek sermaye (bir buçuk saatlik kâr payı, en az 100),
+  ikincisi sıradaki şehrin ilk gününe bir gece planının etkisi: beş kart, el
+  ilanı, toptan fiyat, muhabir ya da hediye kart. Seçim birikeni de topluyor.
+- **Usta.** Yeni sekizi: dört yeni ailenin ustası, Şantiye şefi (dükkâna mal
+  verenler %40 ucuz), Simsar (günün ilk ek kartı %60 ucuz), Gece müdürü (gece
+  %25 fazla), Avukat (rakip bayrağını senin binalarının yanına dikemiyor;
+  bayraktan sonra yanına kurarsan yine geliyor). Emlakçı artık
+  rakibin binasını da %40 ucuza alıyor; yalnız taşıma hakkı robotta ölçülebilir
+  bir şey katmıyordu.
+- **Saat.** Cihazın saati geri alınınca kazanç da kayıp da yok. İleri alan
+  oyuncu kendi holdinginde öne geçer; ligin puanına holding girmediği için bu
+  bir hile kapısı değil (sunucu turunda yeniden bakılacak).
+- **Şehrin ortasında** holdinge menüden giriliyor: toplanıyor, yatırım
+  yapılıyor; sıradaki şehir seçilmiyor. Açılan şey bir sonraki şehirden geçerli.
+
+**Açık soru.** 21 açılım bitince sermayenin harcanacağı bir yer yok; birikmeyi
+sürdürüyor. Oyuncu denemesi (Tur 127) dört beş haftadan kısa, bunu göstermez. Lig
+turunda bir karar gerekiyor.
 
 ### 4.6 Haftanın şehri (lig)
 

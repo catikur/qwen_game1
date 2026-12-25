@@ -1895,13 +1895,29 @@ async function finish(browser, consoleErrors) {
   check('Kamyon sayısı bacak sayısını aşmıyor', fleet.trucks <= fleet.legs * 3,
     `${fleet.trucks} kamyon / ${fleet.legs} bacak`);
 
-  const moved = await page.evaluate(async () => {
-    const a = window.__capital.renderInfo().truckPositionSum;
-    await new Promise((r) => setTimeout(r, 900));
-    return { a, b: window.__capital.renderInfo().truckPositionSum };
-  });
-  check('Kamyonlar rotada ilerliyor', Math.abs(moved.b - moved.a) > 0.05,
-    `ilerleme ${(moved.b - moved.a).toFixed(2)}`);
+  /*
+   * Araçlar yürüyor mu: toplam ilerleme değişene kadar bekliyor. Sabit 900 ms
+   * bekleyip bakan hâli main'de yandı (#157 sonrası, "ilerleme 0.00"): yazılımsal
+   * GPU'da o süreye 3–5 kare sığıyor, tek takılma karesiz bırakıyor; gidenle
+   * dönenin ilerlemesi de birbirini götürebiliyor. Duran araçta toplam hiç
+   * değişmez, denetim yine kırmızı.
+   */
+  const movement = (key) =>
+    page.evaluate(async (k) => {
+      const from = window.__capital.renderInfo();
+      const t0 = performance.now();
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 50));
+        const now = window.__capital.renderInfo();
+        const ms = Math.round(performance.now() - t0);
+        const by = now[k] - from[k];
+        if (Math.abs(by) > 0.05 || ms > 20000) return { by, ms, frames: now.frameCount - from.frameCount };
+      }
+    }, key);
+  const told = (m) => `ilerleme ${m.by.toFixed(2)}, ${m.frames} karede (${m.ms} ms)`;
+
+  const moved = await movement('truckPositionSum');
+  check('Kamyonlar rotada ilerliyor', Math.abs(moved.by) > 0.05, told(moved));
 
   // Kamyon BİLGİ taşıyor, manzara değil: lensin altında da görünmeye
   // devam ediyor. Fon araçları ise susuyor.
@@ -2021,13 +2037,8 @@ async function finish(browser, consoleErrors) {
   check('Akış birden fazla şirketi gösteriyor', flow.companies >= 2,
     `${flow.companies} şirket sokakta`);
 
-  const shopperMoved = await page.evaluate(async () => {
-    const a = window.__capital.renderInfo().shopperPositionSum;
-    await new Promise((r) => setTimeout(r, 900));
-    return { a, b: window.__capital.renderInfo().shopperPositionSum };
-  });
-  check('Müşteriler yolda ilerliyor', Math.abs(shopperMoved.b - shopperMoved.a) > 0.05,
-    `ilerleme ${(shopperMoved.b - shopperMoved.a).toFixed(2)}`);
+  const shopperMoved = await movement('shopperPositionSum');
+  check('Müşteriler yolda ilerliyor', Math.abs(shopperMoved.by) > 0.05, told(shopperMoved));
 
   // Müşteri de kamyon gibi BİLGİ: veri lensinin altında susmamalı.
   const shoppersUnderLens = await readAfterLens('opportunity');

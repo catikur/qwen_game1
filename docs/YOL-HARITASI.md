@@ -1086,12 +1086,17 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   - Teknoloji, Enerji, Otomotiv, Havacılık; Depo, Reklam Panosu, Liman, Belediye.
   - Sekiz ailenin her biri, destede olduğu şehirlerin %22–43'ünde kazandıran plan.
   - Tur 123'te başlanmış şehir kaldığı yerden sürüyor.
-- **Tur 125 · Lite 2'nin çeşidi** — bu PR.
+- **Tur 125 · Lite 2'nin çeşidi** — #157.
   - Altı rakip, 24 haber, 12 belediye kuralı, 16 uzmanlık, sekiz gece planı.
   - Rakibin teklifi, iki bayraklı geceler, taşımadan önce gelirin farkı, titreşim.
   - Başlanmış şehir kendi içeriğiyle sürüyor (içeriğin baskısı).
+- **Tur 126 · Lite 2'nin holdingi** — bu PR.
+  - Satılan şehirler haritada kalıyor, gerçek saatle kâr payı ödüyor (24 saatte doluyor).
+  - Sermayeyle 21 açılım: beş aile, beş özel bina, sekiz uzmanlık, büyükşehir, iki usta yeri.
+  - Her satışta üç ustadan biri (toplam 16); dört saatten uzun ayrılıkta iki seçenekli bir olay.
+  - 6×6 büyükşehir; üç adayın büyüklüğü zorluk ve sermaye seçimi.
+  - Tur 125'te satılmış şehirler haritaya giriyor, sermayeleri hazır.
 - Sırada (belgenin §9'u):
-  - 126 holding;
   - **127 oyuncu denemesi: devam kararı kullanıcının**;
   - 128 haftanın şehri ve sunucu · 129 iPhone ve Android paketi, üç dil ·
     130 geçiş ve Faz 16 raporu.

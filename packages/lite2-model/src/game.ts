@@ -29,6 +29,7 @@ import {
   PLAN_EFFECT,
   PLAN_IDS,
   RIVAL,
+  RIVAL_SIZE,
   RULE_EFFECT,
   SALE_HOURS,
   SPECS,
@@ -36,16 +37,20 @@ import {
   START_CASH,
   STOCK_NEWS,
   UNIQUE,
+  arrived,
   rivalBuilds,
   rivalGrowth,
   CHAINS,
   type BuildingId,
   type CityKind,
+  type CitySize,
   type Edition,
+  type HelpId,
   type Level,
   type MasterId,
   type NewsId,
   type PlanId,
+  type RivalId,
   type ShopId,
   type SpecId,
 } from './content';
@@ -63,10 +68,22 @@ export interface Setup {
   rules: 1 | 2;
   /** Haftanın şehri: el oyuncunun binasına göre düzeltilmiyor. */
   fixedHands: boolean;
+  /** Holdingin olayından gelen yardım: o gece planı dün seçilmiş gibi, ilk gün. */
+  help?: HelpId;
   /** İçeriğin baskısı (`EDITIONS`); yazmıyorsa ilki: Tur 125'ten önce başlanmış şehir. */
-  edition?: 2;
+  edition?: 2 | 3;
 }
 const editionOf = (setup: Setup): Edition => setup.edition ?? 1;
+/** Kurulumun büyüklüğü: iki kurallı kasaba tahtası "şehir". */
+export const sizeOf = (setup: Setup): CitySize => (setup.kind === 'metro' ? 'metro' : setup.kind === 'town' && setup.rules === 2 ? 'city' : 'town');
+/** Rakibin boş bir arsaya kurduğu binanın saatlik geliri: kendi gücü, şehrin türü, baskısı ve büyüklüğü. */
+export function rivalStrength(setup: Setup, rival: RivalId): number {
+  const edition = editionOf(setup);
+  const book = EDITIONS[edition].rival;
+  return RIVAL.base * RIVAL.power[rival] * CITY_PLAN[setup.kind].rival * book.all * (book[rival] ?? 1) * (edition >= 3 ? RIVAL_SIZE[sizeOf(setup)] : 1);
+}
+/** Kurulumun şehri. */
+export const cityOf = (setup: Setup): City => describeCity(setup.seed, setup.pool, setup.rules, setup.kind, editionOf(setup), setup.no);
 
 /**
  * Herkesin ilk şehri. Tohum elle seçildi: ilk el Fırın, Değirmen ve Evler;
@@ -138,7 +155,7 @@ const building = (city: City, day: number): boolean => day >= CITY_PLAN[city.kin
 /** `tipped`: dün gece muhabirle konuşuldu; bir yanlış başlık çizili geliyor. */
 function drawPaper(setup: Setup, city: City, day: number, tipped: boolean): Paper {
   // Bir haber üst üste iki gün çıkmasın: tek günler destenin bir yarısından, çiftler öbüründen.
-  const open = NEWS_IDS.slice(0, EDITIONS[editionOf(setup)].news).filter((id) => NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k)));
+  const open = NEWS_IDS.slice(0, EDITIONS[editionOf(setup)].news).filter((id) => arrived(id, setup.no, editionOf(setup)) && (NEWS[id].needs.length === 0 || NEWS[id].needs.some((k) => city.deck.includes(k))));
   // Rakibin kurmayacağı gece onun kasasından söz edilmiyor (ilk şehrin ikinci günü, Can'ın ilk iki gecesi).
   const early = !building(city, day);
   const half = stream(setup.seed, 'news').shuffle(open).filter((id, i) => i % 2 === day % 2 && !(early && id === 'crunch'));
@@ -150,7 +167,7 @@ function drawPaper(setup: Setup, city: City, day: number, tipped: boolean): Pape
 }
 
 function drawPlans(setup: Setup, city: City, day: number): PlanId[] {
-  const book = PLAN_IDS.slice(0, EDITIONS[editionOf(setup)].plans);
+  const book = PLAN_IDS.slice(0, EDITIONS[editionOf(setup)].plans).filter((id) => arrived(id, setup.no, editionOf(setup)));
   const idle = (id: PlanId): boolean =>
     (id === 'guard' && !building(city, day)) ||
     (id === 'poach' && !Array.from({ length: day - 1 }, (_, n) => n + 1).some((d) => building(city, d))) ||
@@ -212,14 +229,17 @@ export function cardPrice(g: Game, k: BuildingId, level: number): number {
   let price = BUILDINGS[k].price * g.landPrice * LEVEL_PRICE[level]!;
   if (g.city.rules.includes('vertical') && level > 0) price *= RULE_EFFECT.verticalUpgrade;
   if (g.masters.includes('accountant')) price *= MASTER_EFFECT.accountantPrice;
+  if (g.masters.includes('foreman') && ['raw', 'process'].includes(BUILDINGS[k].role)) price *= MASTER_EFFECT.foremanPrice;
   if (g.live?.id === 'subsidy') price *= NEWS.subsidy.times![g.live.ready ? 1 : 0];
   if (g.boost === 'wholesale') price *= PLAN_EFFECT.wholesalePrice;
   return Math.round(price);
 }
 
+/** Aynı gün her ek kart öncekinin iki katı; simsar ilkini ucuza getiriyor. */
 export function extraCost(g: Game): number {
   let price = EXTRA_CARD.price * g.landPrice;
   for (let n = 0; n < g.extra; n++) price *= EXTRA_CARD.growth;
+  if (g.extra === 0 && g.masters.includes('trader')) price *= MASTER_EFFECT.traderPrice;
   if (g.city.rules.includes('fair')) price *= RULE_EFFECT.fair;
   return Math.round(price);
 }
@@ -311,7 +331,7 @@ function startDay(g: Game): void {
 }
 
 export function newGame(setup: Setup): Game {
-  const city = describeCity(setup.seed, setup.pool, setup.rules, setup.kind, editionOf(setup));
+  const city = cityOf(setup);
   const g: Game = {
     setup,
     city,
@@ -319,7 +339,7 @@ export function newGame(setup: Setup): Game {
     masters: setup.masters,
     day: 1,
     live: null,
-    boost: null,
+    boost: setup.help ?? null,
     phase: 'paper',
     part: 0,
     cash: START_CASH,
@@ -363,7 +383,7 @@ export function stockWorth(g: Game, i: number): number {
  */
 export function stepGain(g: Game, plan: PlanId | null = null): { hours: number; total: number; tiles: [number, number][] } {
   const night = g.phase === 'night';
-  const hours = night ? nightHours(g) : PART_HOURS;
+  const hours = night ? myNight(g) : PART_HOURS;
   const times = night && plan === 'shift' ? PLAN_EFFECT.shift : 1;
   const after: Game = { ...g, tiles: [...g.tiles] };
   earn(after, hours, times);
@@ -397,7 +417,8 @@ function earn(g: Game, hours: number, times = 1): void {
 /** Rakibin binalarının o güne kadarki büyümesi. */
 function rivalGrown(g: Game, day: number): number {
   let growth = 1;
-  for (let d = 1; d < day; d++) growth *= rivalGrowth(g.setup.no);
+  const daily = rivalGrowth(g.setup.no, editionOf(g.setup)) ** CITY_PLAN[g.city.kind].pace;
+  for (let d = 1; d < day; d++) growth *= daily;
   return growth;
 }
 
@@ -419,6 +440,8 @@ export function rivalRate(g: Game): number {
 }
 
 export const nightHours = (g: Game): number => NIGHT_HOURS * (g.city.rules.includes('nightlife') ? RULE_EFFECT.nightlife : 1);
+/** Senin gecen: gececi usta uzatıyor. */
+const myNight = (g: Game): number => nightHours(g) * (g.masters.includes('nightowl') ? MASTER_EFFECT.nightowl : 1);
 /** `poach` planı bu gece rakipten kaç lira getirir. */
 const poach = (g: Game): number => rivalRate(g) * nightHours(g) * PLAN_EFFECT.poach;
 
@@ -436,7 +459,7 @@ export function buyoutCost(g: Game, i: number): number {
   const today = (g.phase === 'night' ? 0 : (3 - g.part) * PART_HOURS) + nightHours(g);
   let worth = today * rivalGrown(g, g.day) + SALE_HOURS * rivalGrown(g, g.city.days);
   for (let day = g.day + 1; day <= g.city.days; day++) worth += (3 * PART_HOURS + nightHours(g)) * rivalGrown(g, day);
-  const half = g.live?.id === 'crunch' && g.live.ready ? NEWS.crunch.times![1] : 1;
+  const half = (g.live?.id === 'crunch' && g.live.ready ? NEWS.crunch.times![1] : 1) * (g.masters.includes('estate') && editionOf(g.setup) >= 3 ? MASTER_EFFECT.estateBuyout : 1);
   return Math.max(tile.paid ?? 0, Math.round(lost * worth * RIVAL.buyout * half));
 }
 
@@ -470,7 +493,7 @@ function makeOffer(g: Game): Game['rival']['offer'] {
 
 /** Rakibin bir binası; Aras en iyi dükkânını kopyalıyor. */
 function rivalTile(g: Game, i: number, power = 1): RivalTile {
-  const tile: RivalTile = { rival: true, copy: null, rate: RIVAL.base * RIVAL.power[g.city.rival] * CITY_PLAN[g.city.kind].rival * EDITIONS[editionOf(g.setup)].rival * power * (g.city.land[i] === 'plaza' ? RIVAL.plaza : 1) };
+  const tile: RivalTile = { rival: true, copy: null, rate: rivalStrength(g.setup, g.city.rival) * power * (g.city.land[i] === 'plaza' ? RIVAL.plaza : 1) };
   if (g.city.rival === 'aras') {
     const shops = g.tiles.flatMap((t) => (own(t) && BUILDINGS[own(t)!.k].role === 'shop' ? [own(t)!] : []));
     tile.copy = shops.length ? shops.reduce((a, b) => (b.l > a.l ? b : a)).k : null;
@@ -494,6 +517,12 @@ function chooseSites(g: Game): number[] {
 /** Rakibin en beğendiği boş arsa; `closed` olanlara bakmıyor. Yer yoksa null. */
 function chooseSite(g: Game, closed: readonly number[] = []): number | null {
   const shops = g.tiles.flatMap((tile, i) => (own(tile) && BUILDINGS[own(tile)!.k].role === 'shop' ? [i] : []));
+  if (g.masters.includes('lawyer')) {
+    // Avukat: binalarının yanı kapalı; başka boş yer kalmadıysa oraya da kuruyor.
+    const barred = [...new Set([...closed, ...g.tiles.flatMap((tile, i) => (own(tile) ? neighbours(i, g.city.size) : []))])];
+    const free = g.tiles.some((tile, i) => !tile && !barred.includes(i) && g.city.land[i] !== 'water');
+    if (free) closed = barred;
+  }
   let best: number | null = null;
   let bestScore = -Infinity;
   g.tiles.forEach((tile, i) => {
@@ -525,7 +554,7 @@ function buildRival(g: Game, guarded: boolean): void {
 }
 
 function night(g: Game, plan: PlanId | null): void {
-  earn(g, nightHours(g), plan === 'shift' ? PLAN_EFFECT.shift : 1);
+  earn(g, myNight(g), plan === 'shift' ? PLAN_EFFECT.shift : 1);
   const taken = plan === 'poach' ? poach(g) : 0;
   g.cash += taken;
   g.rival = { ...g.rival, cash: g.rival.cash + rivalRate(g) * nightHours(g) - taken };
@@ -709,10 +738,16 @@ function turnOut(g: Game): void {
 /** Binanın seçebileceği iki uzmanlık; dükkân değilse boş. */
 export const specsOf = (g: Game, i: number): readonly SpecId[] => SPECS[own(g.tiles[i])?.k as ShopId] ?? [];
 
+/** Bu şehirde o dükkân üçüncü seviyede uzmanlaşıyor: baskıda var ve ailesininki açılmış. */
+export function specOpen({ setup }: Pick<Game, 'setup'>, k: BuildingId): boolean {
+  const { specs } = setup.pool;
+  return EDITIONS[editionOf(setup)].specs && k in SPECS && (!specs || specs.includes(BUILDINGS[k].family!));
+}
+
 /** Bu dükkân uzmanlığını şimdi seçebilir: üçüncü seviyede ve daha seçmemiş. */
 export function specReady(g: Game, i: number): boolean {
   const mine = own(g.tiles[i]);
-  return EDITIONS[editionOf(g.setup)].specs && !!mine && mine.l === MAX_LEVEL && !mine.spec && specsOf(g, i).length > 0;
+  return !!mine && mine.l >= MAX_LEVEL && !mine.spec && specOpen(g, mine.k);
 }
 
 /** Uzmanlık seçilince şehrin saatlik geliri ne kadar değişir: sakin günde ve bugün. */

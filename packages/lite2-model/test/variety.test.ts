@@ -3,10 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BUILDINGS, EFFECT, NEWS, NEWS_IDS, NEWS_ODDS, PART_HOURS, PLAN_EFFECT, PLAN_IDS, RIVAL, RIVAL_IDS, RULE_EFFECT, RULE_IDS, RULE_NEEDS, SALE_HOURS,
-  apply, buyoutCost, canPlace, cityIncome, cityOffers, describeCity, dealPreview, extraCost, idlePlan, neighbours, newGame, nightHours, own, paperOdds, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
+  apply, buyoutCost, canPlace, cityIncome, describeCity, dealPreview, extraCost, idlePlan, neighbours, newGame, nightHours, own, paperOdds, rivalBuilds, rivalRate, rivalTileRate, stepGain, stockWorth, tileIncome, validSetup,
   type Board, type BuildingId, type City, type Game, type Level, type NewsId, type RivalId, type RivalTile, type RuleId, type Tile,
 } from '../src/index';
-import { FULL, NEW, idleDay, run, setup } from './play';
+import { FULL, NEW, THIRD, idleDay, run, setup } from './play';
 
 const near = (a: number, b: number, text = ''): void => assert.ok(Math.abs(a - b) < 1e-9 * Math.max(1, Math.abs(b)), `${text} ${a} ≠ ${b}`);
 type Spec = Readonly<Record<number, BuildingId | Tile>>;
@@ -54,15 +54,14 @@ test('eski kurulum yalnız eski listelerden çekiyor, yeni kurulumda hepsi çık
 
 test('yeni baskıda işe yaramayan kural çıkmıyor: Evler yoksa konut hamlesi, Park yoksa yeşil belediye', () => {
   for (let seed = 0; seed < 600; seed++) {
-    for (const city of [describeCity(seed, FULL, 2, 'town', 2), ...cityOffers(seed, FULL, 1, 2)]) {
-      for (const id of city.rules) assert.ok(!RULE_NEEDS[id] || city.deck.includes(RULE_NEEDS[id]!), `${seed}: ${id}`);
-    }
+    const city = describeCity(seed, FULL, 2, 'town', 2);
+    for (const id of city.rules) assert.ok(!RULE_NEEDS[id] || city.deck.includes(RULE_NEEDS[id]!), `${seed}: ${id}`);
   }
 });
 
-test('baskı kurulumda ya yok ya 2', () => {
-  assert.ok(validSetup(setup(1)) && validSetup(setup(1, NEW)));
-  for (const edition of [1, 3, '2', null]) assert.equal(validSetup({ ...setup(1), edition }), false, String(edition));
+test('baskı kurulumda ya yok ya 2 ya 3', () => {
+  assert.ok(validSetup(setup(1)) && validSetup(setup(1, NEW)) && validSetup(setup(1, THIRD)));
+  for (const edition of [1, 4, '2', null]) assert.equal(validSetup({ ...setup(1), edition }), false, String(edition));
 });
 
 // ------------------------------------------------------------------ kurallar

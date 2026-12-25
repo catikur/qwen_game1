@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDINGS, CHAINS, FAMILY_IDS, NEWS, NEWS_IDS, SPECIAL_IDS, cityOffers, describeCity, neighbours, type City, type Pool } from '../src/index';
+import { BUILDINGS, CHAINS, FAMILY_IDS, NEWS, NEWS_IDS, SPECIAL_IDS, describeCity, neighbours, type City, type Pool } from '../src/index';
 
 const POOL: Pool = { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] };
 const CITIES: City[] = Array.from({ length: 500 }, (_, seed) => describeCity(seed + 1, POOL));
@@ -55,16 +55,6 @@ test('sekiz aileden 56 ayrı üçlü çıkıyor, her aile şehirlerin %30–45\'
   for (const f of FAMILY_IDS) {
     const share = CITIES.filter((c) => c.families.includes(f)).length / CITIES.length;
     assert.ok(share > 0.3 && share < 0.45, `${f} ${share}`);
-  }
-});
-
-test('üç adayın rakibi, kuralı ve adı farklı', () => {
-  for (let seed = 0; seed < 200; seed++) {
-    const offers = cityOffers(seed, POOL);
-    assert.equal(offers.length, 3);
-    for (const key of ['rival', 'name'] as const) assert.equal(new Set(offers.map((c) => c[key])).size, 3, key);
-    assert.equal(new Set(offers.map((c) => c.rules[0])).size, 3);
-    for (const offer of offers) assert.deepEqual(offer, describeCity(offer.seed, POOL), 'aday kendi tohumundan yeniden kuruluyor');
   }
 });
 
