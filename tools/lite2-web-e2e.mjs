@@ -7,7 +7,8 @@
 // sekme, çift dokunuş, dama dokunuş, kayıt uyarıları, bilgi ve taşıma, menü ve
 // en büyük yazı, yatık telefon, klavye, boşta duran kareler, çizim yükü, ilk
 // açılışın boyu, çevrimdışı açılış, WebGL'siz tarayıcı, çizim bağlamının kaybı,
-// uzmanlık seçimi, rakibin teklifi, iki bayraklı gece, erken haber, titreşim.
+// uzmanlık seçimi, rakibin teklifi, iki bayraklı gece, erken haber, titreşim,
+// holdingin sayfaları, saatler sonra dönüş, 6×6 büyükşehir.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
@@ -155,7 +156,8 @@ const flaws = (page) =>
     const out = [];
     // Yalnız ekran okuyucuya kalan yazılar (kırpılmış) sayılmıyor.
     const clipped = (el) => !!el && (getComputedStyle(el).clipPath !== 'none' || clipped(el.parentElement));
-    const seen = (el) => !el.closest('[inert]') && el.getClientRects().length > 0 && !clipped(el);
+    // Ekrana girmeden çizilmeyenler (haritanın aşağıdaki şehirleri) ölçülmüyor.
+    const seen = (el) => !el.closest('[inert]') && el.getClientRects().length > 0 && el.checkVisibility({ contentVisibilityAuto: true }) && !clipped(el);
     const name = (el) => `<${el.className || el.tagName.toLowerCase()}> "${el.textContent.trim().slice(0, 40)}"`;
     const all = (selector) => [...document.querySelectorAll(selector)].filter(seen);
     if (document.scrollingElement.scrollWidth > innerWidth) out.push(`sayfa yatay taşıyor: ${document.scrollingElement.scrollWidth}`);
@@ -164,10 +166,10 @@ const flaws = (page) =>
       if (box.width < 43.5 || box.height < 43.5) out.push(`küçük düğme ${Math.round(box.width)}×${Math.round(box.height)}: ${name(el)}`);
       if (!el.closest('.hand.many') && (box.left < -0.5 || box.right > innerWidth + 0.5)) out.push(`ekrandan taşan düğme: ${name(el)}`);
     }
-    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *'))
+    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part'))
       if (!(el instanceof SVGElement) && !el.matches('.face, .face *, i, i *, .ask p') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`yazı kutusundan taşıyor: ${name(el)}`);
-    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock')) {
-      const kids = [...parent.children].filter((el) => seen(el) && !el.matches('.tag, .tone, .face, .card .price')).map((el) => [el, el.getBoundingClientRect()]);
+    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li')) {
+      const kids = [...parent.children].filter((el) => seen(el) && !el.matches('.tag, .tone, .face, .card .price, .foot, .desk, .fund i')).map((el) => [el, el.getBoundingClientRect()]);
       for (const [a, p] of kids) for (const [b, q] of kids) if (a !== b && a.compareDocumentPosition(b) & 4 && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`üst üste: ${name(a)} ve ${name(b)}`);
     }
     return out;
@@ -200,14 +202,14 @@ async function step(scene, page, { dragging, once }) {
   await settled(page);
   const now = await page.evaluate(() => {
     const sheet = document.querySelector('.sheet');
-    const kind = !sheet ? '' : sheet.querySelector('[data-news]') ? 'gazete' : sheet.querySelector('[data-plan]') ? 'plan' : sheet.querySelector('[data-spec]') ? 'uzmanlik' : sheet.querySelector('.stars') ? 'satis' : sheet.querySelector('[data-city]') ? 'secim' : 'gece';
+    const kind = !sheet ? '' : sheet.querySelector('[data-news]') ? 'gazete' : sheet.querySelector('[data-plan]') ? 'plan' : sheet.querySelector('[data-spec]') ? 'uzmanlik' : sheet.querySelector('.stars') ? 'satis' : sheet.querySelector('[data-hire]') ? 'usta' : sheet.querySelector('[data-start]') ? 'hazirlik' : sheet.querySelector('[data-city]') ? 'secim' : 'gece';
     const cards = [...document.querySelectorAll('.card')].map((card) => !('poor' in card.dataset));
     return { kind, cards, many: cards.length > 3, bar: document.querySelector('.bar')?.getBoundingClientRect().bottom, panel: document.querySelector('.panel')?.getBoundingClientRect().top, high: innerHeight };
   });
   if (now.kind) {
     await once(now.kind);
     // Pazar araştırması ertesi sabah beş kart getiriyor.
-    const scout = page.locator('[data-plan="scout"]');
+    const scout = page.locator('[data-plan="scout"], [data-start]');
     await tap((await scout.count()) ? scout : page.locator('.sheet .choice:not(:disabled), .sheet .main').first());
     return now.kind;
   }
@@ -274,7 +276,7 @@ const playthrough = (size, options) => async (scene) => {
     if (kind === 'secim') town = 2;
     if (town === 2 && kind === 'gece' | (town === 2 && kind === 'plan')) break;
   }
-  scene.check(counts.satis === 1 && town === 2, `ilk şehir satıldı, ikinci şehrin ilk günü oynandı (${JSON.stringify(counts)})`);
+  scene.check(counts.satis === 1 && counts.usta === 1 && counts.hazirlik === 1 && town === 2, `ilk şehir satıldı, usta seçildi, ikinci şehrin ilk günü oynandı (${JSON.stringify(counts)})`);
   scene.check(counts.kart >= 12, `${counts.kart} bina ${options.dragging ? 'sürükleyerek' : 'dokunarak'} kuruldu`);
 };
 
@@ -307,10 +309,12 @@ const SCENES = {
     const page = await scene.page(await scene.context([390, 844], { motion: true }), { save: 'an-sonu' });
     await tap(page.locator('.panel .main'));
     await page.waitForSelector('[data-busy]', { state: 'attached' });
-    const text = await saved(page);
+    // Ayrılırken yalnız saat yazılıyor: şehrin kaydı aynı.
+    const city = async () => JSON.stringify([JSON.parse(await saved(page)).setup, JSON.parse(await saved(page)).moves]);
+    const text = await city();
     await page.reload();
     await opened(page);
-    scene.check((await saved(page)) === text, 'gösterinin ortasında yenilenince kayıt aynı');
+    scene.check((await city()) === text, 'gösterinin ortasında yenilenince şehrin kaydı aynı');
     scene.check((await page.locator('.card').count()) >= 3 && /Öğle/.test(await page.locator('.when').textContent()), 'ekran hamleden sonraki anda açılıyor');
   },
 
@@ -631,6 +635,174 @@ const SCENES = {
     await context.addInitScript(([key, text]) => localStorage.setItem(key, text), [KEY, JSON.stringify(save)]);
     const old = await scene.page(context);
     scene.check(Math.abs((await till(old)) - game.cash) < 1 && (await old.locator('.card').count()) === game.hand.length && (await lots(old, 'bu gece buraya kuracak')).join() === String(game.next), 'Tur 124 kaydı aynı kasa, el ve bayrakla açılıyor');
+  },
+
+  /** Satıştan yeni şehre: usta, yatırım, hazırlık. Her adım yenilemede duruyor. */
+  async holding(scene) {
+    const page = await scene.page(await scene.context([360, 640]), { save: 'satis' });
+    const held = async () => JSON.parse(await saved(page)).holding;
+    const again = async () => {
+      await page.reload();
+      await opened(page);
+    };
+    scene.check(/sermaye/.test(await page.locator('.sheet').textContent()), 'satış sayfası sermayeyi söylüyor');
+    await audit(scene, page, 'satış');
+    await scene.shot(page, 'satis');
+    await tap(page.locator('.sheet .main'));
+    await page.waitForSelector('[data-hire]');
+    await audit(scene, page, 'usta seçimi');
+    await scene.shot(page, 'usta');
+    const three = () => page.$$eval('[data-hire]', (list) => list.map((el) => el.dataset.hire).join());
+    const offered = await three();
+    await again();
+    scene.check(offered.split(',').length === 3 && (await three()) === offered, `sayfa kapanınca da aynı üç usta bekliyor (${offered})`);
+    await tap(page.locator('[data-hire]').first());
+    await page.waitForSelector('[data-city]');
+    await audit(scene, page, 'sıradaki şehir');
+    await scene.shot(page, 'siradaki');
+    const { capital } = await held();
+    await tap(page.locator('.hint'));
+    await page.waitForSelector('[data-opening]');
+    await audit(scene, page, 'yatırım');
+    await scene.shot(page, 'yatirim');
+    await tap(page.locator('[data-opening="leather"] button'));
+    await page.waitForSelector('[data-opening="leather"][data-state="open"]');
+    const after = await held();
+    scene.check(after.opened.join() === 'leather' && after.capital < capital && after.capital >= 0, `aile açıldı (sermaye ${capital} → ${after.capital})`);
+    for (const id of ['atlas', 'masters']) {
+      await tap(page.locator(`[data-tab="${id}"]`));
+      await page.waitForSelector(`[data-tab="${id}"][aria-selected="true"]`);
+      await audit(scene, page, `sekme ${id}`);
+      await scene.shot(page, id);
+    }
+    await again();
+    await page.waitForSelector('[data-city]');
+    scene.check((await held()).opened.join() === 'leather' && /Deri/.test(await page.locator('#tab').textContent()), 'açılan aile adaylardan birinde, yenilemede de');
+    await tap(page.locator('[data-city]').first());
+    await page.waitForSelector('[data-start]');
+    await audit(scene, page, 'hazırlık');
+    await scene.shot(page, 'hazirlik');
+    scene.check((await page.locator('[data-master][aria-pressed="true"]').count()) === 1, 'usta hazır seçili');
+    await tap(page.locator('[data-start]'));
+    await page.waitForSelector('[data-start]', { state: 'detached' });
+    await again();
+    if (await page.locator('[data-news]').count()) await tap(page.locator('[data-news]').first());
+    await page.waitForSelector('.card');
+    await tap(page.locator('.round'));
+    scene.check(/Ustaların/.test(await page.locator('.sheet').textContent()), 'yeni şehir ustayla başladı, yenilemede de');
+    // Şehrin ortasında holding: harita, sonra aynı şehre dönüş.
+    await tap(page.locator('[data-holding]'));
+    await page.waitForSelector('.atlas');
+    await audit(scene, page, 'şehirden holdinge');
+    scene.check(!(await page.locator('[data-tab="next"]').count()), 'şehir sürerken sıradaki şehir seçilmiyor');
+    await tap(page.locator('.sheet .foot button'));
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    scene.check((await page.locator('.play').count()) === 1, 'şehre dönülüyor');
+
+    // Dolu holding: otuz dokuz şehir, bütün büyüklükler; en büyük yazıda ve tablette.
+    for (const [size, text] of [[[360, 640], 0], [[360, 640], 2], [[820, 1180], 0]]) {
+      const context = await scene.context(size);
+      const full = await scene.page(context, { save: 'dolu' });
+      if (text) {
+        await tap(full.locator('.sheet .foot button'));
+        await tap(full.locator('.pickone button', { hasText: 'En büyük' }));
+        await tap(full.locator('.veil .main').last());
+      }
+      for (const id of ['next', 'atlas', 'invest', 'masters']) {
+        await tap(full.locator(`[data-tab="${id}"]`));
+        await full.waitForSelector(`[data-tab="${id}"][aria-selected="true"]`);
+        await audit(scene, full, `dolu ${id} ${size[0]} ${text}`);
+        await scene.shot(full, `dolu-${id}-${size[0]}-${text}`);
+      }
+      await tap(full.locator('[data-tab="next"]'));
+      await tap(full.locator('[data-city]').last());
+      await full.waitForSelector('[data-start]');
+      await audit(scene, full, `dolu hazırlık ${size[0]} ${text}`);
+      await scene.shot(full, `dolu-hazirlik-${size[0]}-${text}`);
+    }
+    scene.check(true, 'dolu holdingin sayfaları en büyük yazıda ve tablette de taşmıyor');
+  },
+
+  /** Saatler sonra dönüş: birikmiş kâr payı, bir olay, tek dokunuş. */
+  async donus(scene) {
+    const context = await scene.context([390, 844]);
+    const hour = 3_600_000;
+    const { holding } = JSON.parse(readFileSync(join(temp, 'ayrilik.json'), 'utf8'));
+    let now = holding.at + 5 * hour;
+    await context.clock.setFixedTime(now);
+    const page = await scene.page(context, { save: 'ayrilik' });
+    const held = async () => JSON.parse(await saved(page)).holding;
+    const amount = async () => Number((await page.locator('.earned .capital').textContent()).replaceAll('.', ''));
+    await page.waitForSelector('[data-event]');
+    await audit(scene, page, 'dönüş');
+    await scene.shot(page, 'donus');
+    const five = await amount();
+    const gain = Number((await page.locator('[data-event="0"] em').textContent()).replace(/\D/g, ''));
+    await tap(page.locator('[data-event="0"]'));
+    await page.waitForSelector('.card');
+    scene.check((await held()).capital === holding.capital + five + gain, `beş saatin ${five} sermayesi ve olayın ${gain} sermayesi tek dokunuşla kasada, şehir kaldığı yerden sürüyor`);
+    await page.reload();
+    await opened(page);
+    scene.check(!(await page.locator('[data-event]').count()), 'olay bir kez geliyor');
+    // Sayfa hiç kapanmadan otuz saat: sayaç yirmi dört saatte doluyor.
+    const before = await held();
+    now += 30 * hour;
+    await context.clock.setFixedTime(now);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    await page.waitForSelector('[data-event]');
+    const full = await amount();
+    scene.check(full === (five / 5) * 24, `otuz saatte yirmi dört saatlik kâr payı (${full})`);
+    await tap(page.locator('[data-event="1"]'));
+    await page.waitForSelector('.card');
+    const helped = await held();
+    scene.check(helped.capital === before.capital + full && !!helped.help, 'yardım seçilince de kâr payı kasada');
+    // Saat geri alınırsa kazanç da kayıp da yok.
+    await context.clock.setFixedTime(now - 100 * hour);
+    await page.reload();
+    await opened(page);
+    scene.check((await held()).capital === helped.capital && !(await page.locator('[data-event]').count()), 'geri alınan saat bir şey vermiyor');
+    await tap(page.locator('.round'));
+    await tap(page.locator('[data-holding]'));
+    await page.waitForSelector('.fund');
+    await context.clock.setFixedTime(now - 98 * hour);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })));
+    await page.waitForSelector('[data-collect]:not(:disabled)');
+    await audit(scene, page, 'toplama');
+    await scene.shot(page, 'topla');
+    await tap(page.locator('[data-collect]'));
+    await page.waitForSelector('[data-collect]:disabled');
+    scene.check((await held()).capital === helped.capital + (five / 5) * 2, 'sonraki iki saat normal birikiyor ve toplanıyor');
+  },
+
+  /** 6×6 büyükşehir: bir gün dokunarak, sonra en dolu gecesinin çizim yükü. */
+  async buyuksehir(scene) {
+    const page = await scene.page(await scene.context([360, 640]), { save: 'buyuksehir' });
+    scene.check((await page.locator('[data-lot]').count()) === 36, 'otuz altı arsa');
+    // Bir sütunun iki ucu: aradaki tepeler sırayı eğmiyor.
+    const [a, b, c] = [await lotPoint(page, 14), await lotPoint(page, 15), await lotPoint(page, 32)];
+    const row = (c[1] - (await lotPoint(page, 2))[1]) / 5;
+    scene.check(b[0] - a[0] >= 44 && row >= 30, `arsalar parmak boyunda (${Math.round(b[0] - a[0])}×${Math.round(row)} px)`);
+    const once = async (tag) => {
+      await audit(scene, page, `büyükşehir ${tag}`);
+      if (scene.seen?.has(tag)) return;
+      (scene.seen ??= new Set()).add(tag);
+      await scene.shot(page, tag);
+    };
+    const counts = {};
+    while (!counts.plan) {
+      const kind = await step(scene, page, { once });
+      counts[kind] = (counts[kind] ?? 0) + 1;
+    }
+    scene.check(counts.kart >= 2, `büyükşehirde bir gün dokunarak (${JSON.stringify(counts)})`);
+    for (const size of [[390, 844], [820, 1180], [740, 360]]) {
+      const night = await scene.page(await scene.context(size, { motion: size[0] === 390 }), { save: 'buyuksehir-gece' });
+      await audit(scene, night, `büyükşehrin son gecesi ${size}`);
+      await scene.shot(night, `gece-${size[0]}`);
+      if (size[0] !== 390) continue;
+      await night.waitForTimeout(600);
+      const { calls, triangles } = await stats(night);
+      scene.check(calls <= 200 && triangles <= 250_000, `büyükşehrin en dolu gecesinde ${calls} çizim çağrısı, ${triangles} üçgen`);
+    }
   },
 
   async titresim(scene) {
