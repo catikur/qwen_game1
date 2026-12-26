@@ -1,6 +1,6 @@
 /**
  * Oyuncunun gördüğü bütün yazılar. Sayılar modelden geliyor: bir denge sayısı
- * değişince notu da değişiyor. İngilizce ve Almanca (Tur 129) aynı tipe yazılacak.
+ * değişince notu da değişiyor. İngilizcesi `en.ts`, Almancası `de.ts`: aynı tip, etkin olanı `index.ts` seçiyor.
  */
 import {
   CHAINS,
@@ -36,10 +36,9 @@ import {
   type SpecId,
   type SpecialId,
 } from '@capital/lite2-model';
-import { count, money, percent, signed, times } from './format';
+import { formatOf } from './format';
 
-const pct = (x: number): string => `%${Math.round(Math.abs(x) * 100)}`;
-const add = percent;
+const { count, money, pct, percent: add, signed, times } = formatOf('tr');
 const news = (id: NewsId, ready: 0 | 1): string => times(NEWS[id].times![ready]);
 
 const building: Record<BuildingId, { name: string; note: string }> = {
@@ -278,7 +277,7 @@ const CITIES = [
   'Rüzgârlı', 'Derebağ', 'Menekşe', 'Uzunköprü',
 ] as const;
 
-export const tr = {
+export const turkish = {
   building,
   land,
   rule,
@@ -671,4 +670,6 @@ export const tr = {
   },
 } as const;
 
-export type Text = typeof tr;
+/** Sözlüğün şekli: dizeler serbest, işlevlerin parametreleri ve listelerin boyu Türkçedekiyle aynı. */
+type Wide<T> = T extends string ? string : T extends (...args: infer A) => infer R ? (...args: A) => Wide<R> : T extends object ? { readonly [K in keyof T]: Wide<T[K]> } : T;
+export type Text = Wide<typeof turkish>;

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FAMILY_IDS, FIRST_CITY, SPECIAL_IDS, apply, neighbours, newGame, type Game, type Move } from '@capital/lite2-model';
 import { lesson } from '../src/lesson';
-import { tr } from '../src/text/tr';
+import { tr } from '../src/text';
 
 const run = (g: Game, ...moves: Move[]): Game => moves.reduce((game, move) => {
   const out = apply(game, move);

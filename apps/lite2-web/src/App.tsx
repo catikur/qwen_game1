@@ -15,8 +15,7 @@ import { createStage, type Stage } from './scene/stage';
 import type { Session } from './session';
 import { rivalLine, show, type Host } from './show';
 import { buzz, play as playSound, unlock, type Sound } from './sound';
-import { money, signed } from './text/format';
-import { tr } from './text/tr';
+import { money, signed, tr } from './text';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const beside = matchMedia('(orientation: landscape) and (max-height: 560px)');
@@ -172,7 +171,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
 
   // ---------------------------------------------------------------- işaretler
   const paused = busy || !view || menu;
-  const taught = useMemo(() => (view && !busy ? lesson(view) : null), [view, busy]);
+  const taught = useMemo(() => (view && !busy ? lesson(view) : null), [view, busy, settings.lang]);
   const list = useMemo(() => (view && !busy ? marksOf(view, pick) : []), [view, pick, busy]);
   useLayoutEffect(() => {
     if (!stage || !view) return;

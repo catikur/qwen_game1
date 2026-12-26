@@ -33,8 +33,7 @@ import { Icon, Shape } from './icons';
 import { NOTHING, type Pick } from './pick';
 import { FAMILY_COLOR } from './scene/buildings';
 import { portraitKey } from './scene/stage';
-import { money, signed } from './text/format';
-import { tr } from './text/tr';
+import { money, signed, tr } from './text';
 
 export interface PanelProps {
   g: Game;

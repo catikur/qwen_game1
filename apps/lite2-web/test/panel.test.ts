@@ -7,8 +7,7 @@ import { BUILDINGS, FAMILY_IDS, SPECIAL_IDS, apply, dealPreview, movePreview, ne
 import { Panel } from '../src/Panel';
 import { Evening, Paper, Special } from '../src/Sheets';
 import { NOTHING, type Pick } from '../src/pick';
-import { money, signed } from '../src/text/format';
-import { tr } from '../src/text/tr';
+import { money, signed, tr } from '../src/text';
 
 type Spec = Readonly<Record<number, BuildingId | Tile>>;
 const town = newGame({ kind: 'town', seed: 4, no: 1, pool: { families: [...FAMILY_IDS], specials: [...SPECIAL_IDS] }, masters: [], rules: 1, fixedHands: false, edition: 2 });

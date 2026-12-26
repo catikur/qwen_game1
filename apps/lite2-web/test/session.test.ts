@@ -16,6 +16,19 @@ function finish(session: Session): void {
   while (session.game!.phase !== 'end') assert.ok(session.play(step(session.game!)).ok);
 }
 
+test('dil: yeni oyuncuda cihazınki, dilsiz eski kayıtta Türkçe, seçilen dil saklanıyor', () => {
+  const disk = new FakeDisk();
+  const session = open(disk);
+  assert.equal(session.settings.lang, null);
+  assert.ok(session.play(['place', 0, 7]).ok);
+  assert.equal(open(disk).settings.lang, null, 'oynamak dili seçmek değil');
+  session.set({ lang: 'de' });
+  assert.equal(open(disk).settings.lang, 'de');
+  assert.equal(open(new FakeDisk(JSON.stringify(old.save))).settings.lang, 'tr', 'Türkçe oynanmış kayıt');
+  const saved = JSON.parse(disk.read()!);
+  assert.equal(open(new FakeDisk(JSON.stringify({ ...saved, settings: { ...saved.settings, lang: 'xx' } }))).settings.lang, 'tr');
+});
+
 describe('kayıt', () => {
   test('ilk açılış: ilk şehir, birinci sırada', () => {
     const session = open();
@@ -79,7 +92,7 @@ describe('kayıt', () => {
     assert.ok(open(new FakeDisk(JSON.stringify({ ...save, root: 'x' }))).game!.tiles[7]);
     const odd = open(new FakeDisk(JSON.stringify({ ...save, settings: { sound: 99, text: 'x' }, holding: { cities: [{ no: 1 }, 5], capital: -3 } })));
     assert.ok(odd.game!.tiles[7]);
-    assert.deepEqual([odd.settings, odd.sold, odd.holding.capital], [{ sound: 2, text: 0, calm: false, buzz: true }, [], 0]);
+    assert.deepEqual([odd.settings, odd.sold, odd.holding.capital], [{ sound: 2, text: 0, calm: false, buzz: true, lang: 'tr' }, [], 0]);
   });
 
   test('yalnız şehri okunamayan kayıt: satışlar, ayarlar ve oyuncunun tohumu duruyor', () => {
@@ -239,7 +252,7 @@ describe('şehirden şehre', () => {
     stop();
     session.set({ text: 2 });
     assert.equal(calls, 1);
-    assert.deepEqual(open(disk).settings, { sound: 0, text: 2, calm: true, buzz: true });
+    assert.deepEqual(open(disk).settings, { sound: 0, text: 2, calm: true, buzz: true, lang: null });
     session.set({ buzz: false });
     assert.equal(open(disk).settings.buzz, false);
   });

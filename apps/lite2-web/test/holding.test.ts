@@ -8,8 +8,7 @@ import { Atlas, Back, Hire, Invest, Masters, Next, Prepare } from '../src/Holdin
 import { MiniCity } from '../src/mini';
 import type { Session } from '../src/session';
 import { Menu } from '../src/Sheets';
-import { count } from '../src/text/format';
-import { tr } from '../src/text/tr';
+import { count, tr } from '../src/text';
 
 const html = <P extends object>(part: FunctionComponent<P>, props: P): string => renderToStaticMarkup(createElement(part, props));
 const read = (markup: string): string => markup.replace(/<svg.*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ');

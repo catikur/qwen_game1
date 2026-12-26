@@ -3,8 +3,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDING_IDS, BUILDINGS, CHAINS, CITY_NAMES, CITY_PLAN, CITY_SIZES, COLORS, EFFECT, EVENTS, EVENT_IDS, FAMILY_IDS, FIRST_CITY, HELP_IDS, MASTER_EFFECT, MASTER_IDS, NEWS, NEWS_IDS, OPENING_IDS, PLAN_IDS, REASON_CODES, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, SPECS, SPEC_EFFECT, apply, newGame, type Game, type Move, type Setup, type SpecId, type Reason } from '@capital/lite2-model';
 import { joined } from '../src/why';
-import { count, money, percent, signed, times } from '../src/text/format';
-import { tr } from '../src/text/tr';
+import { count, money, percent, signed, times, tr } from '../src/text';
 
 /** Bölünmeyen boşluk, karşılaştırırken düz boşluk. */
 const plain = (text: string): string => text.replaceAll('\u00a0', ' ');

@@ -35,8 +35,7 @@ import { portraitKey } from './scene/stage';
 import type { Session } from './session';
 import { Sheet } from './Sheets';
 import type { Sound } from './sound';
-import { count } from './text/format';
-import { tr } from './text/tr';
+import { count, tr } from './text';
 
 const LAND_TONE: Record<LandId | 'plain', string> = { plain: '#8ad66c', water: '#5cc6f5', plaza: '#f3d9a4', fertile: '#9a6638', hill: '#4c9a43', grove: '#2f7f49', road: '#7d849c' };
 export function LandMap({ city }: { city: City }) {

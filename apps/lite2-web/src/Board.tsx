@@ -4,8 +4,7 @@ import { dealPreview, own, tileIncome, type Game } from '@capital/lite2-model';
 import { flagsOf, offerAt } from './cues';
 import type { Mark } from './pick';
 import type { Stage } from './scene/stage';
-import { money } from './text/format';
-import { tr } from './text/tr';
+import { money, tr } from './text';
 
 export function Board({ g, stage, marks, onTile }: { g: Game; stage: Stage; marks: [number, Mark][]; onTile: (i: number) => void }) {
   const root = useRef<HTMLDivElement>(null);

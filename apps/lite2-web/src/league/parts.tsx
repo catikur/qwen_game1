@@ -1,10 +1,9 @@
 /** Lig sayfalarının ortak parçaları: sırayla çalışan işlem, tek satırlık form, sıralama satırları. */
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { tr } from '../text/tr';
+import { tr } from '../text';
 import type { Fail } from './api';
 import { failText, shown } from './view';
 
-const T = tr.league;
 
 export interface Doing {
   /** Süren işlem. */
@@ -82,14 +81,14 @@ export function Ranks<T extends Ranked>({ rows, value }: { rows: readonly T[]; v
           row ? (
             <li key={row.rank} data-me={row.me || undefined}>
               <b>{row.rank}</b>
-              <span>{row.name}{row.me && <small> {T.you}</small>}</span>
-              {!!row.move && <i data-move={row.move} role="img" aria-label={row.move > 0 ? T.up : T.down}>{row.move > 0 ? '▲' : '▼'}</i>}
+              <span>{row.name}{row.me && <small> {tr.league.you}</small>}</span>
+              {!!row.move && <i data-move={row.move} role="img" aria-label={row.move > 0 ? tr.league.up : tr.league.down}>{row.move > 0 ? '▲' : '▼'}</i>}
               <em>{value(row)}</em>
             </li>
           ) : <li key={`gap ${i}`} className="gap" aria-hidden="true">···</li>,
         )}
       </ol>
-      {list.includes(null) && <button className="more" onClick={() => setAll(true)}>{T.all(rows.length)}</button>}
+      {list.includes(null) && <button className="more" onClick={() => setAll(true)}>{tr.league.all(rows.length)}</button>}
     </>
   );
 }

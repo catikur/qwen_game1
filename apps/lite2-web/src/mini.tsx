@@ -1,7 +1,7 @@
 /** Haritadaki şehrin küçük resmi: satıldığı günkü tahta, yandan ve yukarıdan. */
 import { BUILDINGS, boardOf, readLook, type BuildingId, type Level, type LookTile, type Sold } from '@capital/lite2-model';
 import { FAMILY_COLOR } from './scene/buildings';
-import { tr } from './text/tr';
+import { tr } from './text';
 
 const GRASS = '#8ad66c';
 const WATER = '#5cc6f5';

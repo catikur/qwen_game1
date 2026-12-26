@@ -5,8 +5,7 @@ import { Coin, Star } from './icons';
 import { lesson } from './lesson';
 import type { Session, Settings } from './session';
 import { canBuzz } from './sound';
-import { count, money, signed } from './text/format';
-import { tr } from './text/tr';
+import { count, money, signed, tr } from './text';
 
 export function Sheet({ title, aside, tone = '', children, onClose }: { title: string; aside?: string; tone?: string; children: ReactNode; onClose?: () => void }) {
   const box = useRef<HTMLDivElement>(null);

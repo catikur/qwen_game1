@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import type { Kit } from './league';
 import { Session } from './session';
+import { deviceLang, lang, setLang, tr } from './text';
 import './style.css';
 
 const KEY = 'cf-lite2';
@@ -24,6 +25,14 @@ const disk = {
   },
 };
 const session = new Session(disk, () => crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now);
+/** Ekrandan önce dinliyor: ayar değişince sözlük yeni çizimden önce değişmiş oluyor. */
+function speak(): void {
+  setLang(session.settings.lang ?? deviceLang());
+  document.documentElement.lang = lang();
+  document.title = `${tr.title} · CapitalForge Lite 2`;
+}
+speak();
+session.subscribe(speak);
 addEventListener('storage', (event) => {
   if (event.key === KEY || event.key === null) session.reload();
 });
