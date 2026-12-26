@@ -8,6 +8,7 @@ import { CHAINS, HELP_IDS, HOLDING, LITE2_MODEL, OPENING_IDS, WEEK, cityOf, newH
 import { LEAGUE } from '../../../packages/lite-model/src/league';
 import { HoldingPage, Invest } from '../src/Holding';
 import { Fail, type FailKind } from '../src/league/api';
+import { Account, Bring } from '../src/league/Account';
 import { Page } from '../src/league/League';
 import { RunSale } from '../src/league/RunSale';
 import { NAME, failText, leagueView, saleView, shown, type Me, type View } from '../src/league/view';
@@ -218,7 +219,7 @@ describe('Lig sekmesi', () => {
   test('haktaki menü: baştan başlamak ve atlamak yok, lige dönülüyor', async () => {
     const net = new Net();
     const a = await Device.player(net);
-    const menu = (league: boolean): string => read(html(Menu, { session: a.session, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing, onBring: league ? nothing : undefined }));
+    const menu = (league: boolean): string => read(html(Menu, { session: a.session, help: null, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing, onBring: league ? nothing : undefined }));
     a.session.open(a.session.offers()[0]!);
     assert.ok(menu(true).includes(tr.restart) && menu(true).includes(tr.toHolding) && !menu(true).includes(T.back) && !menu(true).includes(T.bring));
     await a.sync.begin();
@@ -226,8 +227,26 @@ describe('Lig sekmesi', () => {
     assert.ok(text.includes(T.back) && text.includes(T.title) && !text.includes(tr.restart) && !text.includes(tr.skip) && !text.includes(tr.toHolding), text);
     // Hiç satışı olmayan cihaz: öbür cihazdaki oyun menüden getiriliyor, yalnız lig varken.
     const fresh = new Device(net);
-    const first = (league: boolean): string => read(html(Menu, { session: fresh.session, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing, onBring: league ? nothing : undefined }));
+    const first = (league: boolean): string => read(html(Menu, { session: fresh.session, help: null, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing, onBring: league ? nothing : undefined }));
     assert.deepEqual([first(true).includes(T.bring), first(false).includes(T.bring)], [true, false]);
+  });
+
+  test('hesabın kimliği ve silinmesi: ligde de, eski oyundan gelip daha satmamış oyuncunun menüsünde de', async () => {
+    const net = new Net();
+    const a = await Device.player(net);
+    const id = a.sync.api.account!.id;
+    const part = read(html(Account, { sync: a.sync, session: a.session, doing: { at: null, bad: null, act: nothing } as never, say: nothing, onAsk: nothing }));
+    assert.ok(part.includes(T.id(id.slice(0, 8))) && !part.includes(id) && part.includes(T.erase), part);
+
+    const fresh = new Device(net);
+    const menu = (): string => read(html(Menu, { session: fresh.session, help: null, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing, onBring: nothing }));
+    const bring = (): string => read(html(Bring, { sync: fresh.sync, session: fresh.session, say: nothing, onAsk: nothing, onClose: nothing }));
+    assert.ok(menu().includes(T.bring) && !menu().includes(T.account) && !bring().includes(T.erase) && bring().includes(T.claimLabel));
+    fresh.sync.api.keep({ ...a.sync.api.account! });
+    fresh.session.join(id, true);
+    assert.equal(fresh.session.sold.length, 0);
+    assert.ok(menu().includes(T.account) && !menu().includes(T.bring), menu());
+    assert.ok(bring().includes(T.account) && bring().includes(T.claimLabel) && bring().includes(T.id(id.slice(0, 8))) && bring().includes(T.erase), bring());
   });
 
   test('sayfa açıkken bağlantı geri gelince tablo kendiliğinden doluyor', async () => {

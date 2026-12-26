@@ -306,6 +306,9 @@ export const german: Text = {
   fashionToday: (color) => `In Mode: ${color}`,
   fashionTomorrow: (color) => `Morgen: ${color}`,
   menu: 'Menü',
+  report: { open: 'Problem melden', subject: 'CapitalForge Lite: Problem', prompt: 'Was hast du getan, was ist passiert, was hast du erwartet?', lang: 'Sprache', account: 'Konto', none: 'keins' },
+  support: 'Support',
+  privacy: 'Datenschutz',
 
   pickCard: 'Wähl eine Karte',
   tapLot: 'Tipp auf einen Bauplatz',
@@ -582,6 +585,7 @@ export const german: Text = {
     starsMine: (rank, stars) => `Du bist auf Platz ${rank} mit ${plural(stars, 'Stern', 'Sternen')}.`,
 
     account: 'Konto und Geräte',
+    id: (id) => `Konto-ID: ${id}`,
     rename: 'Namen ändern',
     renameGo: 'Speichern',
     move: 'Spiel auf ein anderes Gerät bringen',

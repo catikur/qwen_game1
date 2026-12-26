@@ -47,7 +47,7 @@ test('menü: yardımı kullanan şehirde ilk gün yardım bugünün sözüyle, i
   const menu = (over: Partial<Game>): string => {
     const base = newGame({ ...nextCities(holding(), 5)[0]!, help: 'scout' });
     const session = { game: { ...base, ...over }, settings: { sound: 0, text: 0, calm: false, buzz: false }, sold: [], trouble: null } as unknown as Session;
-    return read(html(Menu, { session, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing }));
+    return read(html(Menu, { session, help: null, onClose: nothing, onSet: nothing, onAsk: nothing, onHolding: nothing }));
   };
   for (const id of HELP_IDS) {
     const setup = { ...nextCities(holding(), 5)[0]!, help: id };

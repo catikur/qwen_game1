@@ -305,6 +305,9 @@ export const english: Text = {
   fashionToday: (color) => `In fashion: ${color}`,
   fashionTomorrow: (color) => `Tomorrow: ${color}`,
   menu: 'Menu',
+  report: { open: 'Report a problem', subject: 'CapitalForge Lite: problem', prompt: 'What did you do, what happened, what did you expect?', lang: 'Language', account: 'Account', none: 'none' },
+  support: 'Support',
+  privacy: 'Privacy',
 
   pickCard: 'Pick a card',
   tapLot: 'Tap a plot',
@@ -580,6 +583,7 @@ export const english: Text = {
     starsMine: (rank, stars) => `You’re number ${rank} with ${plural(stars, 'star')}.`,
 
     account: 'Account and devices',
+    id: (id) => `Account ID: ${id}`,
     rename: 'Change your name',
     renameGo: 'Save',
     move: 'Take your game to another device',

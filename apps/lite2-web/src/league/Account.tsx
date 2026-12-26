@@ -16,6 +16,19 @@ export function Claim({ sync, session, doing, onAsk, onDone }: { sync: Sync; ses
   return <Line id="claim" label={tr.league.claimLabel} go={tr.league.claimGo} max={CODE} doing={doing} sure={sure} onAsk={onAsk} onGo={(code) => doing.act('claim', () => sync.claim(code), onDone)} />;
 }
 
+/** Hesabı silmek. Kimliğin başı oyunu açamayanın e-postası için (delete-account.html). */
+function Erase({ sync, doing, onAsk, onDone }: { sync: Sync; doing: Doing; onAsk: () => void; onDone: () => void }) {
+  const { account } = sync.api;
+  if (!account) return null;
+  return (
+    <div className="line">
+      <p>{tr.league.eraseNote}<br />{tr.league.id(account.id.slice(0, 8))}</p>
+      <Sure id="erase" text={tr.league.erase} sure={tr.league.eraseSure} disabled={doing.at !== null} onAsk={onAsk} onYes={() => doing.act('erase', () => sync.erase(), onDone)} />
+      <Bad doing={doing} at="erase" />
+    </div>
+  );
+}
+
 export function Account({ sync, session, doing, say, onAsk }: { sync: Sync; session: Session; doing: Doing; say: (text: string) => void; onAsk: () => void }) {
   const [code, setCode] = useState('');
   const name = sync.api.account?.name ?? '';
@@ -37,28 +50,23 @@ export function Account({ sync, session, doing, say, onAsk }: { sync: Sync; sess
         </div>
       )}
       <Claim sync={sync} session={session} doing={doing} onAsk={onAsk} onDone={() => say(tr.league.claimed)} />
-      {sync.api.account && (
-        <div className="line">
-          <p>{tr.league.eraseNote}</p>
-          <Sure id="erase" text={tr.league.erase} sure={tr.league.eraseSure} disabled={doing.at !== null} onAsk={onAsk} onYes={() => doing.act('erase', () => sync.erase(), () => say(tr.league.erased))} />
-          <Bad doing={doing} at="erase" />
-        </div>
-      )}
+      <Erase sync={sync} doing={doing} onAsk={onAsk} onDone={() => say(tr.league.erased)} />
     </details>
   );
 }
 
-/** Hiç satışı olmayan cihazın menüsünden: oyunu öbür cihazdan getirmek. */
+/** Hiç satışı olmayan cihazın menüsünden: oyunu öbür cihazdan getirmek; eski oyundan gelen hesap varsa silmek de. */
 export function Bring({ sync, session, say, onAsk, onClose }: { sync: Sync; session: Session; say: (text: string) => void; onAsk: () => void; onClose: () => void }) {
   const doing = useDoing();
-  const done = (): void => {
+  const done = (text: string) => (): void => {
     onClose();
-    say(tr.league.claimed);
+    say(text);
   };
   return (
-    <Sheet title={tr.league.bring} onClose={onClose}>
+    <Sheet title={sync.api.account ? tr.league.account : tr.league.bring} onClose={onClose}>
       <p className="soft">{tr.league.bringNote}</p>
-      <Claim sync={sync} session={session} doing={doing} onAsk={onAsk} onDone={done} />
+      <Claim sync={sync} session={session} doing={doing} onAsk={onAsk} onDone={done(tr.league.claimed)} />
+      <Erase sync={sync} doing={doing} onAsk={onAsk} onDone={done(tr.league.erased)} />
       <div className="buttons"><button onClick={onClose}>{tr.cancel}</button></div>
     </Sheet>
   );

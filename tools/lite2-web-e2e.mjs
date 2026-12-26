@@ -239,18 +239,18 @@ const flaws = (page) =>
     const name = (el) => `<${el.className || el.tagName.toLowerCase()}> "${el.textContent.trim().slice(0, 40)}"`;
     const all = (selector) => [...document.querySelectorAll(selector)].filter(seen);
     if (document.scrollingElement.scrollWidth > innerWidth) out.push(`sayfa yatay taşıyor: ${document.scrollingElement.scrollWidth}`);
-    for (const el of all('button:not([data-lot]), summary, input')) {
+    for (const el of all('button:not([data-lot]), summary, input, .links a')) {
       const box = el.getBoundingClientRect();
       if (box.width < 43.5 || box.height < 43.5) out.push(`küçük düğme ${Math.round(box.width)}×${Math.round(box.height)}: ${name(el)}`);
       if (!el.closest('.hand.many') && (box.left < -0.5 || box.right > innerWidth + 0.5)) out.push(`ekrandan taşan düğme: ${name(el)}`);
     }
-    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong'))
+    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong, .links a'))
       if (!(el instanceof SVGElement) && !el.matches('.face, .face *, i, i *, .ask p') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`yazı kutusundan taşıyor: ${name(el)}`);
     for (const card of all('.card')) {
       const [tag, tone] = ['.tag', '.tone'].map((one) => card.querySelector(one)?.getBoundingClientRect());
       if (tag && tone && tag.right > tone.left - 2) out.push(`etiket rengin üstünde: ${name(card)}`);
     }
-    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li, .league, .line, .club, .ranks li, .fold')) {
+    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li, .league, .line, .club, .ranks li, .fold, .links')) {
       const kids = [...parent.children].filter((el) => seen(el) && !el.matches('.tag, .tone, .face, .card .price, .foot, .desk, .fund i')).map((el) => [el, el.getBoundingClientRect()]);
       for (const [a, p] of kids) for (const [b, q] of kids) if (a !== b && a.compareDocumentPosition(b) & 4 && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`üst üste: ${name(a)} ve ${name(b)}`);
     }
@@ -1580,6 +1580,18 @@ const SCENES = {
       await scene.shot(page, `karsilama-${lang}`);
       const box = await page.locator('.sheet .main').boundingBox();
       scene.check(box.y >= 0 && box.y + box.height <= 640, `${lang}: düğme en büyük yazıda da ekranda`);
+      await tap(page.locator('.sheet .main'));
+      await tap(page.locator('.round'));
+      const links = page.locator('.links a');
+      await links.last().scrollIntoViewIfNeeded();
+      await audit(scene, page, `menü ${lang}`);
+      await scene.shot(page, `menu-${lang}`);
+      const [mail, ...pages] = await links.evaluateAll((list) => list.map((a) => a.getAttribute('href')));
+      scene.check(mail.startsWith('mailto:info@conforcus.com?subject=') && /CapitalForge%20Lite%20\d+\.\d+\.\d+/.test(mail) && pages.join() === `support.html#${lang},privacy.html#${lang}`, `${lang}: menüde sorun bildir, destek ve gizlilik`);
+      const [opened] = await Promise.all([context.waitForEvent('page'), tap(links.last())]);
+      await opened.waitForLoadState();
+      const top = await opened.locator(`#${lang}`).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      scene.check(/privacy\.html/.test(opened.url()) && Math.abs(top) < 40, `${lang}: gizlilik sayfası o dilin bölümünde açılıyor`);
     }
     const context = await scene.context([360, 640]);
     await context.addInitScript((all) => sessionStorage.getItem('eski') ?? (Object.entries(all).forEach(([key, text]) => localStorage.setItem(key, text)), sessionStorage.setItem('eski', '1')), keys);
@@ -1596,6 +1608,28 @@ const SCENES = {
     league.stop();
   },
 
+  /** Gizlilik, destek ve hesap silme: dar ve geniş ekranda, açık ve koyu; çalışan (sw.js) onları oyunun yerine koymuyor. */
+  async sayfalar(scene) {
+    const own = await serve(LEAGUE_DIST, null, '/lite/');
+    scene.base = own.url;
+    const page = await scene.page(await scene.context([360, 640], { serviceWorkers: 'allow' }), { quiet: true });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite2:/lite/' })), own.url);
+    for (const name of ['privacy', 'support', 'delete-account'])
+      for (const [wide, dark] of [[360, false], [1200, true]]) {
+        await page.setViewportSize({ width: wide, height: 800 });
+        await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
+        await page.goto(`${own.url}${name}.html`);
+        const look = await page.evaluate(() => ({ over: document.scrollingElement.scrollWidth - innerWidth, title: document.title, parts: document.querySelectorAll('section[id]').length, styled: getComputedStyle(document.querySelector('main')).display }));
+        scene.check(look.over <= 0 && look.parts === 3 && look.styled === 'grid', `${name} ${wide} px: taşma yok, üç dil (${look.title})`);
+        await scene.shot(page, `${name}-${wide}`);
+      }
+    await page.goto(own.url);
+    await opened(page);
+    scene.check(true, 'oyun yine açılıyor');
+    await own.stop();
+  },
+
   async 'lig-kapali'(scene) {
     const page = await scene.page(await scene.context([360, 640]), { save: 'uc-sehir' });
     const asked = [];
@@ -1605,12 +1639,14 @@ const SCENES = {
     await page.waitForTimeout(2500);
     const tabs = await page.$$eval('[data-tab]', (list) => list.map((el) => el.dataset.tab).join());
     scene.check(tabs === 'next,atlas,invest,masters', `ligsiz yapımda sekmeler: ${tabs}`);
-    // Geçişe kadar `/lite2/` eski oyunun kaydına bakmıyor.
-    const text = readdirSync(join(DIST, 'assets')).filter((name) => name.endsWith('.js')).map((name) => readFileSync(join(DIST, 'assets', name), 'utf8')).join('');
-    scene.check(!text.includes('lite.save'), 'ligsiz yapımda eski oyunun kaydını okuyan kod yok');
     scene.check(asked.every((path) => /^\/lite2\/(assets\/|icon|manifest|index|$)/.test(path)), `sunucuya istek yok (${asked.length} dosya)`);
     const code = readdirSync(join(DIST, 'assets')).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DIST, 'assets', file), 'utf8')).join('');
     scene.check(!/v2\/sync|v1\/leagues/.test(code), 'lig sunucusunun yolları pakette yok');
+    // Geçişe kadar `/lite2/` eski oyunun kaydına bakmıyor, hesabı anlatan sayfaları göstermiyor.
+    scene.check(!code.includes('lite.save'), 'ligsiz yapımda eski oyunun kaydını okuyan kod yok');
+    await tap(page.locator('.sheet button', { hasText: 'Menü' }));
+    await page.waitForSelector('[data-choice="sound"]');
+    scene.check(!(await page.locator('.links').count()), 'ligsiz yapımın menüsünde gizlilik bağı yok');
   },
 
   /** Telefon kabuğu: Capacitor'ın köprüsü sahte, eklentilerin kendisi gerçek. */

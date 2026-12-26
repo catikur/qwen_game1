@@ -321,6 +321,10 @@ export const turkish = {
   fashionToday: (color: string) => `Bugün moda: ${color}`,
   fashionTomorrow: (color: string) => `Yarın moda: ${color}`,
   menu: 'Menü',
+  /** Menünün altındaki bağlar ve hazır e-posta (report.ts). */
+  report: { open: 'Sorun bildir', subject: 'CapitalForge Lite: sorun', prompt: 'Ne yaptın, ne oldu, ne bekliyordun?', lang: 'Dil', account: 'Hesap', none: 'yok' },
+  support: 'Destek',
+  privacy: 'Gizlilik',
 
   pickCard: 'Bir kart seç',
   tapLot: 'Arsaya dokun',
@@ -606,6 +610,7 @@ export const turkish = {
     starsMine: (rank: number, stars: number) => `Senin yerin ${rank}., ${stars} yıldızla.`,
 
     account: 'Hesap ve cihazlar',
+    id: (id: string) => `Hesap kimliği: ${id}`,
     rename: 'Adını değiştir',
     renameGo: 'Kaydet',
     move: 'Oyununu başka cihaza taşı',

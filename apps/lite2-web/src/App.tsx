@@ -12,6 +12,7 @@ import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
+import type { Help } from './Help';
 import type { Old } from './old';
 import type { Shell } from './shell';
 import type { Session } from './session';
@@ -24,7 +25,7 @@ const beside = matchMedia('(orientation: landscape) and (max-height: 560px)');
 /** Parmak kartın üstünü örtüyor: sürüklenen kart parmağın bu kadar yukarısındaki arsaya bakıyor. */
 const LIFT = 58;
 
-export function App({ session, league, bell, old }: { session: Session; league: Kit | null; bell?: Shell['notices'] | undefined; old: Old | null }) {
+export function App({ session, league, bell, help, old }: { session: Session; league: Kit | null; bell?: Shell['notices'] | undefined; help: Help | null; old: Old | null }) {
   useSyncExternalStore(session.subscribe, () => session.stamp);
   const { game, settings, trouble } = session;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -458,7 +459,7 @@ export function App({ session, league, bell, old }: { session: Session; league: 
         </div>
       )}
       {page && <div inert={menu}>{page}</div>}
-      {menu && <Menu session={session} bell={bell} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} onBring={league ? () => setBring(true) : undefined} />}
+      {menu && <Menu session={session} bell={bell} help={help} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} onBring={league ? () => setBring(true) : undefined} />}
       {drag && <div className={drag.bad ? 'drag bad' : 'drag'} style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -230%)` }}>{drag.text}</div>}
       <div className={toast ? 'toast on' : 'toast'} role="status">{toast}</div>
       {!stage && <div className="splash"><h1>{tr.title}</h1><p>{broken === 'none' ? tr.noScene : tr.loading}</p></div>}
