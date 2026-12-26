@@ -26,7 +26,8 @@ const number = (path: string, name: string): string => {
 test('üç sayfa da üç dilde, destek adresiyle; bu oyunda olmayan bir şey yok', () => {
   for (const name of PAGES) {
     for (const lang of LANGS) assert.ok(part(name, lang).includes('info@conforcus.com'), `${name} ${lang}: adres`);
-    assert.doesNotMatch(pages[name], /App Attest|Game Center|gmail|\bTODO\b/i, name);
+    // Apple'ın iki hizmeti yalnız eski iPhone uygulamasının bölümünde.
+    assert.doesNotMatch(pages[name].replace(/<section>\s*<h2 data-old-app>[\s\S]*?<\/section>/g, ''), /App Attest|Game Center|gmail|\bTODO\b/i, name);
     for (const [, mail] of pages[name].matchAll(/mailto:([^"?]+)/g)) assert.equal(mail, 'info@conforcus.com');
   }
 });
@@ -73,6 +74,19 @@ test('gizlilik: öbür oyuncuların gördükleri ve eski kayıttan okunanlar eks
     const rows = pages.privacy.split(/<li>|<p>/).map((row) => row.replace(/<[^>]+>/g, ''));
     for (const list of [seen, read2]) assert.ok(rows.some((row) => list.every((word) => row.includes(word)) && (list === seen ? /ligdeki öbür|other players|andere Spieler/i : /eski Lite|old Lite|alte Lite/i).test(row)), `${lang}: ${list.join()}`);
     for (const word of backup) assert.ok(part('delete-account', lang).includes(word), `${lang}: ${word}`);
+  }
+});
+
+test('eski iPhone uygulaması da bu sayfayı açıyor: Apple\'a giden iki şey üç dilde yazılı, yeni oyunun kullanmadığı da', () => {
+  // Hesap onda ilk satışta değil, lige katılınca; sildiği yer de başka.
+  const own: Record<Lang, RegExp[]> = {
+    tr: [/Yeni oyun ikisini de kullanmıyor/, /lige katılınca/, /oyun kaydın/, /Lig → Hesabı sil/],
+    en: [/The new game uses neither/, /join the league/, /game save/, /League → Delete account/],
+    de: [/Das neue Spiel nutzt beides nicht/, /der Liga beitrittst/, /Spielstand/, /Liga → Konto löschen/],
+  };
+  for (const lang of LANGS) {
+    const [, text = ''] = new RegExp(`id="${lang}"[\\s\\S]*?<h2 data-old-app>([\\s\\S]*?)</section>`).exec(pages.privacy) ?? [];
+    for (const say of [/Game Center/, /App Attest/, /https:\/\/www\.apple\.com\/legal\/privacy\//, ...own[lang]]) assert.match(text, say, lang);
   }
 });
 

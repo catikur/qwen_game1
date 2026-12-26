@@ -14927,6 +14927,23 @@ Mağazaya giden paket artık yeni oyun. Geçiş gününü beklemeyen parça bu o
 Aynı Xcode'la imzasız iPhone derlemesi ve AAB her değişiklikte CI'da yapılıyor. Görseller tarayıcıdan, telefonun
 saat ve pil çubuğu yok. `ios-lite/README.md` eski gönderimi anlatıyor; klasör 130d'de kalkıyor.
 
+### Tur 130b, ilk parça — Geçişin provası
+
+Geçiş gününün birleşmesi `/lite/`'i kendiliğinden yayımlıyor. O güne küçük bir değişiklik
+kalsın diye canlıya dokunmayan parçalar önden girdi; oyuncu bir şey görmüyor.
+
+- **Yönlendirme** (`apps/lite2-web/moved`). Geçişten sonra `/lite2/`'yi açan `/lite/`'e
+  gidecek. Eski adresin çalışanı (sw.js) kalkıyor, ana oyununkine dokunulmuyor.
+- **Paketin denetimi** (`tools/pages-check.mjs`). Ligsiz derlenmiş oyun ya da eksik sayfa
+  hatasız açılırdı; geçişten sonra böyle paket yayından önce düşecek.
+- **Gizlilik.** Yeni sayfada eski iPhone uygulamasının bölümü var: hesabı ne zaman açılıyor,
+  sunucuya ve Game Center'a ne gidiyor, nereden siliniyor. O uygulama da `/lite/`'teki sayfayı açıyor.
+
+**Sınama.** Birim testleri 1879 (1867 → 1879). Tarayıcı testinde iki yeni sahne. Eski adresten taşınma: yarım şehirle, ikinci
+gelişte, çalışanlara bakmak yasakken ve betiksiz tarayıcıda. Geri dönüş: eski Lite yeniden
+konunca eski kayıtla açılıyor, yeni oyunun kaydı duruyor. Bağımsız inceleme ikisini de gerçek
+yapımlarla oynattı, kritik ya da önemli kusur bulmadı.
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):

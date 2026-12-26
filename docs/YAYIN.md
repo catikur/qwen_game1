@@ -248,17 +248,25 @@ sınamıyor.
        ekliyor. `GET /v1/health`'te `opens` günü göstermeli, `city` 0 olmalı.
     2. O pazartesi 00:00 UTC: sunucu açılıyor. Eski ligin son haftası kapanıyor,
        bölümler son kez ondan değişiyor.
-    3. Aynı gün 130b birleşiyor: Pages `/lite/`'e yeni oyunu ligin adresiyle koyuyor,
-       `/lite2/` oraya yönleniyor. İkisinin arasında eski oyun çalışıyor ama puanı
-       artık bölüm değiştirmiyor.
+    3. Aynı gün, önce bak: `GET /v1/health`'te `city` 1 olmalı. 0 iken birleşirse oyun
+       açılıyor ama Lig sekmesi "Lig sunucusu güncelleniyor" diyor. Gizlilik sayfasının
+       tarihini o güne getir (`apps/lite2-web/public/privacy.html`), sonra 130b'yi birleştir:
+       Pages `/lite/`'e yeni oyunu ligin adresiyle koyuyor, `/lite2/` oraya yönleniyor;
+       paket yayından önce denetleniyor (`tools/pages-check.mjs`). Pazartesi 00:00 ile
+       birleşme arasında eski oyun çalışıyor ama puanı artık bölüm değiştirmiyor.
     4. Bak: `/lite/` yeni oyunu açıyor, eski kayıtlı tarayıcıda karşılama geliyor,
        denetim yeşil (`lite2` izi depodakiyle aynı).
+    5. `/lite2/`'yi ana ekrana eklemiş olan `/lite/`'i yeniden eklemeli: eski simge ağ
+       yokken artık açılmıyor. iPhone'da yeni simge eskisinin kaydını görmezse holding
+       taşıma koduyla geliyor: eski simgeden aç, "Kod al" (gerçek iPhone'da denenmedi).
   - **Geri dönüş** (90 gün): Pages yalnız `main`'den çıkıyor, eski bir işleme elle
     yayımlanamıyor. Bu yüzden `main`'de 130b'yi geri alan (`git revert`) bir PR birleşiyor;
     130d de birleştiyse önce o geri alınıyor (eski Lite'ın kodu onunla gitti). Aynı PR'da
     `LITE2_LEAGUE` `"0"`, sonra sunucu onayla dağıtılıyor. Eski kayıt cihazda ve
     sunucuda olduğu gibi duruyor; bölümleri yine eski lig değiştiriyor. Yeni oyunun
-    kaydı da silinmiyor, ayrı anahtarda bekliyor.
+    kaydı da silinmiyor, ayrı anahtarda bekliyor. Tarayıcıdaki hâli testli
+    (`tools/lite2-web-e2e.mjs`, `geri-donus`: eski oyunun gerçek çalışanı, sayfası kısa bir
+    örnek); gerçek eski yapımla da bir kez elle denendi.
   - Lite 2 bot denetimini (Turnstile) bilmiyor. Sunucuda `TURNSTILE_SECRET` varsa web
     ve Android'de yeni Lite 2 hesabı açılmıyor; bugün boş, lig açıkken de boş kalmalı.
   - Lite 2'nin model izi sağlığın `lite2` alanında (`packages/lite2-model/src/version.ts`).
