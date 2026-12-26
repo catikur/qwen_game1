@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import type { Kit } from './league';
 import { Session } from './session';
 import './style.css';
 
@@ -31,7 +32,15 @@ document.addEventListener('visibilitychange', () => (document.visibilityState ==
 addEventListener('pagehide', () => session.touch());
 addEventListener('pageshow', (event) => event.persisted && session.back());
 
-createRoot(document.getElementById('root')!).render(<App session={session} />);
+const root = createRoot(document.getElementById('root')!);
+const draw = (league: Kit | null): void => root.render(<App session={session} league={league} />);
+draw(null);
+// Lig ayrı parça; adres verilmemiş yapımda (Pages, geçişe kadar) hiç yok: sekme de istek de.
+if (__LITE2_LEAGUE__) {
+  const load = (): void =>
+    void import('./league').then(({ start }) => draw(start(__LITE2_LEAGUE__, session))).catch(() => addEventListener('online', load, { once: true }));
+  load();
+}
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => undefined));

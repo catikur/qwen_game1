@@ -306,3 +306,51 @@ div:has(> .veil.full) ~ .toast { top: auto; bottom: calc(5rem + var(--safe-b)); 
 @media (prefers-reduced-motion: reduce) { .floats b { animation-duration: 1.45s !important; animation-name: hold; } }
 [data-calm='true'] .floats b { animation-duration: 1.45s !important; animation-name: hold; }
 @keyframes hold { 0%, 80% { opacity: 1; transform: translate(-50%, -30%); } 100% { opacity: 0; transform: translate(-50%, -30%); } }
+
+/* ------------------------------------------------------------ lig */
+.league { display: grid; gap: 10px; }
+.league > .buttons, .league > .fold { margin-top: 0; }
+.league .part { margin-bottom: 4px; }
+.league h3 { font: 600 1.05rem/1.2 var(--head); margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; }
+.wrong { border-radius: 14px; padding: 8px 12px; background: var(--bad-fill); color: var(--bad); font-weight: 800; }
+.fold { border-radius: 18px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); padding: 0 14px; margin-top: 8px; }
+.fold summary { min-height: 48px; padding-right: .3rem; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 800; cursor: pointer; list-style: none; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::after { content: ''; flex: none; width: .55rem; height: .55rem; border: solid currentColor; border-width: 0 .16rem .16rem 0; rotate: 45deg; translate: 0 -.12rem; }
+.fold[open] summary::after { rotate: 225deg; translate: 0 .12rem; }
+.fold[open] { padding-bottom: 14px; }
+.fold .facts { margin: 4px 0 12px; }
+.line { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: end; margin-top: 12px; }
+.line label { display: grid; gap: 4px; }
+.line label span { font-weight: 800; font-size: .9rem; }
+.line p { align-self: center; font-size: .92rem; }
+.line .wrong { grid-column: 1 / -1; }
+.line input { width: 100%; height: 48px; border: 0; border-radius: 14px; padding: 0 14px; background: var(--page); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--soft); font: 800 max(1rem, 16px) Nunito, system-ui, sans-serif; -webkit-user-select: text; user-select: text; }
+.line input:focus-visible { outline: 3px solid #ff9d00; outline-offset: 1px; }
+.line button, .more { min-height: 48px; min-width: 5rem; border-radius: 14px; padding: 6px 14px; font-weight: 800; background: var(--page); box-shadow: inset 0 0 0 1.5px var(--soft); }
+.line button:disabled { opacity: .55; }
+.line button.danger, .more.danger { background: var(--bad-fill); color: var(--bad); box-shadow: inset 0 0 0 1.5px var(--bad); }
+.line [data-do='erase'].danger { grid-column: 1 / -1; }
+.code { font: 600 1.35rem/1.1 var(--head); letter-spacing: .12em; color: var(--ink); -webkit-user-select: text; user-select: text; }
+.ranks { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.ranks li { display: grid; grid-template-columns: 1.9rem 1fr auto auto; gap: 8px; align-items: center; min-height: 36px; border-radius: 12px; padding: 4px 12px 4px 8px; background: var(--fill); }
+.ranks li[data-me] { background: var(--good-fill); box-shadow: inset 0 0 0 2px var(--good); }
+.ranks b { font: 600 1rem var(--head); text-align: center; color: var(--soft); }
+.ranks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 800; }
+.ranks small { color: var(--good); }
+.ranks i { font-style: normal; font-size: .8rem; }
+.ranks i[data-move='1'] { color: var(--good); }
+.ranks i[data-move='-1'] { color: var(--bad); }
+.ranks em { grid-column: 4; font: 600 1rem var(--head); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ranks .gap { display: block; min-height: 0; padding: 0; background: none; text-align: center; line-height: 1; color: var(--soft); }
+.more { width: 100%; margin-top: 6px; }
+.club { margin-top: 10px; display: grid; gap: 6px; }
+.club .code { font-size: 1.05rem; }
+.club .buttons { margin-top: 2px; }
+.sale .big { text-align: center; font-size: 2.2rem; margin: 6px 0; }
+.sale .verdict + p { text-align: center; font-weight: 800; }
+.sale [role='status'] { text-align: center; text-wrap: balance; }
+.choice.row.plain { grid-template-columns: 1fr auto; }
+.choice.row.plain > strong, .choice.row.plain > span:not(.face, .badge) { grid-column: 1; }
+.choice.row.plain > button, .choice.row.plain > em { grid-column: 2; }
+.tabs button { padding: 0 2px; }

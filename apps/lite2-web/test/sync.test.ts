@@ -5,108 +5,12 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LITE2_MODEL, WEEK, newGame, weekCity } from '@capital/lite2-model';
-import { handle, type Options } from '../../../packages/lite-league/src/app';
-import type { Db } from '../../../packages/lite-league/src/db';
-import { memoryDb } from '../../../packages/lite-league/test/sqlite';
-import { Api, Fail } from '../src/league/api';
-import { Sync, type Timer } from '../src/league/sync';
-import { FakeDisk, HOUR, Phone, idleMoves } from './fake';
+import { handle } from '../../../packages/lite-league/src/app';
+import { Fail } from '../src/league/api';
+import { FakeDisk, HOUR, idleMoves } from './fake';
+import { DAY, Device, NOW, Net, at, kind, row } from './server';
 
-/** 2027-W01'in çarşambası, öğlen. */
-const NOW = Date.UTC(2027, 0, 6, 12);
-const DAY = 24 * HOUR;
 const newer = { ...LITE2_MODEL, version: LITE2_MODEL.version + 1 };
-
-/** Sunucu ve ağ: kapanabiliyor, yanıtı yutabiliyor. */
-class Net {
-  db: Db = memoryDb();
-  options: Options = { city: { open: true } };
-  now = NOW;
-  down = false;
-  /** Bu yola giden sıradaki isteğin yanıtı kayboluyor (iş yapılmış). */
-  lose = '';
-  /** Sunucuya varan isteğin ardından, yanıttan önce. */
-  between: ((path: string) => Promise<void> | void) | null = null;
-  log: string[] = [];
-  bodies: Record<string, unknown>[] = [];
-  fetch: typeof fetch = async (input, init) => {
-    if (this.down) throw new TypeError('ağ yok');
-    const request = new Request(String(input), init);
-    const path = `${request.method} ${new URL(request.url).pathname}`;
-    this.log.push(path);
-    if (init?.body) this.bodies.push(JSON.parse(String(init.body)));
-    const response = await handle(request, this.db, this.now, this.options);
-    const { between } = this;
-    this.between = null;
-    await between?.(path);
-    if (this.lose && path.endsWith(this.lose)) {
-      this.lose = '';
-      throw new TypeError('yanıt kayboldu');
-    }
-    return response;
-  };
-  count = (path: string): number => this.log.filter((one) => one === path).length;
-}
-
-class FakeTimer implements Timer {
-  due: { fn: () => void; ms: number }[] = [];
-  set(fn: () => void, ms: number): unknown {
-    const one = { fn, ms };
-    this.due.push(one);
-    return one;
-  }
-  clear(one: unknown): void {
-    this.due = this.due.filter((other) => other !== one);
-  }
-  /** Bekleyenlerin süresi. */
-  get waits(): number[] {
-    return this.due.map(({ ms }) => ms);
-  }
-}
-
-class Device extends Phone {
-  keys = new FakeDisk();
-  timer = new FakeTimer();
-  api!: Api;
-  sync!: Sync;
-  constructor(readonly net: Net, root = 12345) {
-    super(NOW, root);
-    this.start();
-  }
-  start(): void {
-    this.api = new Api('https://lig.test', { read: () => this.keys.text, write: (text) => void (this.keys.text = text) }, this.net.fetch);
-    this.sync = new Sync(this.api, this.session, () => this.now, this.timer);
-  }
-  /** Sayfa yenileniyor. */
-  reload(): void {
-    this.sync.stop();
-    this.timer.due = [];
-    this.open();
-    this.start();
-  }
-  /** Bekleyen işi şimdi yapıyor. */
-  async wait(): Promise<void> {
-    const due = this.timer.due.splice(0);
-    for (const { fn } of due) fn();
-    await this.sync.idle();
-  }
-  cities(n: number): this {
-    for (let k = 0; k < n; k++) this.city();
-    return this;
-  }
-  /** Üç şehir satmış, adı olan oyuncu. */
-  static async player(net: Net, name = 'Atilla', root = 12345): Promise<Device> {
-    const one = new Device(net, root).cities(3);
-    assert.equal(await one.sync.rename(name), null);
-    return one;
-  }
-}
-const at = (net: Net, ms: number, ...devices: Device[]): void => {
-  net.now = ms;
-  for (const one of devices) one.now = ms;
-};
-const row = (net: Net) => net.db.all<{ stars: number; sold: number; state: string; draft: string | null }>('SELECT stars, sold, state, draft FROM city_holdings');
-const kind = (fail: Fail | null): string | null => fail && `${fail.kind}:${fail.code}`;
 
 describe('eşitleme', () => {
   test('ilk satıştan önce hesap açılmıyor; sonra sessizce açılıyor, holding gidiyor', async () => {
@@ -301,6 +205,22 @@ describe('iki cihaz', () => {
     assert.equal(await a.sync.rename('Yeni'), null);
     assert.deepEqual([net.count('POST /v2/players'), (await row(net))[0]!.sold, a.api.account!.name], [2, 4, 'Yeni']);
   });
+
+  test('hesap öbür sekmede silinince bu sekme kendiliğinden yenisini açmıyor', async () => {
+    const net = new Net();
+    const a = await Device.player(net);
+    const b = new Device(net);
+    (b as { disk: FakeDisk }).disk = a.disk;
+    b.keys = a.keys;
+    b.reload();
+    await a.sync.erase();
+    b.session.reload();
+    b.city();
+    await b.wait();
+    await b.sync.push();
+    await b.sync.refresh();
+    assert.deepEqual([b.api.account, net.count('POST /v2/players'), (await row(net)).length], [null, 1, 0]);
+  });
 });
 
 describe('haftanın hakkı', () => {
@@ -360,7 +280,7 @@ describe('haftanın hakkı', () => {
     at(net, NOW + 2 * DAY, a);
     net.down = false;
     await a.wait();
-    assert.deepEqual([a.session.run, a.session.seat, a.sync.state.lost, a.session.sold.length], [null, 'holding', true, 3]);
+    assert.deepEqual([a.session.run, a.session.seat, a.sync.state.lost, a.session.sold.length], [null, 'holding', 'day', 3]);
     await a.sync.refresh();
     assert.equal(a.sync.state.league!.today, 'free');
   });
@@ -378,10 +298,10 @@ describe('haftanın hakkı', () => {
     assert.equal(a.session.run!.moves.length, 5, 'gün sürüyor');
     at(net, NOW + 12 * HOUR, a);
     a.sync.expire();
-    assert.deepEqual([a.session.run, a.session.game, a.sync.state.lost], [null, game, true]);
+    assert.deepEqual([a.session.run, a.session.game, a.sync.state.lost], [null, game, 'day']);
     a.sync.seen();
     a.sync.expire();
-    assert.equal(a.sync.state.lost, false);
+    assert.equal(a.sync.state.lost, null);
 
     net.down = false;
     await a.sync.begin();
@@ -392,7 +312,7 @@ describe('haftanın hakkı', () => {
     assert.equal(a.session.seat, 'run');
     a.session.sit('holding');
     await a.sync.push();
-    assert.deepEqual([a.session.run, a.sync.state.lost], [null, false]);
+    assert.deepEqual([a.session.run, a.sync.state.lost], [null, null]);
   });
 
   test('adsız ve üçüncü satıştan önce başlamıyor; satışı gitmemiş oyuncu önce gönderiyor', async () => {
@@ -431,7 +351,21 @@ describe('haftanın hakkı', () => {
     assert.equal((await handle(other, net.db, net.now, net.options)).status, 200);
     end(a);
     assert.equal(kind(await a.sync.finish()), 'refused:used');
-    assert.deepEqual([a.session.run, a.sync.state.league!.today], [null, 'done']);
+    assert.deepEqual([a.session.run, a.sync.state.league!.today, a.sync.state.lost], [null, 'done', 'used']);
+  });
+
+  test('sunucu oynanışı geçersiz sayarsa hak bırakılıyor: aynı istek saniyede bir yinelenmiyor', async () => {
+    const net = new Net();
+    const a = await Device.player(net);
+    await a.sync.begin();
+    end(a);
+    const { fetch } = net;
+    net.fetch = async (input, init) => (String(input).endsWith('/finish') ? new Response('{"error":"moves"}', { status: 422 }) : fetch(input, init));
+    a.reload();
+    await a.sync.push();
+    assert.deepEqual([a.session.run, a.session.seat, a.sync.state.lost, a.sync.state.trouble], [null, 'holding', 'moves', null]);
+    await a.wait();
+    assert.equal(a.timer.waits.length, 0);
   });
 });
 

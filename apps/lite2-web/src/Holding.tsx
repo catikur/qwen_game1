@@ -3,7 +3,10 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   CHAINS,
   EVENTS,
+  HELP_IDS,
+  HOLDING,
   MASTER_IDS,
+  OPENING_IDS,
   cityOf,
   dividend,
   eventGain,
@@ -15,6 +18,7 @@ import {
   slots,
   suggestTeam,
   type City,
+  type HelpId,
   type Holding,
   type LandId,
   type MasterId,
@@ -24,6 +28,7 @@ import {
   type Setup,
 } from '@capital/lite2-model';
 import { Coin, Icon, Star } from './icons';
+import type { Kit } from './league';
 import { MiniCity } from './mini';
 import { FAMILY_COLOR } from './scene/buildings';
 import { portraitKey } from './scene/stage';
@@ -34,7 +39,7 @@ import { count } from './text/format';
 import { tr } from './text/tr';
 
 const LAND_TONE: Record<LandId | 'plain', string> = { plain: '#8ad66c', water: '#5cc6f5', plaza: '#f3d9a4', fertile: '#9a6638', hill: '#4c9a43', grove: '#2f7f49', road: '#7d849c' };
-function LandMap({ city }: { city: City }) {
+export function LandMap({ city }: { city: City }) {
   return (
     <svg className="map" viewBox={`0 0 ${city.size} ${city.size}`} role="img" aria-label={tr.mapLabel}>
       {city.land.map((kind, i) => <rect key={i} x={(i % city.size) + 0.04} y={Math.floor(i / city.size) + 0.04} width=".92" height=".92" rx=".16" fill={LAND_TONE[kind ?? 'plain']} />)}
@@ -187,11 +192,12 @@ function Look({ o, faces }: { o: Opening; faces: Map<string, string> }) {
   );
 }
 
-export function Invest({ h, inCity, faces, onOpen }: { h: Holding; inCity: boolean; faces: Map<string, string>; onOpen: (id: OpeningId) => void }) {
+export function Invest({ h, inCity, faces, onOpen, onHelp }: { h: Holding; inCity: boolean; faces: Map<string, string>; onOpen: (id: OpeningId) => void; onHelp: (id: HelpId) => void }) {
   const all = openings(h);
   return (
     <>
       <p className="soft">{tr.investNote}{inCity && <> <b>{tr.investLater}</b></>}</p>
+      {h.opened.length === OPENING_IDS.length && <Helps h={h} onHelp={onHelp} />}
       {GROUPS.map(({ title, kinds }) => (
         <section key={title}>
           <h2 className="part">{title}</h2>
@@ -211,6 +217,28 @@ export function Invest({ h, inCity, faces, onOpen }: { h: Holding; inCity: boole
         </section>
       ))}
     </>
+  );
+}
+
+/** Açılacak yol kalmayınca sermayenin işi: sıradaki şehre yardım. */
+function Helps({ h, onHelp }: { h: Holding; onHelp: (id: HelpId) => void }) {
+  return (
+    <section>
+      <h2 className="part">{tr.helpShop}</h2>
+      <p className="soft">{tr.helpShopNote}</p>
+      <div className="list">
+        {HELP_IDS.map((id) => (
+          <div key={id} className="choice row plain" data-help={id} tabIndex={-1}>
+            <strong>{tr.plan[id].name}</strong>
+            <span>{tr.help[id]}.</span>
+            {h.help === id ? <em className="done">{tr.helpBought}</em>
+            : h.help ? <em><Capital x={HOLDING.help} /></em>
+            : h.capital < HOLDING.help ? <em><Capital x={HOLDING.help} />{tr.missing(HOLDING.help - h.capital)}</em>
+            : <button onClick={(e) => (e.currentTarget.closest<HTMLElement>('.row')?.focus({ preventScroll: true }), onHelp(id))} aria-label={tr.helpBuyLabel(tr.plan[id].name)}><small>{tr.helpBuy}</small><Capital x={HOLDING.help} /></button>}
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -258,20 +286,21 @@ function Fund({ session, onCollect }: { session: Session; onCollect: () => void 
   );
 }
 
-const TABS = ['next', 'atlas', 'invest', 'masters'] as const;
-type Tab = (typeof TABS)[number];
+const TABS = ['next', 'atlas', 'invest', 'masters', 'league'] as const;
+export type Tab = (typeof TABS)[number];
 
 /**
  * `inCity`: şehir sürerken menüden açıldı; sıradaki şehir yok, kapatınca şehre
- * dönüyor. `onNew` yeni bir sayfanın açıldığını söylüyor (quiet.ts).
+ * dönüyor. `onNew` yeni bir sayfanın açıldığını söylüyor (quiet.ts). `league`
+ * yoksa Lig sekmesi de yok; `door` açılışta görünecek sekme.
  */
-export function HoldingPage({ session, faces, inCity, onClose, onMenu, onNew, sound, say, onStale }: { session: Session; faces: Map<string, string>; inCity: boolean; onClose: () => void; onMenu: () => void; onNew: () => void; sound: (name: Sound) => void; say: (text: string) => void; onStale: () => void }) {
-  const [tab, setTab] = useState<Tab>(inCity ? 'atlas' : 'next');
+export function HoldingPage({ session, faces, inCity, league, door, onClose, onMenu, onNew, sound, say, onStale }: { session: Session; faces: Map<string, string>; inCity: boolean; league: Kit | null; door: Tab | null; onClose: () => void; onMenu: () => void; onNew: () => void; sound: (name: Sound) => void; say: (text: string) => void; onStale: () => void }) {
+  const [tab, setTab] = useState<Tab>((league && door) || (inCity ? 'atlas' : 'next'));
   const [seed, setSeed] = useState<number | null>(null);
   const h = session.holding;
   const offers = inCity ? [] : session.offers();
   const chosen = offers.find((setup) => setup.seed === seed);
-  const tabs = TABS.filter((id) => id !== 'next' || !inCity);
+  const tabs = TABS.filter((id) => (id === 'next' ? !inCity : id !== 'league' || !!league));
   const ready = openings(h).filter((o) => o.state === 'ready').length;
   const begin = (setup: Setup, team: MasterId[]): void => (session.open(setup, team) ? sound('morning') : onStale());
   const collect = (): void => {
@@ -296,8 +325,9 @@ export function HoldingPage({ session, faces, inCity, onClose, onMenu, onNew, so
       </>
     ),
     atlas: () => <Atlas h={h} />,
-    invest: () => <Invest h={h} inCity={inCity} faces={faces} onOpen={(id) => (session.openUp(id) ? (sound('chain'), say(tr.openedNow(tr.opening[id].name, inCity))) : onStale())} />,
+    invest: () => <Invest h={h} inCity={inCity} faces={faces} onOpen={(id) => (session.openUp(id) ? (sound('chain'), say(tr.openedNow(tr.opening[id].name, inCity))) : onStale())} onHelp={(id) => (session.buyHelp(id) ? sound('news') : onStale())} />,
     masters: () => <Masters h={h} />,
+    league: () => league && <league.Page sync={league.sync} session={session} say={say} sound={sound} onAsk={onNew} />,
   };
   return (
     <Sheet title={h.cities.length ? tr.holding : tr.chooseCity} aside={h.cities.length ? tr.citiesSold(h.cities.length) : tr.cityNo(session.no)} tone="full" onClose={inCity ? onClose : undefined}>

@@ -168,20 +168,23 @@ export function Lesson({ text, onAsk, onSkip }: { text: string; onAsk: () => voi
   );
 }
 
-export function Menu({ session, onClose, onSet, onAsk, onHolding }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void }) {
+/** `onBring`: lig varken, hiç satışı olmayan cihaza oyunu öbüründen getirmek. */
+export function Menu({ session, onClose, onSet, onAsk, onHolding, onBring }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void; onBring?: () => void }) {
   const [sure, setSure] = useState<'restart' | 'skip' | null>(null);
   const ask = (what: 'restart' | 'skip') => (): void => {
     onAsk();
     setSure(what);
   };
   const { settings, game } = session;
-  const open = game && game.phase !== 'end';
+  /** Haftanın şehri: hakkın başı ve sonu sunucuda, buradan yalnız lige dönülüyor. */
+  const race = session.seat === 'run';
+  const open = game && game.phase !== 'end' && !race;
   const leave = (act: () => void) => () => {
     act();
     onClose();
   };
   return (
-    <Sheet title={tr.menu} onClose={onClose} aside={game ? `${tr.city[game.city.name]} · ${tr.cityNo(game.setup.no)}` : undefined}>
+    <Sheet title={tr.menu} onClose={onClose} aside={game ? `${tr.city[game.city.name]} · ${race ? tr.league.title : tr.cityNo(game.setup.no)}` : undefined}>
       {game && (
         <ul className="facts">
           {game.city.rules.map((id) => <li key={id}><b>{tr.rule[id].name}:</b> {tr.rule[id].note}</li>)}
@@ -196,6 +199,8 @@ export function Menu({ session, onClose, onSet, onAsk, onHolding }: { session: S
       <Choice label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
       {canBuzz() && <Choice label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
       <div className="buttons stack">
+        {race && <button data-league="" onClick={leave(() => session.sit('holding'))}>{tr.league.back}</button>}
+        {onBring && !session.sold.length && <button data-bring="" onClick={leave(onBring)}>{tr.league.bring}</button>}
         {open && session.sold.length > 0 && <button data-holding="" onClick={leave(onHolding)}>{tr.toHolding}</button>}
         {open && <button className={sure === 'restart' ? 'danger' : ''} onClick={sure === 'restart' ? leave(() => session.restart()) : ask('restart')}>{sure === 'restart' ? tr.restartSure : tr.restart}</button>}
         {open && game.city.kind === 'first' && <button className={sure === 'skip' ? 'danger' : ''} onClick={sure === 'skip' ? leave(() => session.skip()) : ask('skip')}>{sure === 'skip' ? tr.skipSure : tr.skip}</button>}

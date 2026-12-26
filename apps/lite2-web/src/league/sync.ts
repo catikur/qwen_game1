@@ -53,9 +53,11 @@ export interface State {
   leagues: PrivateLeague[] | null;
   stars: Stars | null;
   result: Result | null;
-  /** Günü geçen hak yandı: sayfa bir kez söylüyor. */
-  lost: boolean;
+  /** Bırakılan hakkın nedeni: sayfa bir kez söylüyor. */
+  lost: Lost | null;
 }
+/** `day` günü bitti · `used` başka cihazda bitirilmiş · `moves` sunucu oynanışı geçerli saymadı. */
+export type Lost = 'day' | 'used' | 'moves';
 export interface Timer {
   set(fn: () => void, ms: number): unknown;
   clear(id: unknown): void;
@@ -65,7 +67,7 @@ export interface Timer {
 const SOON = 1500;
 /** Ulaşılamayınca yeniden deneme aralıkları; sonuncusu yineleniyor. */
 const WAITS = [4000, 15_000, 60_000, 300_000];
-const EMPTY = { league: null, leagues: null, stars: null, result: null, lost: false };
+const EMPTY = { league: null, leagues: null, stars: null, result: null, lost: null };
 
 export class Sync {
   state: State = { busy: false, trouble: null, ...EMPTY };
@@ -73,6 +75,8 @@ export class Sync {
   #jobs = 0;
   #push: Promise<void> | null = null;
   #fails = 0;
+  /** Açık sayfanın beklediği tablo gelemedi: bağlanınca gönderimle birlikte. */
+  #wanted = false;
   #timer: unknown = null;
   #listeners = new Set<() => void>();
   readonly stop: () => void;
@@ -110,6 +114,7 @@ export class Sync {
       if (!this.#may()) return;
       await this.#sync();
       if (this.#ended) await this.#finish().catch(refusal);
+      if (this.#wanted) await this.#league();
     }).then(() => undefined);
     return this.#push;
   }
@@ -119,6 +124,7 @@ export class Sync {
     return this.#do(async () => {
       this.expire();
       if (!this.#may()) return;
+      this.#wanted = true;
       if (this.session.unsent || !this.session.link) await this.#sync();
       if (this.#ended) await this.#finish().catch(refusal);
       await this.#league();
@@ -147,7 +153,7 @@ export class Sync {
         throw fail;
       });
       this.session.startRun({ week: got.week, day: got.day, ends: this.clock() + got.endsAt - got.now });
-      this.#set({ lost: false, result: null });
+      this.#set({ lost: null, result: null });
     });
   }
 
@@ -221,13 +227,13 @@ export class Sync {
     if (!run || this.clock() < run.ends) return;
     if (race?.phase !== 'end') {
       this.session.dropRun();
-      this.#set({ lost: true });
+      this.#set({ lost: 'day' });
     } else if (run.sent && seat === 'holding') this.session.dropRun();
   }
 
-  /** Oyuncu söylenen "hak yandı"yı gördü. */
+  /** Oyuncu bırakılan hakkın nedenini gördü. */
   seen(): void {
-    if (this.state.lost) this.#set({ lost: false });
+    if (this.state.lost) this.#set({ lost: null });
   }
 
   // ---------------------------------------------------------------- işler
@@ -238,6 +244,8 @@ export class Sync {
 
   /** Kendiliğinden konuşulabilir mi: hesap var ya da ilk satış yapılmış (hesabını silen istemedikçe hayır). */
   #may(): boolean {
+    // Öbür sekme hesabı açmış ya da silmiş olabilir.
+    this.api.load();
     return !this.session.trouble && (!!this.api.account || (!this.api.off && this.session.sold.length > 0));
   }
 
@@ -300,6 +308,7 @@ export class Sync {
     const league = { ...found, endsAt: found.endsAt + by, dayEndsAt: found.dayEndsAt + by };
     // Ad başka cihazda değişmiş olabilir.
     if (this.api.account && this.api.account.name !== name) this.api.keep({ ...this.api.account, name });
+    this.#wanted = false;
     this.#set({ league });
     return league;
   }
@@ -315,10 +324,10 @@ export class Sync {
     try {
       result = await this.#ask<Result>('POST', '/v2/runs/finish', { day, moves });
     } catch (fail) {
-      // Gün bitti ya da hak başka cihazda kullanıldı: bu oynanış sayılmayacak.
-      if (fail instanceof Fail && ['day', 'run', 'used'].includes(fail.code)) {
+      // Bu oynanış sayılmayacak; bırakılmazsa aynı istek durmadan yinelenirdi.
+      if (fail instanceof Fail && fail.kind === 'refused') {
         this.session.dropRun();
-        this.#set({ lost: fail.code !== 'used' });
+        this.#set({ lost: fail.code === 'day' || fail.code === 'used' ? fail.code : 'moves' });
         await this.#league();
       }
       throw fail;
