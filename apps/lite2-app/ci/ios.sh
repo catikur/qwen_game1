@@ -33,8 +33,21 @@ for runtime in sorted((r for r in runtimes if "iOS" in r), key=number, reverse=T
         break
 ' "$1"
 }
-# Konsol pty'ye: dosyaya giden çıktı tamponda bekliyor.
-start() { xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -AppleLanguages "($1)" >> "$LOG" 2>&1 & }
+# Konsol pty'ye: dosyaya giden çıktı tamponda bekliyor. Yeni açılan simülatör
+# uygulamayı bazen tanımıyor ("unknown to FrontBoard"), bazen komuta hiç yanıt
+# vermiyor. Başlayınca ilk satır "<paket>: <süreç no>"; o gelmediyse yeniden.
+launched() { grep -qE "^$BUNDLE: [0-9]+" "$LOG"; }
+start() {
+  for try in 1 2 3; do
+    : > "$LOG"
+    xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" -AppleLanguages "($1)" >> "$LOG" 2>&1 &
+    PID=$!
+    until_ok "${WAIT:-45}" launched && return 0
+    echo "$NAME: $1: $try. başlatma yanıtsız: $(tail -c 300 "$LOG")"
+    kill "$PID" 2>/dev/null || true
+  done
+  return 1
+}
 ready() { grep -q "lite2:hazır $1" "$LOG"; }
 shot() {
   xcrun simctl io "$UDID" screenshot "$OUT/$NAME-$1.png" 2>/dev/null
@@ -63,14 +76,7 @@ for NAME in iphone ipad; do
     # Her dil ilk açılış: kayıt da dil de kalmıyor.
     xcrun simctl uninstall "$UDID" "$BUNDLE" 2>/dev/null || true
     xcrun simctl install "$UDID" "$APP"
-    : > "$LOG"
-    start "$code"
-    # Yeni kurulan uygulamayı sistem bazen hemen tanımıyor ("unknown to FrontBoard"): bir kez daha.
-    sleep 5
-    if grep -q FrontBoard "$LOG"; then
-      sleep 10
-      start "$code"
-    fi
+    start "$code" || fail "$code: simülatör uygulamayı başlatmadı"
     until_ok 120 ready "$code" || fail "$code: ilk çizim gelmedi"
     until_ok 60 shot "$code" || fail "$code: karede şehir, kartlar ya da gün ışığı yok"
     echo "kare: $NAME $code"

@@ -15,12 +15,14 @@ on:
       - 'apps/lite2-web/**'
       - 'apps/lite2-app/**'
       - 'packages/lite2-model/src/**'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/lite2-app.yml'
   pull_request:
     paths:
       - 'apps/lite2-web/**'
       - 'apps/lite2-app/**'
       - 'packages/lite2-model/src/**'
+      - 'pnpm-lock.yaml'
       - '.github/workflows/lite2-app.yml'
 
 concurrency:
@@ -69,6 +71,8 @@ jobs:
           CF_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CF_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug bundleRelease
+      - name: Bildirim denetiminin kaydı
+        run: mkdir -p kayit && node tools/run-node-script.mjs apps/lite2-web/test/saves.ts kayit
       # Eklentilerin manifestleri birleştikten sonra kalan izinler.
       - name: Paketin izinleri
         run: |
@@ -82,6 +86,7 @@ jobs:
           path: |
             apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk
             apps/lite2-app/android/app/build/outputs/bundle/release/app-release.aab
+            kayit/dolu.json
           retention-days: 30
           if-no-files-found: error
 
@@ -100,6 +105,9 @@ jobs:
         with:
           name: lite2-android-packages
           path: paket
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -113,7 +121,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: bash apps/lite2-app/ci/android.sh "$(find paket -name app-debug.apk)" kareler ${{ matrix.api }}
+          script: bash apps/lite2-app/ci/teshis.sh "$(find paket -name app-debug.apk)" kareler ${{ matrix.api }} "$(find paket -name dolu.json)"
       - uses: actions/upload-artifact@v5
         if: always()
         with:

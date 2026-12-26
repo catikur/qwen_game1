@@ -71,7 +71,11 @@ export function App({ session, league, bell }: { session: Session; league: Kit |
   const say = useCallback((text: string) => {
     setToast(text);
     clearTimeout(hush.current);
-    hush.current = window.setTimeout(() => setToast(''), 1400 + text.length * 45);
+    // Süre yazı ekrana çizilince başlıyor: ağır açılışta oyuncu onu hiç görmüyordu.
+    requestAnimationFrame(() => {
+      clearTimeout(hush.current);
+      hush.current = window.setTimeout(() => setToast(''), 1400 + text.length * 45);
+    });
   }, []);
   const float = useCallback((tile: number, text: string) => {
     if (!stage || !layer.current) return;

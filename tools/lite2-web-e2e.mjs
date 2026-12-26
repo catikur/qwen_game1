@@ -675,8 +675,28 @@ const SCENES = {
 
     const newer = await scene.context([360, 640]);
     await newer.addInitScript((key) => localStorage.setItem(key, '{"v":99}'), KEY);
+    // Açılışın ilk karesi altı saniye takılıyor: uyarı yine okunacak kadar duruyor.
+    await newer.addInitScript(() => {
+      const real = requestAnimationFrame.bind(window);
+      let stuck = false;
+      window.requestAnimationFrame = (fn) =>
+        real((now) => {
+          if (!stuck && document.querySelector('.play, .sheet') && !document.querySelector('.splash')) {
+            stuck = true;
+            for (const from = performance.now(); performance.now() - from < 6000; );
+          }
+          fn(now);
+        });
+      window.told = {};
+      const look = () => {
+        const text = document.querySelector('.toast.on')?.textContent;
+        if (text && stuck) (told[text] ??= [performance.now(), 0])[1] = performance.now();
+        real(look);
+      };
+      real(look);
+    });
     const old = await scene.page(newer);
-    await old.waitForFunction(() => /yeni sürümü/.test(document.querySelector('.toast.on')?.textContent ?? ''), null, { timeout: 4000 });
+    await old.waitForFunction(() => Object.entries(told).some(([text, [from, to]]) => /yeni sürümü/.test(text) && to - from > 2000), null, { timeout: 15_000 });
     await tap(old.locator('.card').first());
     await tapLot(old, 7);
     await tap(old.locator('.panel .main'));
