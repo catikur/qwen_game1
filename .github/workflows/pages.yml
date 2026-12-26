@@ -47,20 +47,20 @@ jobs:
           export VITE_LEAGUE_URL
           echo "Lig sunucusu: $VITE_LEAGUE_URL"
           pnpm --filter @capital/web exec vite build --base=/${{ github.event.repository.name }}/
-      # CapitalForge Lite web sürümü /lite/ altında (göreli yollarla derleniyor);
-      # gizlilik ve destek sayfaları da onun paketinde.
+      # CapitalForge Lite /lite/ altında (göreli yollarla derleniyor), aynı lig
+      # sunucusuyla; gizlilik ve destek sayfaları da onun paketinde. Eski Lite
+      # Tur 130b'de kalktı; geri dönüş docs/YAYIN.md §4'te.
       - name: Lite web sürümü
         run: |
-          pnpm --filter @capital/lite-web build
-          rm -rf apps/web/dist/lite
-          cp -r apps/lite-web/dist apps/web/dist/lite
-      # Lite 2 yapım aşamasında /lite2/ altında, aramalara kapalı; geçişte
-      # Lite'ın yerini alacak (docs/LITE-2-TASARIMI.md §7).
-      - name: Lite 2 web sürümü
-        run: |
+          VITE_LITE2_LEAGUE=$(grep -m1 ^https:// packages/lite-league/address.txt)
+          export VITE_LITE2_LEAGUE
           pnpm --filter @capital/lite2-web build
-          rm -rf apps/web/dist/lite2
-          cp -r apps/lite2-web/dist apps/web/dist/lite2
+          rm -rf apps/web/dist/lite apps/web/dist/lite2
+          cp -r apps/lite2-web/dist apps/web/dist/lite
+          # Oyunun geçişten önceki adresi yenisine götürüyor.
+          cp -r apps/lite2-web/moved apps/web/dist/lite2
+      - name: Paketin denetimi
+        run: node tools/pages-check.mjs apps/web/dist packages/lite-league/address.txt
       - uses: actions/upload-pages-artifact@v4
         with:
           path: apps/web/dist

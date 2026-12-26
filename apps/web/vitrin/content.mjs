@@ -127,7 +127,7 @@ export const TEXT = {
       steam: { title: 'Steam', body: 'Windows, macOS, Linux ve Steam Deck; başarımlar, Workshop ve skor tabloları.', action: 'Steam\'de aç' },
       lite: {
         title: 'CapitalForge Lite',
-        body: 'Aynı şehrin cebe sığan hâli: zincirine yatırım yap, uygulama kapalıyken de kazan, haftalık ligde yüksel.',
+        body: 'Üç karttan birini seç, arsasını bul, zincirini kur. Şehri sat, sıradakine geç: sattıkların sen yokken de kazanıyor. Haftanın şehri herkese aynı.',
         web: 'Tarayıcıda oyna',
         appStore: 'App Store',
         googlePlay: 'Google Play',
@@ -201,7 +201,7 @@ export const TEXT = {
       steam: { title: 'Steam', body: 'Windows, macOS, Linux and Steam Deck; achievements, Workshop and leaderboards.', action: 'Open on Steam' },
       lite: {
         title: 'CapitalForge Lite',
-        body: 'The same city, pocket-sized: invest in your chains, earn while the app is closed, climb the weekly league.',
+        body: 'Pick one of three cards, find its plot, build your chain. Sell the city and start the next: sold cities keep earning while you\'re away. The city of the week is the same for everyone.',
         web: 'Play in your browser',
         appStore: 'App Store',
         googlePlay: 'Google Play',
@@ -275,7 +275,7 @@ export const TEXT = {
       steam: { title: 'Steam', body: 'Windows, macOS, Linux und Steam Deck; Errungenschaften, Workshop und Bestenlisten.', action: 'Auf Steam öffnen' },
       lite: {
         title: 'CapitalForge Lite',
-        body: 'Dieselbe Stadt im Taschenformat: Investiere in deine Ketten, verdiene auch bei geschlossener App, steig in der Wochenliga auf.',
+        body: 'Wähl eine von drei Karten, finde ihren Bauplatz, bau deine Kette. Verkauf die Stadt und beginn die nächste: Verkaufte Städte verdienen weiter, auch wenn du weg bist. Die Stadt der Woche ist für alle dieselbe.',
         web: 'Im Browser spielen',
         appStore: 'App Store',
         googlePlay: 'Google Play',

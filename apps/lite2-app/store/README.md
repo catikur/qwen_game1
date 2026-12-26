@@ -25,8 +25,8 @@ aynı: platform adı geçmiyor. Sayıları ve düğme adlarını
 | Satıcı adı | Geliştirici hesabından geliyor: mağazada şirket adının görünmesi için hesap Organization türünde olmalı (D-U-N-S numarası); bireysel hesapta kişi adı görünüyor |
 | Fiyat | Ücretsiz; uygulama içi satın alma ve reklam yok |
 
-Üç adres geçiş gününden (Tur 130b) sonra yeni oyunun sayfaları; ondan önce
-bugünkü Lite'ınkiler. Mağaza incelemesine geçişten sonra gönder.
+Üç adres Tur 130b'den beri yeni oyunun sayfaları. Mağaza incelemesine
+geçişten sonra gönder.
 
 ## Türkçe
 

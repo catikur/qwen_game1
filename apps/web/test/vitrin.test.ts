@@ -176,6 +176,12 @@ describe('bağlantılar', () => {
     }
   });
 
+  test('Lite\'ın tanımı bugünkü oyunun: üç kart, şehir satmak, haftanın şehri', () => {
+    const says = { tr: [/üç kart/i, /\bsat/i, /haftanın şehri/i], en: [/three cards/i, /\bsell/i, /city of the week/i], de: [/drei Karten/i, /verkauf/i, /Stadt der Woche/i] };
+    for (const lang of LANGS) for (const say of says[lang]) assert.match(TEXT[lang].where.lite.body, say, lang);
+    assert.doesNotMatch(TEXT.de.where.lite.body, /Grundstück/, 'Lite\'ta arsa "Bauplatz"');
+  });
+
   test('dil seçici her dilin sayfasına, bulunduğu dil işaretli', () => {
     for (const lang of LANGS) {
       const html = renderPage(lang);

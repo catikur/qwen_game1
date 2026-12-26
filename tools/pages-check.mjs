@@ -1,4 +1,4 @@
-// Pages'in paketi yayından önce; geçiş gününden (Tur 130b) beri .github/workflows/pages.yml'de:
+// Pages'in paketi yayından önce (.github/workflows/pages.yml):
 // node tools/pages-check.mjs <klasör> <lig adresinin dosyası>
 //
 // Birleşen her değişiklik kendiliğinden yayımlanıyor. Ligsiz derlenmiş oyun da eksik sayfa da

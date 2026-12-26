@@ -1,4 +1,4 @@
-/** Pages'in geçiş gününden sonraki paketi (tools/pages-check.mjs): `/lite/`'te ligli yeni oyun, `/lite2/`'de yalnız yönlendirme. Yayın birleşmeyle kendiliğinden çıkıyor; yanlış paket ondan önce düşmeli. */
+/** Pages'in paketi (tools/pages-check.mjs): `/lite/`'te ligli yeni oyun, `/lite2/`'de yalnız yönlendirme. Yayın birleşmeyle kendiliğinden çıkıyor; yanlış paket ondan önce düşmeli. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -65,4 +65,10 @@ test('adres dosyası boşsa ligsiz oyun geçmiyor', () => {
   const { status, stderr } = check(dir, join(dir, 'bos.txt'));
   assert.equal(status, 1, 'denetim geçti');
   assert.match(stderr, /lig sunucusunun adresi/);
+});
+
+test('iş akışı: denetim yayımlanan klasörde ve yüklemeden önce; eski oyun derlenmiyor', () => {
+  const flow = readFileSync(join(root, '.github/workflows/pages.yml'), 'utf8');
+  assert.match(flow, /node tools\/pages-check\.mjs apps\/web\/dist packages\/lite-league\/address\.txt\n[\s\S]*upload-pages-artifact@v4\n\s+with:\n\s+path: apps\/web\/dist\n/);
+  assert.doesNotMatch(flow, /@capital\/lite-web|apps\/lite-web/);
 });

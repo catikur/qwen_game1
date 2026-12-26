@@ -15,10 +15,10 @@ const league: Plugin = {
 };
 
 export default defineConfig({
-  // Göreli yollar: aynı paket Pages'te /qwen_game1/lite2/ altında ve telefon kabuğunda çalışıyor.
+  // Göreli yollar: aynı paket Pages'te /qwen_game1/lite/ altında ve telefon kabuğunda çalışıyor.
   base: './',
   plugins: [react(), league],
-  // Lig sunucusunun adresi. Boşken lig pakete girmiyor (docs/LITE-2-TASARIMI.md §7: geçişe kadar kapalı).
+  // Lig sunucusunun adresi. Boşken lig pakete girmiyor: yerel derleme ve testler canlı sunucuya gitmiyor.
   define: { __LITE2_LEAGUE__: JSON.stringify(process.env.VITE_LITE2_LEAGUE ?? ''), __LITE2_SHELL__: JSON.stringify(!!process.env.VITE_LITE2_SHELL), __LITE2_VERSION__: JSON.stringify(app.version) },
   server: { port: 5177, host: '127.0.0.1' },
   // three tek başına uyarı sınırını aşıyor; asıl bütçe (ilk açılış ≤ 500 KB gzip) tools/lite2-web-e2e.mjs'de.
