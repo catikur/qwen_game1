@@ -5,7 +5,8 @@
  * koşuyor, Node API'sine dokunmamalı). Testlerin kullandığı yüzey küçük;
  * onu burada tarif etmek, bütün Node tiplerini çekirdeğin tip alanına
  * sokmaktan daha dürüst. Denge testinin bölüm paylaşımı (Tur 99) yalnız
- * `node:fs`'in dosya açıp kapatmasını kullanıyor.
+ * `node:fs`'in dosya açıp kapatmasını, geç oyunun ölçümü (Tur 131) yalnız
+ * işçi iş parçacığının ileti alışverişini kullanıyor.
  */
 declare module 'node:test' {
   type TestFn = () => void | Promise<void>;
@@ -38,4 +39,24 @@ declare module 'node:fs' {
   /** `'wx'`: dosya varsa `EEXIST` hatası; bölümü ilk açan süreç alıyor. */
   export function openSync(path: string, flags: string): number;
   export function closeSync(fd: number): void;
+}
+
+declare module 'node:os' {
+  export function availableParallelism(): number;
+}
+
+declare module 'node:worker_threads' {
+  export const isMainThread: boolean;
+  interface MessagePort {
+    on(event: 'message', listener: (value: any) => void): void;
+    postMessage(value: unknown): void;
+  }
+  export const parentPort: MessagePort | null;
+  export class Worker {
+    constructor(file: URL);
+    on(event: 'message', listener: (value: any) => void): this;
+    on(event: 'error', listener: (error: Error) => void): this;
+    postMessage(value: unknown): void;
+    terminate(): Promise<number>;
+  }
 }

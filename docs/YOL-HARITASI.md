@@ -1120,6 +1120,21 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
 - **Tur 130d'ye hazırlık.** Lig sunucusunun belgesi kendi klasöründe (`packages/lite-league/README.md`).
 - Sırada (belgenin §9'u): 130b geçiş günü ve Faz 16 raporu, 130d eski Lite'ın kodu.
 
+## Faz 17: Ana oyunda geç oyun
+
+Son üçte birde kurulan bina oyunun sonucunu değiştirmiyor (Tur 131). Amaç, geç oyunda daha
+az ama ağırlığı olan kararlar.
+
+- **Tur 131 · Teşhis.** `pnpm late`: 60 gün bina kurmamak zaferi 60. günde 57, 180. günde 29,
+  300. günde 9 gün geciktiriyor, 420. günde geciktirmiyor. Rakibin hissesi 32 gün öne çekiyor.
+- Sonrası taslak, sırası kullanıcının:
+  - **Devralma bir karar.** Bugün ağırlığı olan tek geç oyun hamlesi ve hiçbir şey sormuyor.
+    Devralınan şirketin markası, mağazaları ve borcu için seçenek; boştaki nakit için Gündem'de
+    eşikten önce de yol.
+  - **Büyük yatırım.** Şirketin boyuyla büyüyen, birbirini dışlayan birkaç iş; etkisi yalnız kâr değil.
+  - **Rutin inşaatın devri.** Sonucu değiştirmeyen kırk küçük karar oyuncunun kuralıyla kendiliğinden.
+  - **Değerlendirme.** Aynı tablo yeniden: son üçte birin kararı kaç gün ediyor?
+
 ## Her fazda sürecek işler
 
 - Her 5–6 turda bir değerlendirme turu.
@@ -1162,6 +1177,7 @@ yazılan.
 | **Lite 2'nin iPhone sürümü** | Tur 122'den önce | **tek kod, Android gibi** (kullanıcı, Tur 121: "Belgeyi onayla"; belge §3.2). Öbürleri: ayrı Swift sürümü, oyun motoru |
 | **Lite 2'nin yönü** | Faz 16 | **"Şehri sen kur", önce oynanabilir bir denemeyle** (kullanıcı, Tur 120: "Önerilerle devam et"): üç karttan biri, arsa, komşuluk. Deneme oynandı, devam (kullanıcı: "İkinci şehri istedim"). Öbürleri: listeyi derinleştir, birleştir ve büyüt |
 | **Faz 16: Faz 15'ten sonra ne?** | sıra | **Lite'ın yeniden tasarımı** (kullanıcı, Tur 119'dan sonra: "eğlencesi az kaldı ve çok predictable … binalar zincirler hem de oynanış ve grafikler olarak genel bir değişiklik"). Sonraya kalanlar: geç oyunun çeşitliliği (Tur 119'un önerisi), yayın günü (hesaplar gelince öne alınır), yeni sektör, teknik sağlık |
+| **Faz 17: Faz 16'dan sonra ne?** | sıra | **Ana oyunda geç oyun** (kullanıcı, 26 Aralık 2026: "Ana oyuna başla"). Lite'ın ilk ayı geçişten (4 Ocak) sonra başlayabildiği için ana oyun öne geçti |
 | **Faz 14'ün turları** | Faz 14 | **110 yayının bugünü · 111 web'in vitrini · 112 Steam'e hazırlık · 113 Lite'ın ilk oyuncuları · 114 değerlendirme** (taslak, Tur 109; kullanıcı Tur 110'dan önce değiştirebilir). Hesap açan, ücret ödeyen ve mağazaya gönderen adımlar kullanıcıda |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |

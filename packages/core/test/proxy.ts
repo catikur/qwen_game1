@@ -43,6 +43,7 @@ import {
   rankedBuildOptions,
   RANKED_INDIRECT,
   isDistrictOpen,
+  zoningBlocker,
   orderEstimate,
   sharePrice,
   sharesHeld,
@@ -327,6 +328,67 @@ export function placeFocusIfAdvised(engine: GameEngine): string | null {
   if (!choice || choice.total > player.cash * 0.5) return null;
   if (!engine.dispatch({ type: 'BUY_TILE', tileId: choice.tileId }).ok) return null;
   return engine.dispatch({ type: 'BUILD', tileId: choice.tileId, defId: choice.defId }).ok ? choice.defId : null;
+}
+
+/** Menünün bir bölgedeki seçimi (Tur 131): en ucuz parsel ve oradaki en kazançlı bina. */
+export interface MenuPick {
+  tileId: number;
+  defId: string;
+  /** Menünün tahmini: parselin günlük kârı. */
+  dailyProfit: number;
+  /** Arsa + inşaat. */
+  cost: number;
+  buyout: boolean;
+}
+
+/**
+ * Menünün bugünkü seçimleri (Tur 131): her açık bölgenin en ucuz
+ * parselinde, oyuncunun nakdinin yarısıyla kurabildiği, doğrudan kazanan
+ * binaların en kazançlısı; bölge başına bir, kâra göre sıralı. Temel
+ * vekilden (`expandOutlets`) farkı elemesi: hastane, otel ve proje de var,
+ * dört bölgeye değil hepsine bakıyor. Üretim zincir kartının işi; dolaylı
+ * binalar (depo, Ar-Ge, pazarlama) `advisorStrategy`de, tahminleri pahalı.
+ */
+export function menuPicks(state: GameState): MenuPick[] {
+  const player = getPlayer(state);
+  const budget = player.cash * 0.5;
+  const cheapest = new Map<number, { tileId: number; price: number; buyout: boolean }>();
+  for (const tile of state.map.tiles) {
+    if (tile.kind !== 'plot' || tile.ownerId || tile.buildingId || !isDistrictOpen(state, tile.districtId)) continue;
+    const price = tilePrice(state, tile.id, player.id);
+    if (price <= 0) continue;
+    const seen = cheapest.get(tile.districtId);
+    if (!seen || price < seen.price) cheapest.set(tile.districtId, { tileId: tile.id, price, buyout: tile.structureId !== null });
+  }
+  const options = buildOptions(state).filter((option) => option.unlocked && option.def.role !== 'extract' && option.def.role !== 'process');
+  const picks: MenuPick[] = [];
+  for (const [districtId, plot] of cheapest) {
+    let best: MenuPick | null = null;
+    for (const option of options) {
+      const cost = plot.price + option.cost;
+      if (cost > budget || zoningBlocker(state, districtId, option.def.id) !== null) continue;
+      const estimate = estimateInvestment(state, districtId, option.def.id, player.id, plot.tileId);
+      if (!estimate?.direct || estimate.dailyProfit <= 0 || cost / estimate.dailyProfit > 300) continue;
+      if (!best || estimate.dailyProfit > best.dailyProfit) {
+        best = { tileId: plot.tileId, defId: option.def.id, dailyProfit: estimate.dailyProfit, cost, buyout: plot.buyout };
+      }
+    }
+    if (best) picks.push(best);
+  }
+  return picks.sort((a, b) => b.dailyProfit - a.dailyProfit);
+}
+
+/** Menüye uyan oyuncu (Tur 131): zincir kartı, sonra menünün en iyi `limit` seçimi. */
+export function menuStrategy(engine: GameEngine, limit = 1): void {
+  followChainAdvice(engine);
+  const player = getPlayer(engine.getState());
+  let built = 0;
+  for (const pick of menuPicks(engine.getState())) {
+    if (built >= limit) break;
+    if (pick.cost > player.cash * 0.5) continue;
+    if (!engine.dispatch({ type: pick.buyout ? 'BUYOUT_TILE' : 'BUY_TILE', tileId: pick.tileId }).ok) continue;
+    if (engine.dispatch({ type: 'BUILD', tileId: pick.tileId, defId: pick.defId }).ok) built++;
+  }
 }
 
 /** Deponun kurulduğu en az kapsanmamış mağaza (Tur 97). */
