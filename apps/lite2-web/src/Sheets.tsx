@@ -1,5 +1,5 @@
 /** Sayfalar: sabah gazetesi, gece planı, uzmanlık, satış, menü. Şehirler arası `Holding`de. */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BUILDINGS, dealPreview, dividend, idlePlan, own, paperOdds, result, rivalRate, saleCapital, sizeOf, specPreview, specsOf, stepGain, supplyOf, type Game, type Move } from '@capital/lite2-model';
 import { Coin, Star } from './icons';
 import { lesson } from './lesson';
@@ -18,9 +18,15 @@ export function Sheet({ title, aside, tone = '', children, onClose }: { title: s
   useEffect(() => {
     if (document.activeElement === document.body) box.current?.focus({ preventScroll: true });
   });
+  /** Kapanan sayfa tuşu yutuyor: telefonun geri tuşu kapanıp kapanmadığını bundan anlıyor (main.tsx). */
+  const escape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || !onClose) return;
+    e.preventDefault();
+    onClose();
+  };
   return (
     <div className={`veil ${tone}`} onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={(e) => e.key === 'Escape' && onClose?.()}>
+      <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={escape}>
         <h1>{title}{aside && <small>{aside}</small>}</h1>
         {children}
       </div>

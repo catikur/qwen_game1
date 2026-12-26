@@ -51,11 +51,16 @@ export function play(sound: Sound, level: 0 | 1 | 2 | 3): void {
 }
 
 /** Titreyebilen cihaz: dokunmatik telefon. Masaüstü tarayıcı da `vibrate` tanıyor ama titremiyor. */
-export const canBuzz = (): boolean => typeof navigator !== 'undefined' && 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
+let buzzer: ((sound: Sound) => void) | null = null;
+/** Telefon paketinin kendi titreşimi (iPhone: tarayıcısında `vibrate` yok). */
+export const setBuzzer = (fn: typeof buzzer): void => void (buzzer = fn);
+export const canBuzz = (): boolean => !!buzzer || (typeof navigator !== 'undefined' && 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches);
 /** Milisaniye: [titre, dur, titre …]. Dokunuş ve para sessiz: sürekli titreyen telefon yoruyor. */
 const BUZZ: Partial<Record<Sound, number[]>> = { build: [14], grow: [10], link: [12], chain: [12, 50, 12, 50, 30], news: [18], rival: [26, 60, 26], sold: [16, 70, 16, 70, 45], refuse: [20, 40, 20] };
 
 export function buzz(sound: Sound): void {
   const pattern = BUZZ[sound];
-  if (pattern && canBuzz()) navigator.vibrate(pattern);
+  if (!pattern) return;
+  if (buzzer) buzzer(sound);
+  else if (canBuzz()) navigator.vibrate(pattern);
 }

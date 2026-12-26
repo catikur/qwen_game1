@@ -342,7 +342,9 @@ export function App({ session, league }: { session: Session; league: Kit | null 
 
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !menu) setPick(NOTHING);
+      if (e.key !== 'Escape' || menu) return;
+      if (pick !== NOTHING) e.preventDefault();
+      setPick(NOTHING);
     };
     addEventListener('keydown', key);
     addEventListener('pointerdown', unlock, { capture: true });
@@ -352,7 +354,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
       removeEventListener('pointerdown', unlock, { capture: true });
       removeEventListener('keydown', unlock, { capture: true });
     };
-  }, [menu]);
+  }, [menu, pick]);
 
   // ---------------------------------------------------------------- yeni panelin sakin anı (quiet.ts)
   const [quiet] = useState(() => new Quiet());

@@ -13,10 +13,12 @@
 // lig, taşıma kodu, kopan bağlantı; ligsiz yapımda sekmenin olmadığı.
 // Erişilebilirlik: sekmelerde oklar, renk körlüğü paleti.
 // İngilizce ve Almanca bütün duraklar (taşma ve Türkçe kalmış yazı), dil seçimi.
+// Telefon kabuğu üçüncü bir yapımda (`VITE_LITE2_SHELL`), sahte Capacitor
+// köprüsüyle: geri tuşu, silinen deponun yedeği, bildirimler.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
-//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım), SHOTS=<dizin> karelerin yeri.
+//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım, SHELL_DIST: kabuk yapımı), SHOTS=<dizin> karelerin yeri.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -45,6 +47,7 @@ const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--onl
 const temp = mkdtempSync(join(tmpdir(), 'lite2-web-'));
 const DIST = process.env.DIST || join(temp, 'dist');
 const LEAGUE_DIST = process.env.LEAGUE_DIST || join(temp, 'dist-lig');
+const SHELL_DIST = process.env.SHELL_DIST || join(temp, 'dist-kabuk');
 const KEY = 'cf-lite2';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
@@ -335,6 +338,62 @@ async function passThrough(page) {
     await tap((await next.count()) ? next.first() : page.locator('.ask .small').last());
   }
   throw new Error('haftanın şehri bitmedi');
+}
+
+/**
+ * Sahte telefon: `@capacitor/core`'un yerel köprüsünü (`window.Capacitor`) sayfadan önce kuruyor;
+ * çağrılar burada işleniyor. Uygulamanın deposu tarayıcınınkinden ayrı duruyor.
+ */
+async function nativePhone(scene, { platform, permission = 'prompt', grant = true }) {
+  const context = await scene.context([390, 844]);
+  const log = [];
+  const phone = { context, permission, grant, vault: new Map(), scheduled: [], calls: (name) => log.filter((call) => call.name === name) };
+  const answer = {
+    'Preferences.get': ({ key }) => ({ value: phone.vault.get(key) ?? null }),
+    'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
+    'Preferences.remove': ({ key }) => void phone.vault.delete(key),
+    'LocalNotifications.checkPermissions': () => ({ display: phone.permission }),
+    'LocalNotifications.requestPermissions': () => ({ display: (phone.permission = phone.grant ? 'granted' : 'denied') }),
+    'LocalNotifications.schedule': ({ notifications }) => (phone.scheduled.push(...notifications), { notifications: notifications.map(({ id }) => ({ id })) }),
+    'LocalNotifications.cancel': ({ notifications }) => void (phone.scheduled = phone.scheduled.filter((one) => !notifications.some(({ id }) => id === one.id))),
+  };
+  await context.exposeFunction('__yerel', (name, options) => {
+    log.push({ name, options });
+    return answer[name]?.(options ?? {}) ?? null;
+  });
+  await context.addInitScript((kind) => {
+    if (kind === 'android') window.androidBridge = { postMessage: () => undefined };
+    else window.webkit = { messageHandlers: { bridge: { postMessage: () => undefined } } };
+    window.__dinleyen = {};
+    const methods = (...names) => [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener' }, ...names.map((name) => ({ name, rtype: 'promise' }))];
+    window.Capacitor = {
+      PluginHeaders: [
+        { name: 'App', methods: methods('minimizeApp', 'getInfo') },
+        { name: 'Preferences', methods: methods('get', 'set', 'remove') },
+        { name: 'Haptics', methods: methods('impact', 'notification') },
+        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel') },
+      ],
+      nativePromise: (plugin, method, options) => window.__yerel(`${plugin}.${method}`, options === undefined ? null : JSON.parse(JSON.stringify(options))),
+      nativeCallback: (plugin, method, options, callback) => {
+        window.__dinleyen[`${plugin}.${options.eventName}`] = callback;
+        return `${plugin}.${options.eventName}`;
+      },
+    };
+  }, platform);
+  const fire = (page, event, data) => page.evaluate(([name, value]) => window.__dinleyen[name](value), [event, data]);
+  const wait = async (what, good) => {
+    for (let n = 0; n < 60; n++) {
+      if (good()) return;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    throw new Error(`telefon beklenen çağrıyı görmedi: ${what}`);
+  };
+  return Object.assign(phone, {
+    back: (page) => fire(page, 'App.backButton', { canGoBack: false }),
+    state: (page, isActive) => fire(page, 'App.appStateChange', { isActive }),
+    until: (name, times) => wait(name, () => phone.calls(name).length >= times),
+    kept: (good) => wait('yedek', () => phone.vault.has(KEY) && good(phone.vault.get(KEY))),
+  });
 }
 
 /** İlk şehir baştan sona, satış, ikinci şehrin ilk günü. */
@@ -1422,6 +1481,60 @@ const SCENES = {
     scene.check(!/v2\/sync|v1\/leagues/.test(code), 'lig sunucusunun yolları pakette yok');
   },
 
+  /** Telefon kabuğu: Capacitor'ın köprüsü sahte, eklentilerin kendisi gerçek. */
+  async kabuk(scene) {
+    const own = await serve(SHELL_DIST);
+    scene.base = own.url;
+    const phone = await nativePhone(scene, { platform: 'android' });
+    const page = await scene.page(phone.context);
+    // Geri tuşu: menüyü kapatıyor, seçili kartı bırakıyor, boş ekranda uygulamayı küçültüyor.
+    await tap(page.locator('.round'));
+    await page.waitForSelector('.sheet');
+    await phone.back(page);
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await tap(page.locator('.card').first());
+    await phone.back(page);
+    await page.waitForSelector('.card[aria-pressed="true"]', { state: 'detached' });
+    scene.check(!phone.calls('App.minimizeApp').length, 'geri tuşu önce menüyü, sonra seçili kartı kapatıyor');
+    await phone.back(page);
+    await phone.until('App.minimizeApp', 1);
+    scene.check(true, 'boş ekranda uygulama arka plana geçiyor');
+    await reopen(page, 'gazete', {});
+    await phone.back(page);
+    await phone.until('App.minimizeApp', 2);
+    scene.check((await page.locator('[data-news]').count()) === 3, 'kapatılamayan sayfada (gazete) da: gazete duruyor');
+
+    // Depo silinince holding yedekten geliyor.
+    await reopen(page, 'dolu', {});
+    await page.waitForSelector('[data-tab]');
+    const holding = JSON.parse(await saved(page)).holding;
+    await phone.state(page, false);
+    await phone.until('Preferences.set', 1);
+    await page.waitForFunction(() => true);
+    await phone.kept((text) => JSON.parse(text).holding.cities.length === holding.cities.length);
+    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => { Storage.prototype.setItem = () => undefined; });
+    await page.reload();
+    await opened(page);
+    await page.waitForSelector('[data-tab]');
+    scene.check(JSON.parse(await saved(page)).holding.capital === holding.capital, `silinen depo yedekten geldi (${holding.cities.length} şehir, ${holding.capital} sermaye)`);
+    scene.check(!(await page.evaluate(() => navigator.serviceWorker?.getRegistrations().then((all) => all.length))), 'hizmet çalışanı kurulmuyor');
+
+    // iPhone'da titreşim Haptics'ten.
+    const iphone = await nativePhone(scene, { platform: 'ios' });
+    const small = await scene.page(iphone.context);
+    await tap(small.locator('.card').first());
+    await tapLot(small, 7);
+    await tap(small.locator('.panel .main'));
+    await iphone.until('Haptics.impact', 1);
+    await tap(small.locator('.round'));
+    scene.check((await small.locator('[data-choice="buzz"]').count()) === 1, 'iPhone: kurunca titriyor, menüde titreşim ayarı var');
+
+    const web = readdirSync(join(DIST, 'assets')).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DIST, 'assets', file), 'utf8')).join('');
+    scene.check(!/apacitor|minimizeApp|LocalNotifications/.test(web), 'web yapımında kabuğun kodu yok');
+    await own.stop();
+  },
+
   async 'webgl-yok'(scene) {
     const context = await scene.context([390, 844]);
     await context.addInitScript(() => {
@@ -1457,9 +1570,9 @@ const SCENES = {
 // ------------------------------------------------------------------ koşu
 const started = Date.now();
 mkdirSync(SHOTS, { recursive: true });
-const build = (dir, league = '') =>
-  promisify(execFile)('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_LITE2_LEAGUE: league } });
-await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, '/lig')]);
+const build = (dir, set = {}) =>
+  promisify(execFile)('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_LITE2_LEAGUE: '', VITE_LITE2_SHELL: '', ...set } });
+await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, { VITE_LITE2_LEAGUE: '/lig' }), process.env.SHELL_DIST || build(SHELL_DIST, { VITE_LITE2_SHELL: '1' })]);
 execFileSync('node', ['tools/run-node-script.mjs', 'apps/lite2-web/test/saves.ts', temp], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 const site = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
