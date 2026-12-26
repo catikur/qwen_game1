@@ -14840,7 +14840,7 @@ Android 14 emülatörü ilk haliyle arada bir kırmızıydı; üç nedeni de oyu
 donan ana ekranın kutusu, veriyi silen komuttan sonraki bir saniyede yeni açılan süreci
 de öldüren sistem ve kendini yenileyen Play Hizmetleri. Betik üçünü de hesaba katıyor:
 on taze emülatörün onu yeşil.
-Birim testleri 1795. Tarayıcı testinde dokuz yeni sahne; üç dilin bütün ekranları 360
+Birim testleri 1795. Tarayıcı testinde on yeni sahne; üç dilin bütün ekranları 360
 pikselde ve en büyük yazıyla taşmadan sığıyor. İlk açılış 339 KB (sınır 500).
 
 **Kalan.** Gerçek telefonda denenmedi: kare hızı, pil ve titreşimin hissi ölçülmedi.

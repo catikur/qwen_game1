@@ -72,6 +72,9 @@ function startLeague() {
   });
 }
 
+/** Oyuncunun haftalık gruptaki satırı; yıldızlarda ve özel liglerde de satırı var. */
+const IN_GROUP = '[data-group] [data-me]';
+
 /** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. `league` verilince `/lig/` o sunucuya gidiyor. */
 function serve(dist = DIST, league = null) {
   /** Sahnenin sunucuya oynattığı oyun: dosya adı → durum kodu ya da başka içerik. */
@@ -82,6 +85,8 @@ function serve(dist = DIST, league = null) {
       if (tricks.get('lig') === 'kopuk') return request.socket.destroy();
       const chunks = [];
       for await (const chunk of request) chunks.push(chunk);
+      // Tablolar geç geliyor: sayfa o arada elindekini gösteriyor.
+      if (tricks.get('lig') === 'yavas' && /^\/lig\/v2\/league\b/.test(request.url)) await new Promise((done) => setTimeout(done, 1000));
       const { host, connection, 'content-length': _, ...headers } = request.headers;
       const answer = await fetch(`${league.url}${request.url.slice('/lig'.length)}`, { method: request.method, headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) });
       return response.writeHead(answer.status, { 'content-type': 'application/json' }).end(Buffer.from(await answer.arrayBuffer()));
@@ -1365,9 +1370,12 @@ const SCENES = {
     await page.waitForSelector('.sheet [data-league]');
     scene.check(/Haftanın şehri/.test(await page.locator('.sheet').textContent()) && !/baştan başla/.test(await page.locator('.sheet').textContent()), 'haktaki menü: baştan başlamak yok, lige dönülüyor');
     await audit(scene, page, 'haktaki menü');
+    own.tricks.set('lig', 'yavas');
     await tap(page.locator('.sheet [data-league]'));
     await page.waitForSelector('[data-run="resume"]');
-    scene.check(/daha satmadı/.test(await page.locator('.ranks [data-me]').first().textContent()), 'başlayınca gruba giriyor, satışı gelene kadar sıfır yazmıyor');
+    // Yeni tablo gelene kadar sayfada oyuncunun tek satırı yıldızlarda.
+    scene.check(/daha satmadı/.test(await page.locator(IN_GROUP).textContent()), 'başlayınca gruba giriyor, satışı gelene kadar sıfır yazmıyor');
+    own.tricks.delete('lig');
     await audit(scene, page, 'sürüyor');
     await scene.shot(page, 'suruyor');
     await tap(page.locator('[data-run="resume"]'));
@@ -1379,11 +1387,11 @@ const SCENES = {
     await audit(scene, page, 'haftanın satışı');
     await scene.shot(page, 'satis');
     await tap(page.locator('.sheet .main'));
-    await page.waitForSelector('.ranks [data-me]');
+    await page.waitForSelector(IN_GROUP);
     scene.check(!(await page.locator('[data-run]').count()) && /Bugünkü hakkını kullandın/.test(await page.locator('#tab').textContent()), 'bugünkü hak bitti, oyuncu grubunda');
     await page.reload();
     await opened(page);
-    await openLeague(page, '.ranks [data-me]');
+    await openLeague(page, IN_GROUP);
     scene.check(!(await page.locator('[data-run]').count()), 'yenilemeden sonra da');
 
     // Sekme açıkken pazartesi oldu: sayfa yenilenmeden yeni haftanın şehri geliyor.
@@ -1404,7 +1412,7 @@ const SCENES = {
     await page.unroute(reply);
     await page.reload();
     await opened(page);
-    await openLeague(page, '.ranks [data-me]');
+    await openLeague(page, IN_GROUP);
 
     await page.waitForSelector('[data-form="create"]');
     await fill(page, 'create', 'Mahalle');
@@ -1441,7 +1449,7 @@ const SCENES = {
     await phone.waitForSelector('[data-tab="league"]');
     const [here, there] = [(await save()).holding, (await save(phone)).holding];
     scene.check(there.cities.length === 3 && there.capital === here.capital && there.masters.join() === here.masters.join(), `taşıma koduyla aynı holding ikinci cihazda (${there.cities.length} şehir, ${there.capital} sermaye)`);
-    await openLeague(phone, '.ranks [data-me]');
+    await openLeague(phone, IN_GROUP);
     await audit(scene, phone, 'küçük telefonda lig');
     await scene.shot(phone, 'kucuk');
     // Aynı ekran üç dilde, en büyük yazıyla: grup, özel lig, hesap.
@@ -1452,7 +1460,7 @@ const SCENES = {
       }, [KEY, code]);
       await phone.reload();
       await opened(phone);
-      await openLeague(phone, '.ranks [data-me]');
+      await openLeague(phone, IN_GROUP);
       await audit(scene, phone, `lig, ${code}`);
       for (const fold of await phone.locator('.fold summary').all()) await tap(fold);
       await audit(scene, phone, `lig, ${code}, açık`);
@@ -1491,7 +1499,7 @@ const SCENES = {
     await page.waitForSelector('.verdict');
     scene.check(JSON.parse(await saved(page)).run.sent === true, 'yenilemeden ve bağlandıktan sonra sonuç gitti');
     await tap(page.locator('.sheet .main'));
-    await page.waitForSelector('.ranks [data-me]');
+    await page.waitForSelector(IN_GROUP);
     // Sayfanın sunucusu da yok: oyun da lig sekmesi de önbellekten.
     await page.waitForFunction(async () => (await (await caches.open('cf-lite2-v1')).keys()).length > 5);
     await own.stop();
