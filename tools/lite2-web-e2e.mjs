@@ -2071,8 +2071,9 @@ const SCENES = {
     await scene.browser.startTracing(undefined, { categories: ['devtools.timeline'] });
     const seen = await Promise.all(['telefon', 'ağır telefon'].map(async (name) => {
       const context = await scene.context([390, 844]);
-      // Biriken sermaye saatle artıyor; ekran bu yüzden değişmesin. Zamanlayıcılar yürüyor.
-      await context.clock.setFixedTime(Date.now());
+      // Biriken sermaye saatle artıyor; ekran bu yüzden değişmesin. `context.clock` değil: CI'ın Playwright'ında
+      // (1.56) sahte saat, sayfa meşgulken kurulan zamanlayıcıları birden ateşliyor.
+      await context.addInitScript((now) => void (Date.now = () => now), Date.now());
       // Ağır telefon: holding kuruldu, ekrana gelmesi 3,5 sn sürüyor.
       await context.addInitScript(([name, busy]) =>
         new MutationObserver((_, self) => {
