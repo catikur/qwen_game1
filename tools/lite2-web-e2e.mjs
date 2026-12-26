@@ -2066,33 +2066,30 @@ const SCENES = {
    */
   async 'yeniden-boya'(scene) {
     // İz bütün tarayıcının (yan koldaki sahneler de içinde) ve yükte geç başlıyor: sayfalardan önce açılıyor,
-    // sonra her sayfanın yalnız kendi boyamaları sayılıyor.
+    // sonra her sayfanın yalnız kendi boyamaları sayılıyor. İşaretleri sayfa koyuyor: dışarıdan konan, meşgul
+    // makinede boyamalardan sonraya kalıyor.
     await scene.browser.startTracing(undefined, { categories: ['devtools.timeline'] });
     const seen = await Promise.all(['telefon', 'ağır telefon'].map(async (name) => {
       const context = await scene.context([390, 844]);
       // Biriken sermaye saatle artıyor; ekran bu yüzden değişmesin. Zamanlayıcılar yürüyor.
       await context.clock.setFixedTime(Date.now());
       // Ağır telefon: holding kuruldu, ekrana gelmesi 3,5 sn sürüyor.
-      if (name !== 'telefon') {
-        await context.addInitScript(() =>
-          new MutationObserver((_, self) => {
-            if (!document.querySelector('.sheet')) return;
-            self.disconnect();
-            for (const until = performance.now() + 3500; performance.now() < until; );
-          }).observe(document, { childList: true, subtree: true }),
-        );
-      }
+      await context.addInitScript(([name, busy]) =>
+        new MutationObserver((_, self) => {
+          if (!document.querySelector('.sheet')) return;
+          self.disconnect();
+          for (const until = performance.now() + busy; performance.now() < until; );
+          console.timeStamp(`${name} açıldı`);
+        }).observe(document, { childList: true, subtree: true }), [name, name === 'telefon' ? 0 : 3500]);
       const page = await scene.page(context, { save: 'dolu' });
-      const mark = (at) => page.evaluate((text) => console.timeStamp(text), `${name} ${at}`);
       await page.waitForSelector('.sheet');
-      await mark('açıldı');
-      await page.waitForTimeout(3800);
-      await mark('durdu');
-      await page.waitForTimeout(1500);
-      await mark('öne geldi');
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-      await page.waitForTimeout(1200);
-      await mark('bitti');
+      await page.waitForTimeout(5500);
+      await page.evaluate(async (name) => {
+        console.timeStamp(`${name} öne geldi`);
+        document.dispatchEvent(new Event('visibilitychange'));
+        await new Promise((done) => setTimeout(done, 2000));
+        console.timeStamp(`${name} bitti`);
+      }, name);
       const shot = await page.screenshot();
       await page.evaluate(() => document.body.removeAttribute('style'));
       const { frame } = (await (await context.newCDPSession(page)).send('Page.getFrameTree')).frameTree;
@@ -2100,11 +2097,14 @@ const SCENES = {
     }));
     const { traceEvents } = JSON.parse(await scene.browser.stopTracing());
     for (const { name, frame, same } of seen) {
-      const at = (text) => traceEvents.find((event) => event.name === 'TimeStamp' && event.args.data.message === `${name} ${text}`).ts;
-      const paints = (from, to) => traceEvents.filter((event) => event.name === 'Paint' && event.args.data.frame === frame && event.ts > from && event.ts < to).length;
-      scene.check(paints(at('açıldı') + 450_000, at('durdu')) > 0, `${name}: açılıştan sonra duran sayfa yeniden boyanıyor`);
-      scene.check(paints(at('durdu'), at('öne geldi')) === 0, `${name}: sonra duruyor`);
-      scene.check(paints(at('öne geldi'), at('bitti')) > 0, `${name}: öne gelince de yeniden boyanıyor`);
+      const at = (text) => traceEvents.find((event) => event.name === 'TimeStamp' && event.args.data.message === `${name} ${text}`).ts / 1000;
+      const [open, back, end] = [at('açıldı'), at('öne geldi'), at('bitti')];
+      const paints = traceEvents.filter((event) => event.name === 'Paint' && event.args.data.frame === frame).map((event) => event.ts / 1000);
+      const any = (from, to) => paints.some((ms) => ms > from && ms < to);
+      const when = `boyamalar: ${[...new Set(paints.map((ms) => Math.round(ms - open)))].join(' ')}; öne geliş ${Math.round(back - open)} ms`;
+      scene.check(any(open + 1000, back - 1000), `${name}: açılıştan sonra duran sayfa yeniden boyanıyor (${when})`);
+      scene.check(!any(back - 1000, back), `${name}: sonra duruyor`);
+      scene.check(any(back + 500, end), `${name}: öne gelince de yeniden boyanıyor`);
       scene.check(same, `${name}: ekranda izi yok`);
     }
   },
