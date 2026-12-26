@@ -260,6 +260,37 @@ test('başlangıç holdingindeki yıldızlar tabloya girmiyor; kaydı olan hesap
   assert.ok(pending(r.body.state, wild.server).amount <= 24 * rateOf(r.body.state));
 });
 
+test('daha çok şehir satmış başlangıç, sonra gelse de geçerli: eski yıldız ve lig yıldızı duruyor, bir kez', async () => {
+  const db = memoryDb();
+  // Önce varan cihaz: bir şehir satmış, ikincisi yarım.
+  const a = await player(db, NOW);
+  a.ops.push(['past', a.now, 90]);
+  a.city(1);
+  const { setup, moves } = a.city(2);
+  a.ops.pop();
+  const half = { setup, moves: moves.slice(0, 5) };
+  const first = await a.sync({ draft: half, draftAt: a.now });
+  assert.deepEqual([first.sold, first.state.past], [1, 90]);
+  // Lig açılmadan üç şehir satmış öbür cihaz, kendi köküyle.
+  const b = new Player(db, a.who, a.server);
+  for (const n of [1, 2, 3]) b.city(n);
+  const mine = { ...b.h, capital: 700 };
+  const later = { setup, moves: moves.slice(0, 9) };
+  const body = b.body({ ops: [['past', b.now, 37]], start: { holding: mine, root: 5 }, draft: later, draftAt: b.now, draftBase: 0, draftRoot: 5 });
+  const two = async () => (await call(db, b.server, 'POST', '/v2/sync', body, a.who)).body;
+  const got = await two();
+  assert.deepEqual([got.sold, got.root, got.state.capital, got.state.past, got.stars, got.draft], [3, 5, 700 + 1400, 90, first.stars, undefined]);
+  // Yanıtı kaybolan gönderimin tekrarı.
+  assert.deepEqual((await two()).state, got.state);
+  // İlk cihazın yarım şehri artık olmayan holdingin: daha yeni de olsa öbürününkini ezmiyor.
+  a.now += HOUR;
+  const back = await a.sync({ start: undefined, draft: half, draftAt: a.now, draftBase: first.draftAt });
+  assert.deepEqual([back.sold, back.root, back.draft], [3, 5, later]);
+  // Az satmış başlangıç bir şey değiştirmiyor.
+  const less = await a.sync({ start: { holding: { ...mine, cities: mine.cities.slice(0, 2), capital: 9e9 }, root: 6 } });
+  assert.deepEqual([less.sold, less.root, less.state.capital], [3, 5, 2100]);
+});
+
 test('sunucu ile oyunun modeli farklıysa 409 `model`: durum aynı, neden belli', async () => {
   const db = memoryDb();
   const p = await player(db, NOW);
@@ -290,7 +321,7 @@ test('bozuk istekler: kaydı olmayan hesap başlangıç göndermeli; bozuk günl
   for (const batch of [undefined, 'kısa', 5]) assert.deepEqual(await ask({ batch }), [400, 'batch']);
   for (const now of [undefined, 'x', 1e300]) assert.deepEqual(await ask({ now }), [400, 'now']);
   assert.deepEqual(await ask({ draft: { setup: {}, moves: [] }, draftAt: NOW }), [400, 'draft']);
-  for (const over of [{}, { draftAt: 'x' }, { draftAt: 1e300 }, { draftAt: NOW, draftBase: 'x' }]) assert.deepEqual(await ask({ draft: null, ...over }), [400, 'draft']);
+  for (const over of [{}, { draftAt: 'x' }, { draftAt: 1e300 }, { draftAt: NOW, draftBase: 'x' }, { draftAt: NOW, draftRoot: undefined }, { draftAt: NOW, draftRoot: -1 }]) assert.deepEqual(await ask({ draft: null, ...over }), [400, 'draft']);
   assert.deepEqual(await ask({ dolgu: 'x'.repeat(1_100_000) }), [413, 'body']);
   assert.equal(await rows(db, 'city_holdings'), 0);
   assert.equal((await call(db, NOW, 'POST', '/v2/sync', p.body())).status, 401);

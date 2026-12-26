@@ -4,7 +4,10 @@
 // Bir sayfa ancak bütün dosyalarıyla birlikte önbelleğe giriyor: ilk
 // açılıştan sonra ağ kesilse ya da sunucu hata verse de oyun açılıyor. Yeni
 // sürüm de ancak bütün dosyaları gelince açılıyor; gelmezse eskisi sürüyor.
-const CACHE = 'cf-lite2-v1';
+//
+// Önbelleğin adı oyunun adresinden: `/lite/` ile `/lite2/` birbirininkini silmiyor.
+const HOME = new URL(self.registration.scope).pathname;
+const CACHE = `cf-lite2:${HOME}`;
 
 /** Sayfanın ve stilinin andığı dosyalar (adları içerikleriyle değişiyor). */
 async function filesOf(html) {
@@ -44,12 +47,16 @@ self.addEventListener('install', (event) => {
       .then(() => self.skipWaiting()),
   );
 });
-// Aynı kökende ana oyun ve Lite da var: yalnız kendi eski önbellekleri siliniyor.
+/**
+ * Aynı kökende ana oyun da var: yalnız yerine geçtiklerimizinki siliniyor. Tur 130'dan önceki
+ * `cf-lite2-v1`; oyun `/lite/`'teyse eski Lite'ınki ve `/lite2/`'deki denemeninki.
+ */
+const old = (key) => key.startsWith('cf-lite2-') || (HOME.endsWith('/lite/') && (key.startsWith('cf-lite-') || key === `cf-lite2:${HOME.slice(0, -1)}2/`));
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('cf-lite2-') && key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(keys.filter(old).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   );
 });
@@ -77,7 +84,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   // Yalnız oyunun kendi sayfası; bir resim doğrudan açılınca o sayfa sanılmıyor.
-  const home = new URL(self.registration.scope).pathname;
-  if (request.mode === 'navigate' && [home, `${home}index.html`].includes(url.pathname)) return event.respondWith(open(event));
+  if (request.mode === 'navigate' && [HOME, `${HOME}index.html`].includes(url.pathname)) return event.respondWith(open(event));
   event.respondWith((async () => (await (await caches.open(CACHE)).match(request.url)) ?? fetch(request))());
 });

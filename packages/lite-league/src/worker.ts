@@ -7,11 +7,12 @@
 import { cron, handle, type Options } from './app';
 import { APPLE_ATTEST } from './attest';
 import { d1, type D1Like } from './db';
+import { cityAt } from './opening';
 
 interface Env {
   DB: D1Like;
   TURNSTILE_SECRET?: string;
-  /** `1`: Lite 2'nin ligi (`/v2/…`) oyunculara açık. Tur 130'daki geçişe kadar `0` (`wrangler.toml`). */
+  /** Lite 2'nin ligi (`/v2/…`): kapalı, açık ya da açılacağı pazartesi (`opening.ts`). */
   LITE2_LEAGUE?: string;
 }
 
@@ -30,14 +31,16 @@ function turnstile(secret: string): NonNullable<Options['turnstile']> {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const now = Date.now();
     const options: Options = {
       attest: APPLE_ATTEST,
-      city: { open: env.LITE2_LEAGUE === '1' },
+      city: cityAt(env.LITE2_LEAGUE, now),
       ...(env.TURNSTILE_SECRET ? { turnstile: turnstile(env.TURNSTILE_SECRET) } : {}),
     };
-    return handle(request, d1(env.DB), Date.now(), options);
+    return handle(request, d1(env.DB), now, options);
   },
   async scheduled(_event: unknown, env: Env): Promise<void> {
-    await cron(d1(env.DB), Date.now(), env.LITE2_LEAGUE === '1');
+    const now = Date.now();
+    await cron(d1(env.DB), now, cityAt(env.LITE2_LEAGUE, now));
   },
 };

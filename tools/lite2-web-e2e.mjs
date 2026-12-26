@@ -15,6 +15,8 @@
 // İngilizce ve Almanca bütün duraklar (taşma ve Türkçe kalmış yazı), dil seçimi.
 // Telefon kabuğu üçüncü bir yapımda (`VITE_LITE2_SHELL`), sahte Capacitor
 // köprüsüyle: geri tuşu, silinen deponun yedeği, bildirimler.
+// Eski Lite'tan geçiş: aynı adreste önce eski sayfa ve çalışanı, sonra yeni oyun;
+// hesap, yıldızlar, karşılama, eski önbellek, haritadaki anı.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
@@ -50,7 +52,11 @@ const DIST = process.env.DIST || join(temp, 'dist');
 const LEAGUE_DIST = process.env.LEAGUE_DIST || join(temp, 'dist-lig');
 const SHELL_DIST = process.env.SHELL_DIST || join(temp, 'dist-kabuk');
 const KEY = 'cf-lite2';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf' };
+/** Çevrimdışı önbelleğin adı (apps/lite2-web/public/sw.js). */
+const CACHE = 'cf-lite2:/lite2/';
+/** Eski Lite'ın tarayıcıya yazdığı anahtarlar: 37 yıldız. */
+const OLD = JSON.parse(readFileSync(new URL('../apps/lite2-web/test/eski-lite.json', import.meta.url), 'utf8'));
 
 /** Yerel lig sunucusu (packages/lite-league/test/local-server.ts); saati hep aynı haftanın çarşambasından başlıyor. */
 function startLeague() {
@@ -75,10 +81,11 @@ function startLeague() {
 /** Oyuncunun haftalık gruptaki satırı; yıldızlarda ve özel liglerde de satırı var. */
 const IN_GROUP = '[data-group] [data-me]';
 
-/** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. `league` verilince `/lig/` o sunucuya gidiyor. */
-function serve(dist = DIST, league = null) {
+/** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. `league` verilince `/lig/` o sunucuya gidiyor. Yanıttaki `dist` değişince aynı adreste başka yapım. */
+function serve(dist = DIST, league = null, place = '/lite2/') {
   /** Sahnenin sunucuya oynattığı oyun: dosya adı → durum kodu ya da başka içerik. */
   const tricks = new Map();
+  const site = { dist, tricks };
   const server = createServer(async (request, response) => {
     if (league && request.url.startsWith('/lig/')) {
       // Lig sunucusuna ulaşılamıyor.
@@ -91,15 +98,16 @@ function serve(dist = DIST, league = null) {
       const answer = await fetch(`${league.url}${request.url.slice('/lig'.length)}`, { method: request.method, headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) });
       return response.writeHead(answer.status, { 'content-type': 'application/json' }).end(Buffer.from(await answer.arrayBuffer()));
     }
-    const path = request.url.split('?')[0].replace(/^\/lite2\//, '') || 'index.html';
-    const file = join(dist, path);
+    const inside = request.url.startsWith(place);
+    const path = (inside && request.url.split('?')[0].slice(place.length)) || 'index.html';
+    const file = join(site.dist, path);
     const trick = tricks.get(path);
     if (typeof trick === 'number') return response.writeHead(trick, { 'content-type': 'text/html' }).end('sunucu hatası');
     if (trick) return response.writeHead(200, { 'content-type': TYPES[extname(file)], 'cache-control': 'no-cache' }).end(trick);
-    if (!request.url.startsWith('/lite2/') || !existsSync(file)) return response.writeHead(404).end();
+    if (!inside || !existsSync(file)) return response.writeHead(404).end();
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(file));
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ tricks, url: `http://127.0.0.1:${server.address().port}/lite2/`, stop: () => new Promise((done) => (server.close(done), server.closeAllConnections())) })));
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(Object.assign(site, { url: `http://127.0.0.1:${server.address().port}${place}`, stop: () => new Promise((done) => (server.close(done), server.closeAllConnections())) }))));
 }
 
 // ------------------------------------------------------------------ sahne
@@ -152,6 +160,10 @@ class Scene {
  */
 const opened = (page) => page.waitForFunction(() => document.querySelector('.play, .sheet') && !document.querySelector('.splash'), null, { timeout: 60_000 });
 const settled = (page) => page.waitForFunction(() => !document.querySelector('[data-busy]'), null, { timeout: 60_000 });
+/** Söz veren koşul (önbellek): `waitForFunction` onu bir kez soruyor, yanlış yanıtla dönüyor. */
+const until = async (page, fn, arg) => {
+  for (const end = Date.now() + 20_000; !(await page.evaluate(fn, arg)); await new Promise((done) => setTimeout(done, 100))) if (Date.now() > end) throw new Error(`gelmedi: ${fn}`);
+};
 const saved = (page) => page.evaluate((key) => localStorage.getItem(key), KEY);
 const stats = (page) => page.evaluate(() => document.querySelector('canvas').stats());
 /** Çizim durdu mu: tarayıcının art arda 30 karesinde sahne hiç çizilmedi. Saatle değil kareyle: takılan makine durmuş sayılmıyor. */
@@ -227,18 +239,18 @@ const flaws = (page) =>
     const name = (el) => `<${el.className || el.tagName.toLowerCase()}> "${el.textContent.trim().slice(0, 40)}"`;
     const all = (selector) => [...document.querySelectorAll(selector)].filter(seen);
     if (document.scrollingElement.scrollWidth > innerWidth) out.push(`sayfa yatay taşıyor: ${document.scrollingElement.scrollWidth}`);
-    for (const el of all('button:not([data-lot]), summary, input')) {
+    for (const el of all('button:not([data-lot]), summary, input, .links a')) {
       const box = el.getBoundingClientRect();
       if (box.width < 43.5 || box.height < 43.5) out.push(`küçük düğme ${Math.round(box.width)}×${Math.round(box.height)}: ${name(el)}`);
       if (!el.closest('.hand.many') && (box.left < -0.5 || box.right > innerWidth + 0.5)) out.push(`ekrandan taşan düğme: ${name(el)}`);
     }
-    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong'))
+    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong, .links a'))
       if (!(el instanceof SVGElement) && !el.matches('.face, .face *, i, i *, .ask p') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`yazı kutusundan taşıyor: ${name(el)}`);
     for (const card of all('.card')) {
       const [tag, tone] = ['.tag', '.tone'].map((one) => card.querySelector(one)?.getBoundingClientRect());
       if (tag && tone && tag.right > tone.left - 2) out.push(`etiket rengin üstünde: ${name(card)}`);
     }
-    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li, .league, .line, .club, .ranks li, .fold')) {
+    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li, .league, .line, .club, .ranks li, .fold, .links')) {
       const kids = [...parent.children].filter((el) => seen(el) && !el.matches('.tag, .tone, .face, .card .price, .foot, .desk, .fund i')).map((el) => [el, el.getBoundingClientRect()]);
       for (const [a, p] of kids) for (const [b, q] of kids) if (a !== b && a.compareDocumentPosition(b) & 4 && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`üst üste: ${name(a)} ve ${name(b)}`);
     }
@@ -1315,7 +1327,7 @@ const SCENES = {
     scene.base = own.url;
     const page = await scene.page(await scene.context([390, 844], { serviceWorkers: 'allow' }), { quiet: true });
     await page.evaluate(() => navigator.serviceWorker.ready);
-    await page.waitForFunction(async (home) => !!(await (await caches.open('cf-lite2-v1')).match(home)), own.url);
+    await until(page, async ([name, home]) => !!(await caches.match(home, { cacheName: name })), [CACHE, own.url]);
     // Bir dosya doğrudan açılınca, sunucu hata verince ve yarım yüklenen sürümde de elde çalışan oyun kalıyor.
     const html = readFileSync(join(DIST, 'index.html'), 'utf8');
     await page.goto(`${own.url}icon.png`);
@@ -1501,7 +1513,7 @@ const SCENES = {
     await tap(page.locator('.sheet .main'));
     await page.waitForSelector(IN_GROUP);
     // Sayfanın sunucusu da yok: oyun da lig sekmesi de önbellekten.
-    await page.waitForFunction(async () => (await (await caches.open('cf-lite2-v1')).keys()).length > 5);
+    await until(page, async (name) => (await caches.has(name)) && (await (await caches.open(name)).keys()).length > 5, CACHE);
     await own.stop();
     await page.goto(`${own.url}?tekrar`);
     await opened(page);
@@ -1510,6 +1522,113 @@ const SCENES = {
     await audit(scene, page, 'çevrimdışı');
     await scene.shot(page, 'cevrimdisi');
     league.stop();
+  },
+
+  /** Geçiş günü: aynı adreste eski oyun, sonra yeni yapım (docs/LITE-2-TASARIMI.md §7). */
+  async gecis(scene) {
+    const league = await startLeague();
+    const own = await serve(join(ROOT, 'tools/fixtures/lite1'), league, '/lite/');
+    scene.base = own.url;
+    const made = await (await fetch(`${league.url}/v1/players`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ platform: 'web', name: 'Atilla' }) })).json();
+    const keys = { ...OLD, 'lite.league.account': JSON.stringify({ id: made.id, token: made.token, name: 'Atilla' }) };
+    const page = await scene.page(await scene.context([360, 640], { serviceWorkers: 'allow' }), { quiet: true, ready: false });
+    await page.evaluate(async (all) => {
+      for (const [key, text] of Object.entries(all)) localStorage.setItem(key, text);
+      await caches.open('capitalforge-ana-oyun');
+      await caches.open('cf-lite2-v1');
+      await caches.open('cf-lite2:/lite2/');
+      await navigator.serviceWorker.ready;
+    }, keys);
+    await page.goto(own.url);
+    await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite-v1' })), own.url);
+
+    own.dist = LEAGUE_DIST;
+    await page.goto(own.url);
+    await opened(page);
+    const text = await page.locator('.sheet').textContent();
+    scene.check(/baştan kuruldu/.test(text) && /37 yıldız/.test(text) && /870/.test(text) && /özel liglerin/.test(text), 'eski oyuncunun ilk açılışı: ne değişti, 37 yıldız, 870 sermaye, hesabı');
+    await audit(scene, page, 'karşılama');
+    await scene.shot(page, 'karsilama');
+    await page.waitForFunction((key) => ((save) => save.link && !save.link.start && !save.link.batch && save.holding.past === 37)(JSON.parse(localStorage.getItem(key))), KEY);
+    scene.check(JSON.parse(await saved(page)).link.id === made.id, 'aynı hesapla sunucuda, yeni hesap açılmadı');
+    scene.check(await page.evaluate((all) => Object.entries(all).every(([key, text]) => localStorage.getItem(key) === text), keys), 'eski oyunun anahtarları olduğu gibi');
+    await tap(page.locator('.sheet .main'));
+    await page.waitForSelector('.lesson');
+    await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite2:/lite/' })), own.url);
+    await until(page, async () => !(await caches.keys()).includes('cf-lite-v1'));
+    scene.check((await page.evaluate(async () => (await caches.keys()).sort().join())) === 'capitalforge-ana-oyun,cf-lite2:/lite/', 'eski oyunun ve denemenin önbellekleri gitti, ana oyununki duruyor');
+    await own.stop();
+    await page.goto(`${own.url}?tekrar`);
+    await opened(page);
+    scene.check((await page.locator('.lesson').count()) === 1 && (await page.locator('.sheet').count()) === 0, 'ağ yokken yeni oyun açılıyor, karşılama bir daha gelmiyor');
+    league.stop();
+  },
+
+  /** Karşılama ve haritadaki anı: üç dil, en büyük yazı, dar ekran; yeni oyunu önceden denemiş oyuncu. */
+  async 'gecis-dil'(scene) {
+    const league = await startLeague();
+    const own = await serve(LEAGUE_DIST, league, '/lite/');
+    scene.base = own.url;
+    const { 'lite.league.account': _, ...keys } = OLD;
+    for (const lang of ['tr', 'en', 'de']) {
+      const context = await scene.context([360, 640]);
+      const settings = JSON.stringify({ ...JSON.parse(OLD['lite.settings']), language: lang, textSize: 'larger' });
+      await context.addInitScript((all) => sessionStorage.getItem('eski') ?? (Object.entries(all).forEach(([key, text]) => localStorage.setItem(key, text)), sessionStorage.setItem('eski', '1')), { ...keys, 'lite.settings': settings });
+      const page = await scene.page(context);
+      await page.waitForSelector('.moved');
+      scene.check((await page.locator('html').getAttribute('lang')) === lang && (await page.locator('html').getAttribute('data-text')) === '2', `${lang}: eski ayarın dili ve yazı boyu`);
+      await audit(scene, page, `karşılama ${lang}`);
+      await scene.shot(page, `karsilama-${lang}`);
+      const box = await page.locator('.sheet .main').boundingBox();
+      scene.check(box.y >= 0 && box.y + box.height <= 640, `${lang}: düğme en büyük yazıda da ekranda`);
+      await tap(page.locator('.sheet .main'));
+      await tap(page.locator('.round'));
+      const links = page.locator('.links a');
+      await links.last().scrollIntoViewIfNeeded();
+      await audit(scene, page, `menü ${lang}`);
+      await scene.shot(page, `menu-${lang}`);
+      const [mail, ...pages] = await links.evaluateAll((list) => list.map((a) => a.getAttribute('href')));
+      scene.check(mail.startsWith('mailto:info@conforcus.com?subject=') && /CapitalForge%20Lite%20\d+\.\d+\.\d+/.test(mail) && pages.join() === `support.html#${lang},privacy.html#${lang}`, `${lang}: menüde sorun bildir, destek ve gizlilik`);
+      const [opened] = await Promise.all([context.waitForEvent('page'), tap(links.last())]);
+      await opened.waitForLoadState();
+      const top = await opened.locator(`#${lang}`).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+      scene.check(/privacy\.html/.test(opened.url()) && Math.abs(top) < 40, `${lang}: gizlilik sayfası o dilin bölümünde açılıyor`);
+    }
+    const context = await scene.context([360, 640]);
+    await context.addInitScript((all) => sessionStorage.getItem('eski') ?? (Object.entries(all).forEach(([key, text]) => localStorage.setItem(key, text)), sessionStorage.setItem('eski', '1')), keys);
+    const page = await scene.page(context, { save: 'uc-sehir' });
+    await page.waitForSelector('.moved');
+    await page.keyboard.press('Escape');
+    await tap(page.locator('[data-tab="atlas"]'));
+    const last = page.locator('.atlas li').last();
+    await last.scrollIntoViewIfNeeded();
+    scene.check(/İlk holding.*37.*saatte 2/.test(await last.textContent()), 'haritada en sonda ilk holding: 37 yıldız, saatte 2');
+    await audit(scene, page, 'harita');
+    await scene.shot(page, 'harita');
+    await own.stop();
+    league.stop();
+  },
+
+  /** Gizlilik, destek ve hesap silme: dar ve geniş ekranda, açık ve koyu; çalışan (sw.js) onları oyunun yerine koymuyor. */
+  async sayfalar(scene) {
+    const own = await serve(LEAGUE_DIST, null, '/lite/');
+    scene.base = own.url;
+    const page = await scene.page(await scene.context([360, 640], { serviceWorkers: 'allow' }), { quiet: true });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite2:/lite/' })), own.url);
+    for (const name of ['privacy', 'support', 'delete-account'])
+      for (const [wide, dark] of [[360, false], [1200, true]]) {
+        await page.setViewportSize({ width: wide, height: 800 });
+        await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
+        await page.goto(`${own.url}${name}.html`);
+        const look = await page.evaluate(() => ({ over: document.scrollingElement.scrollWidth - innerWidth, title: document.title, parts: document.querySelectorAll('section[id]').length, styled: getComputedStyle(document.querySelector('main')).display }));
+        scene.check(look.over <= 0 && look.parts === 3 && look.styled === 'grid', `${name} ${wide} px: taşma yok, üç dil (${look.title})`);
+        await scene.shot(page, `${name}-${wide}`);
+      }
+    await page.goto(own.url);
+    await opened(page);
+    scene.check(true, 'oyun yine açılıyor');
+    await own.stop();
   },
 
   async 'lig-kapali'(scene) {
@@ -1524,6 +1643,11 @@ const SCENES = {
     scene.check(asked.every((path) => /^\/lite2\/(assets\/|icon|manifest|index|$)/.test(path)), `sunucuya istek yok (${asked.length} dosya)`);
     const code = readdirSync(join(DIST, 'assets')).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DIST, 'assets', file), 'utf8')).join('');
     scene.check(!/v2\/sync|v1\/leagues/.test(code), 'lig sunucusunun yolları pakette yok');
+    // Geçişe kadar `/lite2/` eski oyunun kaydına bakmıyor, hesabı anlatan sayfaları göstermiyor.
+    scene.check(!code.includes('lite.save'), 'ligsiz yapımda eski oyunun kaydını okuyan kod yok');
+    await tap(page.locator('.sheet button', { hasText: 'Menü' }));
+    await page.waitForSelector('[data-choice="sound"]');
+    scene.check(!(await page.locator('.links').count()), 'ligsiz yapımın menüsünde gizlilik bağı yok');
   },
 
   /** Telefon kabuğu: Capacitor'ın köprüsü sahte, eklentilerin kendisi gerçek. */

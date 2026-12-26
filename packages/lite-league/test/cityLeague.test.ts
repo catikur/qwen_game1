@@ -192,7 +192,7 @@ test('hafta dönümü: ilk beş çıkıyor, son beş iniyor; bugünkü Lite\'ın
   assert.deepEqual(table.group.map((row: { move: number }) => row.move), [1, 1, 1, 1, 1, 0, 0, -1, -1, -1, -1, -1]);
 
   const monday = Date.UTC(2027, 0, 11, 0, 5);
-  for (let n = 0; n < 3; n++) await weekly(db, monday + n * HOUR, true);
+  for (let n = 0; n < 3; n++) await weekly(db, monday + n * HOUR, OPEN.city);
   const division = async (p: Account) => (await db.first<{ division: number }>('SELECT division FROM players WHERE id = ?', p.id))!.division;
   assert.deepEqual(await Promise.all(people.map((p) => division(p.who))), [0, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2]);
   assert.equal(await division(lite), 1);
@@ -205,9 +205,9 @@ test('dört haftadan eski hakların satırları siliniyor, yenileri duruyor', as
   const db = memoryDb();
   const p = await ready(db, 'Atilla');
   await play(db, NOW, p.who, GAMES[4]!.moves);
-  await weekly(db, NOW + 14 * DAY, true);
+  await weekly(db, NOW + 14 * DAY, OPEN.city);
   assert.equal((await db.all('SELECT 1 FROM city_runs')).length, 1);
-  await weekly(db, NOW + 35 * DAY, true);
+  await weekly(db, NOW + 35 * DAY, OPEN.city);
   assert.equal((await db.all('SELECT 1 FROM city_runs')).length, 0);
   assert.equal((await db.all('SELECT 1 FROM city_scores')).length, 1);
 });

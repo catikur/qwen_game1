@@ -321,6 +321,10 @@ export const turkish = {
   fashionToday: (color: string) => `Bugün moda: ${color}`,
   fashionTomorrow: (color: string) => `Yarın moda: ${color}`,
   menu: 'Menü',
+  /** Menünün altındaki bağlar ve hazır e-posta (report.ts). */
+  report: { open: 'Sorun bildir', subject: 'CapitalForge Lite: sorun', prompt: 'Ne yaptın, ne oldu, ne bekliyordun?', lang: 'Dil', account: 'Hesap', none: 'yok' },
+  support: 'Destek',
+  privacy: 'Gizlilik',
 
   pickCard: 'Bir kart seç',
   tapLot: 'Arsaya dokun',
@@ -491,6 +495,20 @@ export const turkish = {
   start: 'Başla',
   otherCity: 'Başka şehir seç',
 
+  /** Eski oyundan gelen oyuncu: ilk açılıştaki sayfa ve haritadaki anı. */
+  moved: {
+    title: 'Lite baştan kuruldu',
+    text: 'Artık şehri sen kuruyorsun: kartını seç, arsaya kur, zinciri tamamla, şehri sat.',
+    account: 'Lig hesabın, bölümün ve özel liglerin yerinde.',
+    stars: (n: number) => `Eski holdingin ${count(n)} yıldızıyla haritanda.`,
+    city: 'Eski şehrin haritanda.',
+    pays: (n: number) => `Sattığın şehirlerle birlikte saatte ${count(n)} sermaye kazandırır.`,
+    capital: 'başlangıç sermayesi. Holdinginde yeni yollar açar.',
+    first: 'İlk şehrini kur',
+    on: 'Devam et',
+  },
+  past: 'İlk holding',
+
   welcome: 'Tekrar hoş geldin',
   whileAway: 'sermaye birikti. Seçince senin olur.',
   capitalNow: 'Hemen sermayene eklenir.',
@@ -592,6 +610,7 @@ export const turkish = {
     starsMine: (rank: number, stars: number) => `Senin yerin ${rank}., ${stars} yıldızla.`,
 
     account: 'Hesap ve cihazlar',
+    id: (id: string) => `Hesap kimliği: ${id}`,
     rename: 'Adını değiştir',
     renameGo: 'Kaydet',
     move: 'Oyununu başka cihaza taşı',

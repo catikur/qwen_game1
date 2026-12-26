@@ -32,6 +32,7 @@ import type { Kit } from './league';
 import { MiniCity } from './mini';
 import { FAMILY_COLOR } from './scene/buildings';
 import { portraitKey } from './scene/stage';
+import type { Old } from './old';
 import type { Session } from './session';
 import { NoticeAsk } from './Bell';
 import { Sheet } from './Sheets';
@@ -158,6 +159,9 @@ export function Masters({ h }: { h: Holding }) {
 }
 
 // ------------------------------------------------------------------ harita
+/** Eski oyundan gelen holdingin resmi: tahtası bilinmeyen şehir. */
+const PAST = { look: '', size: 'town', stars: 3 } as const;
+
 export function Atlas({ h }: { h: Holding }) {
   return (
     <>
@@ -171,6 +175,14 @@ export function Atlas({ h }: { h: Holding }) {
             <span>{tr.hourly(dividend(city))}</span>
           </li>
         ))}
+        {h.past !== null && (
+          <li>
+            <MiniCity city={PAST} />
+            <strong>{tr.past}</strong>
+            {h.past > 0 && <span className="tiny" role="img" aria-label={tr.stars(h.past)}><Star on />{count(h.past)}</span>}
+            <span>{tr.hourly(HOLDING.past.hourly)}</span>
+          </li>
+        )}
       </ul>
     </>
   );
@@ -262,6 +274,20 @@ export function Back({ h, amount, onPick }: { h: Holding; amount: number; onPick
           <span>{tr.help[EVENTS[id]]}.{h.help && ` ${tr.helpReplaced}`}</span>
         </button>
       </div>
+    </Sheet>
+  );
+}
+
+/** Eski oyunun oyuncusu ilk açılışta (old.ts). `first`: sırada ilk şehri var. */
+export function Moved({ old, first, onClose }: { old: Old; first: boolean; onClose: () => void }) {
+  return (
+    <Sheet title={tr.moved.title} tone="moved" onClose={onClose}>
+      <MiniCity city={PAST} />
+      <p>{tr.moved.text}</p>
+      <p>{old.stars > 0 ? tr.moved.stars(old.stars) : tr.moved.city} {tr.moved.pays(HOLDING.past.hourly)}</p>
+      <p className="earned"><Capital x={old.capital} /> {tr.moved.capital}</p>
+      {old.account && <p>{tr.moved.account}</p>}
+      <div className="buttons"><button className="main" onClick={onClose}>{first ? tr.moved.first : tr.moved.on}</button></div>
     </Sheet>
   );
 }

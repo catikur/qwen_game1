@@ -447,7 +447,9 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
 - **Sunucu ile cihaz sermayede ayrışırsa** sunucunun hesabı geçerli, ama açılmış
   bir şey geri alınmaz ve oynanmış şehir silinmez; sermaye en az sıfıra iner. İki
   cihazda oynanınca sunucuya önce varan durur, ötekinin bekleyen hamleleri onun
-  üstüne uygulanır (bugünkü kural).
+  üstüne uygulanır (bugünkü kural). İki cihaz hesaba bağlanmadan ayrı ayrı oynadıysa
+  daha çok şehir satmış olanın holdingi durur, eşitlikte önce varanınki (Tur 130a).
+  Yarım şehir kendi holdingiyle gider: bırakılan holdinginki sunucudakini ezmez.
 - **Kural değişince** haftanın şehri başladığı kuralla biter: kural paketi bir
   önceki sürümü de taşır, yeni kural lige pazartesi girer. Holdingde yarım kalan
   şehir de başladığı kuralla biter. İki sürümden eski bir yarım şehir kaldığı
@@ -482,6 +484,17 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
   sermayesi verir; yeni yıldız tablosuna girmez. Eski oyunda iki günde 146 yıldız
   toplanabiliyordu, yenide bir şehir en çok üç veriyor: toplansalar tablo hiç
   kapanmazdı. Eski şehir haritada bir anı olur ve küçük bir kâr payı öder.
+  Sayılar (Tur 130a): sermaye 500, her yıldız için 10 daha, en çok 2.000; kâr payı
+  saatte 2 (tek yıldızlı kasaba kadar), ilk satıştan sonra işler. Eski oyunda dört
+  görevi bitirmiş ya da bir şehir satmış oyuncu eski oyuncu sayılır.
+- **Oyuncunun gördüğü:** ilk açılışta tek sayfa: ne değişti, eski holdingi nerede, kaç
+  sermayesi var, hesabı duruyor mu. Dili, yazı boyu, renkleri, sesi, titreşimi ve
+  hareket ayarı da gelir (yeni oyunda hamle yapmadıysa ve ayara dokunmadıysa). Yarım
+  kalan `/lite2/` şehri ezilmez. Aynı hesabın ikinci cihazında sermaye bir daha
+  verilmez; onun eski kaydında daha çok yıldız varsa yalnız farkı eklenir.
+- **Açılış günü sunucuda yazılır** (`LITE2_LEAGUE = "2027-01-04"` gibi): sunucu bir kez,
+  önceden dağıtılır, pazartesi 00:00 UTC'de kendisi açılır. O andan sonra bölümleri
+  yalnız yeni lig değiştirir; eski oyunda açık kalan sekme değiştirmez.
 - Eski kayıt silinmez, yeni kayıt ayrı yerde durur. Geri dönüş oyuncunun seçeneği
   değil, bizim emniyetimiz: ciddi bir sorunda eski sürüm depo geçmişinden yeniden
   dağıtılır ve kaldığı yerden açılır. Bu emniyet geçişten sonra 90 gün sürer.
@@ -504,7 +517,7 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
 
 ## 9. Yapım sırası
 
-Her satır bir tur ve bir PR.
+Her satır bir tur ve bir PR; son tur dört parça.
 
 | Tur | İş | Bitti sayılır |
 |---|---|---|
@@ -517,7 +530,10 @@ Her satır bir tur ve bir PR.
 | **127** | **Oyuncu denemesi ve ayar** | Kullanıcı oynadı; 26 Aralık 2026'da **devam** dedi. Başka kişilerin oynadığı doğrulanmadı |
 | 128 | Haftanın şehri ve sunucu: doğrulama, bölümler, özel ligler, eşitleme | Yerel sunucuyla uçtan uca; dağıtım onayla |
 | 129 | iPhone ve Android paketi, bildirimler, üç dil, erişilebilirlik | İki paket CI'da derleniyor, kareler çıkıyor |
-| 130 | Geçiş: `/lite/`, kayıt taşıma, mağaza metinleri, eskisinin kaldırılması; Faz 16 raporu | Eski kayıt yeni oyunda açılıyor |
+| 130a | Geçişin hazırlığı: eski holding, açılış günü, karşılama, çevrimdışı önbellek, gizlilik ve destek sayfaları | Eski kayıt yeni oyunda açılıyor; oyuncu daha bir şey görmüyor |
+| 130b | Geçiş günü: `/lite/` yeni oyun, `/lite2/` oraya yönleniyor, vitrin; Faz 16 raporu | Kullanıcının seçtiği pazartesi, sunucu onayla dağıtıldıktan sonra |
+| 130c | Mağaza metni ve görselleri üç dilde, gönderim yeni pakete, pakette lig, yedek kuralı | İki mağazanın iç testinde yeni oyun |
+| 130d | Eski Lite'ın kodu depodan kalkıyor | Hiçbir iş akışı ona bakmıyor |
 
 Tur 127 bir duraktı: insanlar dönmüyorsa lig ve mağaza turlarına geçilmeyecekti.
 Kullanıcı oynayıp devam kararı verdi. §8'in iki insan ölçüsü (ikinci şehir, ertesi

@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { LITE2_MODEL, WEEK, newGame, weekCity } from '@capital/lite2-model';
 import { handle } from '../../../packages/lite-league/src/app';
 import { Fail } from '../src/league/api';
+import { ACCOUNT, type Shelf } from '../src/keep';
+import { meetOld } from '../src/old';
+import saved from './eski-lite.json';
 import { FakeDisk, HOUR, idleMoves } from './fake';
 import { DAY, Device, NOW, Net, at, kind, row } from './server';
 
@@ -479,5 +482,118 @@ describe('ligler', () => {
     a.sync.subscribe(() => seen.push(a.sync.state.busy));
     await a.sync.refresh();
     assert.ok(seen.includes(true) && seen.at(-1) === false);
+  });
+});
+
+describe('eski oyundan gelen hesap', () => {
+  /** Eski oyunun hesabı sunucuda; iki cihazda da eski kayıt duruyor. `before`: yeni oyunda, hesaba bağlanmadan oynadığı. */
+  async function old(): Promise<{ net: Net; id: string; device: (root: number, stars?: number, before?: (one: Device) => void) => Device }> {
+    const net = new Net();
+    const request = new Request('https://lig.test/v1/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ platform: 'web', name: 'Atilla' }) });
+    const { id, token } = (await (await handle(request, net.db, NOW - DAY)).json()) as { id: string; token: string };
+    const account = JSON.stringify({ id, token, name: 'Atilla' });
+    const device = (root: number, stars = 37, before?: (one: Device) => void): Device => {
+      const one = new Device(net, root);
+      one.sync.stop();
+      before?.(one);
+      one.timer.due = [];
+      const save = JSON.parse((saved as Record<string, string>)['lite.save']!) as { state: object };
+      const keep: Record<string, string> = { ...(saved as Record<string, string>), 'lite.save': JSON.stringify({ ...save, state: { ...save.state, stars } }), 'lite.league.account': account };
+      const shelf: Shelf = {
+        getItem: (key) => (key === ACCOUNT ? one.keys.text : (keep[key] ?? null)),
+        setItem: (key, text) => void (key === ACCOUNT ? (one.keys.text = text) : (keep[key] = text)),
+        removeItem: () => undefined,
+      };
+      meetOld(one.session, () => shelf);
+      one.start();
+      return one;
+    };
+    return { net, id, device };
+  }
+
+  test('sunucuda holdingi yok: cihazınki gidiyor, adı duruyor', async () => {
+    const { net, id, device } = await old();
+    const a = device(1);
+    await a.wait();
+    const [saved2] = await row(net);
+    assert.deepEqual([JSON.parse(saved2!.state).past, JSON.parse(saved2!.state).capital, saved2!.sold, a.session.link!.id, a.api.account!.name], [37, 870, 0, id, 'Atilla']);
+    assert.equal(net.count('POST /v2/players'), 0);
+  });
+
+  test('ikinci cihaz birincinin holdingini ve yarım şehrini alıyor; sermaye bir kez', async () => {
+    const { net, device } = await old();
+    const a = device(1);
+    a.city();
+    a.session.open(a.session.offers()[0]!);
+    a.idle(5);
+    await a.sync.push();
+    const { capital } = a.session.holding;
+    const b = device(2);
+    await b.sync.push();
+    assert.deepEqual([b.session.sold.length, b.session.holding.capital, b.session.holding.past, b.session.game], [1, capital, 37, a.session.game]);
+    await a.sync.push();
+    assert.deepEqual([a.session.holding.capital, JSON.parse((await row(net))[0]!.draft!).moves.length], [capital, 5]);
+  });
+
+  /** Altı şehir satmış, yedincisi yarım. */
+  const six = (one: Device): void => {
+    one.cities(6);
+    one.session.open(one.session.offers()[0]!);
+    one.idle(8);
+  };
+  const facts = ({ session }: Device) => [session.sold.length, session.holding.capital, session.holding.past, session.game];
+
+  test('iki cihazda hesaba bağlanmadan oynanmış: çok şehirli holding yarım şehriyle kalıyor, önce varan hangisi olursa olsun', async () => {
+    for (const first of ['boş', 'dolu']) {
+      const { net, device } = await old();
+      const [a, b] = [device(1), device(2, 37, six)];
+      const full = facts(b);
+      assert.deepEqual([full[0], b.session.game?.phase !== 'end'], [6, true]);
+      for (const one of first === 'boş' ? [a, b, a] : [b, a, b]) await one.sync.push();
+      assert.deepEqual([facts(a), facts(b), (await row(net)).map((one) => one.sold)], [full, full, [6]], first);
+    }
+  });
+
+  test('ilk yanıttan önce açılan ilk şehir, hesabın yarım şehrini ezmiyor: ağ yokken de istek yoldayken de', async () => {
+    for (const when of ['ağ yokken', 'yoldayken']) {
+      const { net, device } = await old();
+      const a = device(1);
+      six(a);
+      await a.sync.push();
+      const before = facts(a);
+      const b = device(2);
+      at(net, NOW + 60_000, a, b);
+      if (when === 'yoldayken') net.between = () => b.idle(3);
+      else {
+        net.down = true;
+        await b.sync.push();
+        b.idle(3);
+        net.down = false;
+      }
+      await b.sync.push();
+      for (const one of [b, a]) await one.sync.push();
+      assert.deepEqual([facts(b), facts(a), JSON.parse((await row(net))[0]!.draft!).moves.length], [before, before, 8], when);
+    }
+  });
+
+  test('eski kaydı bayat cihaz önce vardı: çok yıldızlının farkı ekleniyor, iki kez değil', async () => {
+    const { net, device } = await old();
+    const [stale, phone] = [device(1, 5), device(2, 146)];
+    for (const one of [stale, phone, stale, phone]) await one.sync.push();
+    for (const one of [stale, phone]) assert.deepEqual([one.session.holding.past, one.session.holding.capital], [146, 1960]);
+    assert.equal(JSON.parse((await row(net))[0]!.state).capital, 1960);
+  });
+
+  test('eski hesap sunucuda silinmiş: holding cihazda; yeni hesap ilk satışla açılıyor', async () => {
+    const { net, id, device } = await old();
+    await net.db.run('DELETE FROM players WHERE id = ?', id);
+    const a = device(1);
+    await a.sync.push();
+    await a.wait();
+    assert.deepEqual([a.session.holding.past, a.session.holding.capital, a.api.account, a.sync.state.trouble, net.count('POST /v2/players')], [37, 870, null, null, 0]);
+    a.city();
+    await a.wait();
+    assert.ok(a.api.account && a.api.account.id !== id);
+    assert.deepEqual([JSON.parse((await row(net))[0]!.state).past, (await row(net))[0]!.sold], [37, 1]);
   });
 });

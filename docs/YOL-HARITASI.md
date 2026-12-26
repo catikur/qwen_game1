@@ -1107,7 +1107,12 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   - iPhone ve Android paketi aynı koddan; CI'da derleniyor ve üç dilde açılıyor.
   - Türkçe, İngilizce, Almanca; üç yerel bildirim; renk körlüğü paleti.
   - Kaydın telefonda yedeği. Mağazaya gönderim yok.
-- Sırada (belgenin §9'u): 130 geçiş ve Faz 16 raporu.
+- **Tur 130a · Geçişin hazırlığı** — #162. Oyuncu daha bir şey görmüyor.
+  - Eski yıldızlar "İlk holding" oluyor: bir kez 500–2.000 sermaye, saatte 2 kâr payı.
+  - Karşılama sayfası; hesap, dil ve ayarlar da geliyor, eski kayda yazılmıyor.
+  - Sunucunun açılış günü, adrese göre önbellek, gizlilik ve destek sayfaları.
+- Sırada (belgenin §9'u): 130b geçiş günü ve Faz 16 raporu, 130c mağaza, 130d eski
+  Lite'ın kodu.
 
 ## Her fazda sürecek işler
 

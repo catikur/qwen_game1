@@ -306,6 +306,9 @@ export const german: Text = {
   fashionToday: (color) => `In Mode: ${color}`,
   fashionTomorrow: (color) => `Morgen: ${color}`,
   menu: 'Menü',
+  report: { open: 'Problem melden', subject: 'CapitalForge Lite: Problem', prompt: 'Was hast du getan, was ist passiert, was hast du erwartet?', lang: 'Sprache', account: 'Konto', none: 'keins' },
+  support: 'Support',
+  privacy: 'Datenschutz',
 
   pickCard: 'Wähl eine Karte',
   tapLot: 'Tipp auf einen Bauplatz',
@@ -469,6 +472,19 @@ export const german: Text = {
   start: 'Los geht’s',
   otherCity: 'Andere Stadt wählen',
 
+  moved: {
+    title: 'Lite, ganz neu gebaut',
+    text: 'Jetzt baust du die Stadt selbst: Karte wählen, auf einem Bauplatz bauen, Kette schließen, Stadt verkaufen.',
+    account: 'Dein Ligakonto, deine Liga und deine privaten Ligen sind noch da.',
+    stars: (n) => `Deine alte Holding steht mit ${count(n)} ${n === 1 ? 'Stern' : 'Sternen'} auf deiner Karte.`,
+    city: 'Deine alte Stadt steht auf deiner Karte.',
+    pays: (n) => `Zusammen mit deinen verkauften Städten bringt sie ${count(n)} Kapital pro Stunde.`,
+    capital: 'Startkapital. Es öffnet neue Wege in deiner Holding.',
+    first: 'Erste Stadt bauen',
+    on: 'Weiter',
+  },
+  past: 'Erste Holding',
+
   welcome: 'Willkommen zurück',
   whileAway: 'Kapital ist zusammengekommen. Nach deiner Wahl gehört es dir.',
   capitalNow: 'Kommt sofort zu deinem Kapital.',
@@ -569,6 +585,7 @@ export const german: Text = {
     starsMine: (rank, stars) => `Du bist auf Platz ${rank} mit ${plural(stars, 'Stern', 'Sternen')}.`,
 
     account: 'Konto und Geräte',
+    id: (id) => `Konto-ID: ${id}`,
     rename: 'Namen ändern',
     renameGo: 'Speichern',
     move: 'Spiel auf ein anderes Gerät bringen',

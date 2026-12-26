@@ -13,6 +13,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { openingOf } from '../src/opening';
 
 /** Testler geçici dizine paketlenip koşuyor: depo kökünü çalışma dizininden bul. */
 function repoRoot(): string {
@@ -122,6 +123,11 @@ test('dağıtım: main\'e birleşmek canlıya kendiliğinden dağıtmıyor; elle
 function job(workflow: string, name: string): string {
   return workflow.split(new RegExp(`^  ${name}:\\s*$`, 'm'))[1]?.split(/^  \S/m)[0] ?? '';
 }
+
+test('dağıtım: Lite 2 liginin ayarı ya kapalı ya da sunucunun tanıdığı bir açılış günü (Tur 130)', () => {
+  const setting = /^LITE2_LEAGUE = "(.*)"$/m.exec(readFileSync(join(repoRoot(), 'packages/lite-league/wrangler.toml'), 'utf8'))?.[1];
+  assert.ok(setting === '0' || (setting?.length === 10 && openingOf(setting) !== null), `LITE2_LEAGUE = "${setting}"`);
+});
 
 test('dağıtım: wrangler paketlemeden önce bağımlılıklar kuruluyor (Tur 71)', () => {
   // Çekirdek içeriği paket adıyla alıyor (`@capital/content`); kurulumsuz paketleme çözemiyordu.

@@ -4,6 +4,7 @@ import { BUILDINGS, dealPreview, dividend, idlePlan, own, paperOdds, result, riv
 import { Coin, Star } from './icons';
 import { lesson } from './lesson';
 import { NoticeSetting } from './Bell';
+import { HelpLinks, type Help } from './Help';
 import type { Session, Settings } from './session';
 import type { Shell } from './shell';
 import { canBuzz } from './sound';
@@ -177,7 +178,7 @@ export function Lesson({ text, onAsk, onSkip }: { text: string; onAsk: () => voi
 }
 
 /** `onBring`: lig varken, hiç satışı olmayan cihaza oyunu öbüründen getirmek. */
-export function Menu({ session, bell, onClose, onSet, onAsk, onHolding, onBring }: { session: Session; bell?: Shell['notices'] | undefined; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void; onBring?: () => void }) {
+export function Menu({ session, bell, help, onClose, onSet, onAsk, onHolding, onBring }: { session: Session; bell?: Shell['notices'] | undefined; help: Help | null; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void; onBring?: () => void }) {
   const [sure, setSure] = useState<'restart' | 'skip' | null>(null);
   const ask = (what: 'restart' | 'skip') => (): void => {
     onAsk();
@@ -211,12 +212,13 @@ export function Menu({ session, bell, onClose, onSet, onAsk, onHolding, onBring 
       {bell && <NoticeSetting bell={bell} value={settings.notices} onSet={onSet} />}
       <div className="buttons stack">
         {race && <button data-league="" onClick={leave(() => session.sit('holding'))}>{tr.league.back}</button>}
-        {onBring && !session.sold.length && <button data-bring="" onClick={leave(onBring)}>{tr.league.bring}</button>}
+        {onBring && !session.sold.length && <button data-bring="" onClick={leave(onBring)}>{session.link ? tr.league.account : tr.league.bring}</button>}
         {open && session.sold.length > 0 && <button data-holding="" onClick={leave(onHolding)}>{tr.toHolding}</button>}
         {open && <button className={sure === 'restart' ? 'danger' : ''} onClick={sure === 'restart' ? leave(() => session.restart()) : ask('restart')}>{sure === 'restart' ? tr.restartSure : tr.restart}</button>}
         {open && game.city.kind === 'first' && <button className={sure === 'skip' ? 'danger' : ''} onClick={sure === 'skip' ? leave(() => session.skip()) : ask('skip')}>{sure === 'skip' ? tr.skipSure : tr.skip}</button>}
         <button className="main" onClick={onClose}>{tr.back}</button>
       </div>
+      {help && <HelpLinks help={help} account={session.link?.id ?? null} />}
     </Sheet>
   );
 }

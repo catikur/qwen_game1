@@ -52,7 +52,7 @@ export class Player extends Device {
   }
   body(over: Record<string, unknown> = {}): Record<string, unknown> {
     batches += 1;
-    return { model: MODEL, now: this.now, batch: `gonderim-${batches}`, ops: this.ops, start: { holding: this.start, root: ROOT }, ...over };
+    return { model: MODEL, now: this.now, batch: `gonderim-${batches}`, ops: this.ops, start: { holding: this.start, root: ROOT }, ...('draft' in over ? { draftRoot: ROOT } : {}), ...over };
   }
   async sync(over: Record<string, unknown> = {}): Promise<Record<string, any>> {
     const r = await call(this.db, this.server, 'POST', '/v2/sync', this.body(over), this.who);

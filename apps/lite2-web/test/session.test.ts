@@ -69,13 +69,13 @@ describe('kayıt', () => {
   });
 
   // Eski sürüm yeni rakibi ve kuralı tanımıyor: kendi sürümüyle yazsaydık açık kalmış sekmesi şehri bozuk sanıp silerdi. Büyüğüne dokunmuyor.
-  test('kayıt 5 diye yazılıyor; eskisi açılınca hamleleriyle 5 oluyor', () => {
+  test('kayıt 6 diye yazılıyor; eskisi açılınca hamleleriyle 6 oluyor', () => {
     const disk = new FakeDisk(JSON.stringify(old.save));
     const session = open(disk);
     assert.equal(session.trouble, null);
     session.set({ sound: 1 });
     const now = JSON.parse(disk.text!);
-    assert.deepEqual([now.v, now.setup, now.moves], [5, old.save.setup, old.save.moves]);
+    assert.deepEqual([now.v, now.setup, now.moves], [6, old.save.setup, old.save.moves]);
     assert.deepEqual(open(disk).game, session.game);
     // Deste, usta ya da kural eklenince sürüm de artmalı: buradaki sayılar değişiyorsa `VERSION`'ı artır.
     assert.deepEqual([FAMILY_IDS, SPECIAL_IDS, MASTER_IDS, RULE_IDS, RIVAL_IDS, NEWS_IDS, PLAN_IDS, OPENING_IDS, EVENT_IDS].map((list) => list.length), [8, 8, 16, 12, 6, 24, 8, 21, 8]);

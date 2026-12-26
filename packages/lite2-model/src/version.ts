@@ -15,7 +15,7 @@ export interface Lite2ModelId {
   fingerprint: string;
 }
 
-export const LITE2_MODEL: Lite2ModelId = { version: 1, fingerprint: '9f2b70d595b6f1db' };
+export const LITE2_MODEL: Lite2ModelId = { version: 1, fingerprint: '048c9208f8878fea' };
 
 /** İstekteki biçim: `1.0123456789abcdef`. */
 export function lite2ModelId(model: Lite2ModelId = LITE2_MODEL): string {

@@ -13,6 +13,7 @@ import {
   comeBack,
   hire,
   hires,
+  inherit,
   newGame,
   newHolding,
   nextCities,
@@ -67,9 +68,10 @@ export interface Settings {
  * üstüne yazar; sürümü kendisininkinden büyükse dokunmuyor. Deste, haber, usta
  * ya da kural eklenen her turda bir artıyor. 1: Tur 123, dört aile. 2: Tur 124,
  * sekiz aile. 3: Tur 125, içeriğin ikinci baskısı. 4: Tur 126, holding.
- * 5: Tur 128, sunucuya giden günlük ve haftanın hakkı.
+ * 5: Tur 128, sunucuya giden günlük ve haftanın hakkı. 6: Tur 130, eski oyundan
+ * gelen holding.
  */
-const VERSION = 5;
+const VERSION = 6;
 interface Save {
   v: typeof VERSION;
   /** Oyuncunun kendi tohumu: şehir ve usta adayları, dönüş olayları bundan. */
@@ -100,6 +102,8 @@ export interface Outbox {
   /** Yarım şehrin burada değiştiği an ve bu cihazın sunucudan bildiği son an: hangisinin yeni olduğu bunlardan. */
   draftAt?: number;
   draftBase?: number;
+  /** Şehrin holdingi: sunucu, bıraktığı holdingin şehrini almıyor. */
+  draftRoot?: number;
   start?: { holding: Holding; root: number };
 }
 /** Sunucunun yanıtından oturuma gerekenler; anlar sunucunun saatiyle. */
@@ -226,6 +230,11 @@ export class Session {
   get settings(): Settings {
     return this.#save.settings;
   }
+  /** Oyuncu burada daha bir şey yapmadı: hamle, satış ya da ayar yok. */
+  get untouched(): boolean {
+    const { moves, holding, settings } = this.#save;
+    return !moves.length && !holding.cities.length && JSON.stringify(settings) === JSON.stringify(DEFAULTS);
+  }
   get trouble(): Trouble | null {
     return this.#trouble;
   }
@@ -320,6 +329,12 @@ export class Session {
     return !this.#stale() && this.#change(answer(collect(this.holding, now), n), ['answer', now, n]);
   }
 
+  /** Eski oyundaki holding, yıldızıyla; verdiği sermaye. Bir kez. */
+  inherit(stars: number): number {
+    const { capital } = this.holding;
+    return !this.#stale() && this.#change(inherit(this.holding, stars), ['past', this.clock(), stars]) ? this.holding.capital - capital : 0;
+  }
+
   /** Oyuncu ekrana döndü. */
   back(): void {
     if (this.#stale()) return;
@@ -348,7 +363,11 @@ export class Session {
   }
 
   // ---------------------------------------------------------------- sunucu
-  /** Hesap açıldı: günlük bu andan başlıyor. `adopt`: kodla gelen cihaz, ilk yanıtta hesabın holdingini alıyor. */
+  /**
+   * Hesaba bağlandı: günlük bu andan başlıyor. Holding de gidiyor; hesapta daha
+   * çok şehirli holding varsa ilk yanıtta o geliyor. `adopt`: oyuncu öbür cihazın
+   * kodunu girdi, buradaki holdingi bırakıyor.
+   */
   join(id: string, adopt = false): void {
     this.#stale();
     const { holding, root, link } = this.#save;
@@ -376,15 +395,17 @@ export class Session {
       this.#save = { ...this.#save, link: { ...link, batch, city: null } };
       this.#write(false);
     }
+    const { root } = this.#save;
     const { batch, ops, start, base } = this.#save.link!;
     const half = this.#game && this.#game.phase !== 'end' ? { setup: setup!, moves } : null;
-    return { batch: batch!.id, ops: ops.slice(0, batch!.count), ...(batch!.city !== null ? { draft: half, draftAt: batch!.city, draftBase: base } : {}), ...(start ? { start } : {}) };
+    return { batch: batch!.id, ops: ops.slice(0, batch!.count), ...(batch!.city !== null ? { draft: half, draftAt: batch!.city, draftBase: base, draftRoot: root } : {}), ...(start ? { start } : {}) };
   }
 
   /**
    * Yanıt: sunucunun holdingi bu cihazın saatine geliyor, gönderilmemiş eylemler
    * onun üstüne. Yanıtta yarım şehir varsa öteki cihazınki daha yeni; burada bu
-   * arada oynanmadıysa o geçerli.
+   * arada oynanmadıysa o geçerli. Hesabın holdingi başkaysa her durumda o:
+   * buradaki şehir bırakılan holdingin.
    */
   settle(batch: string, reply: Reply): void {
     this.#stale();
@@ -392,13 +413,14 @@ export class Session {
     // Başka sekme ya da önceki yanıt işlemiş.
     if (link?.batch?.id !== batch) return;
     const now = this.clock();
+    const city = reply.root === this.#save.root ? link.city : null;
     const ops = link.ops.slice(link.batch.count);
     const server = shiftHolding(readHolding(reply.state, now), now - reply.now);
     const { holding } = applyOps(server, reply.root, ops, 0, now);
     // Sunucu oyuncuyu yalnız eylemlerinden tanıyor: ayrılık bu cihazda ölçülüyor.
     const seen = Math.max(holding.seen, Math.min(now, this.holding.seen));
-    this.#save = { ...this.#save, root: reply.root, holding: { ...holding, seen }, link: { ...link, ops, batch: null, start: null, base: reply.draftAt } };
-    if (reply.draft !== undefined && link.city === null && this.#game?.phase !== 'end') this.#take(reply.draft);
+    this.#save = { ...this.#save, root: reply.root, holding: { ...holding, seen }, link: { ...link, ops, batch: null, start: null, city, base: reply.draftAt } };
+    if (reply.draft !== undefined && city === null && this.#game?.phase !== 'end') this.#take(reply.draft);
     this.#write(false);
   }
 

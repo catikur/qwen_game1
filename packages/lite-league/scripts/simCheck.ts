@@ -96,7 +96,7 @@ export type LiteCheck =
   | { status: 'old' }
   | { status: 'unreachable'; detail: string };
 
-type Health = { ok?: unknown; lite?: unknown; lite2?: unknown; city?: unknown };
+type Health = { ok?: unknown; lite?: unknown; lite2?: unknown; city?: unknown; opens?: unknown };
 
 /** Sağlık yanıtı; okunamıyorsa nedeni. */
 async function health(url: string, fetcher: typeof fetch): Promise<Health | { status: 'unreachable'; detail: string }> {
@@ -150,16 +150,16 @@ export function liteReport(result: LiteCheck, local: string, strict: boolean): {
 
 // ------------------------------------------------------------ Lite 2 modelinin izi (Tur 128)
 
-/** `closed`: iz farklı ama Lite 2'nin ligi o sunucuda oyunculara kapalı. */
+/** `closed`: iz farklı ama Lite 2'nin ligi o sunucuda oyunculara kapalı ve açılacağı gün (`opens`) yok. */
 export type CityCheck = LiteCheck | { status: 'closed'; live: string };
 
 export function cityCheck(url: string, local: string, fetcher: typeof fetch = fetch, options: SimCheckOptions = {}): Promise<CityCheck> {
-  const judge = ({ lite2, city }: Health): CityCheck =>
-    typeof lite2 !== 'string' ? { status: 'old' } : { status: lite2 === local ? 'same' : city === 1 ? 'different' : 'closed', live: lite2 };
+  const judge = ({ lite2, city, opens }: Health): CityCheck =>
+    typeof lite2 !== 'string' ? { status: 'old' } : { status: lite2 === local ? 'same' : city === 1 || opens ? 'different' : 'closed', live: lite2 };
   return healthCheck(url, judge, fetcher, options);
 }
 
-/** Lig açılana kadar (Tur 130) fark kimseyi etkilemiyor: yalnız bilgi satırı. Açıkken `liteReport` gibi. */
+/** Kapalı ligde fark kimseyi etkilemiyor: yalnız bilgi satırı. Açıkken ya da açılacağı gün belliyken `liteReport` gibi. */
 export function cityReport(result: CityCheck, local: string, strict: boolean): { line: string; code: number } {
   switch (result.status) {
     case 'same':
