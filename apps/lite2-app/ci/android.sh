@@ -50,11 +50,12 @@ page() {
   node "$HERE/eval.mjs" 9333 "$1"
 }
 
-# "Açıldı" diyen emülatör bir süre daha kendi işini yapıyor (Tur 129'da on
-# açılışta iki kez): geç gelen ana ekran oyunun önüne geçiyor ya da donup "yanıt
-# vermiyor" kutusunu üstüne açıyor, yenilenen Play Hizmetleri o an WebView'e yazı
-# tipi verdiği oyunu da kapatıyor. Hizmetler ve kutular kapalı; ana ekran gelene,
-# işlemcinin çoğu art arda üç kez boş olana kadar bekle.
+# "Açıldı" diyen emülatör bir süre daha kendi işini yapıyor. Geç gelen ana ekran
+# oyunun önüne geçiyor ya da donup "yanıt vermiyor" kutusunu üstüne açıyor.
+# WebView yazı tipi için Play Hizmetleri'ne bağlanıyor: onlar kendini yenilerse
+# sistem oyunu da kapatıyor; boş sayfada da öyle, paketten kesilemiyor (Tur 129).
+# Bu yüzden hizmetler ve kutular kapalı; ana ekran gelene, işlemcinin çoğu art
+# arda üç kez boş olana kadar bekle.
 adb shell pm disable-user --user 0 com.google.android.gms
 adb shell settings put global hide_error_dialogs 1
 home() { adb shell dumpsys activity activities > "$LOG"; grep "ResumedActivity" "$LOG" | grep -qi "launcher"; }
@@ -70,11 +71,10 @@ adb install -r "$APK"
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
 for locale in tr-TR en-US de-DE; do
   code="${locale%-*}"
-  # Önde duran uygulama silinip aynı anda açılınca Android 14 açılışı dokuz
-  # dakika bitirmiyor (Tur 129, on koşunun beşi): önce ana ekrana dön.
-  adb shell input keyevent KEYCODE_HOME
-  until_ok 20 home || fail "ana ekran gelmedi"
   adb shell pm clear "$BUNDLE"
+  # Silinen görevin süreçlerini sistem bir saniye sonra adıyla öldürüyor: o arada
+  # açılan yeni oyunu da. Açılış isteği o zaman dakikalarca boşta kalıyor (Tur 129).
+  sleep 2
   adb shell cmd locale set-app-locales "$BUNDLE" --locales "$locale"
   adb logcat -c
   adb shell am start -W -n "$BUNDLE/$ACTIVITY"

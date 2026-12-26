@@ -44,13 +44,6 @@ test('kimlik ve ad iki mağazada bugünküyle aynı', () => {
   assert.equal(plist(info, 'CFBundleDisplayName'), '<string>CapitalForge Lite</string>');
 });
 
-test('açılışta Play Hizmetleri\'ne bağlanılmıyor', () => {
-  // AndroidX'in emoji yazı tipi oradan geliyor. O sırada Play Hizmetleri kendini yenilerse sistem oyunu da kapatıyor.
-  const startup = /<provider[^>]*androidx\.startup\.InitializationProvider[\s\S]*?<\/provider>/.exec(manifest)?.[0] ?? '';
-  assert.match(startup, /tools:node="merge"/);
-  assert.match(startup, /<meta-data\s+android:name="androidx\.emoji2\.text\.EmojiCompatInitializer"\s+tools:node="remove" \/>/);
-});
-
 test('sürüm tek yerde: package.json; yapı numarası bugünkü Android paketinden büyük', () => {
   assert.equal(pack.version, '0.8.0');
   assert.match(gradle, /versionName pack\.version/);

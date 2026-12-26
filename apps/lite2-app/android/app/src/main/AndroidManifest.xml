@@ -34,19 +34,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
-
-        <!-- AndroidX açılışta Play Hizmetleri'nden emoji yazı tipi istiyor. O sırada
-             Play Hizmetleri kendini yenilerse sistem ona bağlı oyunu da kapatıyor
-             (Tur 129, Android 14 emülatörü). Yazıları WebView çiziyor: gerekmiyor. -->
-        <provider
-            android:name="androidx.startup.InitializationProvider"
-            android:authorities="${applicationId}.androidx-startup"
-            android:exported="false"
-            tools:node="merge">
-            <meta-data
-                android:name="androidx.emoji2.text.EmojiCompatInitializer"
-                tools:node="remove" />
-        </provider>
     </application>
 
     <!-- Lig için ağ. Bildirimin dakikası önemli değil: kesin alarm izni istenmiyor. -->
