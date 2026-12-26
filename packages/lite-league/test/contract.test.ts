@@ -300,7 +300,7 @@ test('adsız hesap: 180 gün girilmeyen siliniyor (kayıt ve cihazlarıyla); ad�
 
 // ------------------------------------------------------------ e-postayla silme (yönetici yordamı)
 
-test('e-postayla silme (ios-lite/README.md): oyuncu satırı silinince hesap hemen kapanıyor ve hiçbir tabloda görünmüyor; haftalık temizlik her satırını siliyor', async () => {
+test('e-postayla silme (packages/lite-league/README.md): oyuncu satırı silinince hesap hemen kapanıyor ve hiçbir tabloda görünmüyor; haftalık temizlik her satırını siliyor', async () => {
   const db = memoryDb();
   const state = played();
   const reg = await call(db, THURSDAY, 'POST', '/v1/players', { name: 'Atilla' });

@@ -1,7 +1,7 @@
 name: Lite lig sunucusu
 
 # Cloudflare Workers + D1. Sırlar (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID)
-# yoksa iş "atlandı" diyip yeşil bitiyor; kurulum adımları ios-lite/README.md'de.
+# yoksa iş "atlandı" diyip yeşil bitiyor; kurulum adımları packages/lite-league/README.md'de.
 # Sırlar olsa da main'e birleşme kendiliğinden dağıtmıyor (Tur 51, Codex #80):
 # elle başlatılan koşu ya da depo değişkeni LITE_LEAGUE_AUTODEPLOY=true.
 # İlk koşu veritabanını kuruyor, şemayı uyguluyor ve Worker'ı dağıtıyor;
@@ -75,7 +75,7 @@ jobs:
           # App Attest: challenge veriliyor, onaysız puan gönderimi reddediliyor.
           CODE=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "authorization: $AUTH" -H 'content-type: application/json' -d '{}' "$URL/v1/attest/challenge")
           if [ "$CODE" = 404 ]; then
-            echo "::warning::Canlı sunucu eski sürüm (App Attest yok); yeni paketi yapıştır: pnpm lite:league-bundle (ios-lite/README.md)."
+            echo "::warning::Canlı sunucu eski sürüm (App Attest yok); yeni paketi yapıştır: pnpm lite:league-bundle (packages/lite-league/README.md)."
           else
             test "$CODE" = 200
             test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "authorization: $AUTH" -H 'content-type: application/json' -d '{"week":"x"}' "$URL/v1/reports")" = 403
@@ -83,7 +83,7 @@ jobs:
           # Denetim hesabı kendini siliyor (uygulamadaki "Hesabı sil" ile aynı uç).
           CODE=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "authorization: $AUTH" "$URL/v1/players/me")
           if [ "$CODE" = 404 ]; then
-            echo "::warning::Canlı sunucu eski sürüm (hesap silme yok); yeni paketi yapıştır: pnpm lite:league-bundle (ios-lite/README.md)."
+            echo "::warning::Canlı sunucu eski sürüm (hesap silme yok); yeni paketi yapıştır: pnpm lite:league-bundle (packages/lite-league/README.md)."
           else
             test "$CODE" = 200
             test "$(curl -s -o /dev/null -w '%{http_code}' -H "authorization: $AUTH" "$URL/v1/league")" = 401
@@ -98,7 +98,7 @@ jobs:
             echo "$SYNC" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s);if(r.version!==1||r.state.clock!==2)process.exit(1);console.log("eşitleme: sürüm",r.version,"saat",r.state.clock)})'
             test "$(curl -s -o /dev/null -w '%{http_code}' -X DELETE -H "authorization: $WAUTH" "$URL/v1/players/me")" = 200
           else
-            echo "::warning::Canlı sunucu eski sürüm (web hesabı yok); yeni paketi yapıştır ve şemayı uygula (ios-lite/README.md)."
+            echo "::warning::Canlı sunucu eski sürüm (web hesabı yok); yeni paketi yapıştır ve şemayı uygula (packages/lite-league/README.md)."
           fi
           # Tur 51: ana oyunun Tohum Ligi. Yalnız okuyor (hesap açmıyor, koşu göndermiyor).
           if curl -fsS "$URL/v1/health" | grep -q '"seed":1'; then
@@ -108,20 +108,20 @@ jobs:
             echo "$SEED" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s);if(!Array.isArray(t.entries))process.exit(1);console.log("Tohum Ligi:",t.week,t.total,"koşu")})'
             # Tur 52: sunucu koşuyu gönderimde yeniden oynatıyor (Workers Paid).
             if ! curl -fsS "$URL/v1/health" | grep -q '"verify":1'; then
-              echo "::warning::Canlı sunucu Tur 51 sürümünde: koşuyu sunucu doğrulamıyor. Workers Paid'i aç, yeni paketi yapıştır (ios-lite/README.md, Tur 51–52)."
+              echo "::warning::Canlı sunucu Tur 51 sürümünde: koşuyu sunucu doğrulamıyor. Workers Paid'i aç, yeni paketi yapıştır (packages/lite-league/README.md, Tur 51–52)."
             # Tur 53: günün koşusu ve haftanın kuralı. Oyun bunu demeyen sunucuyu kullanmıyor.
             elif curl -fsS "$URL/v1/health" | grep -q '"daily":1'; then
               DAY=$(date -u +%F)
               curl -fsS "$URL/v1/seed/days/$DAY" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const t=JSON.parse(s);if(!Array.isArray(t.entries))process.exit(1);console.log("Günün koşusu:",t.week,t.total,"koşu")})'
               # Tur 55: davetli ligler. Kod şemadan önce gelirse sağlık ucu friends 0 diyor.
               if ! curl -fsS "$URL/v1/health" | grep -q '"friends":1'; then
-                echo "::warning::Canlı sunucuda davetli ligler kapalı: D1 konsolunda packages/lite-league/d1-console.sql'i çalıştır, yeni paketi yapıştır (ios-lite/README.md, Tur 55)."
+                echo "::warning::Canlı sunucuda davetli ligler kapalı: D1 konsolunda packages/lite-league/d1-console.sql'i çalıştır, yeni paketi yapıştır (packages/lite-league/README.md, Tur 55)."
               fi
             else
-              echo "::warning::Canlı sunucu Tur 52 sürümünde: günün koşusu ve haftanın kuralı yok; oyun o zamana kadar yerel tabloyla açılıyor. Yeni paketi yapıştır (ios-lite/README.md)."
+              echo "::warning::Canlı sunucu Tur 52 sürümünde: günün koşusu ve haftanın kuralı yok; oyun o zamana kadar yerel tabloyla açılıyor. Yeni paketi yapıştır (packages/lite-league/README.md)."
             fi
           else
-            echo "::warning::Canlı sunucu eski sürüm (ana oyunun Tohum Ligi yok); yeni paketi yapıştır ve şemayı uygula (ios-lite/README.md). O zamana kadar oyun yerel tabloyla açılıyor."
+            echo "::warning::Canlı sunucu eski sürüm (ana oyunun Tohum Ligi yok); yeni paketi yapıştır ve şemayı uygula (packages/lite-league/README.md). O zamana kadar oyun yerel tabloyla açılıyor."
           fi
           echo "Canlı sunucu ve veritabanı çalışıyor."
       # Tur 71: sunucunun simülasyonu depodakiyle aynı mı. Sağlık denetimi Tur
@@ -181,10 +181,10 @@ jobs:
             echo "::notice::Günlük denetim: dağıtım yok (Tur 86)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "::notice::Cloudflare sırları yok; lig sunucusu dağıtılmadı (bkz. ios-lite/README.md)."
+            echo "::notice::Cloudflare sırları yok; lig sunucusu dağıtılmadı (bkz. packages/lite-league/README.md)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ] && [ "$AUTODEPLOY" != "true" ]; then
-            echo "::notice::Otomatik dağıtım kapalı; canlıya geçiş elle: Actions → Lite lig sunucusu → Run workflow (ya da LITE_LEAGUE_AUTODEPLOY=true, ios-lite/README.md)."
+            echo "::notice::Otomatik dağıtım kapalı; canlıya geçiş elle: Actions → Lite lig sunucusu → Run workflow (ya da LITE_LEAGUE_AUTODEPLOY=true, packages/lite-league/README.md)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"

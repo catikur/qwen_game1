@@ -11,7 +11,7 @@ body:
     attributes:
       value: |
         **Depo herkese açık.** Oyuncunun e-posta adresini, adını, şirket ya da lig adını ve iletinin tamamını buraya yazma. Yalnız aşağıdaki alanlar ve sorunun kendi cümlelerinle özeti.
-        İletideki "Hesap" ("Account", "Konto") satırını yazma: hesap kimliğinin ilk 8 hanesi e-postayla hesap silmede sahipliğin kanıtı (`ios-lite/README.md`). Hesapla eşleştirme e-posta kutusunda kalıyor; oyuncuya yanıt e-postayla, info@conforcus.com'dan.
+        İletideki "Hesap" ("Account", "Konto") satırını yazma: hesap kimliğinin ilk 8 hanesi e-postayla hesap silmede sahipliğin kanıtı (`packages/lite-league/README.md`). Hesapla eşleştirme e-posta kutusunda kalıyor; oyuncuya yanıt e-postayla, info@conforcus.com'dan.
   - type: input
     id: surum
     attributes:
