@@ -1,7 +1,8 @@
 // Ekran görüntüsünde oyuncunun gördüğü: çizilmiş şehir (çimen), altta kart
 // paneli ve gündüz ışığı. Yavaş ekran kartında sayfa "hazır" dedikten sonra da sahne birkaç
 // saniye boş kalabiliyor; konsoldaki işaret bunu göstermiyor.
-// Kullanım: node apps/lite2-app/ci/scene.mjs <kare.png> (üçü de varsa 0)
+// Kullanım: node apps/lite2-app/ci/scene.mjs <kare.png> [sayfa] (üçü de varsa 0;
+// "sayfa": şehri örten tam ekran sayfa, yalnız alttaki açık renkli panele bakılıyor)
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
@@ -65,5 +66,5 @@ export function look(file) {
 if (process.argv[1]?.endsWith('scene.mjs')) {
   const seen = look(readFileSync(process.argv[2]));
   console.log(`şehir: ${seen.scene ? 'var' : 'yok'}, kartlar: ${seen.panel ? 'var' : 'yok'}, ışık: ${seen.light ? 'var' : 'yok'}`);
-  process.exit(seen.scene && seen.panel && seen.light ? 0 : 1);
+  process.exit(seen.panel && (process.argv[3] === 'sayfa' || (seen.scene && seen.light)) ? 0 : 1);
 }

@@ -37,7 +37,7 @@ ready() { adb logcat -d > "$LOG"; grep -q "lite2:hazır ${1:-}" "$LOG"; }
 kept() { adb shell run-as "$BUNDLE" cat shared_prefs/CapacitorStorage.xml 2>/dev/null > "$LOG"; grep -q 'name="cf-lite2"' "$LOG"; }
 shot() {
   adb exec-out screencap -p > "$OUT/android-$API-$1.png"
-  node "$HERE/scene.mjs" "$OUT/android-$API-$1.png"
+  node "$HERE/scene.mjs" "$OUT/android-$API-$1.png" "${2:-}"
 }
 front() { adb shell dumpsys activity activities > "$LOG"; grep -E "ResumedActivity" "$LOG" | grep -q "$BUNDLE"; }
 away() { ! front; }
@@ -54,10 +54,12 @@ page() {
 # oyunun önüne geçiyor ya da donup "yanıt vermiyor" kutusunu üstüne açıyor.
 # WebView yazı tipi için Play Hizmetleri'ne bağlanıyor: onlar kendini yenilerse
 # sistem oyunu da kapatıyor; boş sayfada da öyle, paketten kesilemiyor (Tur 129).
-# Bu yüzden hizmetler ve kutular kapalı; ana ekran gelene, işlemcinin çoğu art
+# Bu yüzden hizmetler, kutular ve üstten inen bildirimler ("Play Hizmetleri'ni
+# aç" oyunun üst çubuğunu örtüyor) kapalı; ana ekran gelene, işlemcinin çoğu art
 # arda üç kez boş olana kadar bekle.
 adb shell pm disable-user --user 0 com.google.android.gms
 adb shell settings put global hide_error_dialogs 1
+adb shell settings put global heads_up_notifications_enabled 0
 home() { adb shell dumpsys activity activities > "$LOG"; grep "ResumedActivity" "$LOG" | grep -qi "launcher"; }
 idle() {
   adb shell 'head -1 /proc/stat; sleep 2; head -1 /proc/stat' |
@@ -99,7 +101,7 @@ quiet || fail "sorulmadan bildirim kurulmuş"
 adb logcat -c
 page "(() => { const save = $(cat "$SAVE"); save.settings.notices = true; localStorage.setItem('cf-lite2', JSON.stringify(save)); location.reload(); return 1; })()"
 until_ok 120 ready || fail "holdingli kayıt açılmadı"
-adb exec-out screencap -p > "$OUT/android-$API-holding.png"
+until_ok 60 shot holding sayfa || fail "holding sayfası karede yok"
 adb shell input keyevent KEYCODE_HOME
 until_ok 30 alarmed || fail "uygulamadan ayrılınca bildirim kurulmadı"
 adb shell am start -W -n "$BUNDLE/$ACTIVITY"
