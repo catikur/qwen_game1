@@ -13,6 +13,7 @@ import {
   comeBack,
   hire,
   hires,
+  inherit,
   newGame,
   newHolding,
   nextCities,
@@ -186,6 +187,8 @@ export class Session {
   #listeners = new Set<() => void>();
   /** Her değişiklikte artıyor: ekran neyin değiştiğini bununla anlıyor. */
   stamp = 0;
+  /** Açılışta diskte kayıt yoktu. */
+  readonly fresh: boolean;
 
   constructor(
     private readonly disk: Disk,
@@ -193,6 +196,7 @@ export class Session {
     private readonly clock: () => number,
   ) {
     this.#save = this.#load();
+    this.fresh = this.#seen === null;
   }
 
   /** Ekrandaki şehir. */
@@ -320,6 +324,12 @@ export class Session {
     return !this.#stale() && this.#change(answer(collect(this.holding, now), n), ['answer', now, n]);
   }
 
+  /** Eski oyundaki holding, yıldızıyla; verdiği sermaye. Bir kez. */
+  inherit(stars: number): number {
+    const { capital } = this.holding;
+    return !this.#stale() && this.#change(inherit(this.holding, stars), ['past', this.clock(), stars]) ? this.holding.capital - capital : 0;
+  }
+
   /** Oyuncu ekrana döndü. */
   back(): void {
     if (this.#stale()) return;
@@ -348,7 +358,7 @@ export class Session {
   }
 
   // ---------------------------------------------------------------- sunucu
-  /** Hesap açıldı: günlük bu andan başlıyor. `adopt`: kodla gelen cihaz, ilk yanıtta hesabın holdingini alıyor. */
+  /** Hesap açıldı: günlük bu andan başlıyor. `adopt`: hesap başka cihazdan ya da eski oyundan geldi, ilk yanıtta sunucudaki holdingi alıyor. */
   join(id: string, adopt = false): void {
     this.#stale();
     const { holding, root, link } = this.#save;

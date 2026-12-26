@@ -3,6 +3,7 @@ import { App } from './App';
 import { ACCOUNT, Keeper, SAVE, restore } from './keep';
 import type { Kit } from './league';
 import { noticePlan, type Notice } from './notices';
+import { meetOld } from './old';
 import { Session } from './session';
 import { setBuzzer } from './sound';
 import { deviceLang, lang, setLang, tr } from './text';
@@ -39,6 +40,8 @@ const disk = {
   },
 };
 const session = new Session(disk, () => crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now);
+/** Eski oyunun oyuncusu; ligsiz yapımda (geçişe kadar `/lite2/`) hesabı ve yıldızları yerinde bekliyor. */
+const old = __LITE2_LEAGUE__ ? meetOld(session) : null;
 /** Ekrandan önce dinliyor: ayar değişince sözlük yeni çizimden önce değişmiş oluyor. */
 function speak(): void {
   setLang(session.settings.lang ?? deviceLang());

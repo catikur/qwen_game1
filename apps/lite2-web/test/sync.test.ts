@@ -7,6 +7,9 @@ import assert from 'node:assert/strict';
 import { LITE2_MODEL, WEEK, newGame, weekCity } from '@capital/lite2-model';
 import { handle } from '../../../packages/lite-league/src/app';
 import { Fail } from '../src/league/api';
+import { ACCOUNT, type Shelf } from '../src/keep';
+import { meetOld } from '../src/old';
+import saved from './eski-lite.json';
 import { FakeDisk, HOUR, idleMoves } from './fake';
 import { DAY, Device, NOW, Net, at, kind, row } from './server';
 
@@ -479,5 +482,60 @@ describe('ligler', () => {
     a.sync.subscribe(() => seen.push(a.sync.state.busy));
     await a.sync.refresh();
     assert.ok(seen.includes(true) && seen.at(-1) === false);
+  });
+});
+
+describe('eski oyundan gelen hesap', () => {
+  /** Eski oyunun hesabı sunucuda; iki cihazda da aynı eski kayıt duruyor. */
+  async function old(): Promise<{ net: Net; id: string; device: (root: number) => Device }> {
+    const net = new Net();
+    const request = new Request('https://lig.test/v1/players', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ platform: 'web', name: 'Atilla' }) });
+    const { id, token } = (await (await handle(request, net.db, NOW - DAY)).json()) as { id: string; token: string };
+    const account = JSON.stringify({ id, token, name: 'Atilla' });
+    const device = (root: number): Device => {
+      const one = new Device(net, root);
+      const keep: Record<string, string> = { ...(saved as Record<string, string>), 'lite.league.account': account };
+      const shelf: Shelf = {
+        getItem: (key) => (key === ACCOUNT ? one.keys.text : (keep[key] ?? null)),
+        setItem: (key, text) => void (key === ACCOUNT ? (one.keys.text = text) : (keep[key] = text)),
+        removeItem: () => undefined,
+      };
+      meetOld(one.session, () => shelf);
+      one.start();
+      return one;
+    };
+    return { net, id, device };
+  }
+
+  test('sunucuda holdingi yok: cihazınki gidiyor, adı duruyor', async () => {
+    const { net, id, device } = await old();
+    const a = device(1);
+    await a.wait();
+    const [saved2] = await row(net);
+    assert.deepEqual([JSON.parse(saved2!.state).past, JSON.parse(saved2!.state).capital, saved2!.sold, a.session.link!.id, a.api.account!.name], [37, 870, 0, id, 'Atilla']);
+    assert.equal(net.count('POST /v2/players'), 0);
+  });
+
+  test('ikinci cihaz birincinin holdingini ve yarım şehrini alıyor; sermaye bir kez', async () => {
+    const { net, device } = await old();
+    const a = device(1);
+    a.city();
+    a.session.open(a.session.offers()[0]!);
+    a.idle(5);
+    await a.sync.push();
+    const { capital } = a.session.holding;
+    const b = device(2);
+    await b.sync.push();
+    assert.deepEqual([b.session.sold.length, b.session.holding.capital, b.session.holding.past, b.session.game], [1, capital, 37, a.session.game]);
+    await a.sync.push();
+    assert.deepEqual([a.session.holding.capital, JSON.parse((await row(net))[0]!.draft!).moves.length], [capital, 5]);
+  });
+
+  test('eski hesap sunucuda silinmiş: holding cihazda, yeni hesaba gidiyor', async () => {
+    const { net, id, device } = await old();
+    await net.db.run('DELETE FROM players WHERE id = ?', id);
+    const a = device(1);
+    await a.sync.push();
+    assert.deepEqual([a.session.holding.past, a.session.holding.capital, a.api.account!.id !== id, JSON.parse((await row(net))[0]!.state).past], [37, 870, true, 37]);
   });
 });

@@ -1521,6 +1521,9 @@ const SCENES = {
     await page.waitForTimeout(2500);
     const tabs = await page.$$eval('[data-tab]', (list) => list.map((el) => el.dataset.tab).join());
     scene.check(tabs === 'next,atlas,invest,masters', `ligsiz yapımda sekmeler: ${tabs}`);
+    // Geçişe kadar `/lite2/` eski oyunun kaydına bakmıyor.
+    const text = readdirSync(join(DIST, 'assets')).filter((name) => name.endsWith('.js')).map((name) => readFileSync(join(DIST, 'assets', name), 'utf8')).join('');
+    scene.check(!text.includes('lite.save'), 'ligsiz yapımda eski oyunun kaydını okuyan kod yok');
     scene.check(asked.every((path) => /^\/lite2\/(assets\/|icon|manifest|index|$)/.test(path)), `sunucuya istek yok (${asked.length} dosya)`);
     const code = readdirSync(join(DIST, 'assets')).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DIST, 'assets', file), 'utf8')).join('');
     scene.check(!/v2\/sync|v1\/leagues/.test(code), 'lig sunucusunun yolları pakette yok');
