@@ -70,6 +70,10 @@ adb install -r "$APK"
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
 for locale in tr-TR en-US de-DE; do
   code="${locale%-*}"
+  # Önde duran uygulama silinip aynı anda açılınca Android 14 açılışı dokuz
+  # dakika bitirmiyor (Tur 129, on koşunun beşi): önce ana ekrana dön.
+  adb shell input keyevent KEYCODE_HOME
+  until_ok 20 home || fail "ana ekran gelmedi"
   adb shell pm clear "$BUNDLE"
   adb shell cmd locale set-app-locales "$BUNDLE" --locales "$locale"
   adb logcat -c

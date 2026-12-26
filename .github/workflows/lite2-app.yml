@@ -71,6 +71,17 @@ jobs:
           CF_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CF_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon assembleDebug bundleRelease
+      # GEÇİCİ: boş sayfalı kopya.
+      - name: Boş sayfalı paket
+        working-directory: apps/lite2-app/android
+        run: |
+          O=app/build/outputs/apk/debug/app-debug.apk
+          cp $O /tmp/oyun.apk
+          rm -rf app/src/main/assets/public/assets
+          echo '<!doctype html><meta charset="utf-8"><title>x</title><p>bos</p>' > app/src/main/assets/public/index.html
+          ./gradlew --no-daemon assembleDebug
+          mkdir -p ../../../kayit; cp $O ../../../kayit/bos.apk
+          cp /tmp/oyun.apk $O
       - name: Bildirim denetiminin kaydı
         run: mkdir -p kayit && node tools/run-node-script.mjs apps/lite2-web/test/saves.ts kayit
       # Eklentilerin manifestleri birleştikten sonra kalanlar.
@@ -90,6 +101,7 @@ jobs:
             apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk
             apps/lite2-app/android/app/build/outputs/bundle/release/app-release.aab
             kayit/dolu.json
+            kayit/bos.apk
           retention-days: 30
           if-no-files-found: error
 
@@ -101,8 +113,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36]
-        kez: [1, 2, 3, 4, 5, 6]
+        api: [34]
+        kez: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
