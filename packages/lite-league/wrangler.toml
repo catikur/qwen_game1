@@ -10,10 +10,10 @@ binding = "DB"
 database_name = "capitalforge-lite-league"
 database_id = "a4ad67c2-a232-4ba2-9f7c-08d5ab3185ad"
 
-# Lite 2'nin ligi (`src/opening.ts`): "0" kapalı, uçları 503 `closed`. Bir pazartesi ("2027-01-04")
-# yazılırsa sunucu o gün 00:00 UTC'de kendiliğinden açılıyor (docs/YAYIN.md §4).
+# Lite 2'nin ligi (`src/opening.ts`): bu pazartesi 00:00 UTC'de kendiliğinden açılıyor, o güne kadar
+# uçları 503 `closed`. "0" ligi kapatıyor (docs/YAYIN.md §4).
 [vars]
-LITE2_LEAGUE = "0"
+LITE2_LEAGUE = "2027-01-04"
 
 # Pazartesi 00:05 UTC: geçen haftanın bölüm değişimi.
 [triggers]

@@ -1115,6 +1115,8 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   - Mağaza metni, sürüm ve test notu üç dilde; sayıları modele testle bağlı.
   - 57 görsel yeni oyundan. "Lite gönderim" yeni paketi gönderiyor, canlı lige bağlı.
   - Telefon oyunu hamleden hemen sonra kapatırsa son hamleler yedekten geliyor.
+- **Tur 130b, ilk parça · Geçişin provası.** Canlıya dokunmadan.
+  - `/lite2/`'nin yönlendirmesi, yayının paket denetimi, iki tarayıcı sahnesi (taşınma, geri dönüş).
 - Sırada (belgenin §9'u): 130b geçiş günü ve Faz 16 raporu, 130d eski Lite'ın kodu.
 
 ## Her fazda sürecek işler

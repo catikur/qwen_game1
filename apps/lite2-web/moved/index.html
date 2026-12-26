@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <!--
+      Oyunun geçişten önceki adresi (Pages'te /lite2/) yenisine götürüyor: docs/YAYIN.md §4.
+      Eski çalışan (sw.js) bu sayfayı bir kez kendi önbelleğine alıp öyle açıyor; andığı her dosyayı da
+      istiyor. Bu yüzden burada başka dosya yok: biri eksik olsa çalışan eski oyunu açmayı sürdürürdü.
+    -->
+    <title>CapitalForge Lite</title>
+    <noscript><meta http-equiv="refresh" content="0; url=../lite/" /></noscript>
+    <script>
+      (async () => {
+        const here = new URL('./', location.href);
+        try {
+          // `getRegistration()` değil: bu adresin çalışanı kalkmışsa o, üst klasördeki ana oyununkini veriyor.
+          for (const worker of await navigator.serviceWorker.getRegistrations()) if (worker.scope === here.href) await worker.unregister();
+          await caches.delete(`cf-lite2:${here.pathname}`);
+        } catch {
+          // Çalışan ve önbellek kapalı: kalkacak bir şey de yok.
+        }
+        location.replace(`../lite/${location.search}${location.hash}`);
+      })();
+    </script>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 12px; padding: 24px; box-sizing: border-box; text-align: center; font: 600 17px/1.5 system-ui, sans-serif; color: #17335e; background: #cfeffe; }
+      a { color: inherit; padding: 10px; }
+    </style>
+  </head>
+  <body>
+    <a href="../lite/">CapitalForge Lite taşındı: oyunu aç</a>
+    <a href="../lite/" lang="en">CapitalForge Lite has moved: open the game</a>
+    <a href="../lite/" lang="de">CapitalForge Lite ist umgezogen: Spiel öffnen</a>
+  </body>
+</html>

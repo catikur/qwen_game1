@@ -14927,6 +14927,43 @@ Mağazaya giden paket artık yeni oyun. Geçiş gününü beklemeyen parça bu o
 Aynı Xcode'la imzasız iPhone derlemesi ve AAB her değişiklikte CI'da yapılıyor. Görseller tarayıcıdan, telefonun
 saat ve pil çubuğu yok. `ios-lite/README.md` eski gönderimi anlatıyor; klasör 130d'de kalkıyor.
 
+### Tur 130b, ilk parça — Geçişin provası
+
+Geçiş gününün birleşmesi `/lite/`'i kendiliğinden yayımlıyor. O güne küçük bir değişiklik
+kalsın diye canlıyı değiştirmeyen parçalar önden girdi.
+
+- **Yönlendirme** (`apps/lite2-web/moved`). Geçişten sonra `/lite2/`'yi açan `/lite/`'e
+  gidecek. Eski adresin çalışanı (sw.js) kalkıyor, ana oyununkine dokunulmuyor.
+- **Paketin denetimi** (`tools/pages-check.mjs`). Ligsiz derlenmiş oyun ya da eksik sayfa
+  hatasız açılırdı; geçişten sonra böyle paket yayından önce düşecek.
+- **Gizlilik.** Yeni sayfada eski iPhone uygulamasının bölümü var: hesabı ne zaman açılıyor,
+  sunucuya ve Game Center'a ne gidiyor, nereden siliniyor. O uygulama da `/lite/`'teki sayfayı açıyor.
+
+**İki açılış hatası.** Telefon paketlerinin CI'daki kırmızıları gerçek hata çıktı; düzeltmeler
+`/lite2/`'ye de gidiyor.
+
+- *Android'de boş ekran.* Holdingi olan oyuncunun açılışı bazen yalnız gökyüzü: oyun çalışıyor,
+  WebView duran sayfanın son karesini ekrana vermiyor. Dokunmak kurtarmıyor. On üç emülatörde
+  dört hâl yan yana ölçüldü (Android 14 · 16): bugünkü 23/238 · 3/75, sahneyi iki kare geç açmak
+  31/243 · 7/78, tuvali gizlemek 24/232 · 1/74, açılıştan 0,6 sn sonra yeniden boyatmak 0/236 · 0/76.
+  Sonuncusu girdi (`src/repaint.ts`); ağır telefonda boşa gitmesin diye sahne kurulunca değil, ekrana
+  gelince sayıyor. İlk tahmin (dönüşün hemen ardından yenilemek) yanlıştı:
+  beklemek de aynı oranda takılıyordu.
+- *iPhone'da "bu cihazda açılamadı".* Çizim bağlamı sahne kurulurken koparsa oyun o yazıda
+  kalıyordu, bağlam bir saniye sonra gelse de. Artık yükleme ekranında bekliyor, gelince şehri yeni
+  tuvalde kuruyor. Bağlam, yeni simülatör ekran kartı programlarını ilk kez derlerken kopmuştu:
+  ilk açılış 13–114 sn sürüyor, sonrakiler 4–8. CI'ın ilk açılış sınırı 120'den 300 sn'ye çıktı.
+
+**Gün.** Geçiş 4 Ocak 2027 Pazartesi; sunucunun ayarına yazıldı (`LITE2_LEAGUE`). Sunucu o gün
+03.00'te (Türkiye saati) kendiliğinden açılıyor, o zamana kadar yeni ligin uçları kapalı.
+
+**Sınama.** Birim testleri 1879 (1867 → 1879). Tarayıcı testinde dört yeni sahne.
+Açılışta kopan bağlam (`baglam-acilista`) ve duran sayfa (`yeniden-boya`) düzeltmesiz kırmızı; Android
+denetimi holdingle art arda altı kez soğuk açıyor. Eski adresten taşınma: yarım şehirle, ikinci
+gelişte, çalışanlara bakmak yasakken ve betiksiz tarayıcıda. Geri dönüş: eski Lite yeniden
+konunca eski kayıtla açılıyor, yeni oyunun kaydı duruyor. Bağımsız inceleme ikisini de gerçek
+yapımlarla oynattı, kritik ya da önemli kusur bulmadı.
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):

@@ -94,7 +94,8 @@ for NAME in iphone ipad; do
     xcrun simctl uninstall "$UDID" "$BUNDLE" 2>/dev/null || true
     xcrun simctl install "$UDID" "$APP"
     start "$code" || fail "$code: simülatör uygulamayı başlatmadı"
-    until_ok 120 ready "$code" || fail "$code: ilk çizim gelmedi"
+    # Yeni simülatörün ilk açılışında sistem ekran kartı programlarını derliyor: 13–114 sn ölçüldü (#164), sonrakiler 4–8.
+    until_ok "$([ "$code" = tr ] && echo 300 || echo 120)" ready "$code" || fail "$code: ilk çizim gelmedi"
     until_ok 60 shot "$code" || fail "$code: karede şehir, kartlar ya da gün ışığı yok"
     echo "kare: $NAME $code"
   done

@@ -11,6 +11,7 @@ import type { Kit } from './league';
 import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
+import { repaint } from './repaint';
 import { createStage, type Stage } from './scene/stage';
 import type { Help } from './Help';
 import type { Old } from './old';
@@ -34,6 +35,8 @@ export function App({ session, league, bell, help, old }: { session: Session; le
   const layer = useRef<HTMLDivElement>(null);
   const [stage, setStage] = useState<Stage | null>(null);
   const [broken, setBroken] = useState<'none' | 'lost' | null>(null);
+  /** Kaçıncı tuval: çizim bağlamı sahne kurulurken koparsa sahne yenisinde baştan kuruluyor. */
+  const [round, setRound] = useState(0);
   const [faces, setFaces] = useState(new Map<string, string>());
   /** Panellerin gösterdiği durum: uzun gösteride hamleden önceki, bitince yeni. */
   const [view, setView] = useState<Game | null>(game);
@@ -98,21 +101,39 @@ export function App({ session, league, bell, help, old }: { session: Session; le
   useLayoutEffect(() => {
     const el = canvas.current!;
     let made: Stage | null = null;
-    const lost = (): void => setBroken('lost');
-    const back = (): void => setBroken(null);
+    const lost = (event: Event): void => {
+      event.preventDefault();
+      setBroken('lost');
+    };
+    const back = (event: Event): void => {
+      setBroken(null);
+      if (made) return;
+      // Yarım kalan çizicinin dinleyicisi (three.js) burada hata veriyor.
+      event.stopImmediatePropagation();
+      setRound((n) => n + 1);
+    };
     const open = (): void => {
+      // Çizicinin kendi dinleyicilerinden önce.
+      el.addEventListener('webglcontextlost', lost);
+      el.addEventListener('webglcontextrestored', back);
+      let faces = new Map<string, string>();
       try {
         made = createStage(el, calm);
+        faces = made.portraits();
       } catch {
-        setBroken('none');
-        return;
+        made = null;
       }
-      setFaces(made.portraits());
+      // Bağlam kurulum sürerken koptu (ekran kartının süreci yeniden başlıyor): cihaz çizebiliyor, gelince baştan.
+      const cut = el.getContext('webgl2')?.isContextLost() ?? false;
+      if (cut) {
+        made?.dispose();
+        made = null;
+      }
+      if (!made) return setBroken(cut ? 'lost' : 'none');
+      setFaces(faces);
       setStage(made);
       // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
       Object.assign(el, { stats: made.stats });
-      el.addEventListener('webglcontextlost', lost);
-      el.addEventListener('webglcontextrestored', back);
     };
     let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(open)));
     return () => {
@@ -121,7 +142,14 @@ export function App({ session, league, bell, help, old }: { session: Session; le
       el.removeEventListener('webglcontextrestored', back);
       made?.dispose();
     };
-  }, [calm]);
+  }, [calm, round]);
+  // Sahne kurulunca değil, ekrana gelince: ağır telefonda ikisinin arası saniyeler sürüyor.
+  useEffect(() => void (stage && repaint()), [stage]);
+  useEffect(() => {
+    const seen = (): void => void (document.hidden || repaint());
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  }, []);
 
   // Kayıt gösterisiz değişti (açılış, yeni şehir, öbür sekme): sahne baştan kuruluyor.
   useLayoutEffect(() => {
@@ -446,7 +474,7 @@ export function App({ session, league, bell, help, old }: { session: Session; le
   }, [fresh, quiet, hold]);
   return (
     <>
-      <canvas ref={canvas} className="scene" aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === press.current?.id && (press.current = null)} />
+      <canvas key={round} ref={canvas} className="scene" aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === press.current?.id && (press.current = null)} />
       <div ref={layer} className="floats" aria-hidden="true" />
       {view && (
         <div className="play" inert={!!page || menu} data-busy={busy || undefined}>
@@ -463,7 +491,7 @@ export function App({ session, league, bell, help, old }: { session: Session; le
       {drag && <div className={drag.bad ? 'drag bad' : 'drag'} style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -230%)` }}>{drag.text}</div>}
       <div className={toast ? 'toast on' : 'toast'} role="status">{toast}</div>
       {!stage && <div className="splash"><h1>{tr.title}</h1><p>{broken === 'none' ? tr.noScene : tr.loading}</p></div>}
-      {broken === 'lost' && <div className="splash thin"><p>{tr.lostScene}</p></div>}
+      {stage && broken === 'lost' && <div className="splash thin"><p>{tr.lostScene}</p></div>}
     </>
   );
 }

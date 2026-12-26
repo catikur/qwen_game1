@@ -135,6 +135,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Emülatörü kuran adım indirmeyi bir kez deniyor; Google'ın sunucusu yarıda kesince iş oyunu açmadan düşüyordu.
+      - name: Emülatörün sistem görüntüsü
+        run: |
+          for deneme in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'system-images;android-${{ matrix.api }};google_apis;x86_64' > /dev/null; then exit 0; fi
+            echo "indirme $deneme. kez kesildi"
+            sleep 10
+          done
+          exit 1
       - name: Üç dilde aç, yedek, geri tuşu ve bildirim
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -225,3 +234,5 @@ jobs:
           test "$(plist ITSAppUsesNonExemptEncryption)" = false
           test "$(plist UIDeviceFamily:1)" = 2
           echo "Sürüm $(plist CFBundleShortVersionString) ($(plist CFBundleVersion)), $(plist CFBundleIdentifier)"
+
+  # GEÇİCİ (PR #164): ender takılmayı saymak için.
