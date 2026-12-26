@@ -460,11 +460,14 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
   ~370 KB). Sahnede en çok 200 çizim çağrısı ve 250 bin üçgen (deneme 156 ve
   194 bin). Ekranda hareket yokken sahne çizilmez, pil için.
 - **Bildirimler** yerel, izinle, en çok üç çeşit: kâr payı doldu, haftanın şehri
-  bitiyor, bugünkü hakkın duruyor. İzin bir kez soruluyor. Uygulama arka plana
-  geçerken kuruluyor, dönünce siliniyor; 21.00–09.00 arası hiçbiri gelmiyor. Son
+  bitiyor, bir hakkın bekliyor. İzin bir kez soruluyor. Uygulama arka plana
+  geçerken kuruluyor, dönünce siliniyor; 21.00–09.00 arası hiçbiri gelmiyor.
+  Android bir saate kadar geciktirebildiği için son kurma saati 20.00. Son
   ikisi yalnız lige adıyla katılmış oyuncuya.
 - **Telefonda kaydın yedeği** var: tarayıcı deposu tamamen boşsa yedekten açılıyor,
-  dolu bir kaydın üstüne hiç yazmıyor.
+  dolu bir kaydın üstüne yazmıyor. Tek istisna: yedek o açılışta okunamadıysa
+  okunana kadar yedek alınmıyor; arada başlanan oyunda yedektekinden az şehir
+  satılmışsa yedek geri geliyor.
 
 ## 7. Geçiş
 
