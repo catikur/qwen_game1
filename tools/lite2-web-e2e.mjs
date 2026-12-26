@@ -2065,29 +2065,48 @@ const SCENES = {
    * getirmiyor (açılışların onda birinde); açılıştan ve öne gelişten sonra sayfa kendini yeniden boyatıyor.
    */
   async 'yeniden-boya'(scene) {
-    const context = await scene.context([390, 844]);
-    const page = await scene.page(context, { save: 'dolu' });
-    await page.waitForSelector('.sheet');
-    const cdp = await context.newCDPSession(page);
-    const paints = async (ms) => {
-      const seen = [];
-      const add = ({ value }) => seen.push(...value.filter((event) => event.name === 'Paint'));
-      cdp.on('Tracing.dataCollected', add);
-      await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' });
-      await page.waitForTimeout(ms);
-      const done = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve));
-      await cdp.send('Tracing.end');
-      await done;
-      cdp.off('Tracing.dataCollected', add);
-      return seen.length;
-    };
-    await page.waitForTimeout(450);
-    const before = await page.screenshot();
-    scene.check((await paints(3200)) > 0, 'açılıştan sonra duran sayfa yeniden boyanıyor');
-    scene.check((await paints(1500)) === 0, 'sonra duruyor');
-    scene.check(before.equals(await page.screenshot()), 'ekranda bir şey değişmiyor');
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-    scene.check((await paints(1200)) > 0, 'öne gelince de yeniden boyanıyor');
+    // İz bütün tarayıcının (yan koldaki sahneler de içinde) ve yükte geç başlıyor: sayfalardan önce açılıyor,
+    // sonra her sayfanın yalnız kendi boyamaları sayılıyor.
+    await scene.browser.startTracing(undefined, { categories: ['devtools.timeline'] });
+    const seen = await Promise.all(['telefon', 'ağır telefon'].map(async (name) => {
+      const context = await scene.context([390, 844]);
+      // Biriken sermaye saatle artıyor; ekran bu yüzden değişmesin. Zamanlayıcılar yürüyor.
+      await context.clock.setFixedTime(Date.now());
+      // Ağır telefon: holding kuruldu, ekrana gelmesi 3,5 sn sürüyor.
+      if (name !== 'telefon') {
+        await context.addInitScript(() =>
+          new MutationObserver((_, self) => {
+            if (!document.querySelector('.sheet')) return;
+            self.disconnect();
+            for (const until = performance.now() + 3500; performance.now() < until; );
+          }).observe(document, { childList: true, subtree: true }),
+        );
+      }
+      const page = await scene.page(context, { save: 'dolu' });
+      const mark = (at) => page.evaluate((text) => console.timeStamp(text), `${name} ${at}`);
+      await page.waitForSelector('.sheet');
+      await mark('açıldı');
+      await page.waitForTimeout(3800);
+      await mark('durdu');
+      await page.waitForTimeout(1500);
+      await mark('öne geldi');
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForTimeout(1200);
+      await mark('bitti');
+      const shot = await page.screenshot();
+      await page.evaluate(() => document.body.removeAttribute('style'));
+      const { frame } = (await (await context.newCDPSession(page)).send('Page.getFrameTree')).frameTree;
+      return { name, frame: frame.id, same: shot.equals(await page.screenshot()) };
+    }));
+    const { traceEvents } = JSON.parse(await scene.browser.stopTracing());
+    for (const { name, frame, same } of seen) {
+      const at = (text) => traceEvents.find((event) => event.name === 'TimeStamp' && event.args.data.message === `${name} ${text}`).ts;
+      const paints = (from, to) => traceEvents.filter((event) => event.name === 'Paint' && event.args.data.frame === frame && event.ts > from && event.ts < to).length;
+      scene.check(paints(at('açıldı') + 450_000, at('durdu')) > 0, `${name}: açılıştan sonra duran sayfa yeniden boyanıyor`);
+      scene.check(paints(at('durdu'), at('öne geldi')) === 0, `${name}: sonra duruyor`);
+      scene.check(paints(at('öne geldi'), at('bitti')) > 0, `${name}: öne gelince de yeniden boyanıyor`);
+      scene.check(same, `${name}: ekranda izi yok`);
+    }
   },
 
   /**

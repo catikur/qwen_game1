@@ -132,7 +132,6 @@ export function App({ session, league, bell, help, old }: { session: Session; le
       if (!made) return setBroken(cut ? 'lost' : 'none');
       setFaces(faces);
       setStage(made);
-      repaint();
       // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
       Object.assign(el, { stats: made.stats });
     };
@@ -144,6 +143,8 @@ export function App({ session, league, bell, help, old }: { session: Session; le
       made?.dispose();
     };
   }, [calm, round]);
+  // Sahne kurulunca değil, ekrana gelince: ağır telefonda ikisinin arası saniyeler sürüyor.
+  useEffect(() => void (stage && repaint()), [stage]);
   useEffect(() => {
     const seen = (): void => void (document.hidden || repaint());
     document.addEventListener('visibilitychange', seen);

@@ -14946,7 +14946,8 @@ kalsın diye canlıyı değiştirmeyen parçalar önden girdi.
   WebView duran sayfanın son karesini ekrana vermiyor. Dokunmak kurtarmıyor. On üç emülatörde
   dört hâl yan yana ölçüldü (Android 14 · 16): bugünkü 23/238 · 3/75, sahneyi iki kare geç açmak
   31/243 · 7/78, tuvali gizlemek 24/232 · 1/74, açılıştan 0,6 sn sonra yeniden boyatmak 0/236 · 0/76.
-  Sonuncusu girdi (`src/repaint.ts`). İlk tahmin (dönüşün hemen ardından yenilemek) yanlıştı:
+  Sonuncusu girdi (`src/repaint.ts`); ağır telefonda boşa gitmesin diye sahne kurulunca değil, ekrana
+  gelince sayıyor. İlk tahmin (dönüşün hemen ardından yenilemek) yanlıştı:
   beklemek de aynı oranda takılıyordu.
 - *iPhone'da "bu cihazda açılamadı".* Çizim bağlamı sahne kurulurken koparsa oyun o yazıda
   kalıyordu, bağlam bir saniye sonra gelse de. Artık yükleme ekranında bekliyor, gelince şehri yeni
