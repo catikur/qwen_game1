@@ -135,6 +135,15 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      # Emülatörü kuran adım indirmeyi bir kez deniyor; Google'ın sunucusu yarıda kesince iş oyunu açmadan düşüyordu.
+      - name: Emülatörün sistem görüntüsü
+        run: |
+          for deneme in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'system-images;android-${{ matrix.api }};google_apis;x86_64' > /dev/null; then exit 0; fi
+            echo "indirme $deneme. kez kesildi"
+            sleep 10
+          done
+          exit 1
       - name: Üç dilde aç, yedek, geri tuşu ve bildirim
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -225,3 +234,52 @@ jobs:
           test "$(plist ITSAppUsesNonExemptEncryption)" = false
           test "$(plist UIDeviceFamily:1)" = 2
           echo "Sürüm $(plist CFBundleShortVersionString) ($(plist CFBundleVersion)), $(plist CFBundleIdentifier)"
+
+  # GEÇİCİ (PR #164): ender takılmayı saymak için.
+  yoklama:
+    name: Yoklama · ${{ matrix.no }}
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        no: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+        api: [34]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: lite2-android-packages
+          path: paket
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # Emülatörü kuran adım indirmeyi bir kez deniyor; Google'ın sunucusu yarıda kesince iş oyunu açmadan düşüyordu.
+      - name: Emülatörün sistem görüntüsü
+        run: |
+          for deneme in 1 2 3; do
+            if yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'system-images;android-${{ matrix.api }};google_apis;x86_64' > /dev/null; then exit 0; fi
+            echo "indirme $deneme. kez kesildi"
+            sleep 10
+          done
+          exit 1
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: true
+          script: bash apps/lite2-app/ci/probe.sh "$(find paket -name app-debug.apk)" kareler 30 "$(find paket -name dolu.json)"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: yoklama-${{ matrix.no }}
+          path: kareler
