@@ -11,6 +11,7 @@ import type { Kit } from './league';
 import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
+import { repaint } from './repaint';
 import { createStage, type Stage } from './scene/stage';
 import type { Help } from './Help';
 import type { Old } from './old';
@@ -130,12 +131,8 @@ export function App({ session, league, bell, help, old }: { session: Session; le
       }
       if (!made) return setBroken(cut ? 'lost' : 'none');
       setFaces(faces);
-      // GEÇİCİ yoklama (PR #164)
-      const probe = Number(localStorage.getItem('yoklama') ?? 0);
-      const ready = made;
-      if (probe === 1) requestAnimationFrame(() => requestAnimationFrame(() => setStage(ready)));
-      else setStage(made);
-      if (probe === 2) setTimeout(() => (document.body.style.outline = '1px solid #8fd0ff'), 600);
+      setStage(made);
+      repaint();
       // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
       Object.assign(el, { stats: made.stats });
     };
@@ -147,6 +144,11 @@ export function App({ session, league, bell, help, old }: { session: Session; le
       made?.dispose();
     };
   }, [calm, round]);
+  useEffect(() => {
+    const seen = (): void => void (document.hidden || repaint());
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  }, []);
 
   // Kayıt gösterisiz değişti (açılış, yeni şehir, öbür sekme): sahne baştan kuruluyor.
   useLayoutEffect(() => {
@@ -471,7 +473,7 @@ export function App({ session, league, bell, help, old }: { session: Session; le
   }, [fresh, quiet, hold]);
   return (
     <>
-      <canvas key={round} ref={canvas} className="scene" style={!view && localStorage.getItem('yoklama') === '3' ? { visibility: 'hidden' } : undefined} aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === press.current?.id && (press.current = null)} />
+      <canvas key={round} ref={canvas} className="scene" aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === press.current?.id && (press.current = null)} />
       <div ref={layer} className="floats" aria-hidden="true" />
       {view && (
         <div className="play" inert={!!page || menu} data-busy={busy || undefined}>

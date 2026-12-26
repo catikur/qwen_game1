@@ -2061,6 +2061,36 @@ const SCENES = {
   },
 
   /**
+   * Holdingle açılan sayfa hemen duruyor. Android'in WebView'ü duran sayfanın son karesini bazen ekrana
+   * getirmiyor (açılışların onda birinde); açılıştan ve öne gelişten sonra sayfa kendini yeniden boyatıyor.
+   */
+  async 'yeniden-boya'(scene) {
+    const context = await scene.context([390, 844]);
+    const page = await scene.page(context, { save: 'dolu' });
+    await page.waitForSelector('.sheet');
+    const cdp = await context.newCDPSession(page);
+    const paints = async (ms) => {
+      const seen = [];
+      const add = ({ value }) => seen.push(...value.filter((event) => event.name === 'Paint'));
+      cdp.on('Tracing.dataCollected', add);
+      await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' });
+      await page.waitForTimeout(ms);
+      const done = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve));
+      await cdp.send('Tracing.end');
+      await done;
+      cdp.off('Tracing.dataCollected', add);
+      return seen.length;
+    };
+    await page.waitForTimeout(450);
+    const before = await page.screenshot();
+    scene.check((await paints(3200)) > 0, 'açılıştan sonra duran sayfa yeniden boyanıyor');
+    scene.check((await paints(1500)) === 0, 'sonra duruyor');
+    scene.check(before.equals(await page.screenshot()), 'ekranda bir şey değişmiyor');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    scene.check((await paints(1200)) > 0, 'öne gelince de yeniden boyanıyor');
+  },
+
+  /**
    * Çizim bağlamı daha sahne kurulurken kopuyor (iPhone'da ekran kartının süreci yeniden başlayınca):
    * kurulumun başında ya da kartların resimleri çizilirken. Oyun "cihazın açamıyor" demeden bekliyor,
    * bağlam gelince açılıyor.

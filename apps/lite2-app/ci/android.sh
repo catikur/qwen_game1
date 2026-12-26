@@ -105,8 +105,18 @@ adb logcat -c
 page "(() => { const save = $(cat "$SAVE"); save.settings.notices = true; localStorage.setItem('cf-lite2', JSON.stringify(save)); location.reload(); return 1; })()"
 until_ok 120 ready || fail "holdingli kayıt açılmadı"
 until_ok 60 shot holding sayfa || fail "holding sayfası karede yok"
+# Duran sayfanın son karesi WebView'de bazen ekrana gelmiyordu (açılışların onda birinde, src/repaint.ts).
+for n in 1 2 3 4 5 6; do
+  adb shell am force-stop "$BUNDLE"
+  sleep 2
+  adb logcat -c
+  adb shell am start -W -n "$BUNDLE/$ACTIVITY" > /dev/null
+  until_ok 60 ready || fail "holding $n. soğuk açılışta açılmadı"
+  until_ok 15 shot holding sayfa || fail "holding $n. soğuk açılışta karede yok"
+done
 adb shell input keyevent KEYCODE_HOME
 until_ok 30 alarmed || fail "uygulamadan ayrılınca bildirim kurulmadı"
 adb shell am start -W -n "$BUNDLE/$ACTIVITY"
 until_ok 30 quiet || fail "dönünce bildirim silinmedi"
+until_ok 15 shot holding sayfa || fail "dönünce holding sayfası karede yok"
 echo "Android $API: üç dil, yedek, geri tuşu ve bildirim tamam."
