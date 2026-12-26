@@ -491,6 +491,20 @@ export const turkish = {
   start: 'Başla',
   otherCity: 'Başka şehir seç',
 
+  /** Eski oyundan gelen oyuncu: ilk açılıştaki sayfa ve haritadaki anı. */
+  moved: {
+    title: 'Lite baştan kuruldu',
+    text: 'Artık şehri sen kuruyorsun: kartını seç, arsaya kur, zinciri tamamla, şehri sat.',
+    account: 'Lig hesabın, bölümün ve özel liglerin yerinde.',
+    stars: (n: number) => `Eski holdingin ${count(n)} yıldızıyla haritanda.`,
+    city: 'Eski şehrin haritanda.',
+    pays: (n: number) => `Sattığın şehirlerle birlikte saatte ${count(n)} sermaye kazandırır.`,
+    capital: 'başlangıç sermayesi. Holdinginde yeni yollar açar.',
+    first: 'İlk şehrini kur',
+    on: 'Devam et',
+  },
+  past: 'İlk holding',
+
   welcome: 'Tekrar hoş geldin',
   whileAway: 'sermaye birikti. Seçince senin olur.',
   capitalNow: 'Hemen sermayene eklenir.',

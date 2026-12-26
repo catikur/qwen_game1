@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { canPlace, cardPrice, own, preview, specReady, type Game, type Move } from '@capital/lite2-model';
 import { Board } from './Board';
 import { Header } from './Header';
-import { Back, Hire, HoldingPage, type Tab } from './Holding';
+import { Back, Hire, HoldingPage, Moved, type Tab } from './Holding';
 import { Panel } from './Panel';
 import { Evening, Lesson, Menu, Paper, Sale, Special, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
@@ -12,6 +12,7 @@ import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
+import type { Old } from './old';
 import type { Shell } from './shell';
 import type { Session } from './session';
 import { rivalLine, show, type Host } from './show';
@@ -23,7 +24,7 @@ const beside = matchMedia('(orientation: landscape) and (max-height: 560px)');
 /** Parmak kartın üstünü örtüyor: sürüklenen kart parmağın bu kadar yukarısındaki arsaya bakıyor. */
 const LIFT = 58;
 
-export function App({ session, league, bell }: { session: Session; league: Kit | null; bell?: Shell['notices'] | undefined }) {
+export function App({ session, league, bell, old }: { session: Session; league: Kit | null; bell?: Shell['notices'] | undefined; old: Old | null }) {
   useSyncExternalStore(session.subscribe, () => session.stamp);
   const { game, settings, trouble } = session;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -45,6 +46,8 @@ export function App({ session, league, bell }: { session: Session; league: Kit |
   const [door, setDoor] = useState<Tab | null>(null);
   const seat = useRef(session.seat);
   const [bring, setBring] = useState(false);
+  /** Eski oyundan yeni gelmiş oyuncu, karşılama açık. */
+  const [moved, setMoved] = useState(old);
   const [toast, setToast] = useState('');
   const [night, setNight] = useState<Night | null>(null);
   /** Uzmanlığı sorulan dükkânın arsası. */
@@ -414,6 +417,7 @@ export function App({ session, league, bell }: { session: Session; league: Kit |
   );
   const page =
     !ready || (!view && game) ? null
+    : moved ? <Moved old={moved} first={!session.sold.length} onClose={() => setMoved(null)} />
     : bring && league ? <league.Bring sync={league.sync} session={session} say={say} onAsk={asked} onClose={() => setBring(false)} />
     : event ? <Back key={holding.events} h={holding} amount={session.pending().amount} onPick={(n) => (session.answer(n) ? sound(n ? 'news' : 'coin') : stale())} />
     : !view ? (hires.length ? <Hire key={holding.masters.length} h={holding} list={hires} onPick={(id) => (session.hire(id) ? (sound('grow'), say(tr.hired(tr.master[id].name))) : stale())} /> : desk(false))
@@ -426,8 +430,8 @@ export function App({ session, league, bell }: { session: Session; league: Kit |
     : league && <league.Sale sync={league.sync} session={session} sound={sound} onLeave={() => session.sit('holding')} />;
   // Kart ya da arsa seçiliyken panel oyuncunun kendi dokunuşuyla açıldı: beklemiyor. Seçim kalkınca yerine zamanı ilerleten düğmeler geliyor.
   const idle = pick.card === null && pick.info === null && pick.moving === null;
-  const between = bring ? 'getir' : event ? `olay ${holding.events}` : office ? 'holding' : `${session.no} ${holding.masters.length}`;
-  const fresh = menu ? 'menu' : page ? `sayfa ${view && !bring && !event && !office ? `${view.day} ${view.phase} ${asking ?? ''}` : between}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
+  const between = moved ? 'karşılama' : bring ? 'getir' : event ? `olay ${holding.events}` : office ? 'holding' : `${session.no} ${holding.masters.length}`;
+  const fresh = menu ? 'menu' : page ? `sayfa ${view && !moved && !bring && !event && !office ? `${view.day} ${view.phase} ${asking ?? ''}` : between}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
   useLayoutEffect(() => {
     if (!fresh) return;
     const open = (): void => {

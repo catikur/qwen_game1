@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement, type FunctionComponent } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
-import { EVENTS, EVENT_IDS, HELP_IDS, MASTER_IDS, OPENING_IDS, cityOf, dividend, eventGain, hires, lookOf, masterFamily, newGame, newHolding, nextCities, openings, rateOf, saleCapital, sizeOf, suggestTeam, type Game, type Holding, type MasterId, type Sold } from '@capital/lite2-model';
-import { Atlas, Back, Hire, Invest, Masters, Next, Prepare } from '../src/Holding';
+import { EVENTS, EVENT_IDS, HELP_IDS, HOLDING, MASTER_IDS, OPENING_IDS, cityOf, dividend, eventGain, hires, lookOf, masterFamily, newGame, newHolding, nextCities, openings, rateOf, saleCapital, sizeOf, suggestTeam, type Game, type Holding, type MasterId, type Sold } from '@capital/lite2-model';
+import { Atlas, Back, Hire, Invest, Masters, Moved, Next, Prepare } from '../src/Holding';
 import { MiniCity } from '../src/mini';
 import type { Session } from '../src/session';
 import { Menu } from '../src/Sheets';
@@ -120,6 +120,28 @@ test('harita: her şehrin adı, yıldızı ve saatlik payı; toplam da', () => {
   for (const one of cities) assert.ok(text.includes(tr.city[one.name]!) && text.includes(tr.hourly(dividend(one))));
   assert.ok(text.includes(tr.atlasNote(rateOf(h))));
   assert.equal((markup.match(/<svg[^>]*class="mini"/g) ?? []).length, 3);
+});
+
+test('harita: eski oyundan gelen holding en sonda, yıldızı ve kâr payıyla; gelmeyende yok', () => {
+  const h = holding({ past: 37 });
+  const markup = html(Atlas, { h });
+  const last = markup.split('<li').at(-1)!;
+  assert.ok(read(last).includes(tr.past) && last.includes(tr.stars(37)) && read(last).includes('37') && read(last).includes(tr.hourly(HOLDING.past.hourly)), last);
+  assert.ok(read(markup).includes(tr.atlasNote(dividend(city()) + HOLDING.past.hourly)));
+  assert.equal((markup.match(/<svg[^>]*class="mini"/g) ?? []).length, 2);
+  // Hiç satmamış eski oyuncunun yıldızı yok: sıfır yazılmıyor.
+  const none = html(Atlas, { h: holding({ past: 0 }) }).split('<li').at(-1)!;
+  assert.ok(read(none).includes(tr.past) && !none.includes(tr.stars(0)) && !none.includes('star'), none);
+  assert.ok(!read(html(Atlas, { h: holding() })).includes(tr.past));
+});
+
+test('karşılama: hesap, yıldızlar ve sermaye yalnız geldiyse yazıyor; düğme sırada ne olduğunu söylüyor', () => {
+  const page = (old: { stars: number; capital: number; account: boolean }, first = true): string => read(html(Moved, { old, first, onClose: nothing }));
+  const text = page({ stars: 37, capital: 870, account: true });
+  for (const part of [tr.moved.title, tr.moved.text, tr.moved.account, tr.moved.stars(37), tr.moved.pays(HOLDING.past.hourly), count(870), tr.moved.first]) assert.ok(text.includes(part), part);
+  const poor = page({ stars: 0, capital: 500, account: false }, false);
+  assert.ok(!poor.includes(tr.moved.account) && poor.includes(tr.moved.city) && poor.includes(tr.moved.on) && !poor.includes(tr.moved.first), poor);
+  assert.doesNotMatch(poor.replace(count(500), ''), /\b0\b/);
 });
 
 test('küçük şehir: tahtadaki her bina çiziliyor, bozuk ya da boş görünüş de resim veriyor', () => {

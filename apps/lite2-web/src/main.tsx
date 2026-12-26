@@ -83,7 +83,7 @@ const root = createRoot(document.getElementById('root')!);
 let kit: Kit | null = null;
 const draw = (league: Kit | null): void => {
   kit = league;
-  root.render(<App session={session} league={league} bell={shell?.notices} />);
+  root.render(<App session={session} league={league} bell={shell?.notices} old={old} />);
 };
 draw(null);
 if (__LITE2_SHELL__ && shell) {

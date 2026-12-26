@@ -469,6 +469,19 @@ export const german: Text = {
   start: 'Los geht’s',
   otherCity: 'Andere Stadt wählen',
 
+  moved: {
+    title: 'Lite, ganz neu gebaut',
+    text: 'Jetzt baust du die Stadt selbst: Karte wählen, auf ein Grundstück bauen, Kette schließen, Stadt verkaufen.',
+    account: 'Dein Ligakonto, deine Spielklasse und deine privaten Ligen sind noch da.',
+    stars: (n) => `Deine alte Holding steht mit ${count(n)} ${n === 1 ? 'Stern' : 'Sternen'} auf deiner Karte.`,
+    city: 'Deine alte Stadt steht auf deiner Karte.',
+    pays: (n) => `Zusammen mit deinen verkauften Städten bringt sie ${count(n)} Kapital pro Stunde.`,
+    capital: 'Startkapital. Es öffnet neue Wege in deiner Holding.',
+    first: 'Erste Stadt bauen',
+    on: 'Weiter',
+  },
+  past: 'Erste Holding',
+
   welcome: 'Willkommen zurück',
   whileAway: 'Kapital ist zusammengekommen. Nach deiner Wahl gehört es dir.',
   capitalNow: 'Kommt sofort zu deinem Kapital.',

@@ -467,6 +467,19 @@ export const english: Text = {
   start: 'Start',
   otherCity: 'Pick another city',
 
+  moved: {
+    title: 'Lite, rebuilt from scratch',
+    text: 'Now you build the city yourself: pick a card, build on a lot, complete the chain, sell the city.',
+    account: 'Your league account, division and private leagues are all here.',
+    stars: (n) => `Your old holding is on your map with its ${count(n)} ${n === 1 ? 'star' : 'stars'}.`,
+    city: 'Your old city is on your map.',
+    pays: (n) => `Together with the cities you sell, it earns ${count(n)} capital an hour.`,
+    capital: 'starting capital. It opens new paths in your holding.',
+    first: 'Build your first city',
+    on: 'Continue',
+  },
+  past: 'First holding',
+
   welcome: 'Welcome back',
   whileAway: 'capital came in. It’s yours once you choose.',
   capitalNow: 'Added to your capital right away.',
