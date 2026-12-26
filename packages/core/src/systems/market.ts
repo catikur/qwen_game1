@@ -440,7 +440,8 @@ export function estimateInvestment(
     const internalUnits = Math.min(output, uncovered);
     const surplusUnits = output - internalUnits;
 
-    const revenue = internalUnits * spot + surplusUnits * spot * SURPLUS_HAIRCUT;
+    // Kendi mağazan bu malı alış indirimiyle alıyordu (Tur 132): kendin üretmek o fiyatı kurtarıyor.
+    const revenue = internalUnits * spot * purchaseMultiplier(state, companyId) + surplusUnits * spot * SURPLUS_HAIRCUT;
     const cogs = output * inputCost;
     const dailyProfit = revenue - cogs - fixedCosts;
 

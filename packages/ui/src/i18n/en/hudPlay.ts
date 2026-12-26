@@ -222,7 +222,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.agenda.cardTitle': 'A decision is waiting — tap to open the card',
   // TakeoverCard: the company you took over (Tur 132)
   'hud.agenda.target': 'Within reach',
-  'hud.agenda.targetTitle': 'You can afford to take over this rival: Stock market',
+  'hud.agenda.targetTitle': 'Your cash plus what you earn while the order runs is enough to take over this rival: Stock market',
   'hud.agenda.unit': 'Your new company',
   'hud.agenda.unitTitle': 'The company you took over is waiting for your decision. Tap to open the card',
   'hud.takeover.label': 'Company you took over',
@@ -232,7 +232,8 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.takeover.keep': 'Keep it running',
   'hud.takeover.keepNote': 'It pays for its own head office and adds nothing to your management load. You can still merge or sell it later.',
   'hud.takeover.merge': 'Merge it in',
-  'hud.takeover.mergeNote': 'Bulk buying makes goods cheaper for good in all your shops; your management load grows. The profit counts your other buildings too.',
+  'hud.takeover.mergeNote': 'Bulk buying makes goods cheaper for good in all your shops in this city; your management load counts its buildings too. The profit includes your other buildings.',
+  'hud.takeover.mergeFlat': 'Its buildings take your name, and your management load counts them too. Your bulk discount does not grow. The profit includes your other buildings.',
   'hud.takeover.sell': 'Sell it off',
   'hud.takeover.sellNote': 'Local traders buy its buildings and plots; the money is yours today.',
   'hud.takeover.perDay': '{profit}/day',

@@ -5,11 +5,11 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENARIOS } from '@capital/content';
+import { ISSUANCE, SCENARIOS } from '@capital/content';
 import { agenda } from '../src/agenda';
 import { GameEngine } from '../src/engine';
 import { createScenarioGame } from '../src/scenario';
-import { sharePrice, sharesOutstanding } from '../src/systems/equity';
+import { bookValue, sharePrice, sharesOutstanding } from '../src/systems/equity';
 import { goalLadder, takeoverTarget, victoryChase, victoryNetWorth } from '../src/systems/goals';
 import { orderEstimate } from '../src/systems/orders';
 import { createNewGame } from '../src/worldgen';
@@ -180,6 +180,27 @@ describe('alınabilecek rakip (Tur 132)', () => {
     const broke = market(1.001);
     broke.me.debt = broke.me.cash;
     assert.equal(takeoverTarget(broke.state), null, 'boştaki nakit borçtan sonra kalan');
+  });
+
+  test('baskına yeni hisseyle cevap veren rakip için söz vermiyor; ihraç kapalıyken ya da küçükken veriyor', () => {
+    const only = (id: string, cash: number): GameState => {
+      const { state, me } = market(1);
+      for (const company of Object.values(state.companies)) {
+        if (!company.isPlayer && company.id !== id) company.lockedUntilDay = state.time.day + 90;
+      }
+      state.companies[id]!.cash += cash;
+      me.cash = 500_000_000;
+      return state;
+    };
+    const defended = only('meridyen', ISSUANCE.minBook);
+    assert.equal(takeoverTarget(defended), null, 'ihraçla savunuyor: bugünkü bedel yetmeyecek');
+    assert.equal(takeoverTarget(only('nova_holding', ISSUANCE.minBook))?.companyId, 'nova_holding', 'ihraçla savunmuyor');
+    defended.flags.issuance = false;
+    assert.equal(takeoverTarget(defended)?.companyId, 'meridyen');
+    const small = only('meridyen', 0);
+    small.companies.meridyen!.cash = 0;
+    assert.ok(bookValue(small, 'meridyen') < ISSUANCE.minBook, 'test anlamlı');
+    assert.equal(takeoverTarget(small)?.companyId, 'meridyen', 'defteri halka arza yetmiyor');
   });
 
   test('zafer yolunda konuşuyor: başka hedefli senaryoda, zaferden sonra ve liderin peşindeyken susuyor', () => {

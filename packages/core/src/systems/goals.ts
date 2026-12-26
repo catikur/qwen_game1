@@ -4,6 +4,7 @@ import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
 import { formatMoney } from '../selectors';
+import { defendsByIssue } from './issuance';
 import { orderEstimate } from './orders';
 import { founderLockFor, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './equity';
 import type { CompanyState, GameState, VictoryKind } from '../types';
@@ -166,8 +167,9 @@ export interface TakeoverTarget {
  * ancak zafer eşiği geçilince öneriyordu (`victoryChase`); nakdin beşte biri
  * o güne kadar kasada bekliyordu. Emir günlere yayılıyor, bu yüzden bütçe
  * kasadaki nakit (borç düşülmüş) + emir sürerken bugünkü kârla kazanılacak
- * para. En pahalısı: küçüğü almak büyüğün parasını bağlamasın. Süren bir
- * emir varken susuyor. Yalnız okuyor.
+ * para. En pahalısı: küçüğü almak büyüğün parasını bağlamasın. Baskına yeni
+ * hisseyle cevap verebilen rakip sayılmıyor: bugünkü bedeli yetmiyor. Süren
+ * bir emir varken susuyor. Yalnız okuyor.
  */
 export function takeoverTarget(state: GameState): TakeoverTarget | null {
   if (!towardVictory(state) || victoryChase(state)) return null;
@@ -181,6 +183,7 @@ export function takeoverTarget(state: GameState): TakeoverTarget | null {
     if (company.isPlayer) continue;
     const lock = founderLockFor(state, company, player.id);
     if (lock !== undefined && state.time.day < lock) continue;
+    if (defendsByIssue(state, company.id)) continue;
     const { need, days, cost, floatShort } = orderEstimate(state, player.id, company.id);
     if (need <= 0 || floatShort || cost <= 0 || cost > idle + days * income) continue;
     if (!best || cost > best.cost) best = { companyId: company.id, name: company.name, cost, days };

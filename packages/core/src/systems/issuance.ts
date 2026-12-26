@@ -3,6 +3,7 @@ import type { NpcProfileDef } from '@capital/content';
 import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
+import { rivalProfile } from '../profiles';
 import { formatMoney } from '../selectors';
 import { bookValue, confidence, ownerFraction, sharePrice, sharesHeld, sharesOutstanding } from './equity';
 import { grossAssets } from './credit';
@@ -51,6 +52,16 @@ export function largestOutsideStake(state: GameState, companyId: string): number
 }
 
 /** Bir ihracın koşulları. Arayüz ve rakipler aynı fonksiyonu okuyor. */
+/** Bir ihraçta çıkarılabilecek en çok hisse: ihraç tavanı ve kurucu payı tabanı. */
+function issueRoom(state: GameState, companyId: string): number {
+  const outstanding = sharesOutstanding(state, companyId);
+  const investors = state.companies[companyId]?.investorShares ?? 0;
+  // Kurucu payı tabanı: (yatırımcı + N) / (S + N) ≤ 1 − taban.
+  const floor = ISSUANCE.minFounderShare;
+  const byFounder = Math.floor(((1 - floor) * outstanding - investors) / floor);
+  return Math.max(0, Math.min(Math.floor(outstanding * ISSUANCE.maxPerIssue), byFounder));
+}
+
 export function issueQuote(state: GameState, companyId: string): IssueQuote {
   const company = state.companies[companyId];
   const price = company ? sharePrice(state, companyId) * (1 - ISSUANCE.discount) : 0;
@@ -88,13 +99,8 @@ export function issueQuote(state: GameState, companyId: string): IssueQuote {
   ) {
     return closed(tc('core.issuance.cooldown', { days: ISSUANCE.cooldownDays - (state.time.day - company.lastIssueDay) }));
   }
-  const outstanding = sharesOutstanding(state, companyId);
-  const investors = company.investorShares ?? 0;
-  // Kurucu payı tabanı: (yatırımcı + N) / (S + N) ≤ 1 − taban.
-  const floor = ISSUANCE.minFounderShare;
-  const byFounder = Math.floor(((1 - floor) * outstanding - investors) / floor);
-  const maxShares = Math.max(0, Math.min(Math.floor(outstanding * ISSUANCE.maxPerIssue), byFounder));
-  if (maxShares < ISSUANCE.minShares) return closed(tc('core.issuance.founderFloor', { percent: Math.round(floor * 100) }));
+  const maxShares = issueRoom(state, companyId);
+  if (maxShares < ISSUANCE.minShares) return closed(tc('core.issuance.founderFloor', { percent: Math.round(ISSUANCE.minFounderShare * 100) }));
   if (price <= 0) return closed(tc('core.issuance.noPrice'));
   return { ok: true, price, maxShares, ipo, ...(defense ? { defense: true } : {}) };
 }
@@ -180,6 +186,24 @@ export function npcIssue(state: GameState, profile: NpcProfileDef): void {
   const count = Math.min(quote.maxShares, Math.floor(sharesOutstanding(state, company.id) * doctrine.size));
   if (count < ISSUANCE.minShares) return;
   issueShares(state, company.id, count);
+}
+
+/**
+ * Bu rakip bir baskına yeni hisse çıkararak cevap verebilir mi (Tur 132).
+ *
+ * Verebiliyorsa bugünkü bedel yanıltıyor: kontrol için gereken hisse iki
+ * katına yaklaşıyor ve emir çoğu kez düşüyor. Gündem böyle bir rakibi
+ * "alınabilir" diye göstermiyor.
+ */
+export function defendsByIssue(state: GameState, companyId: string): boolean {
+  const profile = rivalProfile(state, state.companies[companyId]?.profileId);
+  return (
+    issuanceEnabled(state) &&
+    profile !== undefined &&
+    NPC_ISSUANCE[profile.trait].defenseAt !== null &&
+    bookValue(state, companyId) >= ISSUANCE.minBook &&
+    issueRoom(state, companyId) >= ISSUANCE.minShares
+  );
 }
 
 /**

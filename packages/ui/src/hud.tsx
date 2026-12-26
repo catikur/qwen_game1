@@ -1068,7 +1068,7 @@ export function ActiveEvents(): ReactElement | null {
             className={`event-chip card-chip unit-chip urgency-${item.urgency}`}
             onClick={() => {
               setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
-              askTakeover(item.companyId!);
+              askTakeover(state, item.companyId!);
             }}
             title={t('hud.agenda.unitTitle')}
             data-agenda-unit={item.companyId}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
 import type { TakeoverOptions } from '@capital/core';
-import { TakeoverChoices, nextTakeoverUnit } from '../src/TakeoverCard';
+import { TakeoverChoices, nextTakeoverUnit, tapOn } from '../src/TakeoverCard';
 import type { TakeoverUnit } from '@capital/core';
 
 const OPTIONS: TakeoverOptions = {
@@ -35,6 +35,22 @@ describe('devralınan şirketin kartı (Tur 132)', () => {
     const asked = draw(OPTIONS, 'sell');
     assert.match(asked.sell!, /data-armed/);
     assert.ok(!/data-armed/.test(asked.merge!) && !/data-armed/.test(asked.keep!));
+  });
+
+  test('tek hareket satmıyor: çift dokunuşun ikincisi onay sayılmıyor, başka şirketin ya da yolun onayı geçmiyor', () => {
+    const armed = { key: 'nova:10', choice: 'sell' as const, at: 1_000 };
+    assert.equal(tapOn(null, 'nova:10', 'keep', 1_000), 'go', 'yaşatmanın dönüşü var');
+    assert.equal(tapOn(null, 'nova:10', 'sell', 1_000), 'arm');
+    assert.equal(tapOn(armed, 'nova:10', 'sell', 1_200), 'wait');
+    assert.equal(tapOn(armed, 'nova:10', 'sell', 1_500), 'go');
+    assert.equal(tapOn(armed, 'nova:10', 'merge', 1_500), 'arm');
+    assert.equal(tapOn(armed, 'atlas:12', 'sell', 1_500), 'arm');
+  });
+
+  test('indirim artmıyorsa kart ucuzluk sözü vermiyor', () => {
+    const flat = draw({ ...OPTIONS, merge: { ...OPTIONS.merge, discount: 0 } }).merge!;
+    assert.ok(!/ucuz/.test(flat), flat);
+    assert.match(draw(OPTIONS).merge!, /ucuzlat/);
   });
 
   test('nakit katmaya yetmiyorsa düğme kapalı ve nedeni yazıyor; zarar eden şirkette satış gün saymıyor', () => {

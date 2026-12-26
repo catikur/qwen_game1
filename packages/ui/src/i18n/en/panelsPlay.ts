@@ -255,7 +255,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.company.stat.overhead': 'Overhead',
   'panels.company.stat.overheadTitle': 'Past 30 buildings, each building adds 0.4% to upkeep and wages (up to 60%). A big company is expensive to run. Companies kept under their own name are counted separately.',
   'panels.company.stat.discount': 'Bulk buying discount',
-  'panels.company.stat.discountTitle': 'The takeovers you merged in made goods cheaper for good in all your shops (12% at most).',
+  'panels.company.stat.discountTitle': 'The takeovers you merged in made goods cheaper for good in all your shops in this city (12% at most).',
   'panels.company.stat.wealthTax': 'Wealth tax/day',
   'panels.company.stat.wealthTaxTitle': 'Progressive, yearly: 1% above ₺25M, 2% above ₺100M, 3% above ₺300M. Idle cash melts away.',
   'panels.company.breakdownTitle': 'Sector breakdown',
@@ -352,7 +352,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
     " New shares bring in cash and dilute a raider's stake; the cost is a permanent share of the company's growth going to investors. In the Stock Market panel.",
   'panels.help.step.takeover.title': 'A takeover is an order, not a single click.',
   'panels.help.step.takeover.body':
-    " You can buy at most {cap} of a rival's shares per day, and rivals can buy yours at the same pace. The order buys every day; once the target sees 30%, it starts gathering up its shares, and if there aren't enough shares in circulation, the order drops.",
+    " You can buy at most {cap} of a rival's shares per day, and rivals can buy yours at the same pace. The order buys every day; once the target sees 30%, it starts gathering up its shares, and if there aren't enough shares in circulation, the order drops. The company you take over keeps running under its own name: whether it stays that way, merges into yours or is sold off is your decision.",
   'panels.help.step.holding.title': 'Victory is a turning point: the holding.',
   'panels.help.step.holding.body':
     " Once you reach victory in a city, you can expand to a new one: your capital and half of your brand awareness come with you, and the rivals are different. You choose the new city's type (port city, industrial city, capital or balanced): its demand, raw materials and one rule come from the type. One city is played at a time; the others keep living. From the Cities panel you give each remote city's local manager orders: how much of the profit flows into the holding treasury (take it all and the city runs out of cash and gets cheap), and whether to buy back shares against raids. You can send money from the treasury to any city. The goal is victory in three cities; victory in each city is measured by the value you created there.",

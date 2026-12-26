@@ -307,7 +307,7 @@ function Units({ state }: { state: GameState }): ReactElement | null {
             data-unit-open={unit.id}
             onClick={() => {
               setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
-              askTakeover(unit.id);
+              askTakeover(state, unit.id);
             }}
           >
             {unit.decided ? t('finance.market.units.change') : t('finance.market.units.decide')}

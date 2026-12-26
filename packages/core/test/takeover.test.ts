@@ -4,7 +4,7 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BUILDING_BY_ID, LATE_COSTS, STRUCTURE_BY_ID, TAKEOVER } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, GOODS, LATE_COSTS, STRUCTURE_BY_ID, TAKEOVER } from '@capital/content';
 import { agenda } from '../src/agenda';
 import { GameEngine } from '../src/engine';
 import { ghostMoves } from '../src/ghost';
@@ -12,6 +12,7 @@ import { simFingerprintParts } from '../src/league';
 import { headquarters } from '../src/headquarters';
 import { isLoggable } from '../src/systems/league';
 import { overheadRate } from '../src/systems/economy';
+import { estimateInvestment } from '../src/systems/market';
 import { purchaseMultiplier, takeoverOptions, takeoverUnits } from '../src/systems/takeover';
 import { createNewGame } from '../src/worldgen';
 import type { BuildingInstance, CompanyState, GameState } from '../src/types';
@@ -205,6 +206,37 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     const [full, cut] = [cogs(0), cogs(0.1)];
     assert.ok(full > 0.05, 'test anlamlı');
     assert.ok(cut < full * 0.97, `${cut} · ${full}`);
+  });
+
+  test('fabrikanın tahmini de indirimi biliyor: kendi mağazana verdiği malı zaten ucuza alıyorsun', () => {
+    const { state, me } = world(7, 30);
+    // Fabrikanın bütün çıktısını oyuncunun kendi mağazaları tüketiyor.
+    const factory = BUILDINGS.find((def) => def.role === 'process' && GOODS.some((good) => good.tier === 'consumer' && good.inputGoodId === def.outputGoodId))!;
+    const good = GOODS.find((entry) => entry.tier === 'consumer' && entry.inputGoodId === factory.outputGoodId)!;
+    const shop = Object.values(state.buildings).find((building) => building.stocked.includes(good.id))!;
+    for (let i = 0; i < 400; i++) state.buildings[`dükkân-${i}`] = { ...structuredClone(shop), id: `dükkân-${i}`, companyId: me.id };
+    const revenue = (discount: number): number => {
+      me.purchaseDiscount = discount;
+      return estimateInvestment(state, 0, factory.id, me.id)!.revenue;
+    };
+    assert.ok(revenue(0) > 0);
+    assert.ok(near(revenue(0.1), revenue(0) * 0.9), `${revenue(0.1)} · ${revenue(0)}`);
+  });
+
+  test('indirimi değişmeyen katılmada kart da haber de ucuzluk demiyor; yönetim yükü hemen güncel', () => {
+    const w = world();
+    const { id, buildings } = take(w, rival(w.state));
+    w.me.cash += 50_000_000;
+    w.me.purchaseDiscount = TAKEOVER.discountCap - 0.0001;
+    assert.equal(takeoverOptions(w.state, id)!.merge.discount, 0, "ekranda %0 yazacak kadar küçük fark yok sayılıyor");
+    const own = owned(w.state, w.me.id).length - buildings;
+    const copy = pad(w.state, w.me.id, LATE_COSTS.overheadFreeBuildings);
+    const before = overheadRate(copy, w.me.id);
+    const engine = new GameEngine(copy);
+    assert.ok(engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' }).ok);
+    const body = copy.news[0]!.body;
+    assert.ok(!body.includes('%0') && !body.includes('ucuzlat'), body);
+    assert.ok(near(overheadRate(copy, w.me.id), before + buildings * LATE_COSTS.overheadPerBuilding), `${own} + ${buildings} bina: ${before} → ${overheadRate(copy, w.me.id)}`);
   });
 
   test('kat: nakit yetmezse ret, hiçbir şey değişmiyor', () => {

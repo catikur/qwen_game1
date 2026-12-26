@@ -18,6 +18,7 @@ import { cityUpkeepScale, referencePrice } from './systems/cityType';
 import { scopedMemo, withBuildingIndex } from './systems/buildingIndex';
 import { wageFor } from './systems/labor';
 import { overheadMultiplier } from './systems/economy';
+import { purchaseMultiplier } from './systems/takeover';
 import { tc } from './i18n';
 import './i18n/gameTr';
 import type { BuildingInstance, GameState } from './types';
@@ -459,7 +460,8 @@ function bestMove(
     const newRatio = Math.min(1, (flow.produced + def.capacity) / flow.consumed);
     const newLinkCost = newRatio * newOwnCost + (1 - newRatio) * spot;
 
-    const delta = (company.unitCost[link.id] ?? spot) - newLinkCost;
+    // Toplu alım indirimi (Tur 132) rafın bütün maliyetinde: ucuzlayan halkanın farkı da indirimli.
+    const delta = ((company.unitCost[link.id] ?? spot) - newLinkCost) * purchaseMultiplier(state, companyId);
     const projectedUnit = Math.max(0.01, currentUnitCost - delta);
     const projectedMargin = salePrice > 0 ? (salePrice - projectedUnit) / salePrice : 0;
 
@@ -666,7 +668,7 @@ function chainCardsFor(state: GameState, companyId: string, brake: boolean): Cha
       detail: tc('core.chain.retailDetail', { price: money(salePrice), units: Math.round(units) }),
     });
 
-    const unitCost = (company.unitCost[goodId] ?? 0) - good.retailCost + retailPaid;
+    const unitCost = ((company.unitCost[goodId] ?? 0) - good.retailCost + retailPaid) * purchaseMultiplier(state, companyId);
     const margin = salePrice > 0 ? (salePrice - unitCost) / salePrice : 0;
 
     cards.push({

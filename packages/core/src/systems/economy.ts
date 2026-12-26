@@ -49,6 +49,15 @@ function buildingCounts(state: GameState): Map<string, number> {
   return byCompany;
 }
 
+/**
+ * Bugünkü sayımı bırak: devralınan şirketi katmak ya da satmak onlarca binayı
+ * bir komutla taşıyor, panel ve sıradaki kart yeni yükü hemen göstermeli.
+ * Simülasyon sayımı yalnız gün başında okuyor, sonucu değişmiyor.
+ */
+export function recountBuildings(state: GameState): void {
+  counts.delete(state);
+}
+
 /** `buildings` binalı bir yönetimin yükü; `unit` ise ayrı yönetimin gideriyle (Tur 132). */
 export function overheadFor(buildings: number, unit = false): number {
   const over = Math.max(0, buildings - LATE_COSTS.overheadFreeBuildings);

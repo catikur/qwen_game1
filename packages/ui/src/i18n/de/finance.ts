@@ -49,7 +49,7 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.listing.stakeControlled': ' · du hast die Kontrolle',
   'finance.market.listing.stakeToControl': ' · noch {count|# Aktie|# Aktien} bis zur Kontrolle ({cost})',
   'finance.market.listing.chase': 'Dieses Unternehmen musst du für den Sieg überholen',
-  'finance.market.listing.target': 'Dein Geld reicht, um dieses Unternehmen zu übernehmen',
+  'finance.market.listing.target': 'Dein Bargeld und der Gewinn während des Auftrags reichen, um dieses Unternehmen zu übernehmen',
   'finance.market.units.title': 'Deine Unternehmen',
   'finance.market.units.facts': '{buildings|# Gebäude|# Gebäude} · {profit} am Tag',
   'finance.market.units.decide': 'Entscheiden',

@@ -255,7 +255,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.company.stat.overhead': 'Gemeinkosten',
   'panels.company.stat.overheadTitle': 'Ab 30 Gebäuden erhöht jedes weitere Gebäude Unterhalt und Löhne um 0,4\u00a0% (bis zu 60\u00a0%). Ein großes Unternehmen ist teuer im Betrieb. Unternehmen, die unter eigenem Namen laufen, zählen getrennt.',
   'panels.company.stat.discount': 'Mengenrabatt',
-  'panels.company.stat.discountTitle': 'Die eingegliederten Übernahmen haben die Waren in allen deinen Läden dauerhaft billiger gemacht (höchstens 12\u00a0%).',
+  'panels.company.stat.discountTitle': 'Die eingegliederten Übernahmen haben die Waren in allen deinen Läden dieser Stadt dauerhaft billiger gemacht (höchstens 12\u00a0%).',
   'panels.company.stat.wealthTax': 'Vermögensteuer/Tag',
   'panels.company.stat.wealthTaxTitle': 'Progressiv, jährlich: 1\u00a0% über 25 Mio. ₺, 2\u00a0% über 100 Mio. ₺, 3\u00a0% über 300 Mio. ₺. Ungenutztes Bargeld schmilzt dahin.',
   'panels.company.breakdownTitle': 'Sektoren im Überblick',
@@ -352,7 +352,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
     ' Neue Aktien bringen Bargeld und verwässern den Anteil eines Angreifers; der Preis dafür ist ein dauerhafter Anteil am Wachstum des Unternehmens, der an Investoren geht. Im Fenster „Börse“.',
   'panels.help.step.takeover.title': 'Eine Übernahme ist ein Auftrag, kein einzelner Klick.',
   'panels.help.step.takeover.body':
-    ' Du kannst pro Tag höchstens {cap} der Aktien eines Rivalen kaufen, und Rivalen können deine im selben Tempo kaufen. Der Auftrag kauft jeden Tag; sobald das Zielunternehmen 30\u00a0% bemerkt, beginnt es, seine Aktien einzusammeln, und sind nicht genug Aktien im Umlauf, verfällt der Auftrag.',
+    ' Du kannst pro Tag höchstens {cap} der Aktien eines Rivalen kaufen, und Rivalen können deine im selben Tempo kaufen. Der Auftrag kauft jeden Tag; sobald das Zielunternehmen 30\u00a0% bemerkt, beginnt es, seine Aktien einzusammeln, und sind nicht genug Aktien im Umlauf, verfällt der Auftrag. Das übernommene Unternehmen läuft unter eigenem Namen weiter: Ob es so bleibt, eingegliedert oder in Teilen verkauft wird, entscheidest du.',
   'panels.help.step.holding.title': 'Der Sieg ist ein Wendepunkt: die Holding.',
   'panels.help.step.holding.body':
     ' Hast du in einer Stadt den Sieg erreicht, kannst du in eine neue expandieren: Dein Kapital und die Hälfte deiner Markenbekanntheit kommen mit, und die Rivalen sind andere. Den Typ der neuen Stadt wählst du (Hafenstadt, Industriestadt, Hauptstadt oder ausgewogen): Nachfrage, Rohstoffe und eine Regel ergeben sich aus dem Typ. Es wird immer nur eine Stadt gespielt; die anderen leben weiter. Im Fenster „Städte“ gibst du der örtlichen Leitung jeder entfernten Stadt Anweisungen: wie viel vom Gewinn in die Holding-Kasse fließt (nimmst du alles, geht der Stadt das Bargeld aus und sie wird billig) und ob gegen Übernahmeangriffe Aktien zurückgekauft werden. Aus der Holding-Kasse kannst du jeder Stadt Geld schicken. Das Ziel ist der Sieg in drei Städten; der Sieg in jeder Stadt bemisst sich an dem Wert, den du dort geschaffen hast.',

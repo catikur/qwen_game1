@@ -158,7 +158,8 @@ export const markets = {
   'core.takeover.unknownChoice': 'Bilinmeyen seçim.',
   'core.takeover.mergeNoCash': '{name} şirketini katmak {cost} tutuyor; nakit yetersiz.',
   'core.takeover.mergedTitle': '{name} artık {player}',
-  'core.takeover.mergedBody': '{buildings} bina şirketinin adını taşıyor. Toplu alım malını kalıcı olarak {discount} ucuzlatıyor; yönetim yükün de büyüdü.',
+  'core.takeover.mergedBody': '{buildings} bina şirketinin adını taşıyor. Toplu alım malını kalıcı olarak {discount} ucuzlatıyor; yönetim yükün artık bütün binaları birlikte sayıyor.',
+  'core.takeover.mergedFlat': '{buildings} bina şirketinin adını taşıyor. Yönetim yükün artık bütün binaları birlikte sayıyor; toplu alım indirimin aynı.',
   'core.takeover.soldTitle': '{name} parça parça satıldı',
   'core.takeover.soldBody': '{buildings} bina ve arsaları {amount} getirdi. Yeni sahipleri şehrin esnafı.',
 } as const;

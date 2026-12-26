@@ -49,6 +49,30 @@ describe('zincir kartı', () => {
     assert.ok(compared >= 3, `${compared} hamle karşılaştırıldı`);
   });
 
+  test('toplu alım indirimi kartta: birim maliyet, marj ve hamlenin kazancı indirimli (Tur 132)', () => {
+    const engine = new GameEngine(createNewGame({ seed: 7, companyName: 'İndirim AŞ' }));
+    for (let day = 1; day <= 240; day++) {
+      if (day % 5 === 0) playerStrategy(engine);
+      engine.runDay();
+    }
+    const state = engine.getState();
+    const me = state.companies[state.playerCompanyId]!;
+    const full = chainCards(state, me.id);
+    me.purchaseDiscount = 0.1;
+    const cut = chainCards(state, me.id);
+    const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+    let moves = 0;
+    for (const card of full) {
+      const other = cut.find((entry) => entry.goodId === card.goodId)!;
+      assert.ok(near(other.unitCost, card.unitCost * 0.9), `${card.goodId}: ${other.unitCost} · ${card.unitCost}`);
+      assert.ok(near(1 - other.margin, (1 - card.margin) * 0.9), card.goodId);
+      if (!card.move || other.move?.defId !== card.move.defId) continue;
+      assert.ok(near(other.move.costDelta, card.move.costDelta * 0.9), card.goodId);
+      moves++;
+    }
+    assert.ok(full.length > 0 && moves > 0, `${full.length} kart, ${moves} hamle`);
+  });
+
   test('girdi krizinde hamle yerine sebep; taban fiyatta hamle geri geliyor', () => {
     const engine = new GameEngine(createNewGame({ seed: 3, companyName: 'Kriz AŞ' }));
     for (let day = 1; day <= 120; day++) {

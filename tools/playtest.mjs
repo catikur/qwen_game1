@@ -2493,7 +2493,7 @@ async function finish(browser, consoleErrors) {
   await page.waitForTimeout(400);
   check('Borsa paneli açılıyor', (await page.locator('.bourse').count()) === 1);
 
-  const listings = await page.locator('.bourse-row').count();
+  const listings = await page.locator('.bourse-row[data-company]').count();
   check('Rakipler listeleniyor', listings >= 3, `${listings} şirket`);
 
   const trust = await page.locator('.bourse-trust').first().textContent();
@@ -2630,7 +2630,7 @@ async function finish(browser, consoleErrors) {
     `${takeover.mine} → ${takeover.after} (en az +${takeover.theirs}) · sahipsiz kalan ${takeover.orphans}`);
 
   await page.waitForTimeout(400);
-  const remaining = await page.locator('.bourse-row').count();
+  const remaining = await page.locator('.bourse-row[data-company]').count();
   check('Devralınan şirket listeden düşüyor', remaining === listings - 1,
     `${listings} → ${remaining}`);
 
@@ -2638,7 +2638,11 @@ async function finish(browser, consoleErrors) {
   // "Sonra" gündeme indiriyor, Borsa kararı sonra da değiştirtiyor; katmanın dönüşü yok, iki dokunuş.
   const unitRow = await page.locator(`[data-units] [data-unit="${targetId}"]`).textContent().catch(() => '');
   check("Borsa'da \"Şirketlerin\": devralınan şirket, binaları ve günlük kârı", (unitRow ?? '').includes(takeover.name) && /\d+ bina · günde/.test(unitRow ?? ''), unitRow || 'satır yok');
-  await page.keyboard.press('Escape');
+  // Kart iş ortasında araya girmiyor: panel açıkken ya da parsel seçiliyken bekliyor; Escape sırayla paneli, odağı, parseli bırakıyor.
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+  }
   // Masada başka bir karar kartı kaldıysa devralma kartı onu bekliyor.
   await page.evaluate(() => {
     delete window.__capital.getState().card;
@@ -2667,16 +2671,28 @@ async function finish(browser, consoleErrors) {
     return { decided: s.companies[s.playerCompanyId].units?.[id]?.decided === true, chip: document.querySelector(`[data-agenda-unit="${id}"]`) !== null };
   }, targetId);
   check('Kendi adıyla sürsün: soru kapanıyor, şirket sürüyor', kept.decided && !kept.chip && (await unitCard.count()) === 0, JSON.stringify(kept));
+  // Masada bir karar kartı dururken: oyuncunun istediği kart öne geçiyor, öbürü çipine iniyor.
+  await page.evaluate(() => {
+    const s = window.__capital.getState();
+    s.card = { defId: 'inspection', offeredDay: s.time.day, deadlineDay: s.time.day + 12, amount: 100000, category: 'dining' };
+    window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  await page.locator('.decision-card:not([data-takeover])').waitFor({ timeout: 5000 }).catch(() => {});
+  const deskCard = await page.locator('.decision-card:not([data-takeover])').count();
   await page.locator('.topbar-actions [data-panel="bourse"]').click();
   await page.locator(`[data-unit-open="${targetId}"]`).click();
-  await unitCard.locator('[data-takeover-choice="merge"]').click();
   await page.waitForTimeout(250);
+  check('"Değiştir" masadaki karar kartının önüne geçiyor; o kart gündem çipinde',
+    deskCard === 1 && (await unitCard.count()) === 1 && (await page.locator('.decision-card:not([data-takeover])').count()) === 0 && (await page.locator('[data-agenda="card"] .card-chip').count()) === 1);
+  // Çift dokunuş onay sayılmıyor.
+  await unitCard.locator('[data-takeover-choice="merge"]').dblclick();
+  await page.waitForTimeout(400);
   const armed = await page.evaluate((id) => {
     const s = window.__capital.getState();
     const button = document.querySelector('[data-takeover-choice="merge"]');
     return { unit: s.companies[s.playerCompanyId].units?.[id] !== undefined, text: button?.textContent ?? '', armed: button?.dataset.armed !== undefined };
   }, targetId);
-  check("Borsa'dan kararı değiştirince kart açılıyor; katma ilk dokunuşta onay istiyor", armed.unit && armed.armed && armed.text.includes('Geri dönüşü yok'), armed.text.slice(-60));
+  check("Katma ilk dokunuşta onay istiyor; çift dokunuş onay sayılmıyor", armed.unit && armed.armed && armed.text.includes('Geri dönüşü yok'), armed.text.slice(-60));
   await unitCard.locator('[data-takeover-choice="merge"]').click();
   await page.waitForTimeout(300);
   const merged = await page.evaluate((id) => {
@@ -2685,7 +2701,10 @@ async function finish(browser, consoleErrors) {
     return { unit: me.units?.[id] !== undefined, marked: Object.values(s.buildings).filter((b) => b.unit === id).length, discount: me.purchaseDiscount ?? 0 };
   }, targetId);
   check('İkinci dokunuşta şirkete katılıyor: birim yok, alış indirimi var', !merged.unit && merged.marked === 0 && merged.discount > 0 && merged.discount <= 0.12, JSON.stringify(merged));
-  await page.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 1 }));
+  await page.evaluate(() => {
+    delete window.__capital.getState().card;
+    window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 1 });
+  });
 
   // ---------- Kayıt ----------
   section('Kayıt sistemi');

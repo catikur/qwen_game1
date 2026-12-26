@@ -223,7 +223,7 @@ export const hudPlay = {
   'hud.agenda.cardTitle': 'Masada bekleyen karar — dokun, kartı aç',
   // TakeoverCard: devralınan şirket (Tur 132)
   'hud.agenda.target': 'Alınabilir',
-  'hud.agenda.targetTitle': 'Paran bu rakibi almaya yetiyor: Borsa',
+  'hud.agenda.targetTitle': 'Kasandaki para ve emir süresince kazancın bu rakibi almaya yetiyor: Borsa',
   'hud.agenda.unit': 'Yeni şirketin',
   'hud.agenda.unitTitle': 'Devraldığın şirket kararını bekliyor. Dokun, kartı aç',
   'hud.takeover.label': 'Devralınan şirket',
@@ -233,7 +233,8 @@ export const hudPlay = {
   'hud.takeover.keep': 'Kendi adıyla sürsün',
   'hud.takeover.keepNote': 'Genel merkezini kendi öder, senin yönetim yüküne binmez. Sonra da katabilir ya da satabilirsin.',
   'hud.takeover.merge': 'Şirketine kat',
-  'hud.takeover.mergeNote': 'Toplu alım bütün mağazalarında malı kalıcı ucuzlatır, yönetim yükün büyür. Kâr öbür binalarını da sayıyor.',
+  'hud.takeover.mergeNote': 'Toplu alım bu şehirdeki bütün mağazalarında malı kalıcı ucuzlatır; yönetim yükün onun binalarını da sayar. Kâr öbür binalarını da içeriyor.',
+  'hud.takeover.mergeFlat': 'Binaları senin adını alır, yönetim yükün onları da sayar. Toplu alım indirimin artmıyor. Kâr öbür binalarını da içeriyor.',
   'hud.takeover.sell': 'Parça parça sat',
   'hud.takeover.sellNote': 'Binaları ve arsaları şehrin esnafı alır, para bugün kasada.',
   'hud.takeover.perDay': '{profit}/gün',

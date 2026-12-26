@@ -62,7 +62,7 @@ Bugünkü kural: devralınan binalar oyuncunun yönetim yüküne biniyor, Nova'n
 
 **Files:** Modify `league.ts` (izinli komut, yoklama), `ghost.ts`, `agenda.ts`, `systems/goals.ts`; Test `takeover.test.ts`, `chase.test.ts`, `ghost.test.ts`
 
-**Interfaces:** Produces `takeoverTarget(state): { companyId; name; cost; days; share } | null` (bedel nakdin yarısını geçmiyor, `TAKEOVER.targetCashShare: 0.5`), gündem türleri `unit` (aciliyet 2) ve `target` (aciliyet 1), hayalet hamlesi `settle`.
+**Interfaces:** Produces `takeoverTarget(state): { companyId; name; cost; days; share } | null` (bedel, borçtan sonra kalan nakit ile emir süresince kazanılacak kârı geçmiyor; ilk taslaktaki `TAKEOVER.targetCashShare: 0.5` ölçümde öneriyi geciktirdiği için kalktı. Baskına yeni hisseyle cevap verebilen rakip önerilmiyor), gündem türleri `unit` (aciliyet 2) ve `target` (aciliyet 1), hayalet hamlesi `settle`.
 
 - [ ] Kırmızı, yeşil, commit.
 

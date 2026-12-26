@@ -162,7 +162,8 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.takeover.unknownChoice': 'Unknown choice.',
   'core.takeover.mergeNoCash': 'Merging {name} costs {cost}; not enough cash.',
   'core.takeover.mergedTitle': '{name} is now {player}',
-  'core.takeover.mergedBody': "{buildings|# building now carries|# buildings now carry} your company's name. Buying in bulk makes your goods {discount} cheaper for good; your management load grew too.",
+  'core.takeover.mergedBody': "{buildings|# building now carries|# buildings now carry} your company's name. Buying in bulk makes your goods {discount} cheaper for good; your management load now counts all the buildings together.",
+  'core.takeover.mergedFlat': "{buildings|# building now carries|# buildings now carry} your company's name. Your management load now counts all the buildings together; your bulk discount stays the same.",
   'core.takeover.soldTitle': '{name} sold off in parts',
   'core.takeover.soldBody': '{buildings|# building and its plot|# buildings and their plots} brought in {amount}. The new owners are local traders.',
 };

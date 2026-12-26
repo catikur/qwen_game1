@@ -6,7 +6,7 @@ import '../i18n/gameTr';
 import { pushNews } from '../news';
 import type { BuildingInstance, CommandResult, CompanyState, GameState, Tile } from '../types';
 import { BUILDING_BOOK_RATIO } from './city';
-import { lateCostsEnabled, overheadFor } from './economy';
+import { lateCostsEnabled, overheadFor, recountBuildings } from './economy';
 import { confidenceFor } from './equity';
 
 /**
@@ -164,7 +164,8 @@ export function takeoverOptions(state: GameState, unitId: string): TakeoverOptio
   const together = rate(coreCount + mine.length);
   const before = player.purchaseDiscount ?? 0;
   const after = Math.min(TAKEOVER.discountCap, before + (TAKEOVER.discountPerShare * revenue) / Math.max(1, allRevenue));
-  const discount = Math.max(0, after - before);
+  // Ekranda %0 yazacak fark yok sayılıyor: kart ve haber olmayan ucuzluğu söylemesin.
+  const discount = after - before >= 0.0005 ? after - before : 0;
 
   const lots = lotsOf(state, mine);
   const book = lots.reduce((sum, lot) => sum + lot.book, 0);
@@ -244,7 +245,9 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
         state,
         'good',
         tc('core.takeover.mergedTitle', { name: unit.name, player: player.name }),
-        tc('core.takeover.mergedBody', { buildings: mine.length, discount: discountLabel(options.merge.discount) }),
+        options.merge.discount > 0
+          ? tc('core.takeover.mergedBody', { buildings: mine.length, discount: discountLabel(options.merge.discount) })
+          : tc('core.takeover.mergedFlat', { buildings: mine.length }),
       );
       break;
 
@@ -262,6 +265,8 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
       return { ok: false, reason: tc('core.takeover.unknownChoice') };
   }
 
+  // Binalar el değiştirdi: yönetim yükü ekranda da bugün değişsin.
+  recountBuildings(state);
   delete player.units![unitId];
   if (Object.keys(player.units!).length === 0) delete player.units;
   return { ok: true };

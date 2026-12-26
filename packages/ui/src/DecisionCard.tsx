@@ -49,6 +49,11 @@ export function reopenDecisionCard(): void {
   setClosed(null);
 }
 
+/** Masadaki kartı küçült: oyuncu başka bir şirketin sorusunu açtı (Tur 132). */
+export function minimizeDecisionCard(state: GameState): void {
+  if (state.card) setClosed(keyOf(state, state.card));
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);

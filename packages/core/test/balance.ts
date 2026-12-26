@@ -134,8 +134,10 @@ import {
   tradeStrategy,
   tradeTerminals,
 } from './proxy';
-import type { PathProxy, TradeOptions } from './proxy';
-import { median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, rivalsLeftAt, wonMedian } from './claims';
+import type { PathProxy, SettlePolicy, TradeOptions } from './proxy';
+import { SEEDS as LATE_SEEDS, play as playLate } from './lateRun';
+import type { Plan as LatePlan } from './lateRun';
+import { commonWonMeans, median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, rivalsLeftAt, wonMedian } from './claims';
 import { stanceOf, temperamentOf } from '../src/systems/relations';
 
 // Oyuncu vekili ve aktif rakip listesi tek kopya: `./proxy`.
@@ -315,7 +317,10 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   // Tur 108: tahmin (yerelde 63 sn; CI yereldekinin ~2,2 katı).
   'Senaryolar VIII: kampanyanın finali': 140,
   'Hattın kendi etkisi: formun tahmini': 18,
-  'Hava: mevsimin takvimi': 5,};
+  'Hava: mevsimin takvimi': 5,
+  // Tur 132: tahmin (yerelde 94 sn).
+  'Devralma: yaşat, kat ya da sat': 205,
+};
 const DEFAULT_SECTION_SECONDS = 60;
 const sectionSeconds = (name: string) => SECTION_SECONDS[name] ?? DEFAULT_SECTION_SECONDS;
 const shardLoad: number[] = SHARD ? new Array<number>(SHARD.n).fill(0) : [];
@@ -7980,6 +7985,50 @@ section('Hava: mevsimin takvimi', () => {
     'Hava simülasyona sızmıyor: her gün havası okunan 300 günlük koşu okunmayanla birebir aynı',
     quiet.json === watched.json,
     `${watched.storms} gün sahilde fırtına, şehirde fırtına`,
+  );
+});
+
+section('Devralma: yaşat, kat ya da sat', () => {
+  /*
+   * Tur 132. Menüye uyan aynı oyuncu (`pnpm late`) aynı şehirleri beş kez
+   * oynuyor: hiç devralmıyor; Gündem'in söylediği rakibi alıp hep yaşatıyor,
+   * katıyor, satıyor; ya da kartın rakamına bakıyor. İki söz: öneri zaferi
+   * öne çekiyor ve üç yolun hiçbiri öbürlerini gereksiz kılmıyor.
+   */
+  const run = (settle: SettlePolicy | null) => {
+    const plan: LatePlan = settle ? { id: 'advice', settle } : { id: 'build' };
+    return LATE_SEEDS.map((seed) => playLate(plan, seed));
+  };
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const none = run(null);
+  const ways = { yaşat: run('keep'), kat: run('merge'), sat: run('sell'), rakam: run('estimate') };
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? `${r.day}` : `✗${r.day}`)).join(' · ');
+  console.log(`  ${'devralma yok'.padEnd(13)} ${list(none)}`);
+  for (const [name, runs] of Object.entries(ways)) console.log(`  ${name.padEnd(13)} ${list(runs)}  (${runs.map((r) => r.acquisitions).join(' · ')} rakip)`);
+
+  const taken = Object.values(ways).flat();
+  expect(
+    "Gündem'in söylediği rakip gerçekten alınıyor: her koşuda en az bir devralma, şirket kaybedilmiyor",
+    taken.every((r) => r.acquisitions >= 1 && r.won),
+    `en az ${Math.min(...taken.map((r) => r.acquisitions))} rakip · ${taken.filter((r) => r.won).length}/${taken.length} zafer`,
+  );
+  const ratios = Object.values(ways).flatMap((runs) => pairedWonRatios(days(runs), days(none)));
+  expect(
+    'Öneriye uyan, hiç devralmayandan erken kazanıyor (ortanca, %3+)',
+    median(ratios) <= 0.97,
+    `×${median(ratios).toFixed(3)} · ${ratios.filter((r) => r < 1).length}/${ratios.length} koşuda erken`,
+  );
+  const { means } = commonWonMeans([ways.yaşat, ways.kat, ways.sat, ways.rakam].map(days));
+  const fixed = means.slice(0, 3);
+  expect(
+    'Üç yolun hiçbiri öbürlerini gereksiz kılmıyor: en hızlısı en yavaşından en çok %12 erken',
+    Math.min(...fixed) >= Math.max(...fixed) * 0.88,
+    `yaşat ${fixed[0]!.toFixed(0)} · kat ${fixed[1]!.toFixed(0)} · sat ${fixed[2]!.toFixed(0)}`,
+  );
+  expect(
+    'Kartın rakamına bakan, en iyi ezberden geride kalmıyor (%4 pay)',
+    means[3]! <= Math.min(...fixed) * 1.04,
+    `rakam ${means[3]!.toFixed(0)} · en iyi ezber ${Math.min(...fixed).toFixed(0)}`,
   );
 });
 

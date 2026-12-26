@@ -222,7 +222,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.agenda.cardTitle': 'Eine Entscheidung wartet — tippen, um die Karte zu öffnen',
   // TakeoverCard: the company you took over (Tur 132)
   'hud.agenda.target': 'In Reichweite',
-  'hud.agenda.targetTitle': 'Dein Geld reicht, um diesen Rivalen zu übernehmen: Börse',
+  'hud.agenda.targetTitle': 'Dein Bargeld und der Gewinn während des Auftrags reichen, um diesen Rivalen zu übernehmen: Börse',
   'hud.agenda.unit': 'Dein neues Unternehmen',
   'hud.agenda.unitTitle': 'Das übernommene Unternehmen wartet auf deine Entscheidung. Tippe, um die Karte zu öffnen',
   'hud.takeover.label': 'Übernommenes Unternehmen',
@@ -232,7 +232,8 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.takeover.keep': 'Weiterführen',
   'hud.takeover.keepNote': 'Es bezahlt seine Zentrale selbst und erhöht deinen Verwaltungsaufwand nicht. Eingliedern oder verkaufen geht auch später.',
   'hud.takeover.merge': 'Eingliedern',
-  'hud.takeover.mergeNote': 'Gemeinsamer Einkauf macht Waren in allen deinen Läden dauerhaft billiger, dein Verwaltungsaufwand wächst. Der Gewinn zählt deine übrigen Gebäude mit.',
+  'hud.takeover.mergeNote': 'Gemeinsamer Einkauf macht Waren in allen deinen Läden dieser Stadt dauerhaft billiger; dein Verwaltungsaufwand zählt seine Gebäude mit. Der Gewinn enthält auch deine übrigen Gebäude.',
+  'hud.takeover.mergeFlat': 'Seine Gebäude bekommen deinen Namen, und dein Verwaltungsaufwand zählt sie mit. Dein Mengenrabatt wächst nicht. Der Gewinn enthält auch deine übrigen Gebäude.',
   'hud.takeover.sell': 'Stückweise verkaufen',
   'hud.takeover.sellNote': 'Händler aus der Stadt kaufen Gebäude und Grundstücke, das Geld hast du heute.',
   'hud.takeover.perDay': '{profit}/Tag',
