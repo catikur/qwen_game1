@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { LEAGUE } from '../../../packages/lite-model/src/league';
 import { BUILDING_IDS, EDITIONS, FAMILY_IDS, MASTER_IDS } from '../../../packages/lite2-model/src/content';
 import { LANGS, TEXTS, type Lang } from '../../lite2-web/src/text';
+import { DEVICES, SHOTS } from '../store/captions.mjs';
 
 const read = (path: string): string => readFileSync(path, 'utf8');
 const README = read('apps/lite2-app/store/README.md');
@@ -113,4 +114,37 @@ test('adresler ve destek Conforcus’un', () => {
   const info = section('Uygulama bilgileri');
   for (const text of ['info@conforcus.com', 'Conforcus', 'com.catikur.capitalforgelite', 'CapitalForge Lite (17)', 'lite/privacy.html', 'lite/support.html', 'lite/delete-account.html']) assert.ok(info.includes(text), text);
   assert.deepEqual([...new Set(README.match(/[\w.+-]+@[\w-]+\.[a-z]+/g))], ['info@conforcus.com']);
+});
+
+test('görsellerin başlıkları üç dilde, kısa ve platformsuz', () => {
+  assert.ok(SHOTS.length >= 4 && SHOTS.length <= 8, 'Play en çok 8 görsel alıyor');
+  for (const shot of SHOTS)
+    for (const lang of LANGS) {
+      const caption: string = shot[lang];
+      assert.ok(caption.length > 0 && caption.length <= 38, `${shot.name} ${lang}: ${caption.length} harf`);
+      assert.doesNotMatch(caption, /iPhone|iPad|Android|Apple|Google/i);
+    }
+});
+
+test('görsellerin boyları mağazaların istediği gibi, kareleri tarayıcı testinde çekiliyor', () => {
+  const sizes = Object.fromEntries(Object.entries(DEVICES).map(([name, { screen: [width, height], scale }]) => [name, `${width * scale}×${height * scale}`]));
+  assert.deepEqual(sizes, { iphone: '1290×2796', ipad: '2064×2752', android: '1080×1920' });
+  const scenes = read('tools/lite2-web-e2e.mjs');
+  assert.ok(scenes.includes("from '../apps/lite2-app/store/captions.mjs'"));
+  for (const { name } of SHOTS) assert.ok(scenes.includes(`await take('${name}')`), `${name} karesi çekilmiyor`);
+});
+
+test('Play’in istediği simge ve tanıtım görseli de anlatılıyor', () => {
+  const part = section('Ekran görüntüleri');
+  assert.ok(part.includes('apps/lite2-web/public/icon-512.png') && part.includes('android-tanitim.png') && part.includes('1024 × 500'));
+  const icon = readFileSync('apps/lite2-web/public/icon-512.png');
+  assert.deepEqual([icon.readUInt32BE(16), icon.readUInt32BE(20)], [512, 512]);
+  assert.ok(read('apps/lite2-app/store/images.mjs').includes('android-tanitim.png'));
+});
+
+test('mağaza görselleri işi yalnız yeni oyundan', () => {
+  const work = read('.github/workflows/lite-store.yml');
+  assert.match(work, /lite2-web-e2e\.mjs --only=magaza/);
+  assert.match(work, /apps\/lite2-app\/store\/images\.mjs --strict/);
+  assert.doesNotMatch(work, /ios-lite|lite-web-e2e|lite-android/);
 });

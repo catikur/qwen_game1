@@ -2,11 +2,12 @@
  * Tarayıcı testinin kayıtları (tools/lite2-web-e2e.mjs): ilk şehri atlayıp
  * moda ailesi olan ikinci şehri en iyi hamleyle oynuyor, durakları yazıyor.
  * Yeni ailelerin durakları için, aranan an gelene dek başka şehirler oynuyor.
- * Sonunda holdingin kayıtları: uzun ayrılık, dolu harita, büyükşehir.
+ * Sonunda holdingin kayıtları (uzun ayrılık, dolu harita, büyükşehir) ve mağaza
+ * görsellerinin şehirleri.
  * Kullanım: node tools/run-node-script.mjs apps/lite2-web/test/saves.ts <dizin>
  */
 import { writeFileSync } from 'node:fs';
-import { BUILDINGS, CITY_SIZES, FAMILY_IDS, MASTER_IDS, OPENING_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, cityOf, idlePlan, lookOf, newGame, newHolding, own, preview, silence, specPreview, specReady, stockWorth, type BuildingId, type City, type Game, type Holding, type Move, type Setup, type Sold } from '@capital/lite2-model';
+import { BUILDINGS, CITY_SIZES, FAMILY_IDS, MASTER_IDS, OPENING_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, cityOf, idlePlan, lookOf, newGame, newHolding, own, preview, silence, specPreview, specReady, stockWorth, supplyOf, result, tileIncome, type BuildingId, type City, type Game, type Holding, type Move, type Setup, type Sold } from '@capital/lite2-model';
 import { Session } from '../src/session';
 import { LANG_NAMES, TEXTS } from '../src/text';
 
@@ -133,3 +134,55 @@ write('uc-sehir', null, [], { cities: crowd.slice(0, 3), capital: 1200, masters:
 // Şehrin ortasında uzun ayrılık: birikmişi ve olayı şehre dönmeden geliyor.
 const away = until({ ...metro, kind: 'town', rules: 1, masters: [] }, (g) => g.day === 2 && g.phase === 'card')!;
 write('ayrilik', { ...metro, kind: 'town', rules: 1, masters: [] }, away.moves, { cities: crowd.slice(0, 6), capital: 900, masters: ['baker'], opened: ['slot2'] });
+
+// ------------------------------------------------------- mağaza görselleri
+/** `seeds` şehirlerinden (ilk 700'ün en iyileri), `at` anında `score`'u en yüksek olanı. Sahnenin dokunacağı yerler (`spot`) ayrı dosyada. */
+const spots: Record<string, number[]> = {};
+function finest(name: string, seeds: number[], base: Partial<Setup>, at: (g: Game) => boolean, score: (g: Game) => number, spot: (g: Game) => number[] = () => []): void {
+  let top = { score: -Infinity, setup: metro, moves: [] as Move[], spot: [] as number[] };
+  for (const seed of seeds) {
+    const setup: Setup = { ...metro, kind: 'town', rules: 1, masters: [], ...base, seed };
+    const found = until(setup, at);
+    if (found && score(found.g) > top.score) top = { score: score(found.g), setup, moves: found.moves, spot: spot(found.g) };
+  }
+  if (top.score === -Infinity) throw new Error(`${name}: aranan an hiçbir şehirde gelmedi`);
+  spots[name] = top.spot;
+  write(name, top.setup, top.moves, { ...rich, capital: 6_400 });
+}
+const chains = (g: Game): number => g.tiles.filter((_, i) => supplyOf(g, i).length === 2).length;
+/** Dolu, renkli ve oyuncunun önde olduğu şehir. */
+const lively = (g: Game): number => {
+  const mine = g.tiles.flatMap((tile) => (own(tile) ? [own(tile)!] : []));
+  const theirs = g.tiles.filter((tile) => tile && 'rival' in tile).length;
+  return 2 * mine.length + 2 * new Set(mine.map(({ k }) => k)).size + 4 * chains(g) - 4 * theirs;
+};
+/** Gündüz, elde üç ayrı kart, hepsi alınabiliyor, en az biri boş arsaya. */
+const inviting = (g: Game, day: number): boolean => g.phase === 'card' && g.part === 1 && g.day === day && g.hand.length === 3 && new Set(g.hand.map((card) => card.k)).size === 3 && g.hand.every((card) => fresh(g, card.k) || g.tiles.some((tile, i) => own(tile)?.k === card.k && canPlace(g, card.k, i) && cardPrice(g, card.k, own(tile)!.l) <= g.cash)) && g.hand.some((card) => fresh(g, card.k));
+/** Eldeki dükkânlar: kartların renklisi. */
+const shopping = (g: Game): number => g.hand.filter((card) => BUILDINGS[card.k].role === 'shop').length;
+/** Kimseye zararı olmadan boş arsaya konan, zincirini tamamlayan ve en çok kazandıran dükkân kartı: [kart, arsa]. */
+const bad = ({ how, value }: { how: string; value: number }): boolean => (how === 'times' ? value < 1 : how === 'add' && value < 0);
+const link = (g: Game): number[] => {
+  let top: number[] = [];
+  let gain = 0;
+  g.hand.forEach((card, n) =>
+    g.tiles.forEach((tile, i) => {
+      if (tile || BUILDINGS[card.k].role !== 'shop' || !canPlace(g, card.k, i) || cardPrice(g, card.k, 0) > g.cash) return;
+      const { delta, own: calm, others } = preview(g, n, i)!;
+      if (calm.chain === 2 && delta > gain && others.every((other) => other.delta > 0) && !calm.reasons.some(bad)) [top, gain] = [[n, i], delta];
+    }),
+  );
+  return top;
+};
+/** Tam zincirli, en çok kazanan dükkân. */
+const star = (g: Game): number[] => {
+  const shops = g.tiles.flatMap((_, i) => (supplyOf(g, i).length === 2 && !tileIncome(g, i).reasons.some(bad) ? [i] : []));
+  return shops.sort((a, b) => own(g.tiles[b])!.l - own(g.tiles[a])!.l).slice(0, 1);
+};
+finest('magaza-sehir', [175, 412, 4], { kind: 'metro', rules: 2 }, (g) => inviting(g, 7), (g) => lively(g) + 6 * shopping(g));
+finest('magaza-kart', [140, 371], {}, (g) => inviting(g, 4) && link(g).length > 0, (g) => lively(g) + preview(g, link(g)[0]!, link(g)[1]!)!.delta / 20, link);
+finest('magaza-zincir', [497, 244, 305], {}, (g) => g.phase === 'done' && g.part === 1 && g.day === 5 && star(g).length > 0, (g) => lively(g) + 3 * own(g.tiles[star(g)[0]!])!.l, star);
+finest('magaza-rakip', [313, 497, 402], {}, (g) => g.phase === 'end', (g) => (result(g).stars === 3 && result(g).rival > 0.3 * result(g).value ? lively(g) : -Infinity));
+// Harita: adları ayrı şehirler, on saatlik birikmişle.
+write('magaza-holding', null, [], { ...rich, cities: crowd.filter(({ name }, i) => crowd.findIndex((city) => city.name === name) === i).reverse(), capital: 6_400, at: now - 10 * 3_600_000, since: now - 10 * 3_600_000, seen: now });
+writeFileSync(`${dir}/magaza-yerler.json`, JSON.stringify(spots));

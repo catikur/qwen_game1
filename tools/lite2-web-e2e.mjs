@@ -17,6 +17,8 @@
 // köprüsüyle: geri tuşu, silinen deponun yedeği, bildirimler.
 // Eski Lite'tan geçiş: aynı adreste önce eski sayfa ve çalışanı, sonra yeni oyun;
 // hesap, yıldızlar, karşılama, eski önbellek, haritadaki anı.
+// Mağaza görsellerinin kareleri (`magaza-<dil>-<cihaz>`): bütün koşuda yalnız biri,
+// hepsi `--only=magaza` ile.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
@@ -30,6 +32,7 @@ import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { look } from '../apps/lite2-app/ci/scene.mjs';
+import { DEVICES } from '../apps/lite2-app/store/captions.mjs';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -126,7 +129,7 @@ class Scene {
     this.contexts.push(context);
     return context;
   }
-  async page(context, { save, ready = true, quiet = false, root = 1 } = {}) {
+  async page(context, { save, lang, ready = true, quiet = false, root = 1 } = {}) {
     const page = await context.newPage();
     page.on('pageerror', (error) => this.bad.push(`sayfa hatası: ${error.message}`));
     page.on('console', (message) => {
@@ -145,7 +148,7 @@ class Scene {
       const real = crypto.getRandomValues.bind(crypto);
       crypto.getRandomValues = (list) => (list instanceof Uint32Array ? list.fill(seed) : real(list));
     }, root);
-    if (save) await page.addInitScript(([key, text]) => sessionStorage.getItem('kuruldu') ?? (localStorage.setItem(key, text), sessionStorage.setItem('kuruldu', '1')), [KEY, readFileSync(join(temp, `${save}.json`), 'utf8')]);
+    if (save) await page.addInitScript(([key, text]) => sessionStorage.getItem('kuruldu') ?? (localStorage.setItem(key, text), sessionStorage.setItem('kuruldu', '1')), [KEY, savedAs(save, lang ? { lang } : {})]);
     await page.goto(this.base);
     if (ready) await opened(page);
     return page;
@@ -225,6 +228,12 @@ const middle = async (locator) => {
   await locator.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
   const box = await locator.boundingBox();
   return [box.x + box.width / 2, box.y + box.height / 2];
+};
+
+/** Kayıt (saves.ts), bu ayarlarla. */
+const savedAs = (save, settings) => {
+  const all = JSON.parse(readFileSync(join(temp, `${save}.json`), 'utf8'));
+  return JSON.stringify({ ...all, settings: { ...all.settings, ...settings } });
 };
 
 /** Ekrandaki ölçü kusurları; boşsa temiz. */
@@ -453,8 +462,7 @@ const playthrough = (size, options) => async (scene) => {
 
 /** Kaydı bu ayarlarla açıyor. */
 async function reopen(page, save, settings) {
-  const text = JSON.parse(readFileSync(join(temp, `${save}.json`), 'utf8'));
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ ...text, settings: { ...text.settings, sound: 0, ...settings } })]);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, savedAs(save, { sound: 0, ...settings })]);
   await page.reload();
   await opened(page);
 }
@@ -538,7 +546,73 @@ const translated = (code, size, text) => async (scene) => {
   scene.check(stops > 30, `${stops} durakta hiçbir yazı taşmıyor${code === 'tr' ? '' : ', Türkçe kalmamış'}`);
 };
 
+/** Mağaza görsellerinde ligin tablosu: uydurma adlar, oyuncu üçüncü. */
+const TABLE = [['Mira', 512], ['Kaan 7', 486], ['Ada', 451], ['Lena', 438], ['Bulut', 420], ['Tom K', 397], ['Nova', 371], ['Ege', 346], ['Jonas', 322], ['Defne', 298], ['Max', 274], ['Iris', 240]];
+/**
+ * Mağaza görsellerinin kareleri (apps/lite2-app/store/captions.mjs), hareketler açık: `magaza-<dil>-<cihaz>-<ad>.png`.
+ * Başlığı images.mjs koyuyor.
+ */
+const store = (lang, device) => async (scene) => {
+  const { screen, scale } = DEVICES[device];
+  const spots = JSON.parse(readFileSync(join(temp, 'magaza-yerler.json'), 'utf8'));
+  const league = await startLeague();
+  const own = await serve(LEAGUE_DIST, league);
+  scene.base = own.url;
+  let page = null;
+  const open = async (save) => {
+    await page?.context().close();
+    page = await scene.page(await scene.context(screen, { motion: true, deviceScaleFactor: scale, locale: lang }), { save, lang });
+    await settled(page);
+  };
+  const take = async (name) => {
+    await audit(scene, page, name);
+    const left = await misread(page, lang);
+    if (left.length) throw new Error(`${name}: ${left.join('; ')}`);
+    // İlk dokunuşun ve açılışın hareketi bitsin.
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: join(SHOTS, `${scene.name}-${name}.png`) });
+    scene.shots += 1;
+  };
+
+  await open('magaza-sehir');
+  await take('sehir');
+  await open('magaza-kart');
+  await tap(page.locator('.card').nth(spots['magaza-kart'][0]));
+  await tapLot(page, spots['magaza-kart'][1]);
+  await page.waitForSelector('.panel .about');
+  await take('kart');
+  await open('magaza-zincir');
+  await tapLot(page, spots['magaza-zincir'][0]);
+  await page.waitForSelector('.panel .about');
+  await take('zincir');
+  await open('magaza-rakip');
+  await page.waitForSelector('.sheet .stars');
+  await take('rakip');
+  await open('magaza-holding');
+  await page.waitForSelector('[data-tab]');
+  await tap(page.locator('[data-tab="atlas"]'));
+  await page.waitForSelector('[data-tab="atlas"][aria-selected="true"]');
+  await take('holding');
+  await open('uc-sehir');
+  await page.route(/\/v2\/league\?/, async (route) => {
+    const response = await route.fetch();
+    const group = TABLE.map(([name, score], n) => ({ rank: n + 1, name, score: score * 1000, me: n === 2, move: n < 5 ? 1 : 0, platform: 'web' }));
+    await route.fulfill({ response, json: { ...(await response.json()), name: TABLE[2][0], division: 2, best: group[2].score, group } });
+  });
+  await openLeague(page, IN_GROUP);
+  // Kısa ekranda tablo haftanın şehrinin altında kalıyor.
+  await page.locator('[data-group] button').evaluate((all) => all.scrollIntoView({ block: 'nearest' }));
+  await take('lig');
+  scene.check(scene.shots === 6, `mağazanın altı karesi: ${lang}, ${screen.map((n) => n * scale).join('×')}`);
+  await own.stop();
+  league.stop();
+};
+const STORE = Object.fromEntries(['tr', 'en', 'de'].flatMap((lang) => Object.keys(DEVICES).map((device) => [`magaza-${lang}-${device}`, store(lang, device)])));
+/** Bütün koşuda mağazanın yalnız bu sahnesi: en dar ekran, en uzun yazı. */
+const STORE_SAMPLE = 'magaza-de-android';
+
 const SCENES = {
+  ...STORE,
   'oyna-360': playthrough([360, 640], { root: 1 }),
   // Üçüncü tohumda ikinci şehirde parası yetmeyen bir büyütme de var.
   'oyna-390': playthrough([390, 844], { root: 3, dragging: true }),
@@ -1931,7 +2005,7 @@ let failed = 0;
 }
 
 // Uzunlar önce: üç kol boş kalmadan bitiriyor.
-const queue = Object.entries(SCENES).filter(([name]) => name.startsWith(only));
+const queue = Object.entries(SCENES).filter(([name]) => name.startsWith(only) && (only || !(name in STORE) || name === STORE_SAMPLE));
 async function lane() {
   for (let next = queue.shift(); next; next = queue.shift()) {
     const [name, run] = next;

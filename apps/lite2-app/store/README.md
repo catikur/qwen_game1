@@ -332,3 +332,24 @@ Notifications are local, optional and only asked for after the first city is sol
 Lig üçüncü satıştan sonra açıldığı için incelemeye lig ekranının görselini de
 ekle (App Review Information → Attachment). İletişim bilgisi (ad, telefon,
 e-posta) yalnız inceleme ekibine gidiyor.
+
+## Ekran görüntüleri
+
+GitHub → Actions → **Lite mağaza görselleri** → Run workflow →
+`lite-store-images`: dil başına altı kare, üç boyda.
+
+| Dosya | Mağaza | Boy |
+|---|---|---|
+| `<dil>/iphone-1…6.png` | App Store, 6,9" iPhone | 1290 × 2796 |
+| `<dil>/ipad-1…6.png` | App Store, 13" iPad | 2064 × 2752 |
+| `<dil>/android-1…6.png` | Play, telefon | 1080 × 1920 |
+| `<dil>/android-tanitim.png` | Play, öne çıkan görsel (feature graphic) | 1024 × 500 |
+| `apps/lite2-web/public/icon-512.png` (depoda) | Play, uygulama simgesi | 512 × 512 |
+
+Kareleri tarayıcı testi oyunun kendisinden çekiyor, başlıkları ve sırası
+`captions.mjs`'te. Elde üretmek için:
+
+```sh
+SHOTS=/tmp/kareler node tools/lite2-web-e2e.mjs --only=magaza
+node apps/lite2-app/store/images.mjs --strict /tmp/kareler /tmp/gorseller
+```
