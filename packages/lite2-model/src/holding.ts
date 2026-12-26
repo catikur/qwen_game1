@@ -256,6 +256,13 @@ export function answer(h: Holding, n: 0 | 1): Holding | null {
   return n === 0 ? { ...h, event: null, capital: h.capital + eventGain(h) } : { ...h, event: null, help: EVENTS[h.event.id] };
 }
 
+/** Açılacak yol kalmayınca sermaye sıradaki şehre yardım alıyor; bekleyen yardım varken ikincisi yok. */
+export const canBuyHelp = (h: Holding): boolean => h.opened.length === OPENING_IDS.length && !h.help;
+
+export function buyHelp(h: Holding, id: HelpId): Holding | null {
+  return canBuyHelp(h) && h.capital >= HOLDING.help ? { ...h, capital: h.capital - HOLDING.help, help: id } : null;
+}
+
 // ------------------------------------------------------------------ sıradaki şehir
 /** Üç aday: adı, rakibi, ilk kuralı farklı; en son açılan bina ya da uzmanlık en az birinde. Yenilemeyle değişmiyor. */
 export function nextCities(h: Holding, root: number): Setup[] {
