@@ -299,3 +299,14 @@ export async function touchProfile(db: Db, playerId: string, platform: Platform,
     now,
   );
 }
+
+/** Hesap bugün de burada (180 gün kuralı) ve platformu: bugünkü Lite'ın yıldızına dokunmuyor. */
+export async function touchSeen(db: Db, playerId: string, platform: Platform, now: number): Promise<void> {
+  await db.run(
+    `INSERT INTO profiles (player_id, platform, stars, city, at) VALUES (?, ?, 0, 0, ?)
+     ON CONFLICT (player_id) DO UPDATE SET platform = excluded.platform, at = excluded.at`,
+    playerId,
+    platform,
+    now,
+  );
+}

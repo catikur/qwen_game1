@@ -1,31 +1,16 @@
 /** Oturum: kayıt, hamle, şehirden şehre geçiş. Disk sahte; ekran yok. */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EVENT_IDS, FAMILY_IDS, FIRST_CITY, HOLDING, MASTER_IDS, NEWS_IDS, OPENING_IDS, PLAN_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, cityOf, dividend, newGame, saleCapital, type Game, type Holding, type Move } from '@capital/lite2-model';
+import { EVENT_IDS, FAMILY_IDS, FIRST_CITY, HOLDING, MASTER_IDS, NEWS_IDS, OPENING_IDS, PLAN_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, cityOf, dividend, newGame, saleCapital, type Holding } from '@capital/lite2-model';
 import { Session, type Disk } from '../src/session';
+import { FakeDisk, HOUR, step } from './fake';
 import old from './eski-kayit.json';
 import old124 from './eski-kayit-124.json';
 import old125 from './eski-kayit-125.json';
 
-class FakeDisk implements Disk {
-  full = false;
-  writes = 0;
-  constructor(public text: string | null = null) {}
-  read(): string | null {
-    return this.text;
-  }
-  write(text: string): boolean {
-    if (this.full) return false;
-    this.writes += 1;
-    this.text = text;
-    return true;
-  }
-}
-const HOUR = 3_600_000;
 /** Testin saati: elle ilerliyor. */
 let now = Date.UTC(2027, 0, 1);
 const open = (disk: Disk = new FakeDisk(), root = 12345): Session => new Session(disk, () => root, () => now);
-const step = (g: Game): Move => (g.phase === 'paper' ? ['ready', 0] : g.phase === 'card' ? ['pass'] : g.phase === 'done' ? ['next'] : ['sleep', 0]);
 /** Kart oynamadan şehrin sonuna. */
 function finish(session: Session): void {
   while (session.game!.phase !== 'end') assert.ok(session.play(step(session.game!)).ok);
@@ -71,13 +56,13 @@ describe('kayıt', () => {
   });
 
   // Eski sürüm yeni rakibi ve kuralı tanımıyor: kendi sürümüyle yazsaydık açık kalmış sekmesi şehri bozuk sanıp silerdi. Büyüğüne dokunmuyor.
-  test('kayıt 4 diye yazılıyor; eskisi açılınca hamleleriyle 4 oluyor', () => {
+  test('kayıt 5 diye yazılıyor; eskisi açılınca hamleleriyle 5 oluyor', () => {
     const disk = new FakeDisk(JSON.stringify(old.save));
     const session = open(disk);
     assert.equal(session.trouble, null);
     session.set({ sound: 1 });
     const now = JSON.parse(disk.text!);
-    assert.deepEqual([now.v, now.setup, now.moves], [4, old.save.setup, old.save.moves]);
+    assert.deepEqual([now.v, now.setup, now.moves], [5, old.save.setup, old.save.moves]);
     assert.deepEqual(open(disk).game, session.game);
     // Deste, usta ya da kural eklenince sürüm de artmalı: buradaki sayılar değişiyorsa `VERSION`'ı artır.
     assert.deepEqual([FAMILY_IDS, SPECIAL_IDS, MASTER_IDS, RULE_IDS, RIVAL_IDS, NEWS_IDS, PLAN_IDS, OPENING_IDS, EVENT_IDS].map((list) => list.length), [8, 8, 16, 12, 6, 24, 8, 21, 8]);

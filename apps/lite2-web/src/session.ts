@@ -7,6 +7,8 @@ import {
   FIRST_CITY,
   answer,
   apply,
+  applyOps,
+  buyHelp,
   collect,
   comeBack,
   hire,
@@ -20,11 +22,16 @@ import {
   replay,
   saleCapital,
   sellCity,
+  shiftHolding,
   startCity,
   touch,
+  validMove,
   validSetup,
+  weekCity,
   type Game,
+  type HelpId,
   type Holding,
+  type HoldingOp,
   type MasterId,
   type Move,
   type OpeningId,
@@ -32,6 +39,7 @@ import {
   type Setup,
   type Sold,
 } from '@capital/lite2-model';
+import { batchId, fitting, readLink, readRun, type Link, type Run } from './link';
 
 export interface Disk {
   read(): string | null;
@@ -52,8 +60,9 @@ export interface Settings {
  * üstüne yazar; sürümü kendisininkinden büyükse dokunmuyor. Deste, haber, usta
  * ya da kural eklenen her turda bir artıyor. 1: Tur 123, dört aile. 2: Tur 124,
  * sekiz aile. 3: Tur 125, içeriğin ikinci baskısı. 4: Tur 126, holding.
+ * 5: Tur 128, sunucuya giden günlük ve haftanın hakkı.
  */
-const VERSION = 4;
+const VERSION = 5;
 interface Save {
   v: typeof VERSION;
   /** Oyuncunun kendi tohumu: şehir ve usta adayları, dönüş olayları bundan. */
@@ -62,11 +71,43 @@ interface Save {
   setup: Setup | null;
   moves: Move[];
   holding: Holding;
+  /** Hesabın günlüğü; hesap yoksa null. */
+  link: Link | null;
+  /** Haftanın şehrindeki son hak. */
+  run: Run | null;
+  /** Ekranda hangi şehir: holdingin sıradakisi ya da haftanınki. */
+  seat: Seat;
   settings: Settings;
+}
+export type Seat = 'holding' | 'run';
+/** Holdingin yarım şehri, sunucuya giden biçimiyle. */
+export interface Draft {
+  setup: Setup;
+  moves: Move[];
+}
+export interface Outbox {
+  batch: string;
+  ops: HoldingOp[];
+  /** null: yarım şehir yok. Alan yoksa bu cihazda değişmedi, sunucunun yarım şehri yanıtta. */
+  draft?: Draft | null;
+  /** Yarım şehrin burada değiştiği an ve bu cihazın sunucudan bildiği son an: hangisinin yeni olduğu bunlardan. */
+  draftAt?: number;
+  draftBase?: number;
+  start?: { holding: Holding; root: number };
+}
+/** Sunucunun yanıtından oturuma gerekenler; anlar sunucunun saatiyle. */
+export interface Reply {
+  now: number;
+  state: Holding;
+  root: number;
+  /** Gönderilen yarım şehir alınmadıysa ya da gönderilmediyse sunucununki. */
+  draft?: Draft | null;
+  draftAt: number;
 }
 /** Kayıt neden tutulamıyor: tarayıcı yazmıyor ya da diskteki kayıt daha yeni bir sürümün. */
 export type Trouble = 'disk' | 'newer';
-export type Played = { ok: true; before: Game; after: Game } | { ok: false; reason: Refusal | 'stale' };
+/** `day`: haftanın hakkının günü bitti. */
+export type Played = { ok: true; before: Game; after: Game } | { ok: false; reason: Refusal | 'stale' | 'day' };
 
 const DEFAULTS: Settings = { sound: 2, text: 0, calm: false, buzz: true };
 
@@ -105,6 +146,7 @@ function parse(text: string | null, root: () => number, now: number): { save: Sa
   if (!int(found.v, 1, VERSION)) found = {};
   const holding = int(found.v, 1, 3) ? fromSales(found.sold, now) : readHolding(found.holding, now);
   const whole = found.setup === null || validSetup(found.setup);
+  const run = readRun(found.run);
   return {
     newer,
     save: {
@@ -113,6 +155,9 @@ function parse(text: string | null, root: () => number, now: number): { save: Sa
       setup: whole ? (found.setup as Setup | null) : holding.cities.length ? null : FIRST_CITY,
       moves: whole && Array.isArray(found.moves) ? (found.moves as Move[]) : [],
       holding,
+      link: readLink(found.link, now),
+      run,
+      seat: run && found.seat === 'run' ? 'run' : 'holding',
       settings: readSettings(found.settings),
     },
   };
@@ -120,7 +165,10 @@ function parse(text: string | null, root: () => number, now: number): { save: Sa
 
 export class Session {
   #save: Save;
+  /** Holdingin şehri. */
   #game: Game | null = null;
+  /** Haftanın şehri. */
+  #race: Game | null = null;
   /** Diskte en son gördüğümüz yazı: başka sekme yazdıysa ayrışıyor. */
   #seen: string | null = null;
   #trouble: Trouble | null = null;
@@ -136,8 +184,27 @@ export class Session {
     this.#save = this.#load();
   }
 
+  /** Ekrandaki şehir. */
   get game(): Game | null {
-    return this.#game;
+    return this.seat === 'run' ? this.#race : this.#game;
+  }
+  get seat(): Seat {
+    return this.#save.seat;
+  }
+  get run(): Run | null {
+    return this.#save.run;
+  }
+  /** Haftanın şehri; ekranda holding olsa da. */
+  get race(): Game | null {
+    return this.#race;
+  }
+  get link(): Link | null {
+    return this.#save.link;
+  }
+  /** Sunucunun bilmediği bir şey var. */
+  get unsent(): boolean {
+    const { link } = this.#save;
+    return !!link && (link.ops.length > 0 || !!link.batch || !!link.start || link.city !== null);
   }
   get holding(): Holding {
     return this.#save.holding;
@@ -163,13 +230,25 @@ export class Session {
 
   play(move: Move): Played {
     if (this.#stale()) return { ok: false, reason: 'stale' };
-    const before = this.#game;
+    const before = this.game;
     if (!before) return { ok: false, reason: 'phase' };
+    if (this.seat === 'run' && this.clock() >= this.run!.ends) return { ok: false, reason: 'day' };
     const out = apply(before, move);
     if (!out.ok) return out;
-    this.#game = out.game;
-    this.#save = { ...this.#save, moves: [...this.#save.moves, move] };
-    if (out.game.phase === 'end') this.#save.holding = sellCity(this.holding, out.game, this.clock());
+    if (this.seat === 'run') {
+      this.#race = out.game;
+      this.#save = { ...this.#save, run: { ...this.run!, moves: [...this.run!.moves, move] } };
+    } else {
+      this.#game = out.game;
+      const moves = [...this.#save.moves, move];
+      this.#save = { ...this.#save, moves };
+      this.#moved();
+      if (out.game.phase === 'end') {
+        const now = this.clock();
+        this.#save.holding = sellCity(this.holding, out.game, now);
+        this.#log(['sell', now, this.#save.setup!, moves]);
+      }
+    }
     this.#write();
     return { ok: true, before, after: out.game };
   }
@@ -184,6 +263,7 @@ export class Session {
     if (this.#stale() || this.#game) return false;
     const start = startCity(this.holding, setup, masters);
     if (!start) return false;
+    if (this.holding.help) this.#log(['start', this.clock()]);
     this.#save.holding = start.holding;
     this.#begin(start.setup);
     return true;
@@ -199,12 +279,14 @@ export class Session {
   collect(): number {
     if (this.#stale()) return 0;
     const { capital } = this.holding;
-    this.#change(collect(this.holding, this.clock()));
+    const now = this.clock();
+    const next = collect(this.holding, now);
+    this.#change(next, next.capital > capital ? ['collect', now] : undefined);
     return this.holding.capital - capital;
   }
 
   openUp(id: OpeningId): boolean {
-    return !this.#stale() && this.#change(openUp(this.holding, id));
+    return !this.#stale() && this.#change(openUp(this.holding, id), ['open', this.clock(), id]);
   }
 
   /** Son satışın usta adayları; seçilecek usta yoksa boş. */
@@ -213,17 +295,25 @@ export class Session {
   }
 
   hire(id: MasterId): boolean {
-    return !this.#stale() && this.#change(hire(this.holding, this.#save.root, id));
+    return !this.#stale() && this.#change(hire(this.holding, this.#save.root, id), ['hire', this.clock(), id]);
+  }
+
+  /** Açılacak yol kalmayınca sıradaki şehre sermayeyle yardım. */
+  buyHelp(id: HelpId): boolean {
+    return !this.#stale() && this.#change(buyHelp(this.holding, id), ['help', this.clock(), id]);
   }
 
   /** Dönüş olayının seçimi: 0 sermaye, 1 sıradaki şehre yardım. Birikeni de alıyor: dönüş tek dokunuş. */
   answer(n: 0 | 1): boolean {
-    return !this.#stale() && this.#change(answer(collect(this.holding, this.clock()), n));
+    const now = this.clock();
+    return !this.#stale() && this.#change(answer(collect(this.holding, now), n), ['answer', now, n]);
   }
 
   /** Oyuncu ekrana döndü. */
   back(): void {
-    if (!this.#stale()) this.#change(comeBack(this.holding, this.#save.root, this.clock()));
+    if (this.#stale()) return;
+    this.#save = this.#returned(this.#save, this.clock());
+    this.#write();
   }
 
   /** Oyuncu ekrandan ayrılıyor: son görüldüğü an yazılıyor. */
@@ -233,17 +323,107 @@ export class Session {
 
   /** Satılan şehirden aday seçimine. */
   leave(): void {
-    if (!this.#stale() && this.#game?.phase === 'end') this.#begin(null);
+    if (!this.#stale() && this.seat === 'holding' && this.#game?.phase === 'end') this.#begin(null, true);
   }
 
   /** İlk şehrin öğretmesini geçmek. */
   skip(): void {
-    if (!this.#stale() && this.#game?.city.kind === 'first' && this.#game.phase !== 'end') this.#begin(null);
+    if (!this.#stale() && this.seat === 'holding' && this.#game?.city.kind === 'first' && this.#game.phase !== 'end') this.#begin(null);
   }
 
   /** Aynı şehir baştan; satılmış şehir geri alınmıyor. */
   restart(): void {
-    if (!this.#stale() && this.#save.setup && this.#game?.phase !== 'end') this.#begin(this.#save.setup);
+    if (!this.#stale() && this.seat === 'holding' && this.#save.setup && this.#game?.phase !== 'end') this.#begin(this.#save.setup);
+  }
+
+  // ---------------------------------------------------------------- sunucu
+  /** Hesap açıldı: günlük bu andan başlıyor. `adopt`: kodla gelen cihaz, ilk yanıtta hesabın holdingini alıyor. */
+  join(id: string, adopt = false): void {
+    this.#stale();
+    const { holding, root, link } = this.#save;
+    if (!adopt && link?.id === id) return;
+    this.#save = { ...this.#save, link: { id, ops: [], batch: null, start: adopt ? null : { holding, root }, city: adopt ? null : this.clock(), base: 0 } };
+    this.#write(false);
+  }
+
+  /** Hesap gitti: holding cihazda kalıyor, günlük ve hak onunla gidiyor. */
+  part(): void {
+    this.#stale();
+    this.#race = null;
+    this.#save = { ...this.#save, link: null, run: null, seat: 'holding' };
+    this.#write(false);
+  }
+
+  /** Sıradaki gönderim. Yanıtı gelene kadar aynı eylemler aynı kimlikle; kayıt tutulamıyorsa null. */
+  outbox(): Outbox | null {
+    this.#stale();
+    const { link, setup, moves } = this.#save;
+    if (!link || this.#trouble) return null;
+    const old = link.batch;
+    if (!old || link.city !== null) {
+      const batch = old ? { ...old, city: link.city } : { id: batchId(), count: fitting(link.ops), city: link.city };
+      this.#save = { ...this.#save, link: { ...link, batch, city: null } };
+      this.#write(false);
+    }
+    const { batch, ops, start, base } = this.#save.link!;
+    const half = this.#game && this.#game.phase !== 'end' ? { setup: setup!, moves } : null;
+    return { batch: batch!.id, ops: ops.slice(0, batch!.count), ...(batch!.city !== null ? { draft: half, draftAt: batch!.city, draftBase: base } : {}), ...(start ? { start } : {}) };
+  }
+
+  /**
+   * Yanıt: sunucunun holdingi bu cihazın saatine geliyor, gönderilmemiş eylemler
+   * onun üstüne. Yanıtta yarım şehir varsa öteki cihazınki daha yeni; burada bu
+   * arada oynanmadıysa o geçerli.
+   */
+  settle(batch: string, reply: Reply): void {
+    this.#stale();
+    const { link } = this.#save;
+    // Başka sekme ya da önceki yanıt işlemiş.
+    if (link?.batch?.id !== batch) return;
+    const now = this.clock();
+    const ops = link.ops.slice(link.batch.count);
+    const server = shiftHolding(readHolding(reply.state, now), now - reply.now);
+    const { holding } = applyOps(server, reply.root, ops, 0, now);
+    // Sunucu oyuncuyu yalnız eylemlerinden tanıyor: ayrılık bu cihazda ölçülüyor.
+    const seen = Math.max(holding.seen, Math.min(now, this.holding.seen));
+    this.#save = { ...this.#save, root: reply.root, holding: { ...holding, seen }, link: { ...link, ops, batch: null, start: null, base: reply.draftAt } };
+    if (reply.draft !== undefined && link.city === null && this.#game?.phase !== 'end') this.#take(reply.draft);
+    this.#write(false);
+  }
+
+  // ---------------------------------------------------------------- haftanın şehri
+  /** Sunucunun verdiği hak; aynı günün hakkıysa kaldığı yerden. */
+  startRun({ week, day, ends }: Pick<Run, 'week' | 'day' | 'ends'>): void {
+    this.#stale();
+    if (this.run?.day !== day || this.run.week !== week) {
+      this.#race = newGame(weekCity(week));
+      this.#save = { ...this.#save, run: { week, day, ends, moves: [], sent: false } };
+    }
+    this.sit('run');
+  }
+
+  /** Ekrana holdingin ya da haftanın şehri. */
+  sit(seat: Seat): void {
+    this.#stale();
+    if (seat === 'run' && !this.run) return;
+    this.#save = { ...this.#save, seat };
+    this.#write();
+  }
+
+  /** Sunucu biten hakkın sonucunu aldı. */
+  sentRun(): void {
+    this.#stale();
+    if (!this.run) return;
+    this.#save = { ...this.#save, run: { ...this.run, sent: true } };
+    this.#write(false);
+  }
+
+  /** Hak bitti ya da yandı. */
+  dropRun(): void {
+    this.#stale();
+    this.#race = null;
+    this.#save = { ...this.#save, run: null, seat: 'holding' };
+    this.#write();
   }
 
   set(patch: Partial<Settings>): void {
@@ -258,35 +438,76 @@ export class Session {
     this.#tell();
   }
 
-  #change(holding: Holding | null): boolean {
+  #change(holding: Holding | null, op?: HoldingOp): boolean {
     if (!holding) return false;
     this.#save = { ...this.#save, holding };
+    if (op) this.#log(op);
     this.#write();
     return true;
   }
 
-  #begin(setup: Setup | null): void {
+  /** Eylem günlüğe; holdingle aynı yazımda diske. Hesap yoksa günlük yok. */
+  #log(op: HoldingOp): void {
+    const { link } = this.#save;
+    if (link) this.#save = { ...this.#save, link: { ...link, ops: [...link.ops, op] } };
+  }
+
+  /** Holdingin şehri değişti: sunucudaki yarım şehir eskidi. */
+  #moved(): void {
+    const { link } = this.#save;
+    if (link) this.#save = { ...this.#save, link: { ...link, city: this.clock() } };
+  }
+
+  /** Oyuncu burada; ayrılık uzunsa olay geldi ve günlüğe girdi. */
+  #returned(save: Save, now: number): Save {
+    const holding = comeBack(save.holding, save.root, now);
+    const came = holding.event && !save.holding.event;
+    return { ...save, holding, link: came && save.link ? { ...save.link, ops: [...save.link.ops, ['back', now]] } : save.link };
+  }
+
+  /** Öteki cihazdaki yarım şehir; orada satılmış ya da bırakılmışsa burada da yok. */
+  #take(draft: Draft | null): void {
+    const { setup, moves } = this.#save;
+    if (draft && !(validSetup(draft.setup) && Array.isArray(draft.moves) && draft.moves.every(validMove))) return;
+    if (JSON.stringify(draft) === JSON.stringify(this.#game && { setup, moves })) return;
+    const back = draft && replay(draft.setup, draft.moves);
+    this.#game = back?.game ?? null;
+    this.#save = { ...this.#save, setup: draft?.setup ?? null, moves: back ? this.#kept(draft!.moves, back) : [] };
+  }
+
+  /** Oynatılan günlüğün tutan hamleleri. */
+  #kept(moves: Move[], back: ReturnType<typeof replay>): Move[] {
+    return back.ok ? moves : back.reason === 'long' ? [] : moves.slice(0, back.at);
+  }
+
+  /** `sold`: satılmış şehirden çıkılıyor; sunucuda zaten yarım değil. */
+  #begin(setup: Setup | null, sold = false): void {
     this.#save = { ...this.#save, setup, moves: [] };
     this.#game = setup && newGame(setup);
+    if (!sold) this.#moved();
     this.#write();
   }
 
   #load(): Save {
     this.#seen = this.disk.read();
     const now = this.clock();
-    const { save, newer } = parse(this.#seen, this.root, now);
-    save.holding = comeBack(save.holding, save.root, now);
+    const { save: found, newer } = parse(this.#seen, this.root, now);
+    const save = this.#returned(found, now);
     if (newer) this.#trouble = 'newer';
     else if (this.#trouble === 'newer') this.#trouble = null;
     const was = this.#save;
-    if (this.#game && was && JSON.stringify([was.setup, was.moves]) === JSON.stringify([save.setup, save.moves])) return save;
-    this.#game = null;
-    if (!save.setup) return save;
+    // Değişmeyen şehir aynı nesne kalıyor: öbür sekmenin yazısı ekranı baştan kurdurmuyor.
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    if (!(this.#race && was && save.run && same([was.run?.week, was.run?.moves], [save.run.week, save.run.moves]))) {
+      const back = save.run && replay(weekCity(save.run.week), save.run.moves);
+      this.#race = back?.game ?? null;
+      if (back) save.run = { ...save.run!, moves: this.#kept(save.run!.moves, back) };
+    }
+    if (this.#game && was && same([was.setup, was.moves], [save.setup, save.moves])) return save;
     // Kural değişmiş ya da kayıt bozulmuş olabilir: tutan hamleler korunuyor.
-    const back = replay(save.setup, save.moves);
-    this.#game = back.game;
-    if (back.ok) return save;
-    return { ...save, moves: back.reason === 'long' ? [] : save.moves.slice(0, back.at) };
+    const back = save.setup && replay(save.setup, save.moves);
+    this.#game = back?.game ?? null;
+    return back ? { ...save, moves: this.#kept(save.moves, back) } : save;
   }
 
   #stale(): boolean {
@@ -295,9 +516,12 @@ export class Session {
     return true;
   }
 
-  #write(): void {
+  /** `here`: oyuncu burada. Sunucuyla konuşmanın yazdıkları arka planda da oluyor, ayrılığı bitirmiyor. */
+  #write(here = true): void {
+    const { seen } = this.holding;
+    const next = touch(this.holding, this.clock());
+    this.#save.holding = here ? next : { ...next, seen: Math.min(seen, next.seen) };
     // Açık kalmış eski sekme ya da önbellekteki eski sürüm, yeninin kaydını ezmiyor.
-    this.#save.holding = touch(this.holding, this.clock());
     if (this.#trouble !== 'newer') {
       const text = JSON.stringify(this.#save);
       const done = this.disk.write(text);

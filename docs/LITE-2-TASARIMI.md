@@ -309,9 +309,11 @@ ve lig taşır.
 - **Şehrin ortasında** holdinge menüden giriliyor: toplanıyor, yatırım
   yapılıyor; sıradaki şehir seçilmiyor. Açılan şey bir sonraki şehirden geçerli.
 
-**Açık soru.** 21 açılım bitince sermayenin harcanacağı bir yer yok; birikmeyi
-sürdürüyor. Oyuncu denemesi (Tur 127) dört beş haftadan kısa, bunu göstermez. Lig
-turunda bir karar gerekiyor.
+**21 açılımdan sonra (Tur 128).** Sermaye bitmeyen bir harcamaya gidiyor: sıradaki
+şehrin ilk gününe yardım. Beş yardım (beş kart, el ilanı, toptan fiyat, muhabir,
+hediye kart), her biri 2.500 sermaye, aynı anda bir tane. Çarpan değil, dönüş
+olayının verdiğiyle aynı şey; ligin puanına etkisi yok. Yatırım sekmesinde,
+yalnız bütün açılımlar bitince görünüyor.
 
 ### 4.6 Haftanın şehri (lig)
 
@@ -340,6 +342,27 @@ her hamle onu kaydırıyor. Lite 2'de arazi, kart, haber, rakip ve gece planı
 ayrı sıralardan gelir; "beşinci el" herkes için beşinci eldir. Haftanın şehrinde
 "biri uyar" kuralı yok, eller sabit; o yüzden haftanın tohumu yayımlanmadan önce
 robotlarla oynatılır ve eli kilitleyen tohum elenir.
+
+**Tur 128'in netleştirdikleri.**
+
+- **Şehir haftanın adından doğuyor.** Ağ gerekmeden herkeste aynı. `pnpm
+  lite2:weeks` haftaları robotlarla önceden oynatıyor; eli kilitleyen ya da çok
+  dengesiz haftanın yerine sıradaki tohum geçiyor, seçilenler depoda.
+- **Ödül** bitirilen her hak için 2.000 sermaye.
+- **Sunucu hamleleri oynatıyor.** Cihaz değeri değil, hamle listesini gönderiyor;
+  değeri sunucu aynı kurallarla buluyor. Holding de öyle: satış, açılım, usta ve
+  toplama birer eylem olarak gidiyor, sonuçlarını sunucu hesaplıyor.
+- **Saat.** Holdingin saati sunucununki: ileri alınan telefon saati kazandırmıyor.
+- **Hesap sessiz.** İlk şehir satılınca adsız açılıyor, holding eşitleniyor. Ad
+  yalnız lige girerken soruluyor. Oyun ligsiz ve çevrimdışı da bütünüyle oynanıyor.
+- **Hesabı taşımak** on dakikalık bir kodla: holding, sürmekte olan şehir ve lig
+  öbür cihazda açılıyor. İki cihazda çevrimdışı satılan şehirlerin ikisi de kalıyor.
+  Sürmekte olan şehirde son oynayan cihazınki geçerli; öbürü bağlanınca onu alıyor.
+- **Kopan bağlantı** hakkı yakmıyor: biten şehrin sonucu gün bitene dek bekliyor,
+  bağlanınca gidiyor.
+- **Gruba** haftanın şehrine başlayınca giriliyor, satınca değil.
+- **Yıldız tablosu** yalnız sunucunun gördüğü satışları sayıyor. Ligden önce
+  toplanmış yıldız holdingde duruyor, tabloya girmiyor.
 
 ### 4.7 İlk şehir öğretir
 
@@ -484,12 +507,14 @@ Her satır bir tur ve bir PR.
 | 124 | Kalan dört aile ve dört özel bina: kural, görünüm, denge | Sekiz ailenin hiçbiri ölü değil |
 | 125 | Altı rakip, 24 haber (on altısı Tur 124'te hazır), 12 belediye kuralı, uzmanlıklar, sekiz gece planı, ses ve titreşim | Aynı robot ölçümü yeşil |
 | 126 | Holding: harita, kâr payı, açılımlar, ustalar, sen yokken, büyükşehir | Hız hedefi robotla tutuyor |
-| **127** | **Oyuncu denemesi ve ayar** | Kullanıcı ve 3–5 kişi oynadı; **devam kararı kullanıcının** |
+| **127** | **Oyuncu denemesi ve ayar** | Kullanıcı oynadı; 26 Aralık 2026'da **devam** dedi. Başka kişilerin oynadığı doğrulanmadı |
 | 128 | Haftanın şehri ve sunucu: doğrulama, bölümler, özel ligler, eşitleme | Yerel sunucuyla uçtan uca; dağıtım onayla |
 | 129 | iPhone ve Android paketi, bildirimler, üç dil, erişilebilirlik | İki paket CI'da derleniyor, kareler çıkıyor |
 | 130 | Geçiş: `/lite/`, kayıt taşıma, mağaza metinleri, eskisinin kaldırılması; Faz 16 raporu | Eski kayıt yeni oyunda açılıyor |
 
-Tur 127 bir durak: insanlar dönmüyorsa lig ve mağaza turlarına geçilmez.
+Tur 127 bir duraktı: insanlar dönmüyorsa lig ve mağaza turlarına geçilmeyecekti.
+Kullanıcı oynayıp devam kararı verdi. §8'in iki insan ölçüsü (ikinci şehir, ertesi
+gün dönüş) bir kişiyle ölçülmüş sayılmaz; açık duruyor.
 
 ## 10. Riskler
 

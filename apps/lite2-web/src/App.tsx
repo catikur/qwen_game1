@@ -3,10 +3,11 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import { canPlace, cardPrice, own, preview, specReady, type Game, type Move } from '@capital/lite2-model';
 import { Board } from './Board';
 import { Header } from './Header';
-import { Back, Hire, HoldingPage } from './Holding';
+import { Back, Hire, HoldingPage, type Tab } from './Holding';
 import { Panel } from './Panel';
 import { Evening, Lesson, Menu, Paper, Sale, Special, type Night } from './Sheets';
 import { cues, lightOf, links } from './cues';
+import type { Kit } from './league';
 import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
@@ -22,7 +23,7 @@ const beside = matchMedia('(orientation: landscape) and (max-height: 560px)');
 /** Parmak kartın üstünü örtüyor: sürüklenen kart parmağın bu kadar yukarısındaki arsaya bakıyor. */
 const LIFT = 58;
 
-export function App({ session }: { session: Session }) {
+export function App({ session, league }: { session: Session; league: Kit | null }) {
   useSyncExternalStore(session.subscribe, () => session.stamp);
   const { game, settings, trouble } = session;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -40,6 +41,10 @@ export function App({ session }: { session: Session }) {
   const [menu, setMenu] = useState(false);
   /** Şehir sürerken menüden açılan holding. */
   const [office, setOffice] = useState(false);
+  /** Haftanın şehrinden çıkınca holding Lig sekmesinde açılıyor. */
+  const [door, setDoor] = useState<Tab | null>(null);
+  const seat = useRef(session.seat);
+  const [bring, setBring] = useState(false);
   const [toast, setToast] = useState('');
   const [night, setNight] = useState<Night | null>(null);
   /** Uzmanlığı sorulan dükkânın arsası. */
@@ -114,7 +119,11 @@ export function App({ session }: { session: Session }) {
     setSpecial(null);
     setPassed(false);
     setBusy(false);
-    setOffice(false);
+    setNight(null);
+    const out = seat.current === 'run' && session.seat === 'holding';
+    seat.current = session.seat;
+    setDoor(out ? 'league' : null);
+    setOffice(out && !!game);
     // Bu değişikliğin nedenini anlatan yazı kalıyor, eski şehrinki siliniyor.
     if (again) setToast((was) => (was === tr.otherTab ? was : ''));
     if (!game) return;
@@ -129,7 +138,7 @@ export function App({ session }: { session: Session }) {
     build();
     // Yarıda kalan bir gösteri eski şehirden parçalar bırakmış olabilir: o bitince bir kez daha.
     if (playing.current) shows.current = shows.current.then(build);
-  }, [stage, game]);
+  }, [stage, game, session]);
 
   // Tahta, üst çubuk ile panelin arasına oturuyor. En yüksek panelin yeri ayrılı kalıyor: kart seçince şehir zıplamasın.
   const reserve = useRef(0);
@@ -189,7 +198,7 @@ export function App({ session }: { session: Session }) {
   const host = useMemo<Host>(() => ({ say, float, sound, count: (ms) => setCash({ value: drawn.current?.cash ?? 0, ms: calm() ? 0 : ms }) }), [say, float, sound, calm]);
   const refuse = useCallback((reason: string) => {
     sound('refuse');
-    say(reason === 'stale' ? tr.otherTab : reason in tr.say.refused ? tr.say.refused[reason as Refusal] : tr.say.refused.tile);
+    say(reason === 'stale' ? tr.otherTab : reason === 'day' ? tr.league.lost.day : reason in tr.say.refused ? tr.say.refused[reason as Refusal] : tr.say.refused.tile);
   }, [say, sound]);
 
   const act = useCallback((move: Move) => {
@@ -197,7 +206,11 @@ export function App({ session }: { session: Session }) {
     const out = session.play(move);
     setPick(NOTHING);
     setSpecial(null);
-    if (!out.ok) return refuse(out.reason);
+    if (!out.ok) {
+      if (out.reason === 'day' && league) league.sync.expire();
+      else if (out.reason === 'day') session.dropRun();
+      return refuse(out.reason);
+    }
     const { before, after } = out;
     drawn.current = after;
     const long = move[0] === 'next' || move[0] === 'sleep';
@@ -233,7 +246,7 @@ export function App({ session }: { session: Session }) {
         setCash((was) => (was.value === after.cash ? was : { value: after.cash, ms: 0 }));
         setBusy(false);
       });
-  }, [stage, busy, session, refuse, host, calm, sound, say, float]);
+  }, [stage, busy, session, league, refuse, host, calm, sound, say, float]);
 
   const onTile = useCallback((i: number | null) => {
     if (!view || paused) return;
@@ -380,23 +393,27 @@ export function App({ session }: { session: Session }) {
   const stale = (): void => refuse('stale');
   const { holding } = session;
   const hires = game ? [] : session.hires();
+  /** Dönüş olayı holdingin; haftanın şehrindeyken bekliyor. */
+  const event = session.seat === 'holding' && holding.event;
   const desk = (inCity: boolean): ReactNode => (
-    <HoldingPage session={session} faces={faces} inCity={inCity} onClose={() => setOffice(false)} onMenu={() => setMenu(true)} onNew={asked} sound={sound} say={say} onStale={stale} />
+    <HoldingPage session={session} faces={faces} inCity={inCity} league={league} door={door} onClose={() => (setOffice(false), setDoor(null))} onMenu={() => setMenu(true)} onNew={asked} sound={sound} say={say} onStale={stale} />
   );
   const page =
     !ready || (!view && game) ? null
-    : holding.event ? <Back key={holding.events} h={holding} amount={session.pending().amount} onPick={(n) => (session.answer(n) ? sound(n ? 'news' : 'coin') : stale())} />
+    : bring && league ? <league.Bring sync={league.sync} session={session} say={say} onAsk={asked} onClose={() => setBring(false)} />
+    : event ? <Back key={holding.events} h={holding} amount={session.pending().amount} onPick={(n) => (session.answer(n) ? sound(n ? 'news' : 'coin') : stale())} />
     : !view ? (hires.length ? <Hire key={holding.masters.length} h={holding} list={hires} onPick={(id) => (session.hire(id) ? (sound('grow'), say(tr.hired(tr.master[id].name))) : stale())} /> : desk(false))
     : office ? desk(true)
     : view.phase === 'paper' ? <Paper key={view.day} g={view} night={view.day > 1 ? night : null} play={act} />
     : asking !== null ? <Special key={`${view.day} ${asking}`} g={view} tile={asking} play={act} onClose={() => (view.phase === 'night' ? setPassed(true) : setSpecial(null))} />
     : view.phase === 'night' ? <Evening key={view.day} g={view} play={act} />
-    : view.phase === 'end' ? <Sale g={view} onNext={() => session.leave()} />
-    : null;
+    : view.phase !== 'end' ? null
+    : session.seat === 'holding' ? <Sale g={view} onNext={() => session.leave()} />
+    : league && <league.Sale sync={league.sync} session={session} sound={sound} onLeave={() => session.sit('holding')} />;
   // Kart ya da arsa seçiliyken panel oyuncunun kendi dokunuşuyla açıldı: beklemiyor. Seçim kalkınca yerine zamanı ilerleten düğmeler geliyor.
   const idle = pick.card === null && pick.info === null && pick.moving === null;
-  const between = holding.event ? `olay ${holding.events}` : office ? 'holding' : `${session.no} ${holding.masters.length}`;
-  const fresh = menu ? 'menu' : page ? `sayfa ${view && !holding.event && !office ? `${view.day} ${view.phase} ${asking ?? ''}` : between}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
+  const between = bring ? 'getir' : event ? `olay ${holding.events}` : office ? 'holding' : `${session.no} ${holding.masters.length}`;
+  const fresh = menu ? 'menu' : page ? `sayfa ${view && !bring && !event && !office ? `${view.day} ${view.phase} ${asking ?? ''}` : between}` : ready && idle && view ? `panel ${view.day} ${view.part} ${view.phase} ${view.deals}` : '';
   useLayoutEffect(() => {
     if (!fresh) return;
     const open = (): void => {
@@ -423,7 +440,7 @@ export function App({ session }: { session: Session }) {
         </div>
       )}
       {page && <div inert={menu}>{page}</div>}
-      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} />}
+      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} onBring={league ? () => setBring(true) : undefined} />}
       {drag && <div className={drag.bad ? 'drag bad' : 'drag'} style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -230%)` }}>{drag.text}</div>}
       <div className={toast ? 'toast on' : 'toast'} role="status">{toast}</div>
       {!stage && <div className="splash"><h1>{tr.title}</h1><p>{broken === 'none' ? tr.noScene : tr.loading}</p></div>}

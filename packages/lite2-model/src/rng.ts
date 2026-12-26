@@ -6,7 +6,7 @@
  * %13 aynı çıktı. Burada her zar yerinin adresinden bulunuyor: tohum, sıranın
  * adı ve yeri (gün, an, kaçıncı). Oyuncunun hamlesi hiçbir zarı kaydırmıyor.
  */
-export type StreamName = 'land' | 'deck' | 'hand' | 'color' | 'fashion' | 'news' | 'rival' | 'plans' | 'masters' | 'offers' | 'gift' | 'offer' | 'hire' | 'event';
+export type StreamName = 'land' | 'deck' | 'hand' | 'color' | 'fashion' | 'news' | 'rival' | 'plans' | 'masters' | 'offers' | 'gift' | 'offer' | 'hire' | 'event' | 'week';
 
 export interface Rng {
   /** 0 ≤ x < 1. */

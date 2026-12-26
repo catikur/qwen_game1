@@ -31,3 +31,16 @@ export function percent(x: number): string {
 export function times(x: number): string {
   return `×${number(x, 2)}`;
 }
+
+/** Yönelme eki: rakamın ve onluğun okunuşuyla (üç’e, altı’ya, otuz’a). */
+const UNIT = ['', 'e', 'ye', 'e', 'e', 'e', 'ya', 'ye', 'e', 'a'];
+const TEN = ['a', 'a', 'ye', 'a', 'a', 'ye'];
+/** "bugün 17:00’ye", "bu gece 03:00’e": cihazın saatiyle, ardından "kadar". */
+export function until(at: number, now: number): string {
+  const when = new Date(at);
+  const [h, m] = [when.getHours(), when.getMinutes()];
+  const last = m || h;
+  const day = h < 6 ? 'bu gece' : when.toDateString() === new Date(now).toDateString() ? 'bugün' : 'yarın';
+  const two = (x: number): string => String(x).padStart(2, '0');
+  return `${day} ${two(h)}:${two(m)}’${UNIT[last % 10] || TEN[last / 10]}`;
+}

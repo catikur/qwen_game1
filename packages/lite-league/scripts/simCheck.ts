@@ -96,7 +96,10 @@ export type LiteCheck =
   | { status: 'old' }
   | { status: 'unreachable'; detail: string };
 
-async function liveLite(url: string, fetcher: typeof fetch): Promise<LiteCheck | { lite: string }> {
+type Health = { ok?: unknown; lite?: unknown; lite2?: unknown; city?: unknown };
+
+/** Sağlık yanıtı; okunamıyorsa nedeni. */
+async function health(url: string, fetcher: typeof fetch): Promise<Health | { status: 'unreachable'; detail: string }> {
   let response: Response;
   try {
     response = await fetcher(`${url.replace(/\/+$/, '')}/v1/health`);
@@ -104,22 +107,24 @@ async function liveLite(url: string, fetcher: typeof fetch): Promise<LiteCheck |
     return { status: 'unreachable', detail: String(error) };
   }
   if (response.status !== 200) return { status: 'unreachable', detail: `HTTP ${response.status}` };
-  const body = (await response.json().catch(() => null)) as { ok?: unknown; lite?: unknown } | null;
-  if (body?.ok !== true) return { status: 'unreachable', detail: 'yanıt sağlık yanıtı değil' };
-  return typeof body.lite === 'string' ? { lite: body.lite } : { status: 'old' };
+  const body = (await response.json().catch(() => null)) as Health | null;
+  return body?.ok === true ? body : { status: 'unreachable', detail: 'yanıt sağlık yanıtı değil' };
 }
 
-export async function liteCheck(url: string, local: string, fetcher: typeof fetch = fetch, options: SimCheckOptions = {}): Promise<LiteCheck> {
+/** Sağlık yanıtını `judge` beğenene (`same`) ya da denemeler bitene kadar soruyor. */
+async function healthCheck<T extends { status: string }>(url: string, judge: (body: Health) => T, fetcher: typeof fetch, options: SimCheckOptions): Promise<T | { status: 'unreachable'; detail: string }> {
   const attempts = Math.max(1, options.attempts ?? 1);
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  let result: LiteCheck = { status: 'unreachable', detail: '' };
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    const live = await liveLite(url, fetcher);
-    result = 'lite' in live ? { status: live.lite === local ? 'same' : 'different', live: live.lite } : live;
-    if (result.status === 'same') return result;
-    if (attempt < attempts) await sleep(options.delayMs ?? 10_000);
+  for (let attempt = 1; ; attempt++) {
+    const live = await health(url, fetcher);
+    const result = 'status' in live ? live : judge(live);
+    if (result.status === 'same' || attempt >= attempts) return result;
+    await sleep(options.delayMs ?? 10_000);
   }
-  return result;
+}
+
+export function liteCheck(url: string, local: string, fetcher: typeof fetch = fetch, options: SimCheckOptions = {}): Promise<LiteCheck> {
+  return healthCheck<LiteCheck>(url, ({ lite }) => (typeof lite !== 'string' ? { status: 'old' } : { status: lite === local ? 'same' : 'different', live: lite }), fetcher, options);
 }
 
 /** Sonucun CI satırı ve çıkış kodu: `simReport` gibi, katı kipte (main) fark ve eski sunucu hata, PR'da uyarı. */
@@ -140,5 +145,35 @@ export function liteReport(result: LiteCheck, local: string, strict: boolean): {
       };
     case 'unreachable':
       return { line: `::error::Lig sunucusunun Lite modeli okunamadı: ${result.detail}`, code: 1 };
+  }
+}
+
+// ------------------------------------------------------------ Lite 2 modelinin izi (Tur 128)
+
+/** `closed`: iz farklı ama Lite 2'nin ligi o sunucuda oyunculara kapalı. */
+export type CityCheck = LiteCheck | { status: 'closed'; live: string };
+
+export function cityCheck(url: string, local: string, fetcher: typeof fetch = fetch, options: SimCheckOptions = {}): Promise<CityCheck> {
+  const judge = ({ lite2, city }: Health): CityCheck =>
+    typeof lite2 !== 'string' ? { status: 'old' } : { status: lite2 === local ? 'same' : city === 1 ? 'different' : 'closed', live: lite2 };
+  return healthCheck(url, judge, fetcher, options);
+}
+
+/** Lig açılana kadar (Tur 130) fark kimseyi etkilemiyor: yalnız bilgi satırı. Açıkken `liteReport` gibi. */
+export function cityReport(result: CityCheck, local: string, strict: boolean): { line: string; code: number } {
+  switch (result.status) {
+    case 'same':
+      return { line: `Lig sunucusunun Lite 2 modeli depodakiyle aynı (${local}).`, code: 0 };
+    case 'closed':
+      return { line: `::notice::Canlı sunucunun Lite 2 modeli depodakinden farklı (canlı ${result.live}, depo ${local}); Lite 2'nin ligi oyunculara kapalı, kimse etkilenmiyor. Açmadan önce sunucuyu dağıt.`, code: 0 };
+    case 'old':
+      return { line: "::notice::Canlı sunucu Tur 128'den eski: Lite 2'nin ligini bilmiyor. Lig açılmadan önce sunucuyu dağıt.", code: 0 };
+    case 'different':
+      return {
+        line: `${strict ? '::error::' : '::warning::'}Canlı sunucunun Lite 2 modeli depodakinden farklı (canlı ${result.live}, depo ${local}): Lite 2'nin eşitlemesi ve lig hakları 409 "model" alıp cihazda bekliyor. ${UPDATE}`,
+        code: strict ? 1 : 0,
+      };
+    case 'unreachable':
+      return { line: `::error::Lig sunucusunun Lite 2 modeli okunamadı: ${result.detail}`, code: 1 };
   }
 }

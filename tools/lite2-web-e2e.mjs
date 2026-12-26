@@ -8,17 +8,20 @@
 // en büyük yazı, yatık telefon, klavye, boşta duran kareler, çizim yükü, ilk
 // açılışın boyu, çevrimdışı açılış, WebGL'siz tarayıcı, çizim bağlamının kaybı,
 // uzmanlık seçimi, rakibin teklifi, iki bayraklı gece, erken haber, titreşim,
-// holdingin sayfaları, saatler sonra dönüş, 6×6 büyükşehir.
+// holdingin sayfaları, saatler sonra dönüş, 6×6 büyükşehir. Lig ikinci bir
+// yapımda (`VITE_LITE2_LEAGUE`), yerel lig sunucusuyla: haftanın şehri, özel
+// lig, taşıma kodu, kopan bağlantı; ligsiz yapımda sekmenin olmadığı.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
-//   DIST=<hazır paket> derlemeyi atlar, SHOTS=<dizin> karelerin yeri.
-import { execFileSync } from 'node:child_process';
+//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım), SHOTS=<dizin> karelerin yeri.
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
+import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
@@ -39,16 +42,46 @@ const SHOTS = process.env.SHOTS || join(ROOT, 'apps/lite2-web/shots');
 const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--only='.length) ?? '';
 const temp = mkdtempSync(join(tmpdir(), 'lite2-web-'));
 const DIST = process.env.DIST || join(temp, 'dist');
+const LEAGUE_DIST = process.env.LEAGUE_DIST || join(temp, 'dist-lig');
 const KEY = 'cf-lite2';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
-/** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. */
-function serve() {
+/** Yerel lig sunucusu (packages/lite-league/test/local-server.ts); saati hep aynı haftanın çarşambasından başlıyor. */
+function startLeague() {
+  const child = spawn(process.execPath, ['tools/run-node-script.mjs', 'packages/lite-league/test/local-server.ts', '0'], { cwd: ROOT, env: { ...process.env, AT: String(Date.UTC(2027, 0, 6, 12)) }, stdio: ['ignore', 'pipe', 'inherit'], detached: true });
+  const stop = () => {
+    try {
+      process.kill(-child.pid, 'SIGTERM');
+    } catch {
+      /* zaten kapanmış */
+    }
+  };
+  process.on('exit', stop);
+  return new Promise((resolve, reject) => {
+    child.stdout.on('data', (data) => {
+      const url = /http:\/\/127\.0\.0\.1:\d+/.exec(String(data));
+      if (url) resolve({ url: url[0], stop });
+    });
+    child.on('exit', (code) => reject(new Error(`lig sunucusu çıktı: ${code}`)));
+  });
+}
+
+/** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. `league` verilince `/lig/` o sunucuya gidiyor. */
+function serve(dist = DIST, league = null) {
   /** Sahnenin sunucuya oynattığı oyun: dosya adı → durum kodu ya da başka içerik. */
   const tricks = new Map();
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
+    if (league && request.url.startsWith('/lig/')) {
+      // Lig sunucusuna ulaşılamıyor.
+      if (tricks.get('lig') === 'kopuk') return request.socket.destroy();
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      const { host, connection, 'content-length': _, ...headers } = request.headers;
+      const answer = await fetch(`${league.url}${request.url.slice('/lig'.length)}`, { method: request.method, headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) });
+      return response.writeHead(answer.status, { 'content-type': 'application/json' }).end(Buffer.from(await answer.arrayBuffer()));
+    }
     const path = request.url.split('?')[0].replace(/^\/lite2\//, '') || 'index.html';
-    const file = join(DIST, path);
+    const file = join(dist, path);
     const trick = tricks.get(path);
     if (typeof trick === 'number') return response.writeHead(trick, { 'content-type': 'text/html' }).end('sunucu hatası');
     if (trick) return response.writeHead(200, { 'content-type': TYPES[extname(file)], 'cache-control': 'no-cache' }).end(trick);
@@ -80,6 +113,8 @@ class Scene {
       if (quiet || !['error', 'warning'].includes(message.type())) return;
       // Yazılımla çizen tarayıcının kendi uyarısı ve bilerek kapatılan çalışan.
       if (/GPU stall|Service Worker registration blocked/.test(message.text())) return;
+      // Lig sunucusunun bilerek denenen reddi (kısa ad).
+      if (/status of 400/.test(message.text()) && message.location().url.includes('/lig/')) return;
       this.bad.push(`konsol: ${message.text()}`);
     });
     page.on('request', (request) => {
@@ -87,7 +122,8 @@ class Scene {
     });
     // Oyuncunun tohumu sabit: sahne her koşuda aynı şehirleri oynuyor.
     await page.addInitScript((seed) => {
-      crypto.getRandomValues = (list) => list.fill(seed);
+      const real = crypto.getRandomValues.bind(crypto);
+      crypto.getRandomValues = (list) => (list instanceof Uint32Array ? list.fill(seed) : real(list));
     }, root);
     if (save) await page.addInitScript(([key, text]) => sessionStorage.getItem('kuruldu') ?? (localStorage.setItem(key, text), sessionStorage.setItem('kuruldu', '1')), [KEY, readFileSync(join(temp, `${save}.json`), 'utf8')]);
     await page.goto(this.base);
@@ -179,14 +215,14 @@ const flaws = (page) =>
     const name = (el) => `<${el.className || el.tagName.toLowerCase()}> "${el.textContent.trim().slice(0, 40)}"`;
     const all = (selector) => [...document.querySelectorAll(selector)].filter(seen);
     if (document.scrollingElement.scrollWidth > innerWidth) out.push(`sayfa yatay taşıyor: ${document.scrollingElement.scrollWidth}`);
-    for (const el of all('button:not([data-lot])')) {
+    for (const el of all('button:not([data-lot]), summary, input')) {
       const box = el.getBoundingClientRect();
       if (box.width < 43.5 || box.height < 43.5) out.push(`küçük düğme ${Math.round(box.width)}×${Math.round(box.height)}: ${name(el)}`);
       if (!el.closest('.hand.many') && (box.left < -0.5 || box.right > innerWidth + 0.5)) out.push(`ekrandan taşan düğme: ${name(el)}`);
     }
-    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part'))
+    for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong'))
       if (!(el instanceof SVGElement) && !el.matches('.face, .face *, i, i *, .ask p') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`yazı kutusundan taşıyor: ${name(el)}`);
-    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li')) {
+    for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li, .league, .line, .club, .ranks li, .fold')) {
       const kids = [...parent.children].filter((el) => seen(el) && !el.matches('.tag, .tone, .face, .card .price, .foot, .desk, .fund i')).map((el) => [el, el.getBoundingClientRect()]);
       for (const [a, p] of kids) for (const [b, q] of kids) if (a !== b && a.compareDocumentPosition(b) & 4 && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`üst üste: ${name(a)} ve ${name(b)}`);
     }
@@ -273,6 +309,28 @@ async function step(scene, page, { dragging, once }) {
   } else await tap(build);
   await page.waitForFunction((i) => /seviye/.test(document.querySelector(`[data-lot="${i}"]`).getAttribute('aria-label')), lot);
   return 'kart';
+}
+
+/** Lig sekmesi, düğmesi ya da formu gelene kadar. */
+async function openLeague(page, wait) {
+  await page.waitForSelector('[data-tab="league"]');
+  await tap(page.locator('[data-tab="league"]'));
+  await page.waitForSelector(wait);
+}
+async function fill(page, id, text) {
+  const form = page.locator(`[data-form="${id}"]`);
+  await form.locator('input').fill(text);
+  await tap(form.locator('button'));
+}
+/** Haftanın şehrini kart almadan bitiriyor. Satış sayfasına kadar kaç dokunuş. */
+async function passThrough(page) {
+  for (let n = 1; n < 120; n++) {
+    await settled(page);
+    if (await page.locator('[data-sale]').count()) return n;
+    const next = page.locator('.sheet .choice:not(:disabled), .sheet .main, .panel .main');
+    await tap((await next.count()) ? next.first() : page.locator('.ask .small').last());
+  }
+  throw new Error('haftanın şehri bitmedi');
 }
 
 /** İlk şehir baştan sona, satış, ikinci şehrin ilk günü. */
@@ -1034,6 +1092,174 @@ const SCENES = {
     scene.check((await page.locator('[data-lot][data-mark]').count()) > 0 && fonts >= 2, 'bir kez açılan oyun ağ yokken de açılıyor ve oynanıyor');
   },
 
+  async lig(scene) {
+    const league = await startLeague();
+    const own = await serve(LEAGUE_DIST, league);
+    scene.base = own.url;
+    const page = await scene.page(await scene.context([390, 844]), { save: 'uc-sehir' });
+    const save = async (one = page) => JSON.parse(await saved(one));
+    await openLeague(page, '[data-form="name"]');
+    scene.check(!(await page.locator('[data-run]').count()), 'ad vermeden haftanın şehri oynanmıyor');
+    await audit(scene, page, 'ad');
+    await scene.shot(page, 'ad');
+    await fill(page, 'name', 'Ay');
+    await page.waitForSelector('.wrong');
+    scene.check(/3 ile 16/.test(await page.locator('.wrong').textContent()), 'kısa ad: kuralı söylüyor');
+    await fill(page, 'name', 'Ayşe');
+    await page.waitForSelector('[data-run="play"]');
+    await page.waitForSelector('[data-form="create"]');
+    await audit(scene, page, 'hazır');
+    await scene.shot(page, 'hazir');
+    await tap(page.locator('.fold summary').first());
+    await audit(scene, page, 'şehrin içi');
+    await scene.shot(page, 'sehrin-ici');
+    const { capital } = (await save()).holding;
+    await tap(page.locator('[data-run="play"]'));
+    await page.waitForSelector('.play', { state: 'attached' });
+    // Haftanın şehri gazeteyle açılıyor.
+    await tap(page.locator('[data-news]').first());
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await tap(page.locator('.round'));
+    await page.waitForSelector('.sheet [data-league]');
+    scene.check(/Haftanın şehri/.test(await page.locator('.sheet').textContent()) && !/baştan başla/.test(await page.locator('.sheet').textContent()), 'haktaki menü: baştan başlamak yok, lige dönülüyor');
+    await audit(scene, page, 'haktaki menü');
+    await tap(page.locator('.sheet [data-league]'));
+    await page.waitForSelector('[data-run="resume"]');
+    scene.check(/daha satmadı/.test(await page.locator('.ranks [data-me]').first().textContent()), 'başlayınca gruba giriyor, satışı gelene kadar sıfır yazmıyor');
+    await audit(scene, page, 'sürüyor');
+    await scene.shot(page, 'suruyor');
+    await tap(page.locator('[data-run="resume"]'));
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    const taps = await passThrough(page);
+    await page.waitForSelector('.verdict');
+    await page.waitForFunction(([key, want]) => JSON.parse(localStorage.getItem(key)).holding.capital === want, [KEY, capital + 2000]);
+    scene.check(/Haftanın en iyi satışın/.test(await page.locator('.verdict').textContent()), `haftanın şehri ${taps} dokunuşta bitti, sonucu sunucudan geldi, holdinge 2.000 sermaye geçti`);
+    await audit(scene, page, 'haftanın satışı');
+    await scene.shot(page, 'satis');
+    await tap(page.locator('.sheet .main'));
+    await page.waitForSelector('.ranks [data-me]');
+    scene.check(!(await page.locator('[data-run]').count()) && /Bugünkü hakkını kullandın/.test(await page.locator('#tab').textContent()), 'bugünkü hak bitti, oyuncu grubunda');
+    await page.reload();
+    await opened(page);
+    await openLeague(page, '.ranks [data-me]');
+    scene.check(!(await page.locator('[data-run]').count()), 'yenilemeden sonra da');
+
+    // Sekme açıkken pazartesi oldu: sayfa yenilenmeden yeni haftanın şehri geliyor.
+    const town = () => page.locator('.town[data-week]').textContent();
+    const [old, monday] = [await town(), '2027-W02'];
+    const reply = /\/v2\/league\?/;
+    await page.route(reply, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), week: monday } });
+    });
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForSelector(`[data-week="${monday}"]`);
+    const live = await town();
+    await page.reload();
+    await opened(page);
+    await openLeague(page, `[data-week="${monday}"]`);
+    scene.check(live !== old && live === (await town()), 'sekme açıkken hafta dönünce kartta yeni haftanın şehri var');
+    await page.unroute(reply);
+    await page.reload();
+    await opened(page);
+    await openLeague(page, '.ranks [data-me]');
+
+    await page.waitForSelector('[data-form="create"]');
+    await fill(page, 'create', 'Mahalle');
+    await page.waitForSelector('[data-club]');
+    const club = await page.locator('[data-club]').getAttribute('data-club');
+    await audit(scene, page, 'bitti, özel lig');
+    await scene.shot(page, 'bitti');
+    const friend = await scene.page(await scene.context([820, 1180]), { save: 'uc-sehir', root: 2 });
+    await openLeague(friend, '[data-form="name"]');
+    await fill(friend, 'name', 'Bora');
+    await friend.waitForSelector('[data-form="enter"]');
+    await fill(friend, 'enter', club.toLowerCase());
+    await friend.waitForSelector('[data-club]');
+    scene.check((await friend.locator('[data-club] .ranks li').count()) === 2, 'arkadaş kodla özel lige katıldı');
+    await audit(scene, friend, 'arkadaşın ligi');
+    await scene.shot(friend, 'arkadas');
+
+    // Oyun başka cihaza: kod alınıyor, hiç oynanmamış telefonda menüden giriliyor.
+    await tap(page.locator('.fold summary').last());
+    await tap(page.locator('[data-do="code"]'));
+    await page.waitForSelector('output.code >> nth=-1');
+    const code = await page.waitForFunction(() => [...document.querySelectorAll('.fold output.code')].at(-1)?.textContent);
+    await audit(scene, page, 'hesap');
+    await scene.shot(page, 'hesap');
+    const phone = await scene.page(await scene.context([360, 640]), { root: 3 });
+    await tap(phone.locator('.round'));
+    await phone.waitForSelector('[data-bring]');
+    await audit(scene, phone, 'ilk şehrin menüsü');
+    await tap(phone.locator('[data-bring]'));
+    await phone.waitForSelector('[data-form="claim"]');
+    await audit(scene, phone, 'getir');
+    await scene.shot(phone, 'getir');
+    await fill(phone, 'claim', await code.jsonValue());
+    await phone.waitForSelector('[data-tab="league"]');
+    const [here, there] = [(await save()).holding, (await save(phone)).holding];
+    scene.check(there.cities.length === 3 && there.capital === here.capital && there.masters.join() === here.masters.join(), `taşıma koduyla aynı holding ikinci cihazda (${there.cities.length} şehir, ${there.capital} sermaye)`);
+    await openLeague(phone, '.ranks [data-me]');
+    await audit(scene, phone, 'küçük telefonda lig');
+    await scene.shot(phone, 'kucuk');
+    await own.stop();
+    league.stop();
+  },
+
+  async 'lig-kopuk'(scene) {
+    const league = await startLeague();
+    const own = await serve(LEAGUE_DIST, league);
+    scene.base = own.url;
+    const page = await scene.page(await scene.context([360, 640], { serviceWorkers: 'allow' }), { save: 'uc-sehir', quiet: true });
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await openLeague(page, '[data-form="name"]');
+    await fill(page, 'name', 'Ayşe');
+    await page.waitForSelector('[data-run="play"]');
+    await audit(scene, page, 'hazır, küçük telefon');
+    await scene.shot(page, 'hazir');
+    await tap(page.locator('[data-run="play"]'));
+    await page.waitForSelector('.play', { state: 'attached' });
+    own.tricks.set('lig', 'kopuk');
+    await passThrough(page);
+    await page.waitForSelector('[data-run="retry"]');
+    scene.check(/Sonucun gönderilemedi\. Bağlanınca gider; .+ kadar vaktin var\./.test(await page.locator('.sheet').textContent()), 'bağlantı kopunca sonuç duruyor, ne kadar vakti olduğu yazıyor');
+    await audit(scene, page, 'gönderilemedi');
+    await scene.shot(page, 'gonderilemedi');
+    await page.reload();
+    await opened(page);
+    await page.waitForSelector('[data-sale]');
+    own.tricks.delete('lig');
+    await tap(page.locator('[data-run="retry"]'));
+    await page.waitForSelector('.verdict');
+    scene.check(JSON.parse(await saved(page)).run.sent === true, 'yenilemeden ve bağlandıktan sonra sonuç gitti');
+    await tap(page.locator('.sheet .main'));
+    await page.waitForSelector('.ranks [data-me]');
+    // Sayfanın sunucusu da yok: oyun da lig sekmesi de önbellekten.
+    await page.waitForFunction(async () => (await (await caches.open('cf-lite2-v1')).keys()).length > 5);
+    await own.stop();
+    await page.goto(`${own.url}?tekrar`);
+    await opened(page);
+    await openLeague(page, '[data-run="retry"]');
+    scene.check(/ulaşılamıyor/.test(await page.locator('#tab').textContent()), 'çevrimdışı açılışta lig sekmesi yerinde, bağlantının olmadığını söylüyor');
+    await audit(scene, page, 'çevrimdışı');
+    await scene.shot(page, 'cevrimdisi');
+    league.stop();
+  },
+
+  async 'lig-kapali'(scene) {
+    const page = await scene.page(await scene.context([360, 640]), { save: 'uc-sehir' });
+    const asked = [];
+    page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+    await page.reload();
+    await opened(page);
+    await page.waitForTimeout(2500);
+    const tabs = await page.$$eval('[data-tab]', (list) => list.map((el) => el.dataset.tab).join());
+    scene.check(tabs === 'next,atlas,invest,masters', `ligsiz yapımda sekmeler: ${tabs}`);
+    scene.check(asked.every((path) => /^\/lite2\/(assets\/|icon|manifest|index|$)/.test(path)), `sunucuya istek yok (${asked.length} dosya)`);
+    const code = readdirSync(join(DIST, 'assets')).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DIST, 'assets', file), 'utf8')).join('');
+    scene.check(!/v2\/sync|v1\/leagues/.test(code), 'lig sunucusunun yolları pakette yok');
+  },
+
   async 'webgl-yok'(scene) {
     const context = await scene.context([390, 844]);
     await context.addInitScript(() => {
@@ -1069,7 +1295,9 @@ const SCENES = {
 // ------------------------------------------------------------------ koşu
 const started = Date.now();
 mkdirSync(SHOTS, { recursive: true });
-if (!process.env.DIST) execFileSync('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', DIST, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, stdio: 'inherit' });
+const build = (dir, league = '') =>
+  promisify(execFile)('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_LITE2_LEAGUE: league } });
+await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, '/lig')]);
 execFileSync('node', ['tools/run-node-script.mjs', 'apps/lite2-web/test/saves.ts', temp], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 const site = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

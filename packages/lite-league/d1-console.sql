@@ -26,3 +26,11 @@ CREATE TABLE IF NOT EXISTS seed_leagues (code TEXT PRIMARY KEY, name TEXT NOT NU
 CREATE TABLE IF NOT EXISTS seed_league_members (code TEXT NOT NULL, player_id TEXT NOT NULL, joined_at INTEGER NOT NULL, PRIMARY KEY (code, player_id));
 CREATE INDEX IF NOT EXISTS seed_league_members_by_player ON seed_league_members (player_id);
 CREATE TABLE IF NOT EXISTS server_errors (day TEXT NOT NULL, route TEXT NOT NULL, kind TEXT NOT NULL, count INTEGER NOT NULL, last_at INTEGER NOT NULL, PRIMARY KEY (day, route, kind));
+CREATE TABLE IF NOT EXISTS city_holdings (player_id TEXT PRIMARY KEY, version INTEGER NOT NULL, state TEXT NOT NULL, root INTEGER NOT NULL, stars INTEGER NOT NULL, sold INTEGER NOT NULL, last_sale INTEGER NOT NULL, prize INTEGER NOT NULL DEFAULT 0, draft TEXT, draft_at INTEGER NOT NULL DEFAULT 0, batches TEXT NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS city_holdings_by_stars ON city_holdings (stars);
+CREATE TABLE IF NOT EXISTS city_runs (player_id TEXT NOT NULL, day TEXT NOT NULL, week TEXT NOT NULL, started_at INTEGER NOT NULL, value INTEGER, at INTEGER, stamp TEXT, moves TEXT, PRIMARY KEY (player_id, day));
+CREATE INDEX IF NOT EXISTS city_runs_by_week ON city_runs (week);
+CREATE TABLE IF NOT EXISTS city_scores (player_id TEXT NOT NULL, week TEXT NOT NULL, score INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player_id, week));
+CREATE TABLE IF NOT EXISTS city_groups (week TEXT NOT NULL, player_id TEXT NOT NULL, division INTEGER NOT NULL, group_no INTEGER NOT NULL, PRIMARY KEY (week, player_id));
+CREATE INDEX IF NOT EXISTS city_groups_by_group ON city_groups (week, division, group_no);
+CREATE TABLE IF NOT EXISTS city_rollovers (week TEXT PRIMARY KEY, at INTEGER NOT NULL);

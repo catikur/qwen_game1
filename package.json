@@ -30,6 +30,7 @@
     "lite:web": "pnpm --filter @capital/lite-web dev",
     "lite:web-build": "pnpm --filter @capital/lite-web build",
     "lite:web-e2e": "node tools/lite-web-e2e.mjs",
+    "lite2:weeks": "node tools/run-node-script.mjs packages/lite2-model/test/write-weeks.ts",
     "lite2:web": "pnpm --filter @capital/lite2-web dev",
     "lite2:web-build": "pnpm --filter @capital/lite2-web build",
     "lite2:web-e2e": "node tools/lite2-web-e2e.mjs",

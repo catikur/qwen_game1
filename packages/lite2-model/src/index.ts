@@ -5,3 +5,7 @@ export * from './income';
 export * from './game';
 export * from './journal';
 export * from './holding';
+export * from './week';
+export * from './weeks';
+export * from './ops';
+export * from './version';

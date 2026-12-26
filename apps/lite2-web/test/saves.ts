@@ -125,6 +125,8 @@ const rich: Partial<Holding> = { cities: [...Array.from({ length: 27 }, (_, i) =
 write('buyuksehir', metro, [], rich);
 write('buyuksehir-gece', metro, until(metro, (g) => g.phase === 'night' && g.day === g.city.days)!.moves, rich);
 write('dolu', null, [], { ...rich, opened: OPENING_IDS.slice(0, 13), masters: MASTER_IDS.slice(3, 12), help: 'training' });
+// Ligin kapısı: üç satış.
+write('uc-sehir', null, [], { cities: crowd.slice(0, 3), capital: 1200, masters: ['baker', 'architect', 'trader'], opened: ['leather'] });
 // Şehrin ortasında uzun ayrılık: birikmişi ve olayı şehre dönmeden geliyor.
 const away = until({ ...metro, kind: 'town', rules: 1, masters: [] }, (g) => g.day === 2 && g.phase === 'card')!;
 write('ayrilik', { ...metro, kind: 'town', rules: 1, masters: [] }, away.moves, { cities: crowd.slice(0, 6), capital: 900, masters: ['baker'], opened: ['slot2'] });

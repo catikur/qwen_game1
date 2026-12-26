@@ -423,6 +423,8 @@ export const HOLDING = {
   event: { hours: 1.5, min: 100 },
   /** Açılımın fiyatı: (ilk + açılmış olan sayısı × adım) × türün katı, `round`a yuvarlı. */
   price: { first: 1000, step: 455, round: 50, kind: { family: 1.2, special: 0.7, spec: 0.8, metro: 1.4, slot: 1.1 } as Record<OpeningKind, number> },
+  /** Bütün yollar açılınca sermayenin yeri: sıradaki şehre bir yardım. */
+  help: 2500,
   /** Kaçıncı satıştan sonra iki kurallı şehir çıkıyor. */
   cityAfter: 3,
   /** Son bu kadar şehrin adı yeni adaylarda çıkmıyor. */

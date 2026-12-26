@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CHAIN_IDS, LEAGUE, advance, buy, divisionMoves, modelId, newGame, weekId, weekStart, type LeagueReport, type LiteState } from '../../lite-model/src/index';
+import { lite2ModelId } from '../../lite2-model/src/index';
 import { cleanName, handle, offensiveName, rollover } from '../src/app';
 import type { Db } from '../src/db';
 import { fakePki, type FakeDevice } from './fake-attest';
@@ -94,7 +95,7 @@ test('kayıt ve kimlik: token olmadan, yanlış tokenla girilmiyor', async () =>
   const db = memoryDb();
   const health = await call(db, THURSDAY, 'GET', '/v1/health');
   // Tur 87: yeni veritabanında geçiş yok, hata yok.
-  assert.deepEqual(health.body, { ok: true, week: '2026-W42', seed: 1, verify: 1, daily: 1, friends: 1, lite: modelId(), rollover: null, errors: { yesterday: 0, today: 0 } });
+  assert.deepEqual(health.body, { ok: true, week: '2026-W42', seed: 1, verify: 1, daily: 1, friends: 1, lite: modelId(), lite2: lite2ModelId(), city: 0, rollover: null, errors: { yesterday: 0, today: 0 } });
   assert.equal((await call(db, THURSDAY, 'POST', '/v1/players', { name: 'x' })).status, 400);
   const me = await signUp(db, THURSDAY, 'Atilla');
   assert.equal((await call(db, THURSDAY, 'GET', '/v1/league')).status, 401);

@@ -204,3 +204,72 @@ CREATE TABLE IF NOT EXISTS server_errors (
   last_at INTEGER NOT NULL,
   PRIMARY KEY (day, route, kind)
 );
+
+-- Tur 128: Lite 2 (`src/city.ts`). Puanları bugünkü Lite'ınkiyle aynı tabloya
+-- girmiyor; hesap, ad, bölüm ve özel ligler ortak. Adı `city_` ile başlayan
+-- tablolar henüz yoksa bugünkü Lite onlarsız çalışıyor.
+CREATE TABLE IF NOT EXISTS city_holdings (
+  player_id TEXT PRIMARY KEY,
+  -- Aynı anda yazan iki cihazdan biri yeniden deniyor.
+  version INTEGER NOT NULL,
+  -- Holding (JSON), anları sunucunun saatiyle.
+  state TEXT NOT NULL,
+  -- Adayların, ustaların ve olayların tohumu.
+  root INTEGER NOT NULL,
+  -- Ortak tablonun yıldızı: yalnız sunucunun oynattığı ve kendi önerdiği şehirlerden.
+  stars INTEGER NOT NULL,
+  -- Haritadaki şehir sayısı (lig üçüncüden sonra açılıyor).
+  sold INTEGER NOT NULL,
+  -- Yıldızı sayılan son satışın anı.
+  last_sale INTEGER NOT NULL,
+  -- Haftanın şehrinden gelip henüz holdinge girmemiş sermaye.
+  prize INTEGER NOT NULL DEFAULT 0,
+  -- Yarım şehir (JSON: kurulum ve hamleler): başka cihaz oradan sürdürsün.
+  draft TEXT,
+  -- Yarım şehrin son değiştiği an: geciken cihaz yenisinin üstüne yazmıyor.
+  draft_at INTEGER NOT NULL DEFAULT 0,
+  -- Cihazların son gönderimlerinin kimlikleri (JSON): yanıtı kaybolan tekrar edilirse.
+  batches TEXT NOT NULL,
+  at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS city_holdings_by_stars ON city_holdings (stars);
+
+-- Haftanın şehrindeki haklar: oyuncu başına UTC günde bir. `value` boşken hak sürüyor.
+CREATE TABLE IF NOT EXISTS city_runs (
+  player_id TEXT NOT NULL,
+  -- 2027-01-06 (UTC).
+  day TEXT NOT NULL,
+  week TEXT NOT NULL,
+  started_at INTEGER NOT NULL,
+  -- Şehrin satış değeri: sunucu hamleleri oynatıp buluyor.
+  value INTEGER,
+  at INTEGER,
+  -- Bitiren isteğe özgü: puan ve sermaye yalnız bu satırı o istek yazdıysa ekleniyor.
+  stamp TEXT,
+  moves TEXT,
+  PRIMARY KEY (player_id, day)
+);
+CREATE INDEX IF NOT EXISTS city_runs_by_week ON city_runs (week);
+
+-- Haftanın en iyi satışı; `at` onu yapan hakkın bittiği an (eşitlikte önce yapan önde).
+CREATE TABLE IF NOT EXISTS city_scores (
+  player_id TEXT NOT NULL,
+  week TEXT NOT NULL,
+  score INTEGER NOT NULL,
+  at INTEGER NOT NULL,
+  PRIMARY KEY (player_id, week)
+);
+
+-- Lite 2'nin haftalık grupları ve bölüm geçişi (`groups` ve `rollovers` gibi).
+CREATE TABLE IF NOT EXISTS city_groups (
+  week TEXT NOT NULL,
+  player_id TEXT NOT NULL,
+  division INTEGER NOT NULL,
+  group_no INTEGER NOT NULL,
+  PRIMARY KEY (week, player_id)
+);
+CREATE INDEX IF NOT EXISTS city_groups_by_group ON city_groups (week, division, group_no);
+CREATE TABLE IF NOT EXISTS city_rollovers (
+  week TEXT PRIMARY KEY,
+  at INTEGER NOT NULL
+);

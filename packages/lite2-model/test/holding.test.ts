@@ -342,15 +342,28 @@ describe('kayıttan okuma', () => {
 
   test('bozuk alan başlangıç değerine dönüyor, sağlam satışlar ve açılımlar duruyor', () => {
     const bad = {
-      capital: -5, opened: ['tech', 'yok', 'tech', 'spec-auto'], masters: ['baker', 3, 'baker', 'pilot'], owed: 1.5,
+      capital: -5, opened: ['tech', 'yok', 'tech', 'spec-tech'], masters: ['baker', 3, 'baker', 'pilot'], owed: 1.5,
       cities: [sold(2), { ...sold(2), stars: 4 }, null, { ...sold(3), size: 'dev' }, { ...sold(1), look: 9 }],
       stored: Infinity, since: 'dün', at: null, seen: NaN, event: { id: 'cold', city: 0 }, events: -1, help: 'shift',
     };
     const h = readHolding(bad, T0);
-    assert.deepEqual([h.capital, h.opened, h.masters, h.owed], [0, ['tech', 'spec-auto'], ['baker', 'pilot'], 0]);
+    assert.deepEqual([h.capital, h.opened, h.masters, h.owed], [0, ['tech', 'spec-tech'], ['baker', 'pilot'], 0]);
     assert.equal(h.cities.length, 1);
     assert.deepEqual([h.stored, h.since, h.at, h.seen, h.event, h.events, h.help], [0, T0, T0, T0, null, 0, null]);
     for (const x of [null, 7, 'x', [], {}]) assert.deepEqual(readHolding(x, T0), newHolding(T0));
+  });
+
+  test('koşulu sağlanmamış açılım atılıyor: ailesiz uzmanlık, dört ailesiz büyükşehir, ikincisiz üçüncü usta yeri', () => {
+    const opened = (list: string[]): string[] => readHolding({ ...owning(sold(3)), opened: list }, T0).opened;
+    assert.deepEqual(opened(['spec-tech']), []);
+    assert.deepEqual(opened(['spec-tech', 'tech', 'slot3', 'metro']), ['tech', 'metro']);
+    const all = openAll(rich(), OPENING_IDS.length).opened;
+    assert.deepEqual(opened(all), all, 'oyunda açılan her sıra geçerli');
+  });
+
+  test('hiçbir holding aday aramasını sonsuza götürmüyor', () => {
+    const h: Holding = { ...owning(sold(3)), opened: ['spec-tech'] };
+    assert.equal(nextCities(h, ROOT).length, 3);
   });
 
   test('saat alanları ne olursa olsun sayı sonlu ve 24 saatle sınırlı', () => {

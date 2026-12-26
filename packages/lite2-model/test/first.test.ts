@@ -71,6 +71,10 @@ test('kurulum denetimi: ilk şehir iki aile ve bir özel, kasaba üçer, büyük
   for (const bad of [
     { ...FIRST_CITY, pool: town.pool },
     { ...FIRST_CITY, pool: { ...FIRST_CITY.pool, specials: [] } },
+    // Öğretmenin kartları sabit: başka aileyle kurulan ilk şehir oynanamıyor.
+    { ...FIRST_CITY, pool: { ...FIRST_CITY.pool, families: ['bread', 'leather'] } },
+    { ...FIRST_CITY, pool: { ...FIRST_CITY.pool, specials: ['harbor'] } },
+    { ...FIRST_CITY, pool: { ...FIRST_CITY.pool, specs: ['bread'] } },
     { ...town, pool: FIRST_CITY.pool },
     { ...town, kind: 'metro', pool: { ...town.pool, families: town.pool.families.slice(0, 3) } },
     { ...town, kind: undefined },

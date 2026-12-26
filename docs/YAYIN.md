@@ -232,6 +232,23 @@ sınamıyor.
     birleşmeden hemen sonra dağıt (ya da `LITE_LEAGUE_AUTODEPLOY=true`).
   - Modelin sürümü `version.ts`'te bir artıyor; `version.test.ts` izi
     denetliyor ve ne yapılacağını adım adım söylüyor.
+- **Lite 2'nin ligi (Tur 128) iki anahtarla açılıyor, ikisi de Tur 130'a kadar
+  kapalı:**
+  - Sunucuda `packages/lite-league/wrangler.toml` → `LITE2_LEAGUE`. `"1"`
+    değilse `/v2/…` uçları 503 `closed` dönüyor ve sağlıktaki `city` alanı 0.
+  - Oyunda derlemenin `VITE_LITE2_LEAGUE` değişkeni: sunucunun adresi. Boşken
+    (Pages'te bugün) Lig sekmesi yok, sunucuya istek gitmiyor, ligin dosyası
+    pakete girmiyor.
+  - Açarken sıra: sunucuyu dağıt (şema yeni `city_…` tablolarını kendisi
+    ekliyor), sonra `LITE2_LEAGUE = "1"` ile bir daha dağıt, en son oyunu adresle
+    derle.
+  - Lite 2 bot denetimini (Turnstile) bilmiyor. Sunucuda `TURNSTILE_SECRET` varsa web
+    ve Android'de yeni Lite 2 hesabı açılmıyor; bugün boş, lig açıkken de boş kalmalı.
+  - Lite 2'nin model izi sağlığın `lite2` alanında (`packages/lite2-model/src/version.ts`).
+    Lig kapalıyken fark yalnız bilgi satırı, açıkken denetimi kırmızıya çeviriyor.
+    Lite 2'nin kurallarına dokunan değişiklikte sıra yine önce sunucu.
+- Yerelde: `pnpm lite:league-local`, sonra `VITE_LITE2_LEAGUE=http://127.0.0.1:8788
+  pnpm lite2:web`.
 - Sunucu tarayıcı isteklerini yalnız oyunun kökenlerinden kabul ediyor:
   Pages adresi ve masaüstü penceresinin kökeni
   (`packages/lite-league/src/http.ts`). Oyun başka bir adrese taşınırsa
