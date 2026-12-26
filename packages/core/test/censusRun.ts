@@ -11,7 +11,11 @@
  *   - geç oyunun tekrarı: koşunun son üçte birinde kurulan binaların kaçı
  *     daha önce kurulmuş türlerden, kaç yeni tür geldi ve hangileri (Tur 104).
  *
- * Çalıştırma: `pnpm census` (yaklaşık bir dakika); giriş `census.ts`.
+ * Sayım vekilin ne kurduğunu söylüyor, oyunun ne önerdiğini değil: temel
+ * vekil hastane, otel ve proje kurmuyor. Menüye uyan oyuncu ve kararın
+ * ağırlığı `pnpm late`'te (Tur 131).
+ *
+ * Çalıştırma: `pnpm census` (yaklaşık iki dakika); giriş `census.ts`.
  */
 import { BUILDINGS, BUILDING_BY_ID, CATEGORIES } from '@capital/content';
 import { GameEngine, createNewGame } from '../src/index';
