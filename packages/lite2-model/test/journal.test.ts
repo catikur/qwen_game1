@@ -1,20 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { JOURNAL, replay, result, validMove, validSetup, type Move } from '../src/index';
+import { fnv } from './fingerprint';
 import { FULL, NEW, THIRD, randomGame, setup } from './play';
 import { playCity } from './robots';
-
-/** 64 bitlik FNV benzeri özet (`packages/lite-model/test/fingerprint.ts`'teki ile aynı). */
-function fnv(text: string): string {
-  let a = 0x811c9dc5;
-  let b = 0x01000193;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    a = Math.imul(a ^ c, 16777619) >>> 0;
-    b = Math.imul(b ^ c, 2246822519) >>> 0;
-  }
-  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
-}
 
 test('200 rastgele oyun: hamlelerden oynatılan durum oynananla birebir aynı, JSON\'dan geçse de', () => {
   for (let seed = 0; seed < 200; seed++) {

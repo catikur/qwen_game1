@@ -5,7 +5,8 @@
  * Cloudflare Worker (`worker.ts`) ve testler aynı işleyiciyi çağırıyor.
  *
  * Uç noktalar (JSON):
- * - `GET  /v1/health`                → hafta, Lite modelinin izi (`lite`), son haftalık
+ * - `GET  /v1/health`                → hafta, Lite ve Lite 2 modelinin izi (`lite`, `lite2`), Lite 2'nin
+ *   ligi açık mı (`city`), son haftalık
  *   geçiş (`rollover`) ve beklenmedik hataların sayısı (`errors`, Tur 87)
  * - `POST /v1/players {name, platform?, turnstile?}` → anonim hesap: {id, token}.
  *   Web ve Android'de ad isteğe bağlı (lige katılınca veriliyor) ve hesabın
@@ -52,6 +53,7 @@ import {
   type LeagueReport,
   type LiteModelId,
 } from '../../lite-model/src/index';
+import { LITE2_MODEL, lite2ModelId, type Lite2ModelId } from '../../lite2-model/src/index';
 import { APPLE_ATTEST, AttestError, fromBase64, toBase64, verifyAssertion, verifyAttestation, type AttestConfig } from './attest';
 import type { Db, Statement } from './db';
 import { HttpError, allowedOrigin, base64, json, preflight, randomToken, readBody, readJson, sha256, shortCode, withCors } from './http';
@@ -87,6 +89,8 @@ export interface Options {
   seed?: SeedReplay;
   /** Lite modelinin izi; yoksa bu derlemeninki (`LITE_MODEL`). Testler başka sürümdeki sunucuyu taklit ediyor. */
   model?: LiteModelId;
+  /** Lite 2'nin ligi (Tur 128, `city.ts`). Yoksa ya da `open` değilse uçları kapalı. `model`: `model` gibi, testler için. */
+  city?: { open: boolean; model?: Lite2ModelId };
 }
 
 const DEFAULTS: Options = { attest: APPLE_ATTEST };
@@ -186,6 +190,8 @@ async function route(request: Request, db: Db, now: number, options: Options): P
         daily: 1,
         friends: (await seedLeaguesReady(db)) ? 1 : 0,
         lite: modelId(options.model ?? LITE_MODEL),
+        lite2: lite2ModelId(options.city?.model ?? LITE2_MODEL),
+        city: options.city?.open ? 1 : 0,
         ...(await watch(db, now)),
       });
     }

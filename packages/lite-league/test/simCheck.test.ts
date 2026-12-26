@@ -6,9 +6,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { simFingerprint } from '../../core/src/league';
 import { modelId } from '../../lite-model/src/index';
+import { lite2ModelId } from '../../lite2-model/src/index';
 import { handle, type Options } from '../src/app';
 import { APPLE_ATTEST } from '../src/attest';
-import { liteCheck, liteReport, simCheck, simReport } from '../scripts/simCheck';
+import { cityCheck, cityReport, liteCheck, liteReport, simCheck, simReport } from '../scripts/simCheck';
 import { memoryDb } from './sqlite';
 import { TEST_SIM, TRUSTING } from './trust';
 
@@ -131,4 +132,36 @@ test('Lite modelinin denetimi: main\'de fark ve eski sunucu hata, PR\'da uyarı;
   }
   assert.match(liteReport({ status: 'different', live: '2.0123456789abcdef' }, local, true).line, new RegExp(`canlı 2\\.0123456789abcdef, depo ${local.replace('.', '\\.')}`));
   for (const strict of [true, false]) assert.equal(liteReport({ status: 'unreachable', detail: 'HTTP 503' }, local, strict).code, 1);
+});
+
+// ------------------------------------------------------------ Lite 2 modelinin izi (Tur 128)
+
+test('Lite 2 modelinin denetimi: aynı, farklı, eski sunucu, kapalı lig, okunamayan', async () => {
+  const local = lite2ModelId();
+  const open: Options = { ...TRUSTING, city: { open: true } };
+  assert.deepEqual(await cityCheck('https://lig.test', local, server(open)), { status: 'same', live: local });
+  const changed = { version: 2, fingerprint: '0123456789abcdef' };
+  assert.deepEqual(await cityCheck('https://lig.test/', local, server({ ...TRUSTING, city: { open: true, model: changed } })), { status: 'different', live: '2.0123456789abcdef' });
+  // Lig oyunculara kapalıyken farkın kimseye zararı yok.
+  assert.deepEqual(await cityCheck('https://lig.test/', local, server({ ...TRUSTING, city: { open: false, model: changed } })), { status: 'closed', live: '2.0123456789abcdef' });
+  assert.deepEqual(await cityCheck('https://lig.test/', local, server()), { status: 'same', live: local });
+  const old = (async () => Response.json({ ok: true, week: '2026-W42', lite: modelId() })) as typeof fetch;
+  assert.deepEqual(await cityCheck('https://lig.test', local, old), { status: 'old' });
+  assert.equal((await cityCheck('https://lig.test', local, (async () => new Response('{}', { status: 503 })) as typeof fetch)).status, 'unreachable');
+});
+
+test('Lite 2 modelinin denetimi: yalnız açık ligdeki fark main\'de hata; henüz dağıtılmamış sunucu bilgi satırı', () => {
+  const local = lite2ModelId();
+  for (const strict of [true, false]) {
+    for (const result of [{ status: 'same', live: local }, { status: 'closed', live: '2.0123456789abcdef' }, { status: 'old' }] as const) {
+      const { line, code } = cityReport(result, local, strict);
+      assert.equal(code, 0);
+      assert.ok(!line.startsWith('::error::') && !line.startsWith('::warning::'), line);
+    }
+    assert.equal(cityReport({ status: 'unreachable', detail: 'HTTP 503' }, local, strict).code, 1);
+  }
+  const different = { status: 'different', live: '2.0123456789abcdef' } as const;
+  assert.deepEqual([cityReport(different, local, true).code, cityReport(different, local, false).code], [1, 0]);
+  assert.match(cityReport(different, local, true).line, /^::error::.*Run workflow/);
+  assert.match(cityReport(different, local, false).line, /^::warning::/);
 });
