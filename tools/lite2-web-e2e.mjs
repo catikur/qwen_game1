@@ -90,7 +90,7 @@ const IN_GROUP = '[data-group] [data-me]';
 
 /** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. `league` verilince `/lig/` o sunucuya gidiyor. Yanıttaki `dist` değişince aynı adreste başka yapım; `also` aynı kökenin öbür adresleri. */
 function serve(dist = DIST, league = null, place = '/lite2/') {
-  /** Sahnenin sunucuya oynattığı oyun: dosya adı → durum kodu ya da başka içerik. */
+  /** Sahnenin sunucuya oynattığı oyun: dosya adı → durum kodu, başka içerik ya da `yavas` (1,5 sn geç geliyor). */
   const tricks = new Map();
   const site = { dist, tricks, also: {} };
   const server = createServer(async (request, response) => {
@@ -110,8 +110,9 @@ function serve(dist = DIST, league = null, place = '/lite2/') {
     const path = (spot && request.url.split('?')[0].slice(spot.length)) || 'index.html';
     const file = join(dir ?? site.dist, path);
     const trick = spot === place ? tricks.get(path) : undefined;
-    if (typeof trick === 'number') return response.writeHead(trick, { 'content-type': 'text/html' }).end('sunucu hatası');
-    if (trick) return response.writeHead(200, { 'content-type': TYPES[extname(file)], 'cache-control': 'no-cache' }).end(trick);
+    if (trick === 'yavas') await new Promise((done) => setTimeout(done, 1500));
+    else if (typeof trick === 'number') return response.writeHead(trick, { 'content-type': 'text/html' }).end('sunucu hatası');
+    else if (trick) return response.writeHead(200, { 'content-type': TYPES[extname(file)], 'cache-control': 'no-cache' }).end(trick);
     if (!spot || !existsSync(file)) return response.writeHead(404).end();
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(file));
   });
@@ -1636,7 +1637,7 @@ const SCENES = {
     await tap(page.locator('.sheet .main'));
     await page.waitForSelector('.lesson');
     await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite2:/lite/' })), own.url);
-    await until(page, async () => !(await caches.keys()).includes('cf-lite-v1'));
+    await until(page, async () => (await caches.keys()).filter((key) => key.startsWith('cf-lite')).length === 1);
     scene.check((await page.evaluate(async () => (await caches.keys()).sort().join())) === 'capitalforge-ana-oyun,cf-lite2:/lite/', 'eski oyunun ve denemenin önbellekleri gitti, ana oyununki duruyor');
     await own.stop();
     await page.goto(`${own.url}?tekrar`);
@@ -1715,10 +1716,13 @@ const SCENES = {
     const past = JSON.parse(await saved(page)).holding.past;
 
     own.dist = join(ROOT, 'tools/fixtures/lite1');
+    // Eski çalışan sayfayı ancak yerini aldıktan sonraki açılışta saklıyor. Önbelleğini kurulumun başında
+    // açıyor: ona bakmak erken, yavaş kurulumda sıradaki açılış hâlâ yeni oyunun çalışanından geçiyor.
+    own.tricks.set('fonts/Fredoka-Bold.ttf', 'yavas');
+    await context.addInitScript(() => navigator.serviceWorker.addEventListener('controllerchange', () => (window.taken = true)));
     await page.goto(own.url);
     await page.waitForSelector('#eski');
-    // Eski çalışan kuruldu; sayfayı bir sonraki açılışta saklıyor.
-    await until(page, async () => (await caches.keys()).includes('cf-lite-v1'));
+    await until(page, () => !!window.taken);
     await page.goto(own.url);
     await page.waitForSelector('#eski');
     await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite-v1' })), own.url);
