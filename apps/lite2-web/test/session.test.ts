@@ -3,7 +3,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { EVENT_IDS, FAMILY_IDS, FIRST_CITY, HOLDING, MASTER_IDS, NEWS_IDS, OPENING_IDS, PLAN_IDS, RIVAL_IDS, RULE_IDS, SPECIAL_IDS, cityOf, dividend, newGame, saleCapital, type Holding } from '@capital/lite2-model';
 import { Session, type Disk } from '../src/session';
-import { FakeDisk, HOUR, step } from './fake';
+import { FakeDisk, HOUR, Phone, step } from './fake';
 import old from './eski-kayit.json';
 import old124 from './eski-kayit-124.json';
 import old125 from './eski-kayit-125.json';
@@ -79,6 +79,21 @@ describe('kayıt', () => {
     assert.deepEqual(open(disk).game, session.game);
     // Deste, usta ya da kural eklenince sürüm de artmalı: buradaki sayılar değişiyorsa `VERSION`'ı artır.
     assert.deepEqual([FAMILY_IDS, SPECIAL_IDS, MASTER_IDS, RULE_IDS, RIVAL_IDS, NEWS_IDS, PLAN_IDS, OPENING_IDS, EVENT_IDS].map((list) => list.length), [8, 8, 16, 12, 6, 24, 8, 21, 8]);
+  });
+
+  test('kaydın adımı her yazışta artıyor, yeniden açılınca ve saat geri alınınca da: telefon hangi kopyanın ileride olduğunu bundan anlıyor', () => {
+    const phone = new Phone(Date.UTC(2027, 0, 4, 9));
+    const step = (): number => (JSON.parse(phone.disk.text!) as { step: number }).step;
+    phone.idle(2);
+    assert.equal(step(), 2);
+    phone.now -= 5 * HOUR;
+    phone.open();
+    phone.idle(1);
+    assert.equal(step(), 3);
+    phone.disk.text = phone.disk.text!.replace('"step":3', '"step":"x"');
+    phone.open();
+    phone.idle(1);
+    assert.equal(step(), 1, 'okunamayan adım baştan');
   });
 
   test('bozuk kayıt ilk şehri açıyor', () => {

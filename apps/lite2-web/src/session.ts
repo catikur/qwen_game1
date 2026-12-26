@@ -74,6 +74,8 @@ export interface Settings {
 const VERSION = 6;
 interface Save {
   v: typeof VERSION;
+  /** Kaçıncı yazış. Saatten bağımsız: telefonun iki kopyasından hangisi ileride (keep.ts). */
+  step: number;
   /** Oyuncunun kendi tohumu: şehir ve usta adayları, dönüş olayları bundan. */
   root: number;
   /** null: sıradaki şehir seçiliyor. */
@@ -166,6 +168,7 @@ function parse(text: string | null, root: () => number, now: number): { save: Sa
     newer,
     save: {
       v: VERSION,
+      step: int(found.step, 0, Number.MAX_SAFE_INTEGER) ? found.step : 0,
       root: int(found.root, 0, 0xffffffff) ? found.root : root(),
       setup: whole ? (found.setup as Setup | null) : holding.cities.length ? null : FIRST_CITY,
       moves: whole && Array.isArray(found.moves) ? (found.moves as Move[]) : [],
@@ -554,6 +557,7 @@ export class Session {
     const { seen } = this.holding;
     const next = touch(this.holding, this.clock());
     this.#save.holding = here ? next : { ...next, seen: Math.min(seen, next.seen) };
+    this.#save.step += 1;
     // Açık kalmış eski sekme ya da önbellekteki eski sürüm, yeninin kaydını ezmiyor.
     if (this.#trouble !== 'newer') {
       const text = JSON.stringify(this.#save);

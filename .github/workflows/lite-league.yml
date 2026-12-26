@@ -19,7 +19,6 @@ on:
       # Pakete giren her dosyanın burada olduğunu `test/deploy.test.ts` denetliyor.
       - 'packages/core/src/**'
       - 'packages/content/src/**'
-      - 'ios-lite/App/project.yml'
       - '.github/workflows/lite-league.yml'
   # PR'da da aynı yollar (Tur 71, Codex): simülasyonu değiştiren PR (çekirdek,
   # içerik) canlı denetimin "sunucu bu sürümü tanımıyor" uyarısını birleşmeden
@@ -38,7 +37,6 @@ on:
       - 'packages/lite2-model/src/**'
       - 'packages/core/src/**'
       - 'packages/content/src/**'
-      - 'ios-lite/App/project.yml'
       - '.github/workflows/lite-league.yml'
 
 permissions:
@@ -49,7 +47,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Uygulamanın bağlandığı canlı sunucu (project.yml → LiteLeagueURL) ayakta mı,
+  # Uygulamanın bağlandığı canlı sunucu (packages/lite-league/address.txt) ayakta mı,
   # veritabanı bağlı mı: hesap aç, ligi oku. Sır gerekmiyor. Dağıtımdan sonra
   # koşuyor (Tur 71): aynı koşuda dağıtılan sunucu denetleniyor; PR'da dağıtım
   # atlanınca da koşuyor.
@@ -64,8 +62,7 @@ jobs:
       - name: Sağlık, kayıt, lig
         run: |
           set -euo pipefail
-          URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
-          if [ -z "$URL" ]; then echo "::notice::LiteLeagueURL boş; denetim atlandı."; exit 0; fi
+          URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           echo "Sunucu: $URL"
           curl -fsS "$URL/v1/health"; echo
           # Tur 86: günlük denetim yalnız okuyor; hesap açan adımlar birleşmede ve elle.
@@ -143,8 +140,7 @@ jobs:
           STRICT: ${{ github.event_name != 'pull_request' && '--strict' || '' }}
           WAIT: ${{ needs.deploy.outputs.deployed == 'true' && '--wait' || '' }}
         run: |
-          URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
-          if [ -z "$URL" ]; then echo "::notice::LiteLeagueURL boş; denetim atlandı."; exit 0; fi
+          URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           node tools/run-node-script.mjs packages/lite-league/scripts/sim-check.ts "$URL" $STRICT $WAIT
       # Tur 87: haftalık geçiş yapıldı mı, dün beklenmedik hata (500) oldu mu
       # (packages/lite-league/scripts/liveCheck.ts). Geç kalan geçiş main'de,
@@ -156,8 +152,7 @@ jobs:
           STRICT: ${{ github.event_name != 'pull_request' && '--strict' || '' }}
           DAILY: ${{ github.event_name == 'schedule' && '--daily' || '' }}
         run: |
-          URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
-          if [ -z "$URL" ]; then echo "::notice::LiteLeagueURL boş; denetim atlandı."; exit 0; fi
+          URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           node tools/run-node-script.mjs packages/lite-league/scripts/live-check.ts "$URL" $STRICT $DAILY
 
   deploy:

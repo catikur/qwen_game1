@@ -3,10 +3,9 @@ name: Lite Android
 # CapitalForge Lite'ın Android sürümü (apps/lite-android, Capacitor): web
 # sürümü yerel kabukta. Her değişiklikte:
 # - emülatörde aç ve kare al (senaryo derlemesi, ağ yok);
-# - APK (deneme) ve AAB (Play) paketlerini üret, çıktı olarak yükle.
-# Play'e yükleme anahtarı depo sırlarındaysa (ANDROID_KEYSTORE_BASE64,
-# ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD) AAB
-# imzalı; yoksa imzasız (apps/lite-android/README.md).
+# - APK (deneme) ve AAB paketlerini üret, çıktı olarak yükle.
+# Mağazaya bu paket gitmiyor (Tur 130c): Play'in AAB'si apps/lite2-app'ten,
+# "Lite 2 paketleri" ve "Lite gönderim" iş akışlarında.
 on:
   workflow_dispatch:
   push:
@@ -114,7 +113,7 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
             echo "CF_KEYSTORE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
           else
-            echo "::notice::Play yükleme anahtarı yok; AAB imzasız (apps/lite-android/README.md)."
+            echo "::notice::Play yükleme anahtarı yok; AAB imzasız (apps/lite2-app/README.md)."
           fi
       - name: APK ve AAB
         working-directory: apps/lite-android/android

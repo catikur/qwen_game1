@@ -14,6 +14,8 @@ import type { Sound } from './sound';
 
 export interface Shell {
   readonly platform: 'ios' | 'android';
+  /** Kurulu paketin sürümü ve yapı numarası: "0.8.0 (3017)". */
+  readonly version: () => Promise<string>;
   readonly vault: Vault;
   /** iPhone: Haptics. Android'de null: orada tarayıcının `vibrate`'i kalıpları da biliyor. */
   readonly buzz: ((sound: Sound) => void) | null;
@@ -26,6 +28,8 @@ export interface Shell {
     ask(): Promise<boolean>;
     /** Kurulu olanların ve ekranda duranların yerine bunlar. */
     set(list: readonly Notice[]): Promise<void>;
+    /** Android'in ayarlarında bildirim kanalının adı. Eklenti her açılışta "Default" yazıyor. */
+    name(text: string): void;
   };
 }
 
@@ -70,6 +74,10 @@ export function openShell(): Shell | null {
   if (platform !== 'ios' && platform !== 'android') return null;
   return {
     platform,
+    version: async () => {
+      const { version, build } = await App.getInfo();
+      return `${version} (${build})`;
+    },
     vault: {
       get: async (key) => (await Preferences.get({ key })).value,
       set: (key, value) => Preferences.set({ key, value }),
@@ -85,6 +93,8 @@ export function openShell(): Shell | null {
       },
       ask: async () => (await LocalNotifications.requestPermissions()).display === 'granted',
       set: (list) => (last = last.catch(() => undefined).then(() => schedule(list))),
+      // 3: olağan önem. Var olan kanalın yalnız adı değişiyor; oyuncunun ayarları duruyor.
+      name: (text) => void (platform === 'android' && quietly(LocalNotifications.createChannel({ id: 'default', name: text, importance: 3 }))),
     },
   };
 }

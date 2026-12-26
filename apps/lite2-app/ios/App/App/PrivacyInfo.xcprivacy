@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Gizlilik bildirimi (App Store yüklemesinde zorunlu); bugünkü Lite'ınkiyle aynı.
+  Gizlilik bildirimi (App Store yüklemesinde zorunlu); store/README.md'deki
+  yanıtlarla aynı sınıflar (test/store.test.ts).
   - İzleme yok, reklam yok.
-  - Toplanan, yalnız lige katılana: rastgele hesap kimliği (User ID), şirketin
-    ve özel ligin adı (Other User Content), haftanın oynanışı ve holdingin
-    kaydı (Gameplay Content). Paketin ligi Tur 130'a kadar kapalı.
+  - Toplanan: rastgele hesap kimliği (User ID) ile holdingin kaydı ve ligdeki
+    hamleler (Gameplay Content), ilk şehir satılınca; tabloda görünen ad ve özel
+    ligin adı (Other User Content), yalnız lige girene.
   - UserDefaults: Capacitor'ın Preferences eklentisi, kaydın yedeği (CA92.1).
 -->
 <plist version="1.0">

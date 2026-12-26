@@ -5,8 +5,9 @@ name: Lite 2 paketleri
 # simülatörde üç dilde açılıyor; ilk çizim gelmezse, kaydın yedeği
 # yazılmazsa, Android'de bildirim kurulmazsa iş kırmızı. Kareler ve paketler çıktı olarak yükleniyor.
 #
-# Mağazaya bir şey gitmiyor, canlı lig sunucusuna istek yok: paketin ligi
-# geçişe kadar kapalı (docs/LITE-2-TASARIMI.md §7).
+# Mağazaya bir şey gitmiyor (o iş "Lite gönderim": lite-release.yml), canlı lig
+# sunucusuna istek yok: açılan paketler ligsiz. Mağazanın ligli paketi en son
+# derleniyor ve hiç açılmıyor.
 on:
   workflow_dispatch:
   push:
@@ -15,6 +16,7 @@ on:
       - 'apps/lite2-web/**'
       - 'apps/lite2-app/**'
       - 'packages/lite2-model/src/**'
+      - 'packages/lite-league/address.txt'
       - 'pnpm-lock.yaml'
       - '.github/workflows/lite2-app.yml'
   pull_request:
@@ -22,6 +24,7 @@ on:
       - 'apps/lite2-web/**'
       - 'apps/lite2-app/**'
       - 'packages/lite2-model/src/**'
+      - 'packages/lite-league/address.txt'
       - 'pnpm-lock.yaml'
       - '.github/workflows/lite2-app.yml'
 
@@ -53,7 +56,24 @@ jobs:
         run: pnpm --filter @capital/lite2-app sync
       - name: Üretilen dosyalar depodakiyle aynı
         run: git diff --exit-code -- apps/lite2-app
-      # Anahtar bugünkü Lite'ınki: aynı uygulamanın yeni sürümü (apps/lite-android/README.md).
+      - name: Deneme paketi (APK)
+        working-directory: apps/lite2-app/android
+        run: ./gradlew --no-daemon assembleDebug
+      - name: Bildirim denetiminin kaydı
+        run: mkdir -p kayit && node tools/run-node-script.mjs apps/lite2-web/test/saves.ts kayit
+      # Eklentilerin manifestleri birleştikten sonra kalan izinler.
+      - name: Paketin izinleri
+        run: |
+          set -euo pipefail
+          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT" dump badging apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package|^uses-permission|^application-label:" | tee badging.txt
+          if grep -E "EXACT_ALARM|AD_ID|LOCATION|CAMERA|CONTACTS" badging.txt; then echo "::error::İstenmeyen izin"; exit 1; fi
+      # Play'e giden AAB: canlı lig sunucusunun adresiyle.
+      - name: Mağaza paketi
+        run: |
+          pnpm --filter @capital/lite2-app sync:store
+          git diff --exit-code -- apps/lite2-app
+      # Anahtar bugünkü Lite'ınki: aynı uygulamanın yeni sürümü.
       - name: Play yükleme anahtarı
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -64,22 +84,23 @@ jobs:
           else
             echo "::notice::Play yükleme anahtarı yok; AAB imzasız."
           fi
-      - name: APK ve AAB
+      - name: AAB
         working-directory: apps/lite2-app/android
         env:
           CF_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           CF_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           CF_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew --no-daemon assembleDebug bundleRelease
-      - name: Bildirim denetiminin kaydı
-        run: mkdir -p kayit && node tools/run-node-script.mjs apps/lite2-web/test/saves.ts kayit
-      # Eklentilerin manifestleri birleştikten sonra kalan izinler.
-      - name: Paketin izinleri
+        run: ./gradlew --no-daemon bundleRelease
+      - name: Lig yalnız mağaza paketinde
         run: |
           set -euo pipefail
-          AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          "$AAPT" dump badging apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package|^uses-permission|^application-label:" | tee badging.txt
-          if grep -E "EXACT_ALARM|AD_ID|LOCATION|CAMERA|CONTACTS" badging.txt; then echo "::error::İstenmeyen izin"; exit 1; fi
+          LEAGUE=$(grep -m1 ^https:// packages/lite-league/address.txt)
+          DEBUG=apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk
+          RELEASE=apps/lite2-app/android/app/build/outputs/bundle/release/app-release.aab
+          unzip -p "$DEBUG" 'assets/public/*' > "$RUNNER_TEMP/deneme"
+          unzip -p "$RELEASE" 'base/assets/public/*' > "$RUNNER_TEMP/magaza"
+          if grep -qaF "$LEAGUE" "$RUNNER_TEMP/deneme"; then echo "::error::Deneme paketi canlı lige bağlı"; exit 1; fi
+          if ! grep -qaF "$LEAGUE" "$RUNNER_TEMP/magaza"; then echo "::error::Mağaza paketi ligsiz"; exit 1; fi
       - uses: actions/upload-artifact@v5
         with:
           name: lite2-android-packages
@@ -150,6 +171,7 @@ jobs:
           set -o pipefail
           xcodebuild -version
           xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -onlyUsePackageVersionsFromResolvedFile \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
@@ -161,24 +183,44 @@ jobs:
           name: lite2-ios-shots
           path: kareler
           retention-days: 14
-      # App Store arşiviyle aynı derleme, imzasız: Mac'te yalnız imza kalsın.
+      - name: Mağaza paketi
+        run: |
+          pnpm --filter @capital/lite2-app sync:store
+          git diff --exit-code -- apps/lite2-app
+      # Buradan sonrası "Lite gönderim"in arşiviyle aynı, imzasız: en yeni kararlı Xcode,
+      # kilitli paketler, ligli yapım, koşunun yapı numarası.
+      - name: En yeni Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: iPhone'un paketleri
+        working-directory: apps/lite2-app/ios/App
+        run: |
+          xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App \
+            -onlyUsePackageVersionsFromResolvedFile -clonedSourcePackagesDirPath "$RUNNER_TEMP/paketler"
       - name: Derleme (cihaz, Release, imzasız)
         working-directory: apps/lite2-app/ios/App
         run: |
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -onlyUsePackageVersionsFromResolvedFile -clonedSourcePackagesDirPath "$RUNNER_TEMP/paketler" \
+            CURRENT_PROJECT_VERSION="3.$GITHUB_RUN_NUMBER" \
             -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            -derivedDataPath build/magaza CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
       - name: Paket denetimi
         working-directory: apps/lite2-app/ios/App
         run: |
           set -euo pipefail
-          APP=build/Build/Products/Release-iphoneos/App.app
+          APP=build/magaza/Build/Products/Release-iphoneos/App.app
           plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Info.plist"; }
           plutil -lint "$APP/PrivacyInfo.xcprivacy"
           test -f "$APP/Assets.car"
           test -f "$APP/public/index.html"
+          LEAGUE=$(grep -m1 ^https:// "$GITHUB_WORKSPACE/packages/lite-league/address.txt")
+          grep -rqF "$LEAGUE" "$APP/public"
+          test "$(plist CFBundleVersion)" = "3.$GITHUB_RUN_NUMBER"
           test "$(plist CFBundleIdentifier)" = com.catikur.capitalforgelite
           test "$(plist ITSAppUsesNonExemptEncryption)" = false
           test "$(plist UIDeviceFamily:1)" = 2

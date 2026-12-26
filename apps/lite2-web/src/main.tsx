@@ -43,7 +43,7 @@ const session = new Session(disk, () => crypto.getRandomValues(new Uint32Array(1
 /** Eski oyunun oyuncusu; ligsiz yapımda (geçişe kadar `/lite2/`) hesabı ve yıldızları yerinde bekliyor. */
 const old = __LITE2_LEAGUE__ ? meetOld(session) : null;
 /** Sayfaları ligle birlikte görünüyor: anlattıkları hesap ligsiz yapımda yok. */
-const help = __LITE2_LEAGUE__ ? { version: __LITE2_VERSION__, shell: shell?.platform ?? null } : null;
+const help = __LITE2_LEAGUE__ ? { version: __LITE2_VERSION__, shell } : null;
 /** Ekrandan önce dinliyor: ayar değişince sözlük yeni çizimden önce değişmiş oluyor. */
 function speak(): void {
   setLang(session.settings.lang ?? deviceLang());
@@ -52,6 +52,14 @@ function speak(): void {
 }
 speak();
 session.subscribe(speak);
+if (__LITE2_SHELL__ && shell) {
+  let named = '';
+  const name = (): void => {
+    if (named !== tr.notice.setting) shell.notices.name((named = tr.notice.setting));
+  };
+  name();
+  session.subscribe(name);
+}
 addEventListener('storage', (event) => {
   if (event.key === SAVE || event.key === null) session.reload();
 });

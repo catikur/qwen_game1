@@ -58,7 +58,7 @@ test('cihaz: sistem ve sürümü; telefonun modeli ve tarayıcının kimliği yo
 });
 
 test('menünün bağları: web\'de yanındaki sayfalar, pakette sitedekiler; oyuncunun dilinde açılıyor', () => {
-  const links = (shell: 'ios' | null): string[] => [...renderToStaticMarkup(createElement(HelpLinks, { help: { version: '0.8.0', shell }, account: ACCOUNT })).matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&'));
+  const links = (shell: 'ios' | null): string[] => [...renderToStaticMarkup(createElement(HelpLinks, { help: { version: '0.8.0', shell: shell && { platform: shell, version: async () => '0.8.0 (3)' } }, account: ACCOUNT })).matchAll(/href="([^"]+)"/g)].map((m) => m[1]!.replaceAll('&amp;', '&'));
   setLang('de');
   const [mail, support, privacy] = links(null);
   assert.equal(decode(mail!).subject, TEXTS.de.report.subject);

@@ -466,10 +466,12 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
   geçerken kuruluyor, dönünce siliniyor; 21.00–09.00 arası hiçbiri gelmiyor.
   Android bir saate kadar geciktirebildiği için son kurma saati 20.00. Son
   ikisi yalnız lige adıyla katılmış oyuncuya.
-- **Telefonda kaydın yedeği** var: tarayıcı deposu tamamen boşsa yedekten açılıyor,
-  dolu bir kaydın üstüne yazmıyor. Tek istisna: yedek o açılışta okunamadıysa
-  okunana kadar yedek alınmıyor; arada başlanan oyunda yedektekinden az şehir
-  satılmışsa yedek geri geliyor.
+- **Telefonda kaydın yedeği** var. Tarayıcı deposu tamamen boşsa oyun yedekten
+  açılıyor. Kayıt yerindeyse yalnız aynı holdingin daha ileri yedeği geçiyor,
+  hesabıyla birlikte: telefon oyunu hamleden hemen sonra kapattıysa son
+  hamleler oradan geliyor (Tur 130c). İleriyi saat değil kayıttaki sayaç söylüyor. Yedek o açılışta
+  okunamadıysa okunana kadar yedek alınmıyor; arada başlanan oyunda
+  yedektekinden az şehir satılmışsa yedek geri geliyor.
 
 ## 7. Geçiş
 
@@ -532,7 +534,7 @@ Her satır bir tur ve bir PR; son tur dört parça.
 | 129 | iPhone ve Android paketi, bildirimler, üç dil, erişilebilirlik | İki paket CI'da derleniyor, kareler çıkıyor |
 | 130a | Geçişin hazırlığı: eski holding, açılış günü, karşılama, çevrimdışı önbellek, gizlilik ve destek sayfaları | Eski kayıt yeni oyunda açılıyor; oyuncu daha bir şey görmüyor |
 | 130b | Geçiş günü: `/lite/` yeni oyun, `/lite2/` oraya yönleniyor, vitrin; Faz 16 raporu | Kullanıcının seçtiği pazartesi, sunucu onayla dağıtıldıktan sonra |
-| 130c | Mağaza metni ve görselleri üç dilde, gönderim yeni pakete, pakette lig, yedek kuralı | İki mağazanın iç testinde yeni oyun |
+| 130c | Mağaza metni ve görselleri üç dilde, gönderim yeni pakete, pakette lig, yedek kuralı (130b'den önce yapıldı) | İki mağazanın paketi CI'da derleniyor; gönderim kullanıcının hesapları ve sırlarıyla |
 | 130d | Eski Lite'ın kodu depodan kalkıyor | Hiçbir iş akışı ona bakmıyor |
 
 Tur 127 bir duraktı: insanlar dönmüyorsa lig ve mağaza turlarına geçilmeyecekti.

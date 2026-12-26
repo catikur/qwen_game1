@@ -48,10 +48,10 @@ export const NOTE_LANGUAGES = [
   ['de-DE', 'Deutsch'],
 ];
 
-/** Sürüm notları `ios-lite/store/README.md`'den (üç dil, Play'in sınırı 500 karakter). */
+/** Sürüm notları `store/README.md`'den (üç dil, Play'in sınırı 500 karakter). */
 export function releaseNotes(readme) {
   const start = readme.indexOf("## Sürüm notları");
-  if (start < 0) throw new Error('ios-lite/store/README.md: "Sürüm notları" bölümü yok.');
+  if (start < 0) throw new Error('store/README.md: "Sürüm notları" bölümü yok.');
   const end = readme.indexOf('\n## ', start + 3);
   const section = readme.slice(start, end < 0 ? undefined : end);
   return NOTE_LANGUAGES.map(([language, title]) => {

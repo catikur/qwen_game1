@@ -17,10 +17,12 @@
 // köprüsüyle: geri tuşu, silinen deponun yedeği, bildirimler.
 // Eski Lite'tan geçiş: aynı adreste önce eski sayfa ve çalışanı, sonra yeni oyun;
 // hesap, yıldızlar, karşılama, eski önbellek, haritadaki anı.
+// Mağaza görsellerinin kareleri (`magaza-<dil>-<cihaz>`): bütün koşuda yalnız biri,
+// hepsi `--only=magaza` ile.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
-//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım, SHELL_DIST: kabuk yapımı), SHOTS=<dizin> karelerin yeri.
+//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım, SHELL_DIST: kabuk yapımı, STORE_DIST: ligli kabuk), SHOTS=<dizin> karelerin yeri.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -30,6 +32,7 @@ import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { look } from '../apps/lite2-app/ci/scene.mjs';
+import { DEVICES } from '../apps/lite2-app/store/captions.mjs';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -51,6 +54,7 @@ const temp = mkdtempSync(join(tmpdir(), 'lite2-web-'));
 const DIST = process.env.DIST || join(temp, 'dist');
 const LEAGUE_DIST = process.env.LEAGUE_DIST || join(temp, 'dist-lig');
 const SHELL_DIST = process.env.SHELL_DIST || join(temp, 'dist-kabuk');
+const STORE_DIST = process.env.STORE_DIST || join(temp, 'dist-magaza');
 const KEY = 'cf-lite2';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf' };
 /** Çevrimdışı önbelleğin adı (apps/lite2-web/public/sw.js). */
@@ -125,7 +129,7 @@ class Scene {
     this.contexts.push(context);
     return context;
   }
-  async page(context, { save, ready = true, quiet = false, root = 1 } = {}) {
+  async page(context, { save, lang, ready = true, quiet = false, root = 1 } = {}) {
     const page = await context.newPage();
     page.on('pageerror', (error) => this.bad.push(`sayfa hatası: ${error.message}`));
     page.on('console', (message) => {
@@ -144,7 +148,7 @@ class Scene {
       const real = crypto.getRandomValues.bind(crypto);
       crypto.getRandomValues = (list) => (list instanceof Uint32Array ? list.fill(seed) : real(list));
     }, root);
-    if (save) await page.addInitScript(([key, text]) => sessionStorage.getItem('kuruldu') ?? (localStorage.setItem(key, text), sessionStorage.setItem('kuruldu', '1')), [KEY, readFileSync(join(temp, `${save}.json`), 'utf8')]);
+    if (save) await page.addInitScript(([key, text]) => sessionStorage.getItem('kuruldu') ?? (localStorage.setItem(key, text), sessionStorage.setItem('kuruldu', '1')), [KEY, savedAs(save, lang ? { lang } : {})]);
     await page.goto(this.base);
     if (ready) await opened(page);
     return page;
@@ -224,6 +228,12 @@ const middle = async (locator) => {
   await locator.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
   const box = await locator.boundingBox();
   return [box.x + box.width / 2, box.y + box.height / 2];
+};
+
+/** Kayıt (saves.ts), bu ayarlarla. */
+const savedAs = (save, settings) => {
+  const all = JSON.parse(readFileSync(join(temp, `${save}.json`), 'utf8'));
+  return JSON.stringify({ ...all, settings: { ...all.settings, ...settings } });
 };
 
 /** Ekrandaki ölçü kusurları; boşsa temiz. */
@@ -371,6 +381,8 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
   const log = [];
   const phone = { context, permission, grant, vault: new Map(), scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
   const answer = {
+    // Yavaş telefon gibi: menü açıldığında yanıt daha gelmemiş.
+    'App.getInfo': () => new Promise((done) => setTimeout(done, 300, { name: 'CapitalForge Lite', id: 'com.catikur.capitalforgelite', version: '0.8.0', build: '3017' })),
     'Preferences.get': ({ key }) => ({ value: phone.vault.get(key) ?? null }),
     'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
     'Preferences.remove': ({ key }) => void phone.vault.delete(key),
@@ -400,7 +412,7 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
         { name: 'App', methods: methods('minimizeApp', 'getInfo') },
         { name: 'Preferences', methods: methods('get', 'set', 'remove') },
         { name: 'Haptics', methods: methods('impact', 'notification') },
-        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel', 'removeDeliveredNotificationsById') },
+        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel', 'removeDeliveredNotificationsById', 'createChannel') },
       ],
       nativePromise: (plugin, method, options) => window.__yerel(`${plugin}.${method}`, options === undefined ? null : JSON.parse(JSON.stringify(options))),
       nativeCallback: (plugin, method, options, callback) => {
@@ -451,8 +463,7 @@ const playthrough = (size, options) => async (scene) => {
 
 /** Kaydı bu ayarlarla açıyor. */
 async function reopen(page, save, settings) {
-  const text = JSON.parse(readFileSync(join(temp, `${save}.json`), 'utf8'));
-  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ ...text, settings: { ...text.settings, sound: 0, ...settings } })]);
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, savedAs(save, { sound: 0, ...settings })]);
   await page.reload();
   await opened(page);
 }
@@ -536,7 +547,73 @@ const translated = (code, size, text) => async (scene) => {
   scene.check(stops > 30, `${stops} durakta hiçbir yazı taşmıyor${code === 'tr' ? '' : ', Türkçe kalmamış'}`);
 };
 
+/** Mağaza görsellerinde ligin tablosu: uydurma adlar, oyuncu üçüncü. */
+const TABLE = [['Mira', 512], ['Kaan 7', 486], ['Ada', 451], ['Lena', 438], ['Bulut', 420], ['Tom K', 397], ['Nova', 371], ['Ege', 346], ['Jonas', 322], ['Defne', 298], ['Max', 274], ['Iris', 240]];
+/**
+ * Mağaza görsellerinin kareleri (apps/lite2-app/store/captions.mjs), hareketler açık: `magaza-<dil>-<cihaz>-<ad>.png`.
+ * Başlığı images.mjs koyuyor.
+ */
+const store = (lang, device) => async (scene) => {
+  const { screen, scale } = DEVICES[device];
+  const spots = JSON.parse(readFileSync(join(temp, 'magaza-yerler.json'), 'utf8'));
+  const league = await startLeague();
+  const own = await serve(LEAGUE_DIST, league);
+  scene.base = own.url;
+  let page = null;
+  const open = async (save) => {
+    await page?.context().close();
+    page = await scene.page(await scene.context(screen, { motion: true, deviceScaleFactor: scale, locale: lang }), { save, lang });
+    await settled(page);
+  };
+  const take = async (name) => {
+    await audit(scene, page, name);
+    const left = await misread(page, lang);
+    if (left.length) throw new Error(`${name}: ${left.join('; ')}`);
+    // İlk dokunuşun ve açılışın hareketi bitsin.
+    await page.waitForTimeout(1200);
+    await page.screenshot({ path: join(SHOTS, `${scene.name}-${name}.png`) });
+    scene.shots += 1;
+  };
+
+  await open('magaza-sehir');
+  await take('sehir');
+  await open('magaza-kart');
+  await tap(page.locator('.card').nth(spots['magaza-kart'][0]));
+  await tapLot(page, spots['magaza-kart'][1]);
+  await page.waitForSelector('.panel .about');
+  await take('kart');
+  await open('magaza-zincir');
+  await tapLot(page, spots['magaza-zincir'][0]);
+  await page.waitForSelector('.panel .about');
+  await take('zincir');
+  await open('magaza-rakip');
+  await page.waitForSelector('.sheet .stars');
+  await take('rakip');
+  await open('magaza-holding');
+  await page.waitForSelector('[data-tab]');
+  await tap(page.locator('[data-tab="atlas"]'));
+  await page.waitForSelector('[data-tab="atlas"][aria-selected="true"]');
+  await take('holding');
+  await open('uc-sehir');
+  await page.route(/\/v2\/league\?/, async (route) => {
+    const response = await route.fetch();
+    const group = TABLE.map(([name, score], n) => ({ rank: n + 1, name, score: score * 1000, me: n === 2, move: n < 5 ? 1 : 0, platform: 'web' }));
+    await route.fulfill({ response, json: { ...(await response.json()), name: TABLE[2][0], division: 2, best: group[2].score, group } });
+  });
+  await openLeague(page, IN_GROUP);
+  // Kısa ekranda tablo haftanın şehrinin altında kalıyor.
+  await page.locator('[data-group] button').evaluate((all) => all.scrollIntoView({ block: 'nearest' }));
+  await take('lig');
+  scene.check(scene.shots === 6, `mağazanın altı karesi: ${lang}, ${screen.map((n) => n * scale).join('×')}`);
+  await own.stop();
+  league.stop();
+};
+const STORE = Object.fromEntries(['tr', 'en', 'de'].flatMap((lang) => Object.keys(DEVICES).map((device) => [`magaza-${lang}-${device}`, store(lang, device)])));
+/** Bütün koşuda mağazanın yalnız bu sahnesi: en dar ekran, en uzun yazı. */
+const STORE_SAMPLE = 'magaza-de-android';
+
 const SCENES = {
+  ...STORE,
   'oyna-360': playthrough([360, 640], { root: 1 }),
   // Üçüncü tohumda ikinci şehirde parası yetmeyen bir büyütme de var.
   'oyna-390': playthrough([390, 844], { root: 3, dragging: true }),
@@ -1775,6 +1852,60 @@ const SCENES = {
     await own.stop();
   },
 
+  /** Mağazaya giden yapım: kabuk ve lig birlikte. Android'de bugünkü Lite'ın üstüne kuruluyor, kaydı aynı web deposunda. */
+  async paket(scene) {
+    const league = await startLeague();
+    const own = await serve(STORE_DIST, league);
+    scene.base = own.url;
+    const phone = await nativePhone(scene, { platform: 'android' });
+    const { 'lite.league.account': _, ...keys } = OLD;
+    await phone.context.addInitScript((all) => sessionStorage.getItem('eski') ?? (Object.entries(all).forEach(([key, text]) => localStorage.setItem(key, text)), sessionStorage.setItem('eski', '1')), keys);
+    const page = await scene.page(phone.context, { save: 'uc-sehir' });
+    await page.waitForSelector('.moved');
+    scene.check(/37 yıldız/.test(await page.locator('.sheet').textContent()), 'güncellenen uygulama eski oyunun holdingini buluyor');
+    await page.keyboard.press('Escape');
+
+    // Bildirim kanalının adı telefonun ayarlarında görünüyor: oyunun dilinde.
+    const channel = () => phone.calls('LocalNotifications.createChannel').at(-1)?.options;
+    await phone.until('LocalNotifications.createChannel', 1);
+    scene.check(channel().id === 'default' && channel().name === 'Bildirimler', `bildirim kanalı: ${channel().name}`);
+
+    await openLeague(page, '[data-form="name"]');
+    await fill(page, 'name', 'Ayşe');
+    await page.waitForSelector('[data-form="create"]');
+    await fill(page, 'create', 'Mahalle');
+    await page.waitForSelector('[data-club]');
+    const club = await page.locator('[data-club]').getAttribute('data-club');
+    // iPhone'un web görünümü panoyu vermeyebiliyor.
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await tap(page.locator('[data-club] .buttons button').first());
+    await page.locator('.toast.on', { hasText: 'Kod kopyalandı' }).first().waitFor();
+    await page.locator('[data-form="enter"] input').focus();
+    await page.keyboard.press('Control+V');
+    scene.check((await page.locator('[data-form="enter"] input').inputValue()) === club, `pano kapalıyken de kod kopyalanıyor (${club})`);
+
+    await tap(page.locator('.sheet .foot button').first());
+    await page.waitForSelector('.links a[href*="(3017)"]');
+    const [mail, ...pages] = await page.locator('.links a').evaluateAll((list) => list.map((a) => a.getAttribute('href')));
+    scene.check(mail.includes(encodeURIComponent('CapitalForge Lite 0.8.0 (3017) · ')), 'sorun bildiriminde paketin yapı numarası');
+    scene.check(pages.every((href) => href.startsWith('https://catikur.github.io/qwen_game1/lite/')), 'destek ve gizlilik sitedekiler');
+    await tap(page.locator('[data-choice="lang"] button', { hasText: 'Deutsch' }));
+    await phone.until('LocalNotifications.createChannel', 2);
+    scene.check(channel().name === 'Mitteilungen', `dil değişince kanal: ${channel().name}`);
+
+    // Telefon oyunu kapatırken web deposu son yazıyı kaçırdı: oyun yedekten, ayar da onunla.
+    const late = await saved(page);
+    await tap(page.locator('[data-choice="sound"] button').first());
+    await phone.state(page, false);
+    await phone.kept((text) => JSON.parse(text).settings.sound === 0);
+    await page.addInitScript(([key, text]) => sessionStorage.getItem('gec') ?? (localStorage.setItem(key, text), sessionStorage.setItem('gec', '1')), [KEY, late]);
+    await page.reload();
+    await opened(page);
+    scene.check(JSON.parse(await saved(page)).settings.sound === 0, 'kaçan son yazı yedekten geldi');
+    await own.stop();
+    league.stop();
+  },
+
   async 'kabuk-yok'(scene) {
     const page = await scene.page(await scene.context([390, 844]), { save: 'dolu' });
     const asked = await page.locator('[data-ask="notices"]').count();
@@ -1860,7 +1991,7 @@ const started = Date.now();
 mkdirSync(SHOTS, { recursive: true });
 const build = (dir, set = {}) =>
   promisify(execFile)('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_LITE2_LEAGUE: '', VITE_LITE2_SHELL: '', ...set } });
-await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, { VITE_LITE2_LEAGUE: '/lig' }), process.env.SHELL_DIST || build(SHELL_DIST, { VITE_LITE2_SHELL: '1' })]);
+await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, { VITE_LITE2_LEAGUE: '/lig' }), process.env.SHELL_DIST || build(SHELL_DIST, { VITE_LITE2_SHELL: '1' }), process.env.STORE_DIST || build(STORE_DIST, { VITE_LITE2_SHELL: '1', VITE_LITE2_LEAGUE: '/lig' })]);
 execFileSync('node', ['tools/run-node-script.mjs', 'apps/lite2-web/test/saves.ts', temp], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 const site = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -1875,7 +2006,7 @@ let failed = 0;
 }
 
 // Uzunlar önce: üç kol boş kalmadan bitiriyor.
-const queue = Object.entries(SCENES).filter(([name]) => name.startsWith(only));
+const queue = Object.entries(SCENES).filter(([name]) => name.startsWith(only) && (only || !(name in STORE) || name === STORE_SAMPLE));
 async function lane() {
   for (let next = queue.shift(); next; next = queue.shift()) {
     const [name, run] = next;
