@@ -10,6 +10,10 @@ binding = "DB"
 database_name = "capitalforge-lite-league"
 database_id = "a4ad67c2-a232-4ba2-9f7c-08d5ab3185ad"
 
+# Lite 2'nin ligi (Tur 128): "1" açık. Tur 130'daki geçişe kadar kapalı, uçları 503 `closed`.
+[vars]
+LITE2_LEAGUE = "0"
+
 # Pazartesi 00:05 UTC: geçen haftanın bölüm değişimi.
 [triggers]
 crons = ["5 0 * * 1"]

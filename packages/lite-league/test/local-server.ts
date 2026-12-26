@@ -17,7 +17,7 @@ const server = http.createServer(async (incoming, outgoing) => {
   const body = chunks.length > 0 && incoming.method !== 'GET' && incoming.method !== 'HEAD' ? Buffer.concat(chunks) : undefined;
   const headers = new Headers();
   for (const [name, value] of Object.entries(incoming.headers)) if (typeof value === 'string') headers.set(name, value);
-  const response = await handle(new Request(`http://127.0.0.1:${port}${incoming.url}`, { method: incoming.method, headers, body }), db, Date.now(), { attest: APPLE_ATTEST });
+  const response = await handle(new Request(`http://127.0.0.1:${port}${incoming.url}`, { method: incoming.method, headers, body }), db, Date.now(), { attest: APPLE_ATTEST, city: { open: true } });
   outgoing.writeHead(response.status, Object.fromEntries(response.headers));
   outgoing.end(Buffer.from(await response.arrayBuffer()));
 });

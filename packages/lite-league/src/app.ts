@@ -70,6 +70,8 @@ import {
   seedLeagueTable,
   seedLeaguesReady,
 } from './seedLeagues';
+import { acceptName, authenticate, checkOrigin, compareModel, issueLink, modelClaim, openAccount, platformOf, requireAccount, takeLink, type Player } from './accounts';
+import { claimCityLink, cityRoute, registerCity } from './city';
 import { purgeErrors, recordError, routeLabel, watch } from './watch';
 
 export { cleanName, offensiveName } from './names';
@@ -98,8 +100,6 @@ const DEFAULTS: Options = { attest: APPLE_ATTEST };
 export const KEYS_PER_PLAYER = 4;
 /** Bu kadar gün girilmeyen adsız Lite hesabı haftalık temizlikte siliniyor (Tur 82, gizlilik metni). */
 export const UNNAMED_RETENTION_DAYS = 180;
-/** Lite'ın kayıt ucu: IP başına saatte en çok bu kadar hesap (ana oyunun kayıt ucundaki gibi; Tur 82). */
-const PLAYERS_PER_HOUR = 10;
 /**
  * Challenge geçerliliği (ms). Apple'a ulaşılamazsa uygulama kanıtı aynı
  * challenge ile sonraki turda (5 dakika sonra) yeniden deniyor; ona yetsin.
@@ -107,17 +107,6 @@ const PLAYERS_PER_HOUR = 10;
 const CHALLENGE_TTL = 30 * 60_000;
 
 const WEEK_MS = 7 * 86_400_000;
-/** Cihaz taşıma kodunun geçerliliği (ms). */
-const LINK_TTL = 10 * 60_000;
-
-interface Player {
-  id: string;
-  /** Boş: web ve Android'de lige henüz katılmamış (tablolarda görünmüyor). */
-  name: string;
-  token_hash: string;
-  division: number;
-  created_at: number;
-}
 
 interface ReportRow {
   week: string;
@@ -127,37 +116,6 @@ interface ReportRow {
   city_earned: number;
   levels: string;
   at: number;
-}
-
-/** Ad kuralları ve küfür süzgeci: 400 `name` ya da 400 `name-blocked`. */
-function acceptName(raw: unknown, max?: number): string {
-  const name = cleanName(raw, max);
-  if (!name) throw new HttpError(400, 'name');
-  if (offensiveName(name)) throw new HttpError(400, 'name-blocked');
-  return name;
-}
-
-/** Bir cihazın türü: Lite'ın üç platformu ya da ana oyun (Tur 51). */
-type Device = Platform | 'capital';
-
-interface Session {
-  player: Player;
-  /** Bu cihazın platformu (ilk cihaz iOS uygulaması: `players.token_hash`). */
-  platform: Device;
-}
-
-async function authenticate(request: Request, db: Db): Promise<Session | null> {
-  const match = /^Bearer ([0-9a-f-]{36})\.([0-9a-f]{64})$/.exec(request.headers.get('authorization') ?? '');
-  if (!match) return null;
-  const player = await db.first<Player>('SELECT * FROM players WHERE id = ?', match[1]!);
-  if (!player) return null;
-  const hash = await sha256(match[2]!);
-  if (player.token_hash === hash) {
-    const first = await db.first<{ platform: Device }>('SELECT platform FROM tokens WHERE token_hash = ?', hash);
-    return { player, platform: first?.platform ?? 'ios' };
-  }
-  const device = await db.first<{ platform: Device }>('SELECT platform FROM tokens WHERE token_hash = ? AND player_id = ?', hash, player.id);
-  return device ? { player, platform: device.platform } : null;
 }
 
 function toReport(row: ReportRow): LeagueReport {
@@ -195,6 +153,10 @@ async function route(request: Request, db: Db, now: number, options: Options): P
         ...(await watch(db, now)),
       });
     }
+    // Lite 2 (Tur 128): lig açılana kadar uçları kapalı.
+    if (path.startsWith('/v2/') && !options.city?.open) throw new HttpError(503, 'closed');
+    if (route === 'POST /v2/players') return await registerCity(request, db, now, options);
+    if (route === 'POST /v2/link/claim') return await claimCityLink(request, db, now, options);
     if (route === 'POST /v1/players') return await register(request, db, now, options);
     if (route === 'POST /v1/link/claim') return await claimLink(request, db, now, options);
     if (route === 'POST /v1/seed/players') return await registerSeed(request, db, now);
@@ -220,6 +182,7 @@ async function route(request: Request, db: Db, now: number, options: Options): P
     try {
       if (session.platform === 'capital') return await seedSignedIn(route, request, db, me, now, options);
       if (route === 'POST /v1/seed/runs') throw new HttpError(403, 'platform');
+      if (path.startsWith('/v2/')) return await cityRoute(route, request, db, me, session.platform, now, options);
       return await signedIn(route, request, db, me, session.platform, now, options);
     } finally {
       // Hesap bu istek sürerken silindiyse (bağlı başka cihazdan) bu isteğin yazdıkları da gidiyor.
@@ -289,75 +252,21 @@ async function signedIn(route: string, request: Request, db: Db, me: Player, pla
   throw new HttpError(404, 'route');
 }
 
-// ------------------------------------------------------------ Lite modelinin izi (Tur 82)
-
-/**
- * İstemcinin söylediği model izi: iOS `X-Lite-Model` başlığında; web ve Android
- * gövdenin `model` alanında, GET'te `?model=` sorgusunda (özel başlık, henüz
- * dağıtılmamış sunucunun CORS ön uçuşunu düşürürdü; fazladan alanı ve sorguyu
- * eski sunucu yok sayıyor). Söylemeyen istemci Tur 82'den önceki: model 1.
- */
-function modelClaim(request: Request, body?: Record<string, unknown>): unknown {
-  return request.headers.get('x-lite-model') ?? body?.model ?? new URL(request.url).searchParams.get('model') ?? undefined;
-}
-
-/**
- * İstemci ile sunucu aynı modeli mi çalıştırıyor; değilse 409 `model`:
- * - `client`: istemcinin sürümü eski, güncellenmeli;
- * - `server`: sunucunun sürümü eski (dağıtılmadı) ya da aynı sürümde başka iz;
- *   istemci günlüğünü saklayıp bekliyor.
- * Bozuk iz 400 `model`. Yanıtta sunucunun izi (`model`).
- */
-function checkModel(claim: unknown, options: Options): void {
-  const server = options.model ?? LITE_MODEL;
-  let version = 1;
-  let fingerprint: string | null = null;
-  if (claim !== undefined && claim !== null) {
-    const match = typeof claim === 'string' ? /^([1-9]\d{0,5})\.([0-9a-f]{16})$/.exec(claim) : null;
-    if (!match) throw new HttpError(400, 'model');
-    version = Number(match[1]);
-    fingerprint = match[2]!;
-  }
-  const reason = version < server.version ? 'client' : version > server.version || (fingerprint !== null && fingerprint !== server.fingerprint) ? 'server' : null;
-  if (reason) throw new HttpError(409, 'model', { reason, model: modelId(server) });
-}
-
 // ------------------------------------------------------------ hesap
 
-function platformOf(raw: unknown): Platform {
-  if (raw === undefined) return 'ios';
-  if (typeof raw === 'string' && (PLATFORMS as readonly string[]).includes(raw)) return raw as Platform;
-  throw new HttpError(400, 'platform');
-}
+/** Bugünkü Lite'ın izi: söylemeyen istemci Tur 82'den önceki, model 1. */
+const checkModel = (claim: unknown, options: Options): void => compareModel(claim, options.model ?? LITE_MODEL, 1);
 
 /**
  * Hesap aç. iOS (eski uygulama da): ad zorunlu, oyun cihazda. Web ve
- * Android: ad isteğe bağlı, oyun sunucuda sıfırdan başlıyor; Turnstile açıksa
- * bot denetimi. IP başına saatlik sınır (Tur 82): geçerli her istek sayılıyor,
- * Turnstile'ı atlayan iOS yolu da.
+ * Android: ad isteğe bağlı, oyun sunucuda sıfırdan başlıyor.
  */
 async function register(request: Request, db: Db, now: number, options: Options): Promise<Response> {
-  // Ön uçuşsuz (ör. `text/plain`) POST: başka bir site oyuncunun tarayıcısından
-  // hesap açıp IP'nin saatlik kotasını tüketemesin (ana oyunun kayıt ucu gibi,
-  // Codex #80). Origin göndermeyen istemci (iOS, Android'in yerel isteği, denetim) etkilenmiyor.
-  const origin = request.headers.get('origin');
-  if (origin && !allowedOrigin(origin)) throw new HttpError(403, 'origin');
+  checkOrigin(request);
   const body = await readJson(request);
   const platform = platformOf(body.platform);
   const name = platform === 'ios' || (body.name !== undefined && body.name !== '') ? acceptName(body.name) : '';
-  if (platform !== 'ios' && options.turnstile) {
-    const token = typeof body.turnstile === 'string' ? body.turnstile : '';
-    if (!token || !(await options.turnstile(token, request.headers.get('cf-connecting-ip')))) throw new HttpError(403, 'turnstile');
-  }
-  await limit(db, request, 'player', PLAYERS_PER_HOUR, now);
-  const id = crypto.randomUUID();
-  const token = randomToken();
-  const hash = await sha256(token);
-  await db.batch([
-    ['INSERT INTO players (id, name, token_hash, division, created_at) VALUES (?, ?, ?, 0, ?)', id, name, hash, now],
-    ['INSERT INTO tokens (token_hash, player_id, platform, created_at) VALUES (?, ?, ?, ?)', hash, id, platform, now],
-  ]);
-  await touchProfile(db, id, platform, 0, 0, now);
+  const { id, token } = await openAccount(request, db, now, options, { platform, name, turnstile: body.turnstile });
   const save = platform === 'ios' ? null : await createSave(db, id, now);
   return json({ id, token, name, division: 0, ...(save ? { save } : {}) }, 201);
 }
@@ -398,16 +307,10 @@ async function uploadDeviceSave(request: Request, db: Db, me: Player, platform: 
   return json({ version: save.version, cursor: save.cursor });
 }
 
-/** Başka cihaza taşıma: tek seferlik 6 harfli kod; öncekini geçersiz kılıyor. Kayıt sunucuda olmalı (iOS önce yüklüyor). */
+/** Başka cihaza taşıma: tek seferlik 6 harfli kod. Kayıt sunucuda olmalı (iOS önce yüklüyor). */
 async function createLink(db: Db, me: Player, now: number): Promise<Response> {
   if (!(await loadSave(db, me.id))) throw new HttpError(409, 'save');
-  await db.run('DELETE FROM links WHERE player_id = ? OR expires_at < ?', me.id, now);
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const code = shortCode();
-    if ((await db.run('INSERT OR IGNORE INTO links (code, player_id, expires_at) VALUES (?, ?, ?)', code, me.id, now + LINK_TTL)) === 0) continue;
-    return json({ code, expiresAt: now + LINK_TTL }, 201);
-  }
-  throw new HttpError(503, 'code');
+  return json(await issueLink(db, me, now), 201);
 }
 
 /** Kodu giren cihaz hesaba yeni bir token alıyor; öbür cihazlar da çalışmayı sürdürüyor. */
@@ -416,27 +319,9 @@ async function claimLink(request: Request, db: Db, now: number, options: Options
   const platform = platformOf(body.platform);
   // Kod tüketilmeden: uyuşmazlıkta (sunucu ya da istemci güncellenince) aynı kod yeniden denenebiliyor.
   checkModel(modelClaim(request, body), options);
-  const code = typeof body.code === 'string' ? body.code.trim().toUpperCase() : '';
-  // Tek seferlik ve tek adımda: süresi geçmiş olsa da siliniyor; aynı kodla aynı anda
-  // gelen iki istekten yalnızca biri satırı alıyor.
-  const link = /^[A-Z0-9]{6}$/.test(code)
-    ? await db.first<{ player_id: string; expires_at: number }>('DELETE FROM links WHERE code = ? RETURNING player_id, expires_at', code)
-    : null;
-  if (!link || link.expires_at < now) throw new HttpError(404, 'code');
-  const player = await db.first<Player>('SELECT * FROM players WHERE id = ?', link.player_id);
-  if (!player) throw new HttpError(404, 'code');
-  const token = randomToken();
-  // Hesap bu arada silindiyse token yazılmıyor (`deleteAccount` önce oyuncu satırını siliyor).
-  const added = await db.run(
-    'INSERT INTO tokens (token_hash, player_id, platform, created_at) SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM players WHERE id = ?)',
-    await sha256(token),
-    player.id,
-    platform,
-    now,
-    player.id,
-  );
+  const { player, token } = await takeLink(db, body.code, platform, now);
   // Hafta ve puan da: iOS haftalık sayacını alınan hesabın puanından sürdürsün (yoksa sonraki gönderim "azalma").
-  const save = added === 0 ? null : await saveWithScore(db, player.id, now);
+  const save = await saveWithScore(db, player.id, now);
   // Taşınabilen hesabın kaydı hep sunucuda (`createLink`); yoksa hesap silinmekte.
   if (!save) throw new HttpError(404, 'code');
   return json({ id: player.id, token, name: player.name, division: player.division, save }, 201);
@@ -844,16 +729,17 @@ async function joinLeague(request: Request, db: Db, me: Player, now: number): Pr
 /** Oyuncuya bağlı tablolar (`league_members` dışında); hesap silinince hepsinden siliniyor. */
 const PLAYER_TABLES = ['groups', 'reports', 'rejects', 'attest_keys', 'attest_challenges', 'tokens', 'saves', 'profiles', 'links', 'seed_verified', 'seed_gaps'];
 /**
- * Eski sürümlerin, yalnız güncellenmiş veritabanında kalan tabloları: Tur 51'in
- * `seed_runs`'ı şemada silinmiyor (eski Worker'a yol). Hesap silme ve haftalık
- * temizlik onlara da uğruyor; yeni veritabanında yoklar (Codex #81).
+ * Her veritabanında olmayan tablolar; hesap silme ve haftalık temizlik varsa
+ * onlara da uğruyor. Tur 51'in `seed_runs`'ı yeni veritabanında yok (şemada
+ * silinmiyor, eski Worker'a yol; Codex #81); Lite 2'ninkiler (Tur 128) şema
+ * uygulanana kadar canlıda yok.
  */
-const LEGACY_PLAYER_TABLES = ['seed_runs'];
+const OPTIONAL_PLAYER_TABLES = ['seed_runs', 'city_holdings', 'city_runs', 'city_scores', 'city_groups'];
 
-async function legacyTables(db: Db): Promise<string[]> {
+async function optionalTables(db: Db): Promise<string[]> {
   const rows = await db.all<{ name: string }>(
-    `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${LEGACY_PLAYER_TABLES.map(() => '?').join(', ')})`,
-    ...LEGACY_PLAYER_TABLES,
+    `SELECT name FROM sqlite_master WHERE type = 'table' AND name IN (${OPTIONAL_PLAYER_TABLES.map(() => '?').join(', ')})`,
+    ...OPTIONAL_PLAYER_TABLES,
   );
   return rows.map((row) => row.name);
 }
@@ -877,7 +763,7 @@ async function removeRows(db: Db, id: string): Promise<void> {
   const left = await db.all<{ code: string }>('DELETE FROM league_members WHERE player_id = ? RETURNING code', id);
   for (const { code } of left) await dropIfEmpty(db, code);
   await db.run(`UPDATE leagues SET owner = ${OLDEST_MEMBER} WHERE owner = ?`, id);
-  for (const table of [...PLAYER_TABLES, ...(await legacyTables(db))]) await db.run(`DELETE FROM ${table} WHERE player_id = ?`, id);
+  for (const table of [...PLAYER_TABLES, ...(await optionalTables(db))]) await db.run(`DELETE FROM ${table} WHERE player_id = ?`, id);
   // Ana oyunun davetli ligleri (Tur 55): üyelikler ve boşalan ligler.
   await removeSeedMemberships(db, id);
 }
@@ -914,21 +800,16 @@ const STALE_UNNAMED = `
  * sayaçları da burada gidiyor (`seedPurge`).
  */
 async function purgeOrphans(db: Db, now: number): Promise<void> {
-  const legacy = await legacyTables(db);
+  const optional = await optionalTables(db);
   await db.batch([
     // Önce süresi dolan adsız hesaplar: bütün satırları aşağıdaki artık temizliğinde gidiyor.
     [STALE_UNNAMED, now - UNNAMED_RETENTION_DAYS * 86_400_000],
-    ...['league_members', ...PLAYER_TABLES, ...legacy].map((table): Statement => [`DELETE FROM ${table} WHERE player_id NOT IN (SELECT id FROM players)`]),
+    ...['league_members', ...PLAYER_TABLES, ...optional].map((table): Statement => [`DELETE FROM ${table} WHERE player_id NOT IN (SELECT id FROM players)`]),
     ['DELETE FROM leagues WHERE created_at < ? AND NOT EXISTS (SELECT 1 FROM league_members m WHERE m.code = leagues.code)', now - 60_000],
     [`UPDATE leagues SET owner = ${OLDEST_MEMBER} WHERE owner <> '' AND owner NOT IN (SELECT id FROM players)`],
     ...seedPurge(now),
     ...(await seedLeaguePurge(db, now)),
   ]);
-}
-
-/** Bu istek sürerken hesap silindiyse 401 (yazım koşulu tutmadığında nedenini ayırmak için). */
-async function requireAccount(db: Db, me: Player): Promise<void> {
-  if (!(await db.first('SELECT 1 AS x FROM players WHERE id = ?', me.id))) throw new HttpError(401, 'auth');
 }
 
 async function leaveLeague(db: Db, me: Player, code: string): Promise<Response> {

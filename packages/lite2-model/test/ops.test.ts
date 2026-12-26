@@ -8,6 +8,7 @@ import {
   FIRST_CITY, HOLDING, JOURNAL, OPENING_IDS, answer, applyOps, buyHelp, collect, comeBack, hire, hires, newHolding, nextCities, offered, openUp, openings, pending, rateOf, saleCapital, sellCity,
   shiftHolding, startCity, stream, suggestTeam, cityOf, validOp, type Holding, type HoldingOp, type Move, type Setup,
 } from '../src/index';
+import { Device } from './device';
 import { randomGame } from './play';
 
 const HOUR = 3_600_000;
@@ -15,50 +16,6 @@ const DAY = 24 * HOUR;
 const T0 = Date.UTC(2027, 0, 4, 9);
 const ROOT = 77;
 
-/** Bir cihaz: kendi saati, kendi holdingi, katı işlevler ve yazdığı günlük. Oturumun yaptığı da bu. */
-class Device {
-  h: Holding;
-  ops: HoldingOp[] = [];
-  constructor(public now: number, h?: Holding) {
-    this.h = h ?? newHolding(now);
-  }
-  #did(next: Holding | null, op: HoldingOp): void {
-    assert.ok(next, JSON.stringify(op));
-    this.h = next;
-    this.ops.push(op);
-  }
-  collect(): void {
-    this.#did(collect(this.h, this.now), ['collect', this.now]);
-  }
-  open(id: (typeof OPENING_IDS)[number]): void {
-    this.#did(openUp(this.h, id), ['open', this.now, id]);
-  }
-  hire(n = 0): void {
-    const id = hires(this.h, ROOT)[n]!;
-    this.#did(hire(this.h, ROOT, id), ['hire', this.now, id]);
-  }
-  back(): void {
-    const before = this.h.event;
-    this.h = comeBack(this.h, ROOT, this.now);
-    if (this.h.event && !before) this.ops.push(['back', this.now]);
-  }
-  answer(n: 0 | 1): void {
-    this.#did(answer(collect(this.h, this.now), n), ['answer', this.now, n]);
-  }
-  /** Adaylardan birini oynayıp satıyor; hamleleri de dönüyor. */
-  city(player: number, offer = nextCities(this.h, ROOT)[player % 3]!): { setup: Setup; moves: Move[] } {
-    let setup = FIRST_CITY;
-    if (this.h.cities.length) {
-      const start = startCity(this.h, offer, suggestTeam(this.h, cityOf(offer)))!;
-      if (this.h.help) this.ops.push(['start', this.now]);
-      this.h = start.holding;
-      setup = start.setup;
-    }
-    const { game, moves } = randomGame(setup, player);
-    this.#did(sellCity(this.h, game, (this.now += 12 * 60_000)), ['sell', this.now, setup, moves]);
-    return { setup, moves };
-  }
-}
 const same = (a: Holding, b: Holding): void => {
   assert.ok(Math.abs(a.stored - b.stored) < 1e-6 * Math.max(1, b.stored), `biriken ${a.stored} ve ${b.stored}`);
   assert.deepEqual({ ...a, stored: 0 }, { ...b, stored: 0 });
@@ -66,7 +23,7 @@ const same = (a: Holding, b: Holding): void => {
 /** On iki gün: sabah uğruyor, akşam şehir oynayıp satıyor, parası yettikçe açıyor. */
 function twelveDays(at = T0): { start: Holding; device: Device } {
   const start = newHolding(at);
-  const device = new Device(at, start);
+  const device = new Device(at, ROOT, start);
   const rng = stream(3, 'masters');
   for (let day = 0; day < 12; day++) {
     device.now = at + day * DAY;
@@ -102,10 +59,10 @@ describe('günlük sunucuda', () => {
   });
 
   test('saatini ileri alıp duran oyuncu yalnız gerçekten geçen süre kadar kazanıyor', () => {
-    const first = new Device(T0);
+    const first = new Device(T0, ROOT);
     first.city(1);
     const { capital } = first.h;
-    const cheat = new Device(first.now, first.h);
+    const cheat = new Device(first.now, ROOT, first.h);
     // Beş dakikada "on gün": her gün topluyor.
     for (let day = 1; day <= 10; day++) {
       cheat.now += DAY;
@@ -124,10 +81,10 @@ describe('günlük sunucuda', () => {
   });
 
   test('iki cihaz çevrimdışı oynadı: iki satış da haritada, aynı usta bir kez, ikinci seçim hakkı duruyor', () => {
-    const start = new Device(T0);
+    const start = new Device(T0, ROOT);
     start.city(1);
     start.hire();
-    const [phone, tablet] = [new Device(start.now, start.h), new Device(start.now + HOUR, start.h)];
+    const [phone, tablet] = [new Device(start.now, ROOT, start.h), new Device(start.now + HOUR, ROOT, start.h)];
     phone.city(1);
     phone.hire(0);
     tablet.city(2);
@@ -141,7 +98,7 @@ describe('günlük sunucuda', () => {
   });
 
   test('olay yalnız dört saat sonra; koşul tutmuyorsa ne olay ne sermaye', () => {
-    const first = new Device(T0);
+    const first = new Device(T0, ROOT);
     first.city(1);
     const now = first.now + 2 * HOUR;
     const early = applyOps(first.h, ROOT, [['back', now], ['answer', now, 0]], 0, now);
@@ -154,7 +111,7 @@ describe('günlük sunucuda', () => {
 
 describe('satılan şehir', () => {
   const played = (): { start: Holding; device: Device; op: Extract<HoldingOp, { 0: 'sell' }> } => {
-    const device = new Device(T0);
+    const device = new Device(T0, ROOT);
     device.city(1);
     device.hire();
     const start = device.h;
