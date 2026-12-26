@@ -123,7 +123,7 @@ const sale = ({ score }: { score: number }): string => (score ? money(score) : t
 function Group({ league, now }: { league: League; now: number }) {
   const { group, division, best } = league;
   return (
-    <section>
+    <section data-group={division}>
       <h2 className="part">{tr.league.division[division]}<small>{tr.league.weekLeft(Math.ceil((league.endsAt - now) / DAY))}</small></h2>
       {best !== null && <p className="soft">{tr.league.best(money(best))}</p>}
       {group.length === 0 ? <p className="soft">{tr.league.noGroup}</p> : (
