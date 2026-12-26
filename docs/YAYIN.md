@@ -242,8 +242,8 @@ sınamıyor.
   - Oyunda derlemenin `VITE_LITE2_LEAGUE` değişkeni: sunucunun adresi. Boşken
     (Pages'te bugün) Lig sekmesi yok, sunucuya istek gitmiyor, ligin dosyası
     pakete girmiyor.
-  - **Geçişin sırası:**
-    1. Önceki hafta: günü `LITE2_LEAGUE`'e yaz, birleştir, sunucuyu **onayla** dağıt
+  - **Geçişin sırası** (gün seçildi: 4 Ocak 2027 Pazartesi):
+    1. Önceki hafta: günü `LITE2_LEAGUE`'e yaz (yazıldı), birleştir, sunucuyu **onayla** dağıt
        (Actions → Lite lig sunucusu). Şema yeni `city_…` tablolarını kendisi
        ekliyor. `GET /v1/health`'te `opens` günü göstermeli, `city` 0 olmalı.
     2. O pazartesi 00:00 UTC: sunucu açılıyor. Eski ligin son haftası kapanıyor,

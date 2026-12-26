@@ -14939,6 +14939,9 @@ kalsın diye canlıya dokunmayan parçalar önden girdi; oyuncu bir şey görmü
 - **Gizlilik.** Yeni sayfada eski iPhone uygulamasının bölümü var: hesabı ne zaman açılıyor,
   sunucuya ve Game Center'a ne gidiyor, nereden siliniyor. O uygulama da `/lite/`'teki sayfayı açıyor.
 
+**Gün.** Geçiş 4 Ocak 2027 Pazartesi; sunucunun ayarına yazıldı (`LITE2_LEAGUE`). Sunucu o gün
+03.00'te (Türkiye saati) kendiliğinden açılıyor, o zamana kadar yeni ligin uçları kapalı.
+
 **Sınama.** Birim testleri 1879 (1867 → 1879). Tarayıcı testinde iki yeni sahne. Eski adresten taşınma: yarım şehirle, ikinci
 gelişte, çalışanlara bakmak yasakken ve betiksiz tarayıcıda. Geri dönüş: eski Lite yeniden
 konunca eski kayıtla açılıyor, yeni oyunun kaydı duruyor. Bağımsız inceleme ikisini de gerçek
