@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deneme paketi mağazadaki Lite'ın yanına kuruluyor; adından ayırt edilsin. -->
+    <string name="app_name">Lite 2 deneme</string>
+    <string name="title_activity_main">Lite 2 deneme</string>
+</resources>

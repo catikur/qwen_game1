@@ -1,0 +1,20 @@
+{
+  "appId": "com.catikur.capitalforgelite",
+  "appName": "CapitalForge Lite",
+  "webDir": "www",
+  "backgroundColor": "#8fd0ff",
+  "ios": {
+    "contentInset": "never"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_shop",
+      "iconColor": "#F0A020"
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "LIGHT"
+    }
+  }
+}

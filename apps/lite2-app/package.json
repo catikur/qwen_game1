@@ -1,0 +1,23 @@
+{
+  "name": "@capital/lite2-app",
+  "version": "0.8.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "VITE_LITE2_SHELL=1 pnpm --filter @capital/lite2-web exec vite build --outDir ../lite2-app/www --emptyOutDir",
+    "sync": "pnpm build && cap sync",
+    "icons": "node tools/make-icons.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.5.2",
+    "@capacitor/app": "8.1.1",
+    "@capacitor/core": "8.5.2",
+    "@capacitor/haptics": "8.0.2",
+    "@capacitor/ios": "8.5.2",
+    "@capacitor/local-notifications": "8.3.1",
+    "@capacitor/preferences": "8.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.2"
+  }
+}
