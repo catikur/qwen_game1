@@ -1144,6 +1144,26 @@ const SCENES = {
     await openLeague(page, '.ranks [data-me]');
     scene.check(!(await page.locator('[data-run]').count()), 'yenilemeden sonra da');
 
+    // Sekme açıkken pazartesi oldu: sayfa yenilenmeden yeni haftanın şehri geliyor.
+    const town = () => page.locator('.town[data-week]').textContent();
+    const [old, monday] = [await town(), '2027-W02'];
+    const reply = /\/v2\/league\?/;
+    await page.route(reply, async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, json: { ...(await response.json()), week: monday } });
+    });
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForSelector(`[data-week="${monday}"]`);
+    const live = await town();
+    await page.reload();
+    await opened(page);
+    await openLeague(page, `[data-week="${monday}"]`);
+    scene.check(live !== old && live === (await town()), 'sekme açıkken hafta dönünce kartta yeni haftanın şehri var');
+    await page.unroute(reply);
+    await page.reload();
+    await opened(page);
+    await openLeague(page, '.ranks [data-me]');
+
     await page.waitForSelector('[data-form="create"]');
     await fill(page, 'create', 'Mahalle');
     await page.waitForSelector('[data-club]');

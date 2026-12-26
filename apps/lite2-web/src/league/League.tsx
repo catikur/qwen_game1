@@ -1,5 +1,5 @@
 /** Lig sekmesi: haftanın şehri ve bugünkü hak, grup, özel ligler, yıldızlar, hesap. Neyin gösterildiği `view`da. */
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { CHAINS, cityOf, sizeOf, weekCity } from '@capital/lite2-model';
 import { LandMap } from '../Holding';
 import type { Session } from '../session';
@@ -87,10 +87,11 @@ export function Page({ sync, session, clock = Date.now, say, sound, onAsk }: Pag
 
 /** Haftanın şehri: arazi, kurallar ve rakip açıkta; ustalar, aileler ve özel binalar altında. */
 function WeekCity({ week }: { week: string }) {
-  const [{ setup, city }] = useState(() => {
+  // Sayfa açıkken hafta dönebilir.
+  const { setup, city } = useMemo(() => {
     const setup = weekCity(week);
     return { setup, city: cityOf(setup) };
-  });
+  }, [week]);
   const rival = tr.rival[city.rival];
   const size = tr.size[sizeOf(setup)];
   const facts = (title: string, list: { id: string; name: string; note: ReactNode }[]): ReactNode => (
