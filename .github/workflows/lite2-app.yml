@@ -122,7 +122,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: bash apps/lite2-app/ci/android.sh "$(find paket -name app-debug.apk)" kareler ${{ matrix.api }} "$(find paket -name dolu.json)"
+          script: bash apps/lite2-app/ci/teshis.sh "$(find paket -name app-debug.apk)" kareler ${{ matrix.api }} "$(find paket -name dolu.json)"
       - uses: actions/upload-artifact@v5
         if: always()
         with:

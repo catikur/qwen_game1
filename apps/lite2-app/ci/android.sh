@@ -28,7 +28,9 @@ until_ok() {
 fail() {
   echo "::error::Android $API: $1"
   adb exec-out screencap -p > "$OUT/android-$API-HATA.png" || true
-  adb logcat -d | grep -iE "Capacitor|chromium|AndroidRuntime|WebView|cr_" | tail -100 || true
+  # Uygulama kendiliğinden kapandıysa nedeni burada: çökme, bellek, sistemin kapatması.
+  adb shell dumpsys activity exit-info "$BUNDLE" | grep -E "timestamp|reason|description" | head -12 || true
+  adb logcat -d | grep -iE "Capacitor|chromium|AndroidRuntime|WebView|cr_|F DEBUG|libc  |lowmemorykiller|$BUNDLE" | grep -v "CronetUrl" | tail -120 || true
   exit 1
 }
 ready() { adb logcat -d > "$LOG"; grep -q "lite2:hazır ${1:-}" "$LOG"; }
