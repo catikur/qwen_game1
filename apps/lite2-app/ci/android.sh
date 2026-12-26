@@ -30,7 +30,7 @@ fail() {
   adb exec-out screencap -p > "$OUT/android-$API-HATA.png" || true
   # Uygulama kendiliğinden kapandıysa nedeni burada: çökme, bellek, sistemin kapatması.
   adb shell dumpsys activity exit-info "$BUNDLE" | grep -E "timestamp|reason|description" | head -12 || true
-  adb logcat -d | grep -iE "Capacitor|chromium|AndroidRuntime|WebView|cr_|F DEBUG|libc  |lowmemorykiller|$BUNDLE" | grep -v "CronetUrl" | tail -120 || true
+  adb logcat -d | grep -iE "Capacitor|chromium|AndroidRuntime|WebView|cr_|F DEBUG|libc  |lowmemorykiller|ANR in|$BUNDLE" | grep -vE "CronetUrl|Access denied|AppsFilter|lmkd" | tail -120 || true
   exit 1
 }
 ready() { adb logcat -d > "$LOG"; grep -q "lite2:hazır ${1:-}" "$LOG"; }
@@ -49,6 +49,17 @@ page() {
   adb forward tcp:9333 "localabstract:webview_devtools_remote_$(adb shell pidof "$BUNDLE" | tr -d '\r')" > /dev/null
   node "$HERE/eval.mjs" 9333 "$1"
 }
+
+# "Açıldı" diyen emülatör bir süre daha kendi işini yapıyor: geç gelen ana ekran
+# oyunun önüne geçiyor ya da donup "yanıt vermiyor" kutusunu üstüne açıyor
+# (Tur 129'da on açılışta iki kez). İşlemcinin çoğu art arda üç kez boş olana kadar bekle.
+idle() {
+  adb shell 'head -1 /proc/stat; sleep 2; head -1 /proc/stat' |
+    awk '{ all = 0; for (i = 2; i <= 9; i++) all += $i; if (NR == 1) { a = all; b = $5 } else exit !(($5 - b) / (all - a) > 0.6) }'
+}
+calm() { idle && idle && idle; }
+until_ok 60 calm || echo "Android $API: emülatör sakinleşmedi, yine de sürüyor"
+echo "Android $API: emülatör $SECONDS sn sonra hazır"
 
 adb install -r "$APK"
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
