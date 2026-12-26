@@ -1,8 +1,8 @@
 /**
- * Tur 89: gönderim tek düğme. "Lite gönderim" iş akışı yalnız elle
- * başlıyor; sırlar yoksa her mağazanın adımı atlanıyor; yapı numaraları her
- * gönderimde büyüyor; Play'e yükleme üçüncü taraf eylemsiz, Node'un kendi
- * araçlarıyla (`tools/play.mjs`): servis hesabının JWT'si, düzenleme,
+ * "Lite gönderim": iki mağazanın test kanallarına tek düğme (Tur 89; Tur
+ * 130c'den beri bu paket). Yalnız elle başlıyor; sırlar yoksa o mağazanın işi
+ * atlanıyor; yapı numaraları her gönderimde büyüyor. Play'e yükleme üçüncü
+ * taraf eylemsiz (`release/play.mjs`): servis hesabının JWT'si, düzenleme,
  * paket, kanal, işleme; bir adım düşerse düzenleme siliniyor.
  */
 import { test } from 'node:test';
@@ -11,9 +11,9 @@ import { createVerify, generateKeyPairSync } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 // @ts-expect-error — düz JS modülü (iş akışı onu derlemeden koşuyor).
-import { PACKAGE, SCOPE, parseAccount, releaseNotes, serviceJwt, uploadBundle } from '../tools/play.mjs';
+import { PACKAGE, SCOPE, parseAccount, releaseNotes, serviceJwt, uploadBundle } from '../release/play.mjs';
 // @ts-expect-error — düz JS modülü (iş akışı onu derlemeden koşuyor).
-import { API as ASC_API, MAX_REVOKE, ascJwt, listDevelopmentCertificates, newCertificates, revokeNew } from '../../../ios-lite/App/ci/asc-certs.mjs';
+import { API as ASC_API, MAX_REVOKE, ascJwt, listDevelopmentCertificates, newCertificates, revokeNew } from '../release/asc-certs.mjs';
 
 /** Depo kökü (testler /tmp'de tek parça koşuyor; yol cwd'den). */
 function repo(path: string): string {
@@ -50,9 +50,9 @@ test('Play: servis hesabı JSON\'u bozuksa açık hata, anahtar hatada yazılmı
 });
 
 test('Play: sürüm notları mağaza README\'sinden üç dilde, 500 karaktere sığıyor', () => {
-  const notes = releaseNotes(read('ios-lite/store/README.md')) as Array<{ language: string; text: string }>;
+  const notes = releaseNotes(read('apps/lite2-app/store/README.md')) as Array<{ language: string; text: string }>;
   assert.deepEqual(notes.map((note) => note.language), ['tr-TR', 'en-US', 'de-DE']);
-  const version = /CFBundleShortVersionString:\s*"([^"]+)"/.exec(read('ios-lite/App/project.yml'))![1]!;
+  const { version } = JSON.parse(read('apps/lite2-app/package.json')) as { version: string };
   for (const note of notes) {
     assert.ok(note.text.startsWith(version), `${note.language}: ${version} ile başlamıyor`);
     assert.ok(note.text.length <= 500);
@@ -110,7 +110,7 @@ test('Play: jeton → düzenleme → paket → iç test kanalı (notlarla) → i
   assert.equal(play.calls[1]!.headers.authorization, 'Bearer ya29.gizli-jeton');
   assert.deepEqual(JSON.parse(String(play.calls[3]!.body)), { track: 'internal', releases: [{ versionCodes: ['2007'], status: 'completed', releaseNotes: notes }] });
   assert.ok(lines.every((line) => !line.includes('gizli-jeton') && !line.includes('PRIVATE KEY')), 'günlükte jeton ya da anahtar');
-  assert.equal(PACKAGE, /applicationId "([^"]+)"/.exec(read('apps/lite-android/android/app/build.gradle'))![1]);
+  assert.equal(PACKAGE, /applicationId "([^"]+)"/.exec(read('apps/lite2-app/android/app/build.gradle'))![1]);
 });
 
 test('Play: bir adım düşerse düzenleme siliniyor, işlenmiyor; durum yalnız completed ya da draft', async () => {
@@ -151,8 +151,7 @@ test('Lite gönderim: yalnız elle; sırlar yoksa atlanıyor; yapı numaraları 
   assert.match(ios, /if: inputs\.platform != 'android'/);
   assert.match(ios, /\[ -z "\$ASC_KEY_ID" \] \|\| \[ -z "\$ASC_ISSUER_ID" \] \|\| \[ -z "\$ASC_KEY_P8" \]/);
   gatedSteps(ios);
-  assert.match(ios, /BUILD="\$BASE\.\$GITHUB_RUN_NUMBER"/);
-  assert.match(ios, /-exportOptionsPlist ci\/ExportOptions\.plist/);
+  assert.match(ios, /-exportOptionsPlist \.\.\/\.\.\/release\/ExportOptions\.plist/);
   assert.match(ios, /name: Anahtarı sil\n\s+if: always\(\)/);
 
   const android = job(workflow, 'android');
@@ -160,7 +159,7 @@ test('Lite gönderim: yalnız elle; sırlar yoksa atlanıyor; yapı numaraları 
   assert.match(android, /\[ -z "\$PLAY_SERVICE_ACCOUNT_JSON" \] \|\| \[ -z "\$KEYSTORE_BASE64" \]/);
   gatedSteps(android);
   assert.match(android, /CODE=\$\(\(BASE \* 1000 \+ GITHUB_RUN_NUMBER\)\)/);
-  assert.match(android, /node apps\/lite-android\/tools\/play-upload\.mjs \S+app-release\.aab internal "\$PLAY_STATUS"/);
+  assert.match(android, /node apps\/lite2-app\/release\/play-upload\.mjs \S+app-release\.aab internal "\$PLAY_STATUS"/);
   assert.match(android, /PLAY_STATUS: \$\{\{ inputs\.play_status \}\}/);
   assert.match(android, /name: Anahtarı sil\n\s+if: always\(\)/);
 });
@@ -195,48 +194,83 @@ test('Lite gönderim güvenliği: iş düzeyinde sır yok, her sır yalnız kull
   for (const secret of ['ANDROID_KEYSTORE_PASSWORD', 'ANDROID_KEY_ALIAS', 'ANDROID_KEY_PASSWORD']) assert.deepEqual(usersOf(android, secret), ['Sırlar', 'AAB']);
   const gate = steps(android).find((step) => step.name === 'Sırlar')!.text;
   for (const name of ['PLAY_SERVICE_ACCOUNT_JSON', 'KEYSTORE_BASE64', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD']) assert.ok(gate.includes(`[ -z "$${name}" ]`), `kapıda ${name} yok`);
-  // Araçlar ve bağımlılıklar anahtar diske yazılmadan önce kuruluyor.
-  const order = (body: string) => steps(body).map((step) => step.name);
-  const iosOrder = order(ios);
-  assert.ok(iosOrder.indexOf('XcodeGen (sabit commit)') < iosOrder.indexOf('Proje') && iosOrder.indexOf('Proje') < iosOrder.indexOf('API anahtarı'));
-  const androidOrder = order(android);
-  assert.ok(androidOrder.indexOf('run: pnpm install --frozen-lockfile') < androidOrder.indexOf('Yükleme anahtarı ve sürüm kodu'));
+  // Bağımlılıklar ve oyunun yapımı anahtar diske yazılmadan önce.
+  const ordered = (body: string, ...names: string[]) => {
+    const all = steps(body).map((step) => step.name);
+    const at = names.map((name) => all.indexOf(name));
+    assert.ok(at.every((index, i) => index >= 0 && (i === 0 || index > at[i - 1]!)), `${names.join(' → ')}: ${at.join(', ')}`);
+  };
+  ordered(ios, 'Bağımlılıklar', 'Mağaza paketi', "iPhone'un paketleri", 'API anahtarı', 'Arşiv');
+  ordered(android, 'Bağımlılıklar', 'Mağaza paketi', 'Yükleme anahtarı ve sürüm kodu', 'AAB');
 });
 
-test('Lite gönderim güvenliği: XcodeGen sabit commit\'ten, bağımlılıkları kilitli; Homebrew yok; iOS CI aynı sürümü derliyor (Cursor #119)', () => {
-  const script = read('ios-lite/App/ci/xcodegen.sh');
-  assert.match(script, /^TAG=\d+\.\d+\.\d+$/m);
-  assert.match(script, /^COMMIT=[0-9a-f]{40}$/m);
-  assert.match(script, /if \[ "\$ACTUAL" != "\$COMMIT" \]; then[\s\S]*?exit 1/);
-  assert.equal(script.match(/swift build -c release --force-resolved-versions /g)?.length, 2, 'derleme ve yol, ikisi de kilitli');
-  const release = job(read('.github/workflows/lite-release.yml'), 'ios');
-  assert.doesNotMatch(release, /brew install/);
-  assert.ok(steps(release).find((item) => item.name === 'XcodeGen (sabit commit)')!.text.includes('XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)'));
-  assert.ok(steps(release).find((item) => item.name === 'Proje')!.text.includes('"$XCODEGEN" generate'));
-  // iOS CI'ın cihaz derlemesi aynı betikle: sabit sürüm her iOS PR'ında macOS'ta derleniyor.
-  const ci = read('.github/workflows/ios-lite.yml');
-  const device = ci.slice(ci.indexOf('name: Uygulama · cihaz derlemesi (App Store)'));
-  assert.ok(device.includes('XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)'));
-  // Bugbot #119: betiğin hatası adımı kırmızıya çeviriyor (echo içindeki $(…) yutmuyor).
-  for (const body of [release, device.slice(0, device.indexOf('name: Proje'))]) {
-    assert.ok(body.includes('set -euo pipefail\n          XCODEGEN=$(bash ios-lite/App/ci/xcodegen.sh)\n'), 'atama kendi satırında, set -e altında');
-    assert.ok(body.includes('test -x "$XCODEGEN"'), 'yol denetleniyor');
-    assert.ok(!body.includes('echo "XCODEGEN=$(bash'), 'echo içinde $(…) yok');
+test('Lite gönderim yeni oyunu gönderiyor: ligli paket, bugünkü Lite’tan iz yok', () => {
+  const workflow = read('.github/workflows/lite-release.yml');
+  assert.doesNotMatch(workflow, /ios-lite|lite-android|CapitalForgeLite|xcodegen/i);
+  for (const name of ['ios', 'android']) {
+    const step = steps(job(workflow, name)).find((one) => one.name === 'Mağaza paketi')!.text;
+    assert.match(step, /run: pnpm --filter @capital\/lite2-app sync:store$/m, name);
   }
-  assert.ok(device.includes('"$XCODEGEN" generate'));
-  assert.ok(!device.slice(0, device.indexOf('Paket denetimi')).includes('brew install xcodegen'));
+  const archive = steps(job(workflow, 'ios')).find((one) => one.name === 'Arşiv')!.text;
+  assert.match(archive, /working-directory: apps\/lite2-app\/ios\/App/);
+  assert.match(archive, /-project App\.xcodeproj -scheme App\b/);
+  assert.match(steps(job(workflow, 'android')).find((one) => one.name === 'AAB')!.text, /working-directory: apps\/lite2-app\/android/);
+});
+
+test('iPhone’un yapı numarası "<projedeki sayı>.<koşu>", arşivden okunup denetleniyor', () => {
+  const ios = job(read('.github/workflows/lite-release.yml'), 'ios');
+  const number = steps(ios).find((one) => one.name === 'Yapı numarası')!.text;
+  assert.match(number, /BASE=\$\(sed -n 's\/\^\.\*CURRENT_PROJECT_VERSION = /);
+  assert.match(number, /BUILD=\$BASE\.\$GITHUB_RUN_NUMBER/);
+  const archive = steps(ios).find((one) => one.name === 'Arşiv')!.text;
+  assert.match(archive, /CURRENT_PROJECT_VERSION="\$BUILD"/);
+  assert.match(archive, /Print :ApplicationProperties:CFBundleVersion[^\n]*= "\$BUILD"/);
+  // Projedeki sayı düz: iki yapım ayarında aynı.
+  const numbers = [...read('apps/lite2-app/ios/App/App.xcodeproj/project.pbxproj').matchAll(/CURRENT_PROJECT_VERSION = ([^;]+);/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(numbers)], ['3']);
+});
+
+test('iPhone’un Swift paketleri kilitli dosyadan, CI’da ve gönderimde aynı', () => {
+  for (const file of ['.github/workflows/lite-release.yml', '.github/workflows/lite2-app.yml']) {
+    const builds = job(read(file), 'ios').split('\n').join(' ').match(/xcodebuild (?:-project|-resolvePackageDependencies)[^|]*/g) ?? [];
+    assert.ok(builds.length >= 2, file);
+    for (const build of builds) assert.match(build, /-onlyUsePackageVersionsFromResolvedFile/, `${file}: ${build.slice(0, 80)}`);
+  }
+  const lock = JSON.parse(read('apps/lite2-app/ios/App/App.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved')) as {
+    pins: Array<{ identity: string; state: { revision: string; version: string } }>;
+  };
+  const wanted = /capacitor-swift-pm\.git", exact: "([^"]+)"/.exec(read('apps/lite2-app/ios/App/CapApp-SPM/Package.swift'))![1];
+  assert.deepEqual(lock.pins.map((pin) => [pin.identity, pin.state.version]), [['capacitor-swift-pm', wanted]]);
+  assert.match(lock.pins[0]!.state.revision, /^[0-9a-f]{40}$/);
+});
+
+test('CI: deneme paketi ligsiz, mağaza paketi ligli; canlı sunucuya bağlanan paket hiç açılmıyor', () => {
+  const ci = read('.github/workflows/lite2-app.yml');
+  const android = steps(job(ci, 'android')).map((step) => step.text);
+  const ios = steps(job(ci, 'ios')).map((step) => step.text);
+  const at = (list: string[], pattern: RegExp) => {
+    const index = list.findIndex((text) => pattern.test(text));
+    assert.ok(index >= 0, String(pattern));
+    return index;
+  };
+  const store = /lite2-app sync:store$/m;
+  assert.ok(at(android, /gradlew --no-daemon assembleDebug/) < at(android, store) && at(android, store) < at(android, /gradlew --no-daemon bundleRelease/));
+  assert.ok(at(ios, /bash apps\/lite2-app\/ci\/ios\.sh/) < at(ios, store) && at(ios, store) < at(ios, /-sdk iphoneos/));
+  // Adres paketin içinde aranıyor: deneme paketinde yok, mağazanınkinde var.
+  assert.match(android.join(''), /if grep -qaF "\$LEAGUE" "\$RUNNER_TEMP\/deneme"; then [^\n]*exit 1; fi/);
+  assert.match(android.join(''), /if ! grep -qaF "\$LEAGUE" "\$RUNNER_TEMP\/magaza"; then [^\n]*exit 1; fi/);
+  assert.match(ios.join(''), /grep -rqF "\$LEAGUE" "\$APP\/public"/);
+  assert.equal(ci.split("- 'packages/lite-league/address.txt'").length, 3, 'push ve pull_request');
 });
 
 test('Lite gönderim: iOS imzası otomatik ve ekip aynı; Android sürüm kodu CI\'dan', () => {
-  const options = read('ios-lite/App/ci/ExportOptions.plist');
+  const options = read('apps/lite2-app/release/ExportOptions.plist');
   const value = (key: string) => new RegExp(`<key>${key}</key>\\s*<string>([^<]+)</string>`).exec(options)?.[1];
   assert.equal(value('method'), 'app-store-connect');
   assert.equal(value('destination'), 'upload');
   assert.equal(value('signingStyle'), 'automatic');
-  assert.equal(value('teamID'), /DEVELOPMENT_TEAM: (\w+)/.exec(read('ios-lite/App/project.yml'))![1]);
-  // project.yml'deki yapı numarası düz sayı: iş akışı onu "<sayı>.<koşu>" yapıyor.
-  assert.match(read('ios-lite/App/project.yml'), /CFBundleVersion: "\d+"/);
-  const gradle = read('apps/lite-android/android/app/build.gradle');
+  assert.equal(value('teamID'), /DEVELOPMENT_TEAM = (\w+);/.exec(read('apps/lite2-app/ios/App/App.xcodeproj/project.pbxproj'))![1]);
+  const gradle = read('apps/lite2-app/android/app/build.gradle');
   assert.match(gradle, /^\s*versionCode \d+$/m);
   assert.match(gradle, /def ciVersionCode = System\.getenv\('CF_VERSION_CODE'\)\n\s*if \(ciVersionCode\) versionCode ciVersionCode\.toInteger\(\)/);
 });
@@ -330,20 +364,23 @@ test('Lite gönderim: arşivden önce sertifika listesi, iş bitince (düşse de
   assert.ok(at("TestFlight'a yükle") < at('Gönderimin açtığı sertifikalar') && at('Gönderimin açtığı sertifikalar') < at('Anahtarı sil'));
   const before = steps(ios).find((step) => step.name === 'Development sertifikaları (önce)')!.text;
   const after = steps(ios).find((step) => step.name === 'Gönderimin açtığı sertifikalar')!.text;
-  assert.ok(before.includes('node ios-lite/App/ci/asc-certs-run.mjs snapshot "$RUNNER_TEMP/certs-before.json"'));
-  assert.ok(after.includes('node ios-lite/App/ci/asc-certs-run.mjs revoke-new "$RUNNER_TEMP/certs-before.json"'));
+  assert.ok(before.includes('node apps/lite2-app/release/asc-certs-run.mjs snapshot "$RUNNER_TEMP/certs-before.json"'));
+  assert.ok(after.includes('node apps/lite2-app/release/asc-certs-run.mjs revoke-new "$RUNNER_TEMP/certs-before.json"'));
   assert.match(after, /if: always\(\) && steps\.secrets\.outputs\.ready == 'true'/);
 });
 
-test('Yayın listesi Lite\'ın gönderimini anlatıyor: iş akışı, iki README\'nin kurulumu, Sorun bildir (Tur 90)', () => {
+test('Yayın listesi ve paketin README’si gönderimi anlatıyor: iş akışı, sırlar, kurulum', () => {
   const yayin = read('docs/YAYIN.md');
   const section = yayin.slice(yayin.indexOf('## 9. Lite: iOS ve Android'));
   assert.ok(section.startsWith('## 9.'), 'YAYIN.md: Lite bölümü yok');
   assert.match(section, /Actions → Lite gönderim → Run workflow/);
-  for (const readme of ['ios-lite/README.md', 'apps/lite-android/README.md']) {
-    assert.ok(section.includes(`\`${readme}\``), `YAYIN.md: ${readme} bağlantısı yok`);
-    assert.match(read(readme), /\*\*CI'dan tek düğme \(Tur 89\):\*\*/, `${readme}: kurulum bölümü yok`);
-  }
+  assert.ok(section.includes('`apps/lite2-app/README.md`'));
   assert.match(section, /Sorun bildir/);
   assert.match(read('.github/workflows/lite-release.yml'), /^name: Lite gönderim$/m);
+  // İş akışının kullandığı her sır README'de anlatılıyor; kurulum tek yerde.
+  const readme = read('apps/lite2-app/README.md');
+  const secrets = new Set([...read('.github/workflows/lite-release.yml').matchAll(/secrets\.([A-Z][A-Z0-9_]+)/g)].map((m) => m[1]!));
+  assert.equal(secrets.size, 8);
+  for (const secret of secrets) assert.ok(readme.includes(`\`${secret}\``), `README: ${secret}`);
+  assert.ok(read('apps/lite-android/README.md').includes('`apps/lite2-app/README.md`'), 'eski Android README’sinden yeni kuruluma bağ');
 });

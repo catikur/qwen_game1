@@ -10,8 +10,10 @@ android {
         applicationId "com.catikur.capitalforgelite"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Her Play yüklemesinde artıyor (bugünkü Lite: 2).
+        // Elle yüklenecekse artıyor. "Lite gönderim" kendi sayısını veriyor: bu sayı × 1000 + koşu.
         versionCode 3
+        def ciVersionCode = System.getenv('CF_VERSION_CODE')
+        if (ciVersionCode) versionCode ciVersionCode.toInteger()
         versionName pack.version
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {

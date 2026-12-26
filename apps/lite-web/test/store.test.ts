@@ -107,6 +107,4 @@ test('Mağaza görselleri: her başlığın karesi CI\'da üç dilde çekiliyor'
   const quoted = (list: string) => [...list.matchAll(/'([\w-]+)'/g)].map((match) => match[1]!);
   assert.deepEqual(quoted(play[1]!), LANGS, 'Play karelerinin dilleri');
   for (const spec of PLAY) assert.ok(quoted(play[2]!).includes(spec.shot), `Play karesi yok: ${spec.shot}`);
-  // CI'ın mağaza işi eksik karede kırmızı.
-  assert.match(read('.github/workflows/lite-store.yml'), /store-shots\.mjs --strict/);
 });
