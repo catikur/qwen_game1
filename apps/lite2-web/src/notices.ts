@@ -2,7 +2,8 @@
  * Yerel bildirimler: sermaye sayacı doldu, bugünkü hakkın duruyor, haftanın şehri
  * bitiyor (docs/LITE-2-TASARIMI.md §6). Uygulama arka plana geçerken
  * kuruluyor, dönünce siliniyor; sunucudan gelen yok. Akşam dokuzdan sabah
- * dokuza kadar ses çıkmıyor.
+ * dokuza kadar ses çıkmıyor: Android bir saate kadar geciktirebildiği için
+ * son kurma saati sekiz.
  */
 import { HOLDING, pending, type Holding } from '@capital/lite2-model';
 import { tr } from './text';
@@ -24,11 +25,11 @@ export interface Facts {
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-const [OPENS, CLOSES] = [9 * 60, 21 * 60];
+const [OPENS, CLOSES] = [9 * 60, 20 * 60];
 /** Bundan yakını kurulmuyor: uygulamayı değiştirip dönmek "yokken" değil. */
 const NEAR = 30 * MINUTE;
 
-/** Sessiz saate düşen an: sonraki sabah dokuza (`1`) ya da önceki akşam dokuza (`-1`). */
+/** Sessiz saate düşen an: sonraki sabah dokuza (`1`) ya da önceki akşam sekize (`-1`). */
 function awake(at: number, way: 1 | -1, zone?: string): number {
   const clock = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: 'numeric', hourCycle: 'h23', timeZone: zone });
   const read = (ms: number): number => {

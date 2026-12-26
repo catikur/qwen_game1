@@ -128,8 +128,10 @@ svg { display: block; }
 .card[aria-pressed='true'] { box-shadow: inset 0 0 0 3px var(--gold), 0 6px 14px rgb(20 50 90 / .22); transform: translateY(-4px); }
 .card[data-poor] .price { color: var(--bad); }
 .card[data-poor] .face img { filter: saturate(.35); opacity: .75; }
-.tag { position: absolute; left: 6px; top: 6px; background: #ffd54a; color: #432f00; border-radius: 9px; padding: 2px 8px; font-size: .78rem; font-weight: 800; }
-.tone { position: absolute; right: 6px; top: 6px; background: #fff; border-radius: 9px; padding: 3px; }
+.tag { position: absolute; left: 4px; top: 6px; background: #ffd54a; color: #432f00; border-radius: 9px; padding: 2px 6px; font-size: .78rem; font-weight: 800; }
+/* Moda renginin işareti aynı satırda: en büyük yazıda dar karta sığsınlar. */
+.tag:has(+ .tone) { font-size: .7rem; }
+.tone { position: absolute; right: 4px; top: 6px; background: #fff; border-radius: 9px; padding: 3px; }
 .face { display: block; position: relative; overflow: hidden; background: color-mix(in srgb, var(--tint) 24%, #fff); }
 .face img { position: absolute; left: 50%; top: 50%; height: 116%; translate: -50% -51%; pointer-events: none; -webkit-user-drag: none; }
 

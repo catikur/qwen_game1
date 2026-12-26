@@ -11,29 +11,40 @@ export interface Vault {
   set(key: string, text: string): Promise<void>;
   remove(key: string): Promise<void>;
 }
-export type Shelf = Pick<Storage, 'getItem' | 'setItem'>;
+export type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Yedeğin okunamadığı açılıştan kalan işaret: ne tuttuğu hâlâ bilinmiyor. */
+const UNREAD = 'cf-lite2-unread';
+/** Kayıttaki satılmış şehirler. */
+const cities = (text: string | null): number => {
+  try {
+    return JSON.parse(text!).holding.cities.length;
+  } catch {
+    return 0;
+  }
+};
 
 /**
  * Depo silinmişse yedeği geri koyuyor. Anahtarlardan biri bile duruyorsa depo
  * silinmemiştir: eksik olan (çıkılan hesap) oyuncunun kendi kararı. Yanıt
- * `false` ise yedeğin ne tuttuğu bilinmiyor: bu açılışta üstüne yazılmamalı.
+ * `false` ise yedeğin ne tuttuğu bilinmiyor: okunana kadar, sonraki
+ * açılışlarda da üstüne yazılmamalı. O arada başlanan oyunda yedektekinden az
+ * şehir satılmışsa yedek geri geliyor. İlk anahtar oyunun kaydı.
  */
 export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[], wait = 4000): Promise<boolean> {
   try {
-    if (keys.some((key) => shelf.getItem(key) !== null)) return true;
-    let late = false;
-    const timeout = new Promise<false>((done) =>
-      setTimeout(() => {
-        late = true;
-        done(false);
-      }, wait),
-    );
-    const read = Promise.all(keys.map(async (key) => [key, await vault.get(key)] as const)).then((found) => {
-      if (late) return false;
-      for (const [key, text] of found) if (text !== null) shelf.setItem(key, text);
-      return true;
-    });
-    return await Promise.race([read, timeout]);
+    const own = keys.map((key) => shelf.getItem(key));
+    const wiped = own.every((text) => text === null);
+    if (!wiped && shelf.getItem(UNREAD) === null) return true;
+    const timeout = new Promise<null>((done) => setTimeout(() => done(null), wait));
+    const found = await Promise.race([Promise.all(keys.map((key) => vault.get(key))), timeout]).catch(() => null);
+    if (!found) {
+      shelf.setItem(UNREAD, '1');
+      return false;
+    }
+    if (wiped || cities(found[0]!) > cities(own[0]!)) found.forEach((text, i) => (text === null ? shelf.removeItem(keys[i]!) : shelf.setItem(keys[i]!, text)));
+    shelf.removeItem(UNREAD);
+    return true;
   } catch {
     return false;
   }

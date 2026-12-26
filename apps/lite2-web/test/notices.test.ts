@@ -43,8 +43,8 @@ describe('sayaç', () => {
         const full = since + HOLDING.hours * HOUR;
         const notice = only(noticePlan({ holding: holding(since), league: null }, since + HOUR, zone), 'meter');
         const [due, got] = [minutes(full, zone), minutes(notice.at, zone)];
-        if (due >= 540 && due <= 1260) assert.equal(notice.at, full, zone);
-        else assert.ok(got === 540 && notice.at > full && notice.at - full <= 12 * HOUR, `${zone}: ${due} dk → ${got} dk`);
+        if (due >= 540 && due <= 1200) assert.equal(notice.at, full, zone);
+        else assert.ok(got === 540 && notice.at > full && notice.at - full <= 13 * HOUR, `${zone}: ${due} dk → ${got} dk`);
       }
   });
 
@@ -75,7 +75,8 @@ describe('haftanın şehri', () => {
           for (const notice of noticePlan({ holding: empty, league: facts }, now, zone)) {
             const m = minutes(notice.at, zone);
             const what = `${zone} ${new Date(now).toISOString()} ${notice.id} ${new Date(notice.at).toISOString()}`;
-            assert.ok(m >= 540 && m <= 1260, `${what}: gece`);
+            // Android bildirimi bir saate kadar geciktirebiliyor: dokuzdan önce gelsin diye son kurma saati sekiz.
+            assert.ok(m >= 540 && m <= 1200, `${what}: gece`);
             assert.ok(notice.at >= now + 30 * 60_000, `${what}: hemen`);
             assert.ok(notice.at < WEEK_END, `${what}: hafta bitmiş`);
             // Haber geldiği günün hakkı duruyor: bugün oynandıysa bugün gelmiyor.

@@ -229,6 +229,10 @@ const flaws = (page) =>
     }
     for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong'))
       if (!(el instanceof SVGElement) && !el.matches('.face, .face *, i, i *, .ask p') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`yazı kutusundan taşıyor: ${name(el)}`);
+    for (const card of all('.card')) {
+      const [tag, tone] = ['.tag', '.tone'].map((one) => card.querySelector(one)?.getBoundingClientRect());
+      if (tag && tone && tag.right > tone.left - 2) out.push(`etiket rengin üstünde: ${name(card)}`);
+    }
     for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li, .league, .line, .club, .ranks li, .fold')) {
       const kids = [...parent.children].filter((el) => seen(el) && !el.matches('.tag, .tone, .face, .card .price, .foot, .desk, .fund i')).map((el) => [el, el.getBoundingClientRect()]);
       for (const [a, p] of kids) for (const [b, q] of kids) if (a !== b && a.compareDocumentPosition(b) & 4 && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`üst üste: ${name(a)} ve ${name(b)}`);
@@ -348,14 +352,21 @@ async function passThrough(page) {
 async function nativePhone(scene, { platform, permission = 'prompt', grant = true, size = [390, 844] }) {
   const context = await scene.context(size);
   const log = [];
-  const phone = { context, permission, grant, vault: new Map(), scheduled: [], calls: (name) => log.filter((call) => call.name === name) };
+  const phone = { context, permission, grant, vault: new Map(), scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
   const answer = {
     'Preferences.get': ({ key }) => ({ value: phone.vault.get(key) ?? null }),
     'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
     'Preferences.remove': ({ key }) => void phone.vault.delete(key),
     'LocalNotifications.checkPermissions': () => ({ display: phone.permission }),
     'LocalNotifications.requestPermissions': () => ({ display: (phone.permission = phone.grant ? 'granted' : 'denied') }),
-    'LocalNotifications.schedule': ({ notifications }) => (phone.scheduled.push(...notifications), { notifications: notifications.map(({ id }) => ({ id })) }),
+    // Gerçek eklenti gibi: "tam saatinde" istenen bildirim (söylenmezse öyle sayılıyor) Android 12'den beri
+    // ayar ekranı açıyor; uygulama arka plandayken o ekran açılmıyor ve hiçbir şey kurulmuyor.
+    'LocalNotifications.schedule': ({ notifications }) => {
+      if (platform === 'android' && notifications.some((one) => one.isExactNotification !== false)) return new Promise(() => undefined);
+      phone.scheduled.push(...notifications);
+      return { notifications: notifications.map(({ id }) => ({ id })) };
+    },
+    'LocalNotifications.removeDeliveredNotificationsById': ({ ids }) => void (phone.shown = phone.shown.filter((id) => !ids.includes(id))),
     'LocalNotifications.cancel': ({ notifications }) => void (phone.scheduled = phone.scheduled.filter((one) => !notifications.some(({ id }) => id === one.id))),
   };
   await context.exposeFunction('__yerel', (name, options) => {
@@ -372,7 +383,7 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
         { name: 'App', methods: methods('minimizeApp', 'getInfo') },
         { name: 'Preferences', methods: methods('get', 'set', 'remove') },
         { name: 'Haptics', methods: methods('impact', 'notification') },
-        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel') },
+        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel', 'removeDeliveredNotificationsById') },
       ],
       nativePromise: (plugin, method, options) => window.__yerel(`${plugin}.${method}`, options === undefined ? null : JSON.parse(JSON.stringify(options))),
       nativeCallback: (plugin, method, options, callback) => {
@@ -393,7 +404,7 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
     back: (page) => fire(page, 'App.backButton', { canGoBack: false }),
     state: (page, isActive) => fire(page, 'App.appStateChange', { isActive }),
     until: (name, times) => wait(name, () => phone.calls(name).length >= times),
-    empty: () => wait('bildirimlerin silinmesi', () => !phone.scheduled.length),
+    empty: () => wait('bildirimlerin silinmesi', () => !phone.scheduled.length && !phone.shown.length),
     kept: (good) => wait('yedek', () => phone.vault.has(KEY) && good(phone.vault.get(KEY))),
   });
 }
@@ -1534,11 +1545,15 @@ const SCENES = {
     await page.waitForSelector('[data-ask="notices"]', { state: 'detached' });
     await phone.state(page, false);
     await phone.until('LocalNotifications.schedule', 1);
+    for (let n = 0; n < 20 && !phone.scheduled.length; n++) await new Promise((done) => setTimeout(done, 100));
+    scene.check(phone.scheduled.length > 0, 'uygulama arka plandayken kurulabiliyor (tam saat istemiyor)');
     const [notice] = phone.scheduled;
+    scene.check(notice.schedule.allowWhileIdle === true, 'uyuyan telefonda da geliyor');
+    phone.shown = [1];
     scene.check(phone.scheduled.length === 1 && notice.id === 1 && /sermaye seni bekliyor/.test(notice.body) && Date.parse(notice.schedule.at) > Date.now(), `izin verince ayrılırken bir bildirim kuruluyor (${notice.title}: ${notice.body})`);
     await phone.state(page, true);
     await phone.empty();
-    scene.check(true, 'dönünce siliniyor');
+    scene.check(true, 'dönünce kurulu olan da ekranda duran da siliniyor');
     await tap(page.locator('.sheet .foot button'));
     await tap(page.locator('[data-choice="notices"] button').first());
     await phone.state(page, false);

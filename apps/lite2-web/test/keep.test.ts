@@ -11,6 +11,7 @@ class FakeShelf implements Shelf {
   }
   getItem = (key: string): string | null => this.map.get(key) ?? null;
   setItem = (key: string, text: string): void => void this.map.set(key, text);
+  removeItem = (key: string): void => void this.map.delete(key);
 }
 class FakeVault implements Vault {
   readonly map: Map<string, string>;
@@ -52,7 +53,7 @@ describe('yedek', () => {
     const vault = new FakeVault({ oyun: 'holding' });
     vault.broken = true;
     assert.equal(await restore(new FakeShelf(), vault, KEYS), false);
-    const shut: Shelf = { getItem: () => { throw new Error('depo kapalı'); }, setItem: () => undefined };
+    const shut: Shelf = { getItem: () => { throw new Error('depo kapalı'); }, setItem: () => undefined, removeItem: () => undefined };
     vault.broken = false;
     assert.equal(await restore(shut, vault, KEYS), false);
     // Köprü hiç yanıtlamıyorsa oyun beklemiyor.
@@ -66,7 +67,36 @@ describe('yedek', () => {
     assert.equal(await restore(shelf, slow, ['oyun'], 10), false);
     answer('holding');
     await new Promise((done) => setTimeout(done, 5));
-    assert.equal(shelf.map.size, 0);
+    assert.equal(shelf.map.has('oyun'), false);
+  });
+
+  test('yedeğin okunamadığı açılıştan sonraki açılış holdingi geri getiriyor', async () => {
+    const save = (cities: number, by: string): string => JSON.stringify({ holding: { cities: Array(cities).fill(0) }, by });
+    /** Birinci açılışta yedek yanıtsız, oyuncu `cities` şehir satıyor; ikincide yedek okunuyor. */
+    const twice = async (cities: number, broken = 1): Promise<{ shelf: FakeShelf; vault: FakeVault }> => {
+      const shelf = new FakeShelf();
+      const vault = new FakeVault({ oyun: save(30, 'eski'), hesap: 'eski kod' });
+      for (let n = 0; n < broken; n++) {
+        vault.broken = true;
+        assert.equal(await restore(shelf, vault, KEYS), false, `${n + 1}. açılış: yedek alınmıyor`);
+        shelf.map.set('oyun', save(cities, 'yeni'));
+        if (cities) shelf.map.set('hesap', 'yeni kod');
+      }
+      vault.broken = false;
+      assert.equal(await restore(shelf, vault, KEYS), true);
+      await new Keeper(shelf, vault, KEYS).save();
+      return { shelf, vault };
+    };
+    for (const broken of [1, 3])
+      for (const cities of [0, 2]) {
+        const { shelf, vault } = await twice(cities, broken);
+        assert.deepEqual([...shelf.map], [['oyun', save(30, 'eski')], ['hesap', 'eski kod']], `${cities} şehir, ${broken} açılış`);
+        assert.equal(vault.map.get('oyun'), save(30, 'eski'));
+      }
+    // Yenisinde en az o kadar şehir satılmışsa oynanan kalıyor.
+    const { shelf, vault } = await twice(30);
+    assert.equal(shelf.map.get('oyun'), save(30, 'yeni'));
+    assert.deepEqual([...vault.map], [['oyun', save(30, 'yeni')], ['hesap', 'yeni kod']]);
   });
 
   test('değişmeyen anahtar yeniden yazılmıyor, silinen yedekten de siliniyor', async () => {

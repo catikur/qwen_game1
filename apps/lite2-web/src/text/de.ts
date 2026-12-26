@@ -202,7 +202,7 @@ const family: Text['family'] = { bread: 'Brot', coffee: 'Kaffee', fashion: 'Mode
 
 const more = (who: string): string => `${who} verdienen ${pct(EFFECT.master)} mehr.`;
 const master: Text['master'] = {
-  baker: { name: 'Backmeister', note: more('Bäckereien') },
+  baker: { name: 'Bäckermeister', note: more('Bäckereien') },
   barista: { name: 'Barista', note: more('Cafés') },
   tailor: { name: 'Schneider', note: more('Boutiquen') },
   cobbler: { name: 'Schuhmacher', note: more('Schuhläden') },
@@ -311,7 +311,7 @@ export const german: Text = {
   tapLot: 'Tipp auf einen Bauplatz',
   chooseSpot: (name) => `${name}: wohin umziehen?`,
   chooseSpotNote: 'Tipp auf einen Bauplatz und sieh den Unterschied.',
-  grows: 'Baut aus',
+  grows: 'Ausbau',
   fits: 'Passt',
   gift: '2 Stufen',
   giftNote: 'Geschenkkarte: zwei Stufen auf einmal zum Preis von einer.',
@@ -453,7 +453,7 @@ export const german: Text = {
   needs: (id) => (id === 'family' ? `Zuerst: ${CITY_PLAN.metro.families} Familien` : `Zuerst: ${opening[id].name}`),
   readyLabel: (n) => `${n} davon bezahlbar`,
 
-  mastersCount: (n, all) => `${n} von ${all} Meistern sind bei dir.`,
+  mastersCount: (n, all) => `${n} von ${all} Meistern ${n === 1 ? 'ist' : 'sind'} bei dir.`,
   teamSize: (n) => `In jede Stadt ${n === 1 ? 'geht' : 'gehen'} höchstens ${word(n)} Meister.`,
   hireTitle: 'Wähl einen Meister',
   hireNote: 'Wen du wählst, bleibt für immer. In welche Stadt es geht, entscheidest du.',
@@ -470,7 +470,7 @@ export const german: Text = {
   otherCity: 'Andere Stadt wählen',
 
   welcome: 'Willkommen zurück',
-  whileAway: 'Kapital sind zusammengekommen. Nach deiner Wahl gehören sie dir.',
+  whileAway: 'Kapital ist zusammengekommen. Nach deiner Wahl gehört es dir.',
   capitalNow: 'Kommt sofort zu deinem Kapital.',
   helpTag: 'Hilfe',
   helpReplaced: 'Ersetzt die Hilfe, die auf dich wartet.',
@@ -590,7 +590,7 @@ export const german: Text = {
     record: 'Dein bester Verkauf der Woche!',
     notRecord: (value) => `Dein bester dieser Woche ist ${value}, und der zählt.`,
     rank: (n) => `Du bist auf Platz ${n} in deiner Gruppe.`,
-    earned: 'Kapital gehen an deine Holding.',
+    earned: 'Kapital geht an deine Holding.',
     counted: 'Dein Ergebnis steht in der Tabelle.',
   },
 
@@ -600,10 +600,10 @@ export const german: Text = {
   notice: {
     meter: 'Dein Kapitalspeicher ist voll',
     meterBody: (x) => `${count(x)} Kapital wartet auf dich. Es wächst erst weiter, wenn du es abholst.`,
-    day: 'Dein Versuch für heute ist noch frei',
-    dayBody: 'Du hast die Stadt der Woche heute noch nicht gespielt.',
+    day: 'Ein Versuch wartet auf dich',
+    dayBody: 'Dein Versuch in der Stadt der Woche ist bereit. Ungenutzt verfällt er.',
     week: 'Die Stadt der Woche endet bald',
-    weekBody: 'Mit dem letzten Versuch kannst du in deiner Gruppe noch aufsteigen.',
+    weekBody: 'Mit dem letzten Versuch kannst du in deiner Gruppe noch Plätze gutmachen.',
     setting: 'Mitteilungen',
     ask: 'Sollen wir dir sagen, wenn der Kapitalspeicher voll ist?',
     yes: 'Ja, bitte',

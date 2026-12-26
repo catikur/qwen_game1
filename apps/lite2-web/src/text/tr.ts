@@ -623,8 +623,8 @@ export const turkish = {
   notice: {
     meter: 'Sermaye sayacın doldu',
     meterBody: (x: number) => `${count(x)} sermaye seni bekliyor. Toplayana kadar artmıyor.`,
-    day: 'Bugünkü hakkın duruyor',
-    dayBody: 'Haftanın şehrini bugün daha oynamadın.',
+    day: 'Bir hakkın seni bekliyor',
+    dayBody: 'Haftanın şehri için hakkın hazır. Oynamazsan yanıyor.',
     week: 'Haftanın şehri bitiyor',
     weekBody: 'Son hakkınla grubundaki yerini yükseltebilirsin.',
     setting: 'Bildirimler',

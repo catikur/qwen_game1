@@ -24,7 +24,7 @@ export interface Shell {
     state(): Promise<'granted' | 'denied' | 'prompt'>;
     /** İzni istiyor; verildi mi? */
     ask(): Promise<boolean>;
-    /** Kurulu olanların yerine bunlar. */
+    /** Kurulu olanların ve ekranda duranların yerine bunlar. */
     set(list: readonly Notice[]): Promise<void>;
   };
 }
@@ -52,10 +52,16 @@ function feel(sound: Sound): void {
 /** Kurma ve silme sırayla: hızla dönen oyuncunun silmesi, süren kurmanın önüne geçmesin. */
 let last: Promise<void> = Promise.resolve();
 async function schedule(list: readonly Notice[]): Promise<void> {
-  await LocalNotifications.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) });
+  const ids = Object.values(IDS);
+  await LocalNotifications.cancel({ notifications: ids.map((id) => ({ id })) });
+  // Ekranda duran eski haber de: dönen oyuncu sermayeyi topladıktan sonra "seni bekliyor" demesin.
+  await LocalNotifications.removeDeliveredNotificationsById({ ids }).catch(() => undefined);
   // İzin telefonun ayarlarından geri alınmış olabilir.
   if (!list.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
-  await LocalNotifications.schedule({ notifications: list.map(({ id, at, title, body }) => ({ id: IDS[id], title, body, schedule: { at: new Date(at) } })) });
+  await LocalNotifications.schedule({
+    // Tam saat istenince Android 12'den beri eklenti ayar ekranı açmaya çalışıyor, uygulama arka plandayken hiçbir şey kurmuyor.
+    notifications: list.map(({ id, at, title, body }) => ({ id: IDS[id], title, body, isExactNotification: false, schedule: { at: new Date(at), allowWhileIdle: true } })),
+  });
 }
 
 /** Tarayıcıda (paketin yapımı orada da açılıyor) null. */

@@ -310,7 +310,7 @@ export const english: Text = {
   tapLot: 'Tap a plot',
   chooseSpot: (name) => `Move the ${name} where?`,
   chooseSpotNote: 'Tap a plot to see the difference.',
-  grows: 'Upgrades',
+  grows: 'Upgrade',
   fits: 'Fits',
   gift: '2 levels',
   giftNote: 'Gift card: two levels at once for the price of one.',
@@ -451,7 +451,7 @@ export const english: Text = {
   needs: (id) => (id === 'family' ? `First: ${CITY_PLAN.metro.families} families` : `First: ${opening[id].name}`),
   readyLabel: (n) => `${n} you can afford`,
 
-  mastersCount: (n, all) => `${n} of ${all} masters are with you.`,
+  mastersCount: (n, all) => `${n} of ${all} masters ${n === 1 ? 'is' : 'are'} with you.`,
   teamSize: (n) => `At most ${word(n)} ${n === 1 ? 'master goes' : 'masters go'} to each city.`,
   hireTitle: 'Pick a master',
   hireNote: 'The master you pick stays for good. You decide which city they go to.',
@@ -598,8 +598,8 @@ export const english: Text = {
   notice: {
     meter: 'Your capital meter is full',
     meterBody: (x) => `${count(x)} capital is waiting. It won’t grow until you collect it.`,
-    day: 'You still have today’s run',
-    dayBody: 'You haven’t played the city of the week today.',
+    day: 'You have a run waiting',
+    dayBody: 'Your run in the city of the week is ready. Use it or lose it.',
     week: 'The city of the week is ending',
     weekBody: 'Your last run can still move you up in your group.',
     setting: 'Notifications',

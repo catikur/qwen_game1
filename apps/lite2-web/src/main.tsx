@@ -10,7 +10,7 @@ import './style.css';
 
 /** Telefon paketi. Web yapımında bu satırın içi derlenmiyor. */
 const shell = __LITE2_SHELL__ ? await import('./shell').then(({ openShell }) => openShell()).catch(() => null) : null;
-/** Yedeğin ne tuttuğu okunamadıysa bu açılışta yedek yok: üstüne boş oyun yazılmasın. */
+/** Yedeğin ne tuttuğu okunana kadar yedek alınmıyor: üstüne boş oyun yazılmasın. */
 const keeper = __LITE2_SHELL__ && shell && (await restore(localStorage, shell.vault, [SAVE, ACCOUNT])) ? new Keeper(localStorage, shell.vault, [SAVE, ACCOUNT]) : null;
 let soon = 0;
 /** Art arda hamlelerde bir kez, son hamleden iki saniye sonra. */

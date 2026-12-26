@@ -51,3 +51,16 @@ test('dil değişince sözlük ve sayılar birlikte değişiyor', () => {
   assert.deepEqual([lang(), plain(money(12_340)), percent(0.25)], ['en', '₺12.3K', '+25%']);
   assert.match(until(Date.now() + 1, Date.now()), /AM|PM/);
 });
+
+test('sayısı bir olan cümleler', () => {
+  const say = (n: number): string[] => LANGS.map((one) => (setLang(one), plain(tr.mastersCount(n, 16))));
+  assert.deepEqual(say(1), ['16 ustadan 1 tanesi seninle.', '1 of 16 masters is with you.', '1 von 16 Meistern ist bei dir.']);
+  assert.deepEqual(say(3), ['16 ustadan 3 tanesi seninle.', '3 of 16 masters are with you.', '3 von 16 Meistern sind bei dir.']);
+});
+
+test('hakkın haberi "bugün oynamadın" demiyor: gün UTC’de dönüyor, Los Angeles’ta öğleden sonra', () => {
+  for (const one of LANGS) {
+    setLang(one);
+    assert.doesNotMatch(`${tr.notice.day} ${tr.notice.dayBody}`, /bugün|today|heute/i, one);
+  }
+});
