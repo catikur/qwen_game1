@@ -8,7 +8,7 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.stat.portfolio': 'Portfolio value',
   'finance.market.stat.netWorth': 'Company value',
   'finance.market.controlRule':
-    "Pass {threshold}% of a company's shares and you take it over: all its buildings and plots become yours. A minority stake pays on its own too — a company distributes a quarter of its profit to its shareholders.",
+    "Pass {threshold}% of a company's shares and you take it over: all its buildings and plots become yours. You can keep the company running under its own name, merge it into yours or sell it off in parts. A minority stake pays on its own too — a company distributes a quarter of its profit to its shareholders.",
 
   'finance.market.defense.title': 'Your Shares',
   'finance.market.defense.summary': '{float} in float · {treasury} in treasury · {price}/share',
@@ -49,6 +49,11 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.listing.stakeControlled': ' · you have control',
   'finance.market.listing.stakeToControl': ' · {count} more shares for control ({cost})',
   'finance.market.listing.chase': 'The company you have to pass to win',
+  'finance.market.listing.target': 'You can afford to take over this company',
+  'finance.market.units.title': 'Your companies',
+  'finance.market.units.facts': '{buildings|# building|# buildings} · {profit} a day',
+  'finance.market.units.decide': 'Decide',
+  'finance.market.units.change': 'Change',
   'finance.market.listing.holding': 'You hold {count|# share|# shares} · worth {value}',
 
   'finance.market.order.block.controlled': 'You have control.',

@@ -20,6 +20,7 @@ import { AuctionChip } from './AuctionPanel';
 import { ghostValueAt, useGhost } from './LeaguePanel';
 import { useCollapsible } from './collapse';
 import { reopenDecisionCard } from './DecisionCard';
+import { askTakeover } from './TakeoverCard';
 import { useGame, useGameState } from './useGame';
 import type { ViewState } from './useGame';
 import { t } from './i18n';
@@ -1042,6 +1043,38 @@ export function ActiveEvents(): ReactElement | null {
             <span className="goal-chip-bar" aria-hidden="true">
               <span style={{ width: `${Math.round((item.progress ?? 0) * 100)}%` }} />
             </span>
+          </button>
+        );
+        break;
+      case 'target':
+        // Parasının yettiği rakip (Tur 132): Borsa o şirketin satırında açılıyor.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip target-chip urgency-${item.urgency}`}
+            onClick={() => setView({ openPanel: 'bourse', focusCompanyId: item.companyId ?? null })}
+            title={t('hud.agenda.targetTitle')}
+          >
+            <span className="agenda-label">{t('hud.agenda.target')}</span>
+            {item.label}
+          </button>
+        );
+        break;
+      case 'unit':
+        // Devralınan şirketin sorusu (Tur 132): küçültülmüş kartı yeniden açıyor.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip unit-chip urgency-${item.urgency}`}
+            onClick={() => {
+              setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+              askTakeover(item.companyId!);
+            }}
+            title={t('hud.agenda.unitTitle')}
+            data-agenda-unit={item.companyId}
+          >
+            <span className="agenda-label">{t('hud.agenda.unit')}</span>
+            {item.label}
           </button>
         );
         break;

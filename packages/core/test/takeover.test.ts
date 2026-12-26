@@ -9,6 +9,7 @@ import { agenda } from '../src/agenda';
 import { GameEngine } from '../src/engine';
 import { ghostMoves } from '../src/ghost';
 import { simFingerprintParts } from '../src/league';
+import { headquarters } from '../src/headquarters';
 import { isLoggable } from '../src/systems/league';
 import { overheadRate } from '../src/systems/economy';
 import { purchaseMultiplier, takeoverOptions, takeoverUnits } from '../src/systems/takeover';
@@ -136,6 +137,21 @@ describe('devralınan şirket bir birim (Tur 132)', () => {
     }
     assert.deepEqual(takeoverUnits(w.state).map((unit) => unit.id), [second.id]);
     assert.equal(takeoverOptions(w.state, first.id), null);
+  });
+
+  test('genel merkez taşınmıyor: devralınan daha eski bina oyuncunun merkezi olmuyor', () => {
+    const w = world();
+    // Oyuncunun kendi binası: bu dünyada komut yok, ikinci rakipten bir bina onun.
+    owned(w.state, rival(w.state, 1).id)[0]!.companyId = w.state.playerCompanyId;
+    const own = headquarters(w.state, w.state.playerCompanyId)!;
+    const unit = take(w, rival(w.state));
+    const taken = Object.values(w.state.buildings).filter((building) => building.unit === unit.id);
+    taken[0]!.builtDay = own.builtDay - 5;
+    assert.equal(headquarters(w.state, w.state.playerCompanyId)!.id, own.id);
+    // Oyuncunun kendi binası kalmadıysa birimin en eskisi.
+    for (const building of Object.values(w.state.buildings)) if (building.companyId === w.state.playerCompanyId && !building.unit) building.unit = unit.id;
+    own.builtDay = taken[0]!.builtDay + 5;
+    assert.equal(headquarters(w.state, w.state.playerCompanyId)!.id, taken[0]!.id);
   });
 });
 

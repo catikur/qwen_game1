@@ -6,7 +6,7 @@ export const finance = {
   'finance.market.stat.portfolio': 'Portföy değeri',
   'finance.market.stat.netWorth': 'Şirket değeri',
   'finance.market.controlRule':
-    "Bir şirketin hisselerinin %{threshold}'ini geçersen onu devralırsın: bütün binaları ve parselleri senin olur. Azınlık hissesi de kendi başına kazandırır — şirket kârının dörtte birini hissedarlarına dağıtır.",
+    "Bir şirketin hisselerinin %{threshold}'ini geçersen onu devralırsın: bütün binaları ve parselleri senin olur. Devraldığın şirketi kendi adıyla yaşatabilir, şirketine katabilir ya da parça parça satabilirsin. Azınlık hissesi de kendi başına kazandırır — şirket kârının dörtte birini hissedarlarına dağıtır.",
 
   'finance.market.defense.title': 'Kendi Hissen',
   'finance.market.defense.summary': 'dolaşımda {float} · hazinede {treasury} · {price}/hisse',
@@ -47,6 +47,11 @@ export const finance = {
   'finance.market.listing.stakeControlled': ' · kontrol sende',
   'finance.market.listing.stakeToControl': ' · kontrol için {count} hisse daha ({cost})',
   'finance.market.listing.chase': 'Zafer için geçmen gereken şirket',
+  'finance.market.listing.target': 'Paran bu şirketi almaya yetiyor',
+  'finance.market.units.title': 'Şirketlerin',
+  'finance.market.units.facts': '{buildings} bina · günde {profit}',
+  'finance.market.units.decide': 'Karar ver',
+  'finance.market.units.change': 'Değiştir',
   'finance.market.listing.holding': 'Elinde {count} hisse · {value} değerinde',
 
   'finance.market.order.block.controlled': 'Kontrol sende.',

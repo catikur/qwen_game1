@@ -101,6 +101,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
 
   // building details (BuildingDetail)
   'panels.building.operatedBy': 'Operated by {owner}',
+  'panels.building.unit': 'Yours: runs as {name}',
   'panels.building.ledger.upkeep': 'Upkeep',
   'panels.building.ledger.wages': 'Staff',
   'panels.building.ledger.dailyCost': 'Daily cost',
@@ -252,7 +253,9 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.company.stat.netWorth': 'Company value',
   'panels.company.stat.dailyProfit': 'Daily profit',
   'panels.company.stat.overhead': 'Overhead',
-  'panels.company.stat.overheadTitle': 'Past 30 buildings, each building adds 0.4% to upkeep and wages (up to 60%). A big company is expensive to run.',
+  'panels.company.stat.overheadTitle': 'Past 30 buildings, each building adds 0.4% to upkeep and wages (up to 60%). A big company is expensive to run. Companies kept under their own name are counted separately.',
+  'panels.company.stat.discount': 'Bulk buying discount',
+  'panels.company.stat.discountTitle': 'The takeovers you merged in made goods cheaper for good in all your shops (12% at most).',
   'panels.company.stat.wealthTax': 'Wealth tax/day',
   'panels.company.stat.wealthTaxTitle': 'Progressive, yearly: 1% above ₺25M, 2% above ₺100M, 3% above ₺300M. Idle cash melts away.',
   'panels.company.breakdownTitle': 'Sector breakdown',

@@ -79,6 +79,11 @@ export function purchaseMultiplier(state: GameState, companyId: string): number 
   return 1 - (state.companies[companyId]?.purchaseDiscount ?? 0);
 }
 
+/** Alış indirimi yazıyla: "%12", "%4,3". */
+export function discountLabel(discount: number): string {
+  return formatPercent(localizeDecimal(String(Math.round(discount * 1000) / 10)));
+}
+
 const bookOf = (tile: Tile, def: BuildingDef | undefined): number => tile.landValue + (def?.cost ?? 0) * BUILDING_BOOK_RATIO;
 
 interface Lot {
@@ -239,7 +244,7 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
         state,
         'good',
         tc('core.takeover.mergedTitle', { name: unit.name, player: player.name }),
-        tc('core.takeover.mergedBody', { buildings: mine.length, discount: formatPercent(localizeDecimal((options.merge.discount * 100).toFixed(1))) }),
+        tc('core.takeover.mergedBody', { buildings: mine.length, discount: discountLabel(options.merge.discount) }),
       );
       break;
 

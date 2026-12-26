@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { PLAYER_ACCENT } from '@capital/content';
 import { formatMoney } from '@capital/core';
@@ -228,6 +228,26 @@ export function CashDelta({ value, source }: { value: number; source: GameState 
   );
 }
 
+let takeoverBanner = false;
+const bannerListeners = new Set<() => void>();
+const readTakeoverBanner = (): boolean => takeoverBanner;
+
+function setTakeoverBanner(open: boolean): void {
+  if (takeoverBanner === open) return;
+  takeoverBanner = open;
+  for (const listener of bannerListeners) listener();
+}
+
+function subscribeBanner(listener: () => void): () => void {
+  bannerListeners.add(listener);
+  return () => bannerListeners.delete(listener);
+}
+
+/** Devralma bandı ekranda mı (Tur 132): devralınan şirketin kartı onu bekliyor. */
+export function useTakeoverBanner(): boolean {
+  return useSyncExternalStore(subscribeBanner, readTakeoverBanner, readTakeoverBanner);
+}
+
 /**
  * Büyük anların bandı: devralma ve zafer. Ekranın üstünde, birkaç
  * saniye; ekran okuyucuya da söyleniyor.
@@ -266,6 +286,12 @@ export function MomentBanner(): ReactElement | null {
     );
     return () => window.clearTimeout(timer);
   }, [shown]);
+
+  const takeover = shown?.moment.kind === 'takeover' && !state.gameOver;
+  useEffect(() => {
+    setTakeoverBanner(takeover);
+    return () => setTakeoverBanner(false);
+  }, [takeover]);
 
   if (!shown || state.gameOver) return null;
   const { moment } = shown;

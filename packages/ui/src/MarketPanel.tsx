@@ -22,11 +22,15 @@ import {
   sharePrice,
   sharesHeld,
   sharesOutstanding,
+  takeoverOptions,
+  takeoverTarget,
+  takeoverUnits,
   victoryChase,
 } from '@capital/core';
 import type { CompanyState, GameState } from '@capital/core';
 import { t } from './i18n';
 import './i18n/financeTr';
+import { askTakeover } from './TakeoverCard';
 import { useGame, useGameState } from './useGame';
 
 /**
@@ -54,6 +58,8 @@ export function MarketPanel(): ReactElement {
   const portfolio = portfolioValue(state, player.id);
   // Zafer için geçilmesi gereken rakip (Tur 118): satırı işaretli.
   const chaseId = victoryChase(state)?.leaderId;
+  // Bugün parasının yettiği rakip (Tur 132): Gündem'in gösterdiği satır.
+  const targetId = takeoverTarget(state)?.companyId;
 
   return (
     <div className="bourse">
@@ -65,6 +71,7 @@ export function MarketPanel(): ReactElement {
 
       <Defense state={state} />
       <Issuance state={state} />
+      <Units state={state} />
 
       <p className="muted">
         {t('finance.market.controlRule', { threshold: Math.round(CONTROL_THRESHOLD * 100) })}
@@ -74,7 +81,7 @@ export function MarketPanel(): ReactElement {
         {others
           .sort((a, b) => marketCap(state, b.id) - marketCap(state, a.id))
           .map((company) => (
-            <Listing key={company.id} company={company} state={state} chase={company.id === chaseId} />
+            <Listing key={company.id} company={company} state={state} mark={company.id === chaseId ? 'chase' : company.id === targetId ? 'target' : null} />
           ))}
       </div>
     </div>
@@ -271,7 +278,47 @@ function Issuance({ state }: { state: GameState }): ReactElement | null {
   );
 }
 
-function Listing({ company, state, chase }: { company: CompanyState; state: GameState; chase: boolean }): ReactElement {
+/**
+ * Oyuncunun kendi adıyla süren şirketleri (Tur 132). Satır özet; üç yolun
+ * rakamları kartta, düğme onu açıyor. Yaşatılan şirket sonra da katılabilir
+ * ya da satılabilir.
+ */
+function Units({ state }: { state: GameState }): ReactElement | null {
+  const { setView } = useGame();
+  const units = takeoverUnits(state);
+  if (units.length === 0) return null;
+  return (
+    <section className="bourse-row" aria-label={t('finance.market.units.title')} data-units>
+      <header className="bourse-head">
+        <span className="bourse-name">{t('finance.market.units.title')}</span>
+      </header>
+      {units.map((unit) => (
+        <div key={unit.id} className="bourse-unit" data-unit={unit.id}>
+          <span className="bourse-name">
+            <span className="chain-dot" style={{ background: unit.color }} />
+            {unit.name}
+          </span>
+          <span className="bourse-unit-facts">
+            {t('finance.market.units.facts', { buildings: unit.buildings, profit: formatMoney(takeoverOptions(state, unit.id)!.keep.profit) })}
+          </span>
+          <button
+            type="button"
+            className={unit.decided ? 'ghost' : 'primary'}
+            data-unit-open={unit.id}
+            onClick={() => {
+              setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+              askTakeover(unit.id);
+            }}
+          >
+            {unit.decided ? t('finance.market.units.change') : t('finance.market.units.decide')}
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Listing({ company, state, mark }: { company: CompanyState; state: GameState; mark: 'chase' | 'target' | null }): ReactElement {
   const { run, toast, view, setView } = useGame();
   // Gündem ya da Hedefler bu şirkete gönderdiyse satır görünür olsun; istek bir kez.
   const row = useRef<HTMLElement>(null);
@@ -346,7 +393,7 @@ function Listing({ company, state, chase }: { company: CompanyState; state: Game
   return (
     <section
       ref={row}
-      className={chase ? 'bourse-row bourse-chase' : 'bourse-row'}
+      className={mark ? 'bourse-row bourse-chase' : 'bourse-row'}
       aria-label={t('finance.market.listing.ariaLabel', { name: company.name })}
       data-company={company.id}
       data-order={order ? 'active' : undefined}
@@ -365,9 +412,14 @@ function Listing({ company, state, chase }: { company: CompanyState; state: Game
           </span>
         </span>
       </header>
-      {chase && (
+      {mark === 'chase' && (
         <p className="bourse-chase-note" data-chase-row>
           {t('finance.market.listing.chase')}
+        </p>
+      )}
+      {mark === 'target' && (
+        <p className="bourse-chase-note" data-target-row>
+          {t('finance.market.listing.target')}
         </p>
       )}
 

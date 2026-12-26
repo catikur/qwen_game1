@@ -278,7 +278,7 @@ export class CityRenderer {
   private rings = new RingPulses();
   private fireworks = new Fireworks();
   /** Bina kimliği → son çizildiği sahip ve çatı rengi; sahibi değişince renk dalgası. */
-  private buildingOwners = new Map<string, { companyId: string; accent: number }>();
+  private buildingOwners = new Map<string, { companyId: string; unit: string | undefined; accent: number }>();
   /** Bina kimliği → çatının dönmeye başladığı an (ms) ve eski renk. */
   private ownerShifts = new Map<string, { start: number; from: number }>();
   private buildingsShifting = false;
@@ -1166,23 +1166,27 @@ export class CityRenderer {
        */
       const company = state.companies[building.companyId];
       naturalColor(this.color, buildingFacade(def), tile.x, tile.y).lerp(paint(this.categoryColor, def.color), 0.18);
-      paint(this.ownerColor, company && !company.isPlayer ? company.color : this.playerAccent());
+      // Oyuncunun kendi adıyla sürdürdüğü şirket (Tur 132) rengini koruyor; katılınca oyuncununkine dönüyor.
+      const unit = building.unit ? company?.units?.[building.unit] : undefined;
+      paint(this.ownerColor, unit ? unit.color : company && !company.isPlayer ? company.color : this.playerAccent());
 
       /*
        * DEVRALMA (Tur 63): sahibi değişen binanın çatısı bir karede dönmüyor.
        * Eski renkten yenisine geçiyor; geçiş yeni sahibin genel merkezinden
        * dışa doğru bir dalga, her binada yerde bir halka. Rakibi yutan
-       * oyuncu şehrin kendi rengine boyandığını görüyor.
+       * oyuncu şehrin kendi rengine boyandığını görüyor. Tur 132'den beri
+       * dalga iki kez: devralınca halkalar oyuncunun renginde (çatılar eski
+       * renginde), şirkete katılınca çatılar da dönüyor.
        */
       const accent = this.ownerColor.getHex();
       const owner = this.buildingOwners.get(building.id);
-      if (moments && owner && owner.companyId !== building.companyId) {
+      if (moments && owner && (owner.companyId !== building.companyId || owner.unit !== building.unit)) {
         const origin = originOf(building.companyId);
         const delay = origin ? waveDelay(Math.hypot(tile.x - origin.x, tile.y - origin.y)) : 0;
-        this.ownerShifts.set(building.id, { start: now + delay * 1000, from: owner.accent });
-        this.rings.pulse(tile.x, tile.y, accent, delay);
+        if (owner.accent !== accent) this.ownerShifts.set(building.id, { start: now + delay * 1000, from: owner.accent });
+        this.rings.pulse(tile.x, tile.y, unit ? paint(this.shiftTo, this.playerAccent()).getHex() : accent, delay);
       }
-      this.buildingOwners.set(building.id, { companyId: building.companyId, accent });
+      this.buildingOwners.set(building.id, { companyId: building.companyId, unit: building.unit, accent });
       const shift = this.ownerShifts.get(building.id);
       if (shift) {
         const k = (now - shift.start) / (MOMENT.shiftSeconds * 1000);

@@ -18,6 +18,7 @@ import {
   getBuildingOnTile,
   getPlayer,
   goodShares,
+  discountLabel,
   headquarters,
   hostileRivals,
   isProject,
@@ -727,6 +728,8 @@ function BuildingDetail({ buildingId }: { buildingId: string }): ReactElement | 
   if (!def || !owner) return null;
 
   const isPlayer = owner.id === state.playerCompanyId;
+  // Devralınıp kendi adıyla süren şirketin binası (Tur 132).
+  const unit = building.unit ? owner.units?.[building.unit] : undefined;
   const ledger = building.last;
   const support =
     def.role === 'logistics' || def.role === 'research' || def.role === 'marketing' || def.role === 'energy';
@@ -740,6 +743,11 @@ function BuildingDetail({ buildingId }: { buildingId: string }): ReactElement | 
       <h3>
         <span className="buildcard-swatch" style={{ background: def.color }} /> {def.name}
       </h3>
+      {unit && (
+        <p className="owner" data-building-unit={building.unit}>
+          <span className="chain-dot" style={{ background: unit.color }} /> {t('panels.building.unit', { name: unit.name })}
+        </p>
+      )}
       {!isPlayer && (
         <p className="owner" style={{ color: owner.color }}>
           {t('panels.building.operatedBy', { owner: owner.name })}
@@ -1199,17 +1207,27 @@ function CompanyPanel(): ReactElement {
         <Stat label={t('panels.company.stat.netWorth')} value={formatMoney(player.netWorth)} />
         <Stat label={t('panels.company.stat.dailyProfit')} value={formatMoney(player.today.profit)} />
       </div>
-      {lateCostsEnabled(state) && (
-        // Geç oyun giderleri (Tur 37a): büyüdükçe neden pahalılaştığını söyleyen iki satır.
+      {(lateCostsEnabled(state) || !!player.purchaseDiscount) && (
+        // Büyüklüğün gideri (Tur 37a) ve kazancı: katılan devralmaların toplu alımı (Tur 132).
         <div className="statgrid small" data-late-costs>
-          <div className="stat" title={t('panels.company.stat.overheadTitle')}>
-            <span className="stat-label">{t('panels.company.stat.overhead')}</span>
-            <span className="stat-value">+{Math.round(overheadRate(state, player.id) * 100)}%</span>
-          </div>
-          <div className="stat" title={t('panels.company.stat.wealthTaxTitle')}>
-            <span className="stat-label">{t('panels.company.stat.wealthTax')}</span>
-            <span className="stat-value">{formatMoney(player.today.tax ?? 0)}</span>
-          </div>
+          {lateCostsEnabled(state) && (
+            <>
+              <div className="stat" title={t('panels.company.stat.overheadTitle')}>
+                <span className="stat-label">{t('panels.company.stat.overhead')}</span>
+                <span className="stat-value">+{Math.round(overheadRate(state, player.id) * 100)}%</span>
+              </div>
+              <div className="stat" title={t('panels.company.stat.wealthTaxTitle')}>
+                <span className="stat-label">{t('panels.company.stat.wealthTax')}</span>
+                <span className="stat-value">{formatMoney(player.today.tax ?? 0)}</span>
+              </div>
+            </>
+          )}
+          {player.purchaseDiscount ? (
+            <div className="stat" title={t('panels.company.stat.discountTitle')} data-purchase-discount>
+              <span className="stat-label">{t('panels.company.stat.discount')}</span>
+              <span className="stat-value">{discountLabel(player.purchaseDiscount)}</span>
+            </div>
+          ) : null}
         </div>
       )}
 

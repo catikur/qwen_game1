@@ -33,6 +33,7 @@ export { careerSummary, careerUnlockedIds, observeCareer, subscribeCareer, syncC
 export { useCareerWatch } from './useCareerWatch';
 export { Coach } from './Coach';
 export { DecisionCard, reopenDecisionCard } from './DecisionCard';
+export { TakeoverCard } from './TakeoverCard';
 export { OpportunityBubble, bubbleReward } from './OpportunityBubble';
 export { MomentBanner, MoneyTags } from './MomentLayers';
 export { moneyTagsOf, momentsBetween, snapshotOf } from './moments';

@@ -1,5 +1,11 @@
 import type { BuildingInstance, GameState } from './types';
 
+/** `a` merkez olmaya `b`den yakın mı: önce kendi binası, sonra eskisi, sonra kimliği küçük olan. */
+function before(a: BuildingInstance, b: BuildingInstance): boolean {
+  if (!a.unit !== !b.unit) return !a.unit;
+  return a.builtDay < b.builtDay || (a.builtDay === b.builtDay && a.id < b.id);
+}
+
 /**
  * Genel merkez — imparatorluğun adresi.
  *
@@ -16,19 +22,16 @@ import type { BuildingInstance, GameState } from './types';
  * Eşitlik durumunda kimlik sırasına bakılıyor: aynı günde kurulan iki
  * bina arasında sabit bir seçim olmazsa merkez her karede yer değiştirir
  * ve haritada titreşen bir işaret olurdu.
+ *
+ * Devralınıp kendi adıyla süren binalar (Tur 132) en sona kalıyor: devralma
+ * günü merkez rakibin eski dükkânına taşınmasın.
  */
 export function headquarters(state: GameState, companyId: string): BuildingInstance | null {
   let best: BuildingInstance | null = null;
 
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== companyId) continue;
-    if (
-      !best ||
-      building.builtDay < best.builtDay ||
-      (building.builtDay === best.builtDay && building.id < best.id)
-    ) {
-      best = building;
-    }
+    if (!best || before(building, best)) best = building;
   }
 
   return best;

@@ -102,6 +102,7 @@ export const panelsPlay = {
 
   // bina detayı (BuildingDetail)
   'panels.building.operatedBy': '{owner} işletiyor',
+  'panels.building.unit': 'Senin: {name} adıyla çalışıyor',
   'panels.building.ledger.upkeep': 'İşletme gideri',
   'panels.building.ledger.wages': 'Personel',
   'panels.building.ledger.dailyCost': 'Günlük gider',
@@ -253,7 +254,9 @@ export const panelsPlay = {
   'panels.company.stat.netWorth': 'Şirket değeri',
   'panels.company.stat.dailyProfit': 'Günlük kâr',
   'panels.company.stat.overhead': 'Yönetim yükü',
-  'panels.company.stat.overheadTitle': '30 binadan sonra her bina bakım ve ücreti %0,4 artırıyor (en çok %60). Büyük şirket pahalı yönetilir.',
+  'panels.company.stat.overheadTitle': '30 binadan sonra her bina bakım ve ücreti %0,4 artırıyor (en çok %60). Büyük şirket pahalı yönetilir. Kendi adıyla süren şirketlerin yükü ayrı sayılıyor.',
+  'panels.company.stat.discount': 'Toplu alım indirimi',
+  'panels.company.stat.discountTitle': 'Şirketine kattığın devralmalar bütün mağazalarında malı kalıcı olarak ucuzlattı (en çok %12).',
   'panels.company.stat.wealthTax': 'Servet vergisi/gün',
   'panels.company.stat.wealthTaxTitle': 'Kademeli, yıllık: 25 M ₺ üstü %1, 100 M ₺ üstü %2, 300 M ₺ üstü %3. Kasada yatan para erir.',
   'panels.company.breakdownTitle': 'Sektör kırılımı',

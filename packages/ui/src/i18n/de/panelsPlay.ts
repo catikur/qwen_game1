@@ -101,6 +101,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
 
   // building details (BuildingDetail)
   'panels.building.operatedBy': 'Betrieben von {owner}',
+  'panels.building.unit': 'Deins: läuft als {name}',
   'panels.building.ledger.upkeep': 'Unterhalt',
   'panels.building.ledger.wages': 'Personal',
   'panels.building.ledger.dailyCost': 'Tageskosten',
@@ -252,7 +253,9 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.company.stat.netWorth': 'Unternehmenswert',
   'panels.company.stat.dailyProfit': 'Tagesgewinn',
   'panels.company.stat.overhead': 'Gemeinkosten',
-  'panels.company.stat.overheadTitle': 'Ab 30 Gebäuden erhöht jedes weitere Gebäude Unterhalt und Löhne um 0,4\u00a0% (bis zu 60\u00a0%). Ein großes Unternehmen ist teuer im Betrieb.',
+  'panels.company.stat.overheadTitle': 'Ab 30 Gebäuden erhöht jedes weitere Gebäude Unterhalt und Löhne um 0,4\u00a0% (bis zu 60\u00a0%). Ein großes Unternehmen ist teuer im Betrieb. Unternehmen, die unter eigenem Namen laufen, zählen getrennt.',
+  'panels.company.stat.discount': 'Mengenrabatt',
+  'panels.company.stat.discountTitle': 'Die eingegliederten Übernahmen haben die Waren in allen deinen Läden dauerhaft billiger gemacht (höchstens 12\u00a0%).',
   'panels.company.stat.wealthTax': 'Vermögensteuer/Tag',
   'panels.company.stat.wealthTaxTitle': 'Progressiv, jährlich: 1\u00a0% über 25 Mio. ₺, 2\u00a0% über 100 Mio. ₺, 3\u00a0% über 300 Mio. ₺. Ungenutztes Bargeld schmilzt dahin.',
   'panels.company.breakdownTitle': 'Sektoren im Überblick',
