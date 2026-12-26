@@ -20,7 +20,7 @@
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
-//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım, SHELL_DIST: kabuk yapımı), SHOTS=<dizin> karelerin yeri.
+//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım, SHELL_DIST: kabuk yapımı, STORE_DIST: ligli kabuk), SHOTS=<dizin> karelerin yeri.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -51,6 +51,7 @@ const temp = mkdtempSync(join(tmpdir(), 'lite2-web-'));
 const DIST = process.env.DIST || join(temp, 'dist');
 const LEAGUE_DIST = process.env.LEAGUE_DIST || join(temp, 'dist-lig');
 const SHELL_DIST = process.env.SHELL_DIST || join(temp, 'dist-kabuk');
+const STORE_DIST = process.env.STORE_DIST || join(temp, 'dist-magaza');
 const KEY = 'cf-lite2';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf' };
 /** Çevrimdışı önbelleğin adı (apps/lite2-web/public/sw.js). */
@@ -371,6 +372,7 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
   const log = [];
   const phone = { context, permission, grant, vault: new Map(), scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
   const answer = {
+    'App.getInfo': () => ({ name: 'CapitalForge Lite', id: 'com.catikur.capitalforgelite', version: '0.8.0', build: '3017' }),
     'Preferences.get': ({ key }) => ({ value: phone.vault.get(key) ?? null }),
     'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
     'Preferences.remove': ({ key }) => void phone.vault.delete(key),
@@ -400,7 +402,7 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
         { name: 'App', methods: methods('minimizeApp', 'getInfo') },
         { name: 'Preferences', methods: methods('get', 'set', 'remove') },
         { name: 'Haptics', methods: methods('impact', 'notification') },
-        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel', 'removeDeliveredNotificationsById') },
+        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel', 'removeDeliveredNotificationsById', 'createChannel') },
       ],
       nativePromise: (plugin, method, options) => window.__yerel(`${plugin}.${method}`, options === undefined ? null : JSON.parse(JSON.stringify(options))),
       nativeCallback: (plugin, method, options, callback) => {
@@ -1775,6 +1777,60 @@ const SCENES = {
     await own.stop();
   },
 
+  /** Mağazaya giden yapım: kabuk ve lig birlikte. Android'de bugünkü Lite'ın üstüne kuruluyor, kaydı aynı web deposunda. */
+  async paket(scene) {
+    const league = await startLeague();
+    const own = await serve(STORE_DIST, league);
+    scene.base = own.url;
+    const phone = await nativePhone(scene, { platform: 'android' });
+    const { 'lite.league.account': _, ...keys } = OLD;
+    await phone.context.addInitScript((all) => sessionStorage.getItem('eski') ?? (Object.entries(all).forEach(([key, text]) => localStorage.setItem(key, text)), sessionStorage.setItem('eski', '1')), keys);
+    const page = await scene.page(phone.context, { save: 'uc-sehir' });
+    await page.waitForSelector('.moved');
+    scene.check(/37 yıldız/.test(await page.locator('.sheet').textContent()), 'güncellenen uygulama eski oyunun holdingini buluyor');
+    await page.keyboard.press('Escape');
+
+    // Bildirim kanalının adı telefonun ayarlarında görünüyor: oyunun dilinde.
+    const channel = () => phone.calls('LocalNotifications.createChannel').at(-1)?.options;
+    await phone.until('LocalNotifications.createChannel', 1);
+    scene.check(channel().id === 'default' && channel().name === 'Bildirimler', `bildirim kanalı: ${channel().name}`);
+
+    await openLeague(page, '[data-form="name"]');
+    await fill(page, 'name', 'Ayşe');
+    await page.waitForSelector('[data-form="create"]');
+    await fill(page, 'create', 'Mahalle');
+    await page.waitForSelector('[data-club]');
+    const club = await page.locator('[data-club]').getAttribute('data-club');
+    // iPhone'un web görünümü panoyu vermeyebiliyor.
+    await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+    await tap(page.locator('[data-club] .buttons button').first());
+    await page.locator('.toast.on', { hasText: 'Kod kopyalandı' }).first().waitFor();
+    await page.locator('[data-form="enter"] input').focus();
+    await page.keyboard.press('Control+V');
+    scene.check((await page.locator('[data-form="enter"] input').inputValue()) === club, `pano kapalıyken de kod kopyalanıyor (${club})`);
+
+    await tap(page.locator('.sheet .foot button').first());
+    await page.waitForSelector('.links a');
+    const [mail, ...pages] = await page.locator('.links a').evaluateAll((list) => list.map((a) => a.getAttribute('href')));
+    scene.check(mail.includes(encodeURIComponent('CapitalForge Lite 0.8.0 (3017) · ')), 'sorun bildiriminde paketin yapı numarası');
+    scene.check(pages.every((href) => href.startsWith('https://catikur.github.io/qwen_game1/lite/')), 'destek ve gizlilik sitedekiler');
+    await tap(page.locator('[data-choice="lang"] button', { hasText: 'Deutsch' }));
+    await phone.until('LocalNotifications.createChannel', 2);
+    scene.check(channel().name === 'Mitteilungen', `dil değişince kanal: ${channel().name}`);
+
+    // Telefon oyunu kapatırken web deposu son yazıyı kaçırdı: oyun yedekten, ayar da onunla.
+    const late = await saved(page);
+    await tap(page.locator('[data-choice="sound"] button').first());
+    await phone.state(page, false);
+    await phone.kept((text) => JSON.parse(text).settings.sound === 0);
+    await page.addInitScript(([key, text]) => sessionStorage.getItem('gec') ?? (localStorage.setItem(key, text), sessionStorage.setItem('gec', '1')), [KEY, late]);
+    await page.reload();
+    await opened(page);
+    scene.check(JSON.parse(await saved(page)).settings.sound === 0, 'kaçan son yazı yedekten geldi');
+    await own.stop();
+    league.stop();
+  },
+
   async 'kabuk-yok'(scene) {
     const page = await scene.page(await scene.context([390, 844]), { save: 'dolu' });
     const asked = await page.locator('[data-ask="notices"]').count();
@@ -1860,7 +1916,7 @@ const started = Date.now();
 mkdirSync(SHOTS, { recursive: true });
 const build = (dir, set = {}) =>
   promisify(execFile)('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_LITE2_LEAGUE: '', VITE_LITE2_SHELL: '', ...set } });
-await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, { VITE_LITE2_LEAGUE: '/lig' }), process.env.SHELL_DIST || build(SHELL_DIST, { VITE_LITE2_SHELL: '1' })]);
+await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, { VITE_LITE2_LEAGUE: '/lig' }), process.env.SHELL_DIST || build(SHELL_DIST, { VITE_LITE2_SHELL: '1' }), process.env.STORE_DIST || build(STORE_DIST, { VITE_LITE2_SHELL: '1', VITE_LITE2_LEAGUE: '/lig' })]);
 execFileSync('node', ['tools/run-node-script.mjs', 'apps/lite2-web/test/saves.ts', temp], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 const site = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

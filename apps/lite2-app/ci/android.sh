@@ -44,6 +44,8 @@ away() { ! front; }
 # Sistemin saat defterinde bekleyen bildirim. Silinenler de defterde duruyor, "Alarm{" yalnız bekleyende var.
 alarmed() { adb shell dumpsys alarm > "$LOG"; grep -A1 "Alarm{.* $BUNDLE}" "$LOG" | grep -q "localnotifications"; }
 quiet() { ! alarmed; }
+# Telefonun ayarlarında görünen kanal adı; eklenti her açılışta "Default" yazıyor, oyun kendi dilinde değiştiriyor.
+channel() { page "Capacitor.nativePromise('LocalNotifications', 'listChannels').then(({ channels }) => channels.find((one) => one.id === 'default').name)" > "$LOG"; grep -q "$1" "$LOG"; }
 # Sayfada bir ifade (deneme paketinde hata ayıklama köprüsü açık).
 page() {
   adb forward tcp:9333 "localabstract:webview_devtools_remote_$(adb shell pidof "$BUNDLE" | tr -d '\r')" > /dev/null
@@ -84,6 +86,7 @@ for locale in tr-TR en-US de-DE; do
   until_ok 60 shot "$code" || fail "$locale: karede şehir, kartlar ya da gün ışığı yok"
   echo "kare: $code"
 done
+until_ok 20 channel Mitteilungen || fail "bildirim kanalının adı oyunun dilinde değil: $(cat "$LOG")"
 
 adb shell input keyevent KEYCODE_HOME
 until_ok 20 kept || fail "ayrılınca kaydın yedeği yazılmadı"

@@ -75,6 +75,11 @@ test('Android izinleri: ağ, titreşim, bildirim; kesin alarm izni yok', () => {
   assert.deepEqual([...new Set([...mine, ...theirs])].filter((one) => !dropped.includes(one)).sort(), ['INTERNET', 'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED', 'VIBRATE', 'WAKE_LOCK']);
 });
 
+test('Android 13’ten beri telefonun ayarlarında oyunun dili: üç dil', () => {
+  assert.match(manifest, /<application[^>]*android:localeConfig="@xml\/locales_config"/);
+  assert.deepEqual(all(read('android/app/src/main/res/xml/locales_config.xml'), /<locale android:name="([\w-]+)" \/>/g), ['tr', 'en', 'de']);
+});
+
 test('iPhone: üç dil, iPhone dikey, iPad dört yön, bugünkü en eski sürüm', () => {
   assert.deepEqual(strings(plist(info, 'CFBundleLocalizations')).sort(), ['de', 'en', 'tr']);
   assert.equal(plist(info, 'ITSAppUsesNonExemptEncryption'), '<false/>');

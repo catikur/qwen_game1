@@ -6,6 +6,7 @@ import type { Session } from '../session';
 import type { Sound } from '../sound';
 import { money, tr } from '../text';
 import { Account } from './Account';
+import { toClipboard } from './clipboard';
 import { Bad, Line, Ranks, Sure, useDoing, useNow, type Doing } from './parts';
 import type { League, PrivateLeague, Sync } from './sync';
 import { LEAGUE_NAME, NAME, leagueView } from './view';
@@ -137,7 +138,7 @@ function Group({ league, now }: { league: League; now: number }) {
 }
 
 function Clubs({ list, sync, doing, say, onAsk }: { list: PrivateLeague[]; sync: Sync; doing: Doing; say: (text: string) => void; onAsk: () => void }) {
-  const copy = (code: string): void => void navigator.clipboard?.writeText(code).then(() => say(tr.league.copied), () => undefined);
+  const copy = (code: string): void => void toClipboard(code).then((done) => done && say(tr.league.copied));
   return (
     <section>
       <h2 className="part">{tr.league.clubs}</h2>
