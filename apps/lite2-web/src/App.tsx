@@ -113,7 +113,7 @@ export function App({ session, league, bell, help, old }: { session: Session; le
       const ready = made;
       if (probe === 1) requestAnimationFrame(() => requestAnimationFrame(() => setStage(ready)));
       else setStage(made);
-      if (probe === 2) setTimeout(() => (document.body.style.outline = '1px solid transparent'), 600);
+      if (probe === 2) setTimeout(() => (document.body.style.outline = '1px solid #8fd0ff'), 600);
       // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
       Object.assign(el, { stats: made.stats });
       el.addEventListener('webglcontextlost', lost);
