@@ -2060,6 +2060,52 @@ const SCENES = {
     scene.check(seen.scene && seen.light, 'gölge karşılaştırması çalışmayan ekran kartında şehir aydınlık');
   },
 
+  /**
+   * Çizim bağlamı daha sahne kurulurken kopuyor (iPhone'da ekran kartının süreci yeniden başlayınca):
+   * kurulumun başında ya da kartların resimleri çizilirken. Oyun "cihazın açamıyor" demeden bekliyor,
+   * bağlam gelince açılıyor.
+   */
+  async 'baglam-acilista'(scene) {
+    for (const at of ['basta', 'resimde']) {
+      const context = await scene.context([390, 844]);
+      await context.addInitScript((when) => {
+        const lose = (gl) => {
+          if (window.kopuk) return;
+          window.kopuk = gl.getExtension('WEBGL_lose_context');
+          window.kopuk.loseContext();
+        };
+        const real = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+          const gl = real.call(this, kind, ...rest);
+          if (/webgl/.test(kind) && when === 'basta') lose(gl);
+          return gl;
+        };
+        const copy = CanvasRenderingContext2D.prototype.drawImage;
+        CanvasRenderingContext2D.prototype.drawImage = function (image, ...rest) {
+          if (when === 'resimde' && image.className === 'scene') lose(image.getContext('webgl2'));
+          return copy.call(this, image, ...rest);
+        };
+      }, at);
+      const page = await scene.page(context, { save: 'el', ready: false, quiet: true });
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.waitForFunction(() => window.kopuk);
+      await page.waitForTimeout(400);
+      const text = await page.locator('.splash p').textContent({ timeout: 2000 }).catch(() => 'yükleme ekranı yok');
+      scene.check(/hazırlanıyor/.test(text), `${at}: bağlam yokken "${text}"`);
+      await page.evaluate(() => window.kopuk.restoreContext());
+      await page.waitForSelector('.splash', { state: 'detached', timeout: 15_000 });
+      await settled(page);
+      await still(page);
+      await scene.shot(page, at);
+      const seen = look(await page.screenshot());
+      scene.check(seen.scene && seen.light && !(await page.locator('.splash').count()), `${at}: bağlam gelince şehir açıldı`);
+      const faces = await page.locator('.card img').evaluateAll((list) => new Set(list.map((img) => img.src)).size);
+      scene.check(faces > 1, `${at}: kartların resimleri çizildi (${faces} ayrı resim)`);
+      scene.check(!errors.length, `${at}: hata yok ${errors.join(' | ')}`);
+    }
+  },
+
   async baglam(scene) {
     const page = await scene.page(await scene.context([390, 844]), { save: 'el', quiet: true });
     await page.evaluate(() => {
