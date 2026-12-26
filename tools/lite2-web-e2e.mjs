@@ -381,7 +381,8 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
   const log = [];
   const phone = { context, permission, grant, vault: new Map(), scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
   const answer = {
-    'App.getInfo': () => ({ name: 'CapitalForge Lite', id: 'com.catikur.capitalforgelite', version: '0.8.0', build: '3017' }),
+    // Yavaş telefon gibi: menü açıldığında yanıt daha gelmemiş.
+    'App.getInfo': () => new Promise((done) => setTimeout(done, 300, { name: 'CapitalForge Lite', id: 'com.catikur.capitalforgelite', version: '0.8.0', build: '3017' })),
     'Preferences.get': ({ key }) => ({ value: phone.vault.get(key) ?? null }),
     'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
     'Preferences.remove': ({ key }) => void phone.vault.delete(key),
@@ -1884,7 +1885,7 @@ const SCENES = {
     scene.check((await page.locator('[data-form="enter"] input').inputValue()) === club, `pano kapalıyken de kod kopyalanıyor (${club})`);
 
     await tap(page.locator('.sheet .foot button').first());
-    await page.waitForSelector('.links a');
+    await page.waitForSelector('.links a[href*="(3017)"]');
     const [mail, ...pages] = await page.locator('.links a').evaluateAll((list) => list.map((a) => a.getAttribute('href')));
     scene.check(mail.includes(encodeURIComponent('CapitalForge Lite 0.8.0 (3017) · ')), 'sorun bildiriminde paketin yapı numarası');
     scene.check(pages.every((href) => href.startsWith('https://catikur.github.io/qwen_game1/lite/')), 'destek ve gizlilik sitedekiler');
