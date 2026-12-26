@@ -246,6 +246,10 @@ jobs:
       matrix:
         no: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         api: [34]
+        include:
+          - { no: 11, api: 36 }
+          - { no: 12, api: 36 }
+          - { no: 13, api: 36 }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -277,9 +281,44 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: bash apps/lite2-app/ci/probe.sh "$(find paket -name app-debug.apk)" kareler 30 "$(find paket -name dolu.json)"
+          script: bash apps/lite2-app/ci/probe.sh "$(find paket -name app-debug.apk)" kareler 900 "$(find paket -name dolu.json)"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: yoklama-${{ matrix.no }}
+          path: kareler
+
+  yoklama-ios:
+    name: Yoklama iPhone · ${{ matrix.no }}
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        no: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Web paketi ve iki projeye kopyası
+        run: pnpm --filter @capital/lite2-app sync
+      - name: Derleme (simülatör)
+        working-directory: apps/lite2-app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -onlyUsePackageVersionsFromResolvedFile \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
+      - run: bash apps/lite2-app/ci/probe-ios.sh apps/lite2-app/ios/App/build/Build/Products/Debug-iphonesimulator/App.app kareler ${{ matrix.no }}
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: yoklama-ios-${{ matrix.no }}
           path: kareler
