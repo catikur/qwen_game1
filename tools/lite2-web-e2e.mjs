@@ -1660,6 +1660,27 @@ const SCENES = {
     scene.check(true, `WebGL yoksa: "${await page.locator('.splash p').textContent()}"`);
   },
 
+  /** Şehir, yükleme ekranı bir kez çizildikten sonra kuruluyor: ağır açılışta boş ekran yok, eski Android WebView'ünde şehir kayıp değil. */
+  async 'acilis-ekrani'(scene) {
+    const context = await scene.context([390, 844]);
+    await context.addInitScript(() => {
+      let shown = 0;
+      const look = () => {
+        if (document.querySelector('.splash')) shown += 1;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+        if (/webgl/.test(kind)) window.before ??= shown;
+        return real.call(this, kind, ...rest);
+      };
+    });
+    const page = await scene.page(context);
+    const before = await page.evaluate(() => window.before);
+    scene.check(before >= 2, `şehirden önce yükleme ekranı çizildi (${before} kare)`);
+  },
+
   /**
    * Bazı ekran kartları gölgenin karşılaştırmasını yapmıyor (iPhone simülatörü): hepsi
    * "gölgede" dönüyor. Oyun bunu açılışta anlayıp gölgeyi kendisi karşılaştırıyor.

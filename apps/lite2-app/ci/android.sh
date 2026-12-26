@@ -2,12 +2,14 @@
 # Emülatörde deneme paketi: üç dilde aç; ilk çizimi, sonra karede şehrin ve
 # kartların görünmesini bekle (scene.mjs). Sonra
 # köprü gerçek cihazda: ayrılınca kaydın yedeği yazılıyor, geri tuşu
-# uygulamayı kapatmadan arka plana atıyor.
-# Kullanım: apps/lite2-app/ci/android.sh <apk> <çıkış dizini> <API>
+# uygulamayı kapatmadan arka plana atıyor, holdingi olan oyuncunun bildirimi
+# arka plandayken kuruluyor, dönünce siliniyor.
+# Kullanım: apps/lite2-app/ci/android.sh <apk> <çıkış dizini> <API> <holdingli kayıt.json>
 set -euo pipefail
 APK="$1"
 OUT="$2"
 API="$3"
+SAVE="$4"
 BUNDLE=com.catikur.capitalforgelite.deneme
 ACTIVITY=com.catikur.capitalforgelite.MainActivity
 HERE="$(dirname "$0")"
@@ -29,7 +31,7 @@ fail() {
   adb logcat -d | grep -iE "Capacitor|chromium|AndroidRuntime|WebView|cr_" | tail -100 || true
   exit 1
 }
-ready() { adb logcat -d > "$LOG"; grep -q "lite2:hazır $1" "$LOG"; }
+ready() { adb logcat -d > "$LOG"; grep -q "lite2:hazır ${1:-}" "$LOG"; }
 kept() { adb shell run-as "$BUNDLE" cat shared_prefs/CapacitorStorage.xml 2>/dev/null > "$LOG"; grep -q 'name="cf-lite2"' "$LOG"; }
 shot() {
   adb exec-out screencap -p > "$OUT/android-$API-$1.png"
@@ -37,6 +39,14 @@ shot() {
 }
 front() { adb shell dumpsys activity activities > "$LOG"; grep -E "ResumedActivity" "$LOG" | grep -q "$BUNDLE"; }
 away() { ! front; }
+# Sistemin saat defterinde bekleyen bildirim. Silinenler de defterde duruyor, "Alarm{" yalnız bekleyende var.
+alarmed() { adb shell dumpsys alarm > "$LOG"; grep -A1 "Alarm{.* $BUNDLE}" "$LOG" | grep -q "localnotifications"; }
+quiet() { ! alarmed; }
+# Sayfada bir ifade (deneme paketinde hata ayıklama köprüsü açık).
+page() {
+  adb forward tcp:9333 "localabstract:webview_devtools_remote_$(adb shell pidof "$BUNDLE" | tr -d '\r')" > /dev/null
+  node "$HERE/eval.mjs" 9333 "$1"
+}
 
 adb install -r "$APK"
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName || true
@@ -59,4 +69,17 @@ sleep 2
 adb shell input keyevent KEYCODE_BACK
 until_ok 20 away || fail "geri tuşu uygulamayı arka plana atmadı"
 adb shell pidof "$BUNDLE" > /dev/null || fail "geri tuşu uygulamayı kapattı"
-echo "Android $API: üç dil, yedek ve geri tuşu tamam."
+
+adb shell am start -W -n "$BUNDLE/$ACTIVITY"
+until_ok 20 front || fail "geri tuşundan sonra uygulama öne gelmedi"
+adb shell pm grant "$BUNDLE" android.permission.POST_NOTIFICATIONS
+quiet || fail "sorulmadan bildirim kurulmuş"
+adb logcat -c
+page "(() => { const save = $(cat "$SAVE"); save.settings.notices = true; localStorage.setItem('cf-lite2', JSON.stringify(save)); location.reload(); return 1; })()"
+until_ok 120 ready || fail "holdingli kayıt açılmadı"
+adb exec-out screencap -p > "$OUT/android-$API-holding.png"
+adb shell input keyevent KEYCODE_HOME
+until_ok 30 alarmed || fail "uygulamadan ayrılınca bildirim kurulmadı"
+adb shell am start -W -n "$BUNDLE/$ACTIVITY"
+until_ok 30 quiet || fail "dönünce bildirim silinmedi"
+echo "Android $API: üç dil, yedek, geri tuşu ve bildirim tamam."

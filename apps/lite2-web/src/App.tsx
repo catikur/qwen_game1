@@ -89,27 +89,33 @@ export function App({ session, league, bell }: { session: Session; league: Kit |
   }, [stage]);
 
   // ---------------------------------------------------------------- sahne
+  // Önce yükleme ekranı bir kez çiziliyor: resimler hazırlanırken ekran boş kalmıyor. Eski Android WebView'ü (113)
+  // de ilk çiziminden önce kurulan sahneyi hiç göstermiyordu.
   useLayoutEffect(() => {
-    let made: Stage;
-    try {
-      made = createStage(canvas.current!, calm);
-    } catch {
-      setBroken('none');
-      return;
-    }
-    setFaces(made.portraits());
-    setStage(made);
     const el = canvas.current!;
-    // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
-    Object.assign(el, { stats: made.stats });
+    let made: Stage | null = null;
     const lost = (): void => setBroken('lost');
     const back = (): void => setBroken(null);
-    el.addEventListener('webglcontextlost', lost);
-    el.addEventListener('webglcontextrestored', back);
+    const open = (): void => {
+      try {
+        made = createStage(el, calm);
+      } catch {
+        setBroken('none');
+        return;
+      }
+      setFaces(made.portraits());
+      setStage(made);
+      // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
+      Object.assign(el, { stats: made.stats });
+      el.addEventListener('webglcontextlost', lost);
+      el.addEventListener('webglcontextrestored', back);
+    };
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(open)));
     return () => {
+      cancelAnimationFrame(frame);
       el.removeEventListener('webglcontextlost', lost);
       el.removeEventListener('webglcontextrestored', back);
-      made.dispose();
+      made?.dispose();
     };
   }, [calm]);
 
@@ -197,8 +203,8 @@ export function App({ session, league, bell }: { session: Session; league: Kit |
   }, [view]);
 
   useEffect(() => {
-    if (trouble) say(tr.trouble[trouble]);
-  }, [trouble, say]);
+    if (trouble && stage) say(tr.trouble[trouble]);
+  }, [trouble, say, stage]);
 
   // ---------------------------------------------------------------- hamle
   const host = useMemo<Host>(() => ({ say, float, sound, count: (ms) => setCash({ value: drawn.current?.cash ?? 0, ms: calm() ? 0 : ms }) }), [say, float, sound, calm]);
