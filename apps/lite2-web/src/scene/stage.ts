@@ -5,6 +5,7 @@
  */
 import {
   AmbientLight,
+  BasicShadowMap,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -33,6 +34,7 @@ import { night, skin } from './bake';
 import { FAMILY_COLOR, building, flagpole, offerSign, parcel, rivalBuilding, truck } from './buildings';
 import { HEIGHT, ground } from './ground';
 import { Clock } from './clock';
+import { comparesDepth } from './shadows';
 
 export interface Insets {
   top: number;
@@ -84,7 +86,9 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+  // Kendisi karşılaştırmayan kartta kenarı keskin gölge: şehir karanlıkta kalmasın.
+  renderer.shadowMap.type = comparesDepth(renderer.getContext() as WebGL2RenderingContext) ? PCFShadowMap : BasicShadowMap;
+  renderer.resetState();
   renderer.shadowMap.autoUpdate = false;
   const scene = new Scene();
   const fog = new Fog('#cfeeff', 1, 2);

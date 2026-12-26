@@ -47,7 +47,7 @@ for locale in tr-TR en-US de-DE; do
   adb logcat -c
   adb shell am start -W -n "$BUNDLE/$ACTIVITY"
   until_ok 120 ready "$code" || fail "$locale: ilk çizim gelmedi"
-  until_ok 60 shot "$code" || fail "$locale: karede şehir ya da kartlar yok"
+  until_ok 60 shot "$code" || fail "$locale: karede şehir, kartlar ya da gün ışığı yok"
   echo "kare: $code"
 done
 

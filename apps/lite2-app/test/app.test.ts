@@ -137,14 +137,16 @@ function picture(width: number, height: number, color: (y: number, x: number) =>
   return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.from(rows))), chunk('IEND', Buffer.alloc(0))]);
 }
 test('CI’ın kare denetimi: boş gök ve sahnesiz panel geçmiyor, şehir ve kartlar geçiyor', () => {
-  const [sky, grass, paper] = [[190, 230, 255], [138, 214, 108], [252, 253, 255]];
+  const [sky, grass, paper, dusk] = [[190, 230, 255], [138, 214, 108], [252, 253, 255], [100, 153, 50]];
   const shot = (parts: number[][], alpha = false) => look(picture(60, 90, (y) => [...parts[Math.floor((y / 90) * parts.length)]!, ...(alpha ? [255] : [])]));
-  assert.deepEqual(shot([sky!, sky!, sky!]), { scene: false, panel: false });
-  assert.deepEqual(shot([sky!, sky!, paper!]), { scene: false, panel: true });
-  assert.deepEqual(shot([sky!, grass!, grass!], true), { scene: true, panel: false });
-  assert.deepEqual(shot([sky!, grass!, paper!], true), { scene: true, panel: true });
+  assert.deepEqual(shot([sky!, sky!, sky!]), { scene: false, panel: false, light: false });
+  assert.deepEqual(shot([sky!, sky!, paper!]), { scene: false, panel: true, light: false });
+  assert.deepEqual(shot([sky!, grass!, grass!], true), { scene: true, panel: false, light: true });
+  assert.deepEqual(shot([sky!, grass!, paper!], true), { scene: true, panel: true, light: true });
+  // Gölge karşılaştırması çalışmayan ekran kartında şehrin tamamı gölgede kalıyordu.
+  assert.deepEqual(shot([sky!, dusk!, paper!], true), { scene: true, panel: true, light: false });
   // iPad: panel ortada, ekranın yarısı kadar geniş ve altta kısa bir şerit.
-  assert.deepEqual(look(picture(100, 130, (y, x) => (y > 107 && x > 24 && x < 76 ? paper! : grass!))), { scene: true, panel: true });
+  assert.deepEqual(look(picture(100, 130, (y, x) => (y > 107 && x > 24 && x < 76 ? paper! : grass!))), { scene: true, panel: true, light: true });
 });
 
 test('kabuğun şablonundan kalan resim ve örnek test yok', () => {

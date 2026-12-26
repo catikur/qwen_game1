@@ -27,6 +27,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
+import { look } from '../apps/lite2-app/ci/scene.mjs';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -1622,6 +1623,26 @@ const SCENES = {
     await page.waitForFunction(() => /tarayıcı|3B|grafik/i.test(document.querySelector('.splash p')?.textContent ?? ''));
     await scene.shot(page, 'mesaj');
     scene.check(true, `WebGL yoksa: "${await page.locator('.splash p').textContent()}"`);
+  },
+
+  /**
+   * Bazı ekran kartları gölgenin karşılaştırmasını yapmıyor (iPhone simülatörü): hepsi
+   * "gölgede" dönüyor. Oyun bunu açılışta anlayıp gölgeyi kendisi karşılaştırıyor.
+   */
+  async golge(scene) {
+    const context = await scene.context([390, 844]);
+    await context.addInitScript(() => {
+      const real = WebGL2RenderingContext.prototype.texParameteri;
+      WebGL2RenderingContext.prototype.texParameteri = function (target, name, value) {
+        return real.call(this, target, name, name === this.TEXTURE_COMPARE_FUNC ? this.NEVER : value);
+      };
+    });
+    const page = await scene.page(context, { save: 'el' });
+    await settled(page);
+    await still(page);
+    await scene.shot(page, 'karsilastirma-yok');
+    const seen = look(await page.screenshot());
+    scene.check(seen.scene && seen.light, 'gölge karşılaştırması çalışmayan ekran kartında şehir aydınlık');
   },
 
   async baglam(scene) {

@@ -1,7 +1,7 @@
-// Ekran görüntüsünde oyuncunun gördüğü: çizilmiş şehir (çimen) ve altta kart
-// paneli. Yavaş ekran kartında sayfa "hazır" dedikten sonra da sahne birkaç
+// Ekran görüntüsünde oyuncunun gördüğü: çizilmiş şehir (çimen), altta kart
+// paneli ve gündüz ışığı. Yavaş ekran kartında sayfa "hazır" dedikten sonra da sahne birkaç
 // saniye boş kalabiliyor; konsoldaki işaret bunu göstermiyor.
-// Kullanım: node apps/lite2-app/ci/scene.mjs <kare.png> (ikisi de varsa 0)
+// Kullanım: node apps/lite2-app/ci/scene.mjs <kare.png> (üçü de varsa 0)
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 
@@ -51,8 +51,12 @@ export function look(file) {
       }
     return seen / all;
   };
+  const grass = (r, g, b) => g > r + 15 && g > b + 40;
+  const scene = share(0.1, 0.9, 0, 1, grass) > 0.12;
   return {
-    scene: share(0.1, 0.9, 0, 1, (r, g, b) => g > r + 15 && g > b + 40) > 0.12,
+    scene,
+    // Gündüz çimenin yeşili ~205; bütün şehir gölgede kalınca ~153 (iPhone simülatörü, Tur 129).
+    light: scene && share(0.25, 0.5, 0.2, 0.8, (r, g, b) => grass(r, g, b) && g > 180) > 0.5 * share(0.25, 0.5, 0.2, 0.8, grass),
     // iPad'de panel ortada ve ekrandan dar: yalnız ortadaki şeride bakılıyor.
     panel: share(0.84, 0.96, 0.3, 0.7, (r, g, b) => Math.min(r, g, b) > 228) > 0.3,
   };
@@ -60,6 +64,6 @@ export function look(file) {
 
 if (process.argv[1]?.endsWith('scene.mjs')) {
   const seen = look(readFileSync(process.argv[2]));
-  console.log(`şehir: ${seen.scene ? 'var' : 'yok'}, kartlar: ${seen.panel ? 'var' : 'yok'}`);
-  process.exit(seen.scene && seen.panel ? 0 : 1);
+  console.log(`şehir: ${seen.scene ? 'var' : 'yok'}, kartlar: ${seen.panel ? 'var' : 'yok'}, ışık: ${seen.light ? 'var' : 'yok'}`);
+  process.exit(seen.scene && seen.panel && seen.light ? 0 : 1);
 }

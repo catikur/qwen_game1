@@ -72,7 +72,7 @@ for NAME in iphone ipad; do
       start "$code"
     fi
     until_ok 120 ready "$code" || fail "$code: ilk çizim gelmedi"
-    until_ok 60 shot "$code" || fail "$code: karede şehir ya da kartlar yok"
+    until_ok 60 shot "$code" || fail "$code: karede şehir, kartlar ya da gün ışığı yok"
     echo "kare: $NAME $code"
   done
   xcrun simctl launch "$UDID" com.apple.Preferences
