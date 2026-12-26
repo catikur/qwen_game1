@@ -362,3 +362,7 @@ div:has(> .veil.full) ~ .toast { top: auto; bottom: calc(5rem + var(--safe-b)); 
 .choice.row.plain > strong, .choice.row.plain > span:not(.face, .badge) { grid-column: 1; }
 .choice.row.plain > button, .choice.row.plain > em { grid-column: 2; }
 .tabs button { padding: 0 2px; }
+/* Bildirim sorusu: holdingde bir kez. */
+.bell { margin: 10px 0 12px; border-radius: 18px; padding: 10px 14px 12px; background: var(--good-fill); color: var(--good); font-weight: 800; }
+.bell .buttons { margin-top: 8px; }
+.bell .buttons button { min-height: 44px; color: var(--ink); background: var(--page); }

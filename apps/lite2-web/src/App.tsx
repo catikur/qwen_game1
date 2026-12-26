@@ -12,6 +12,7 @@ import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
+import type { Shell } from './shell';
 import type { Session } from './session';
 import { rivalLine, show, type Host } from './show';
 import { buzz, play as playSound, unlock, type Sound } from './sound';
@@ -22,7 +23,7 @@ const beside = matchMedia('(orientation: landscape) and (max-height: 560px)');
 /** Parmak kartın üstünü örtüyor: sürüklenen kart parmağın bu kadar yukarısındaki arsaya bakıyor. */
 const LIFT = 58;
 
-export function App({ session, league }: { session: Session; league: Kit | null }) {
+export function App({ session, league, bell }: { session: Session; league: Kit | null; bell?: Shell['notices'] | undefined }) {
   useSyncExternalStore(session.subscribe, () => session.stamp);
   const { game, settings, trouble } = session;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -399,7 +400,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
   /** Dönüş olayı holdingin; haftanın şehrindeyken bekliyor. */
   const event = session.seat === 'holding' && holding.event;
   const desk = (inCity: boolean): ReactNode => (
-    <HoldingPage session={session} faces={faces} inCity={inCity} league={league} door={door} onClose={() => (setOffice(false), setDoor(null))} onMenu={() => setMenu(true)} onNew={asked} sound={sound} say={say} onStale={stale} />
+    <HoldingPage session={session} bell={bell} faces={faces} inCity={inCity} league={league} door={door} onClose={() => (setOffice(false), setDoor(null))} onMenu={() => setMenu(true)} onNew={asked} sound={sound} say={say} onStale={stale} />
   );
   const page =
     !ready || (!view && game) ? null
@@ -443,7 +444,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
         </div>
       )}
       {page && <div inert={menu}>{page}</div>}
-      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} onBring={league ? () => setBring(true) : undefined} />}
+      {menu && <Menu session={session} bell={bell} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} onBring={league ? () => setBring(true) : undefined} />}
       {drag && <div className={drag.bad ? 'drag bad' : 'drag'} style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -230%)` }}>{drag.text}</div>}
       <div className={toast ? 'toast on' : 'toast'} role="status">{toast}</div>
       {!stage && <div className="splash"><h1>{tr.title}</h1><p>{broken === 'none' ? tr.noScene : tr.loading}</p></div>}

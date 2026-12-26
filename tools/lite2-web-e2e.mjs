@@ -344,8 +344,8 @@ async function passThrough(page) {
  * Sahte telefon: `@capacitor/core`'un yerel köprüsünü (`window.Capacitor`) sayfadan önce kuruyor;
  * çağrılar burada işleniyor. Uygulamanın deposu tarayıcınınkinden ayrı duruyor.
  */
-async function nativePhone(scene, { platform, permission = 'prompt', grant = true }) {
-  const context = await scene.context([390, 844]);
+async function nativePhone(scene, { platform, permission = 'prompt', grant = true, size = [390, 844] }) {
+  const context = await scene.context(size);
   const log = [];
   const phone = { context, permission, grant, vault: new Map(), scheduled: [], calls: (name) => log.filter((call) => call.name === name) };
   const answer = {
@@ -392,6 +392,7 @@ async function nativePhone(scene, { platform, permission = 'prompt', grant = tru
     back: (page) => fire(page, 'App.backButton', { canGoBack: false }),
     state: (page, isActive) => fire(page, 'App.appStateChange', { isActive }),
     until: (name, times) => wait(name, () => phone.calls(name).length >= times),
+    empty: () => wait('bildirimlerin silinmesi', () => !phone.scheduled.length),
     kept: (good) => wait('yedek', () => phone.vault.has(KEY) && good(phone.vault.get(KEY))),
   });
 }
@@ -1520,6 +1521,69 @@ const SCENES = {
     scene.check(JSON.parse(await saved(page)).holding.capital === holding.capital, `silinen depo yedekten geldi (${holding.cities.length} şehir, ${holding.capital} sermaye)`);
     scene.check(!(await page.evaluate(() => navigator.serviceWorker?.getRegistrations().then((all) => all.length))), 'hizmet çalışanı kurulmuyor');
 
+    // Bildirim: bir kez soruluyor; kurulan ayrılırken, silinen dönünce.
+    await page.waitForSelector('[data-ask="notices"]');
+    await audit(scene, page, 'bildirim sorusu');
+    await scene.shot(page, 'bildirim-sorusu');
+    await tap(page.locator('[data-ask="notices"] button').first());
+    await page.waitForSelector('[data-ask="notices"]', { state: 'detached' });
+    await phone.state(page, false);
+    await phone.until('LocalNotifications.schedule', 1);
+    const [notice] = phone.scheduled;
+    scene.check(phone.scheduled.length === 1 && notice.id === 1 && /sermaye seni bekliyor/.test(notice.body) && Date.parse(notice.schedule.at) > Date.now(), `izin verince ayrılırken bir bildirim kuruluyor (${notice.title}: ${notice.body})`);
+    await phone.state(page, true);
+    await phone.empty();
+    scene.check(true, 'dönünce siliniyor');
+    await tap(page.locator('.sheet .foot button'));
+    await tap(page.locator('[data-choice="notices"] button').first());
+    await phone.state(page, false);
+    const before = phone.calls('LocalNotifications.schedule').length;
+    await new Promise((done) => setTimeout(done, 400));
+    scene.check(phone.calls('LocalNotifications.schedule').length === before && !phone.scheduled.length, 'menüden kapatınca kurulmuyor');
+
+    const strict = await nativePhone(scene, { platform: 'android', grant: false });
+    const denied = await scene.page(strict.context, { save: 'dolu' });
+    await tap(denied.locator('[data-ask="notices"] button').first());
+    await denied.waitForSelector('[data-ask="notices"]', { state: 'detached' });
+    await tap(denied.locator('.sheet .foot button'));
+    const setting = denied.locator('[data-choice="notices"]');
+    await denied.locator('.sheet [role="status"]', { hasText: 'ayarlarından izin ver' }).waitFor();
+    const off = async () => (await setting.locator('button').first().getAttribute('aria-pressed')) === 'true';
+    scene.check(await off(), 'izin verilmezse ayar kapalı, menü nedenini yazıyor');
+    await audit(scene, denied, 'izin yok');
+    await scene.shot(denied, 'izin-yok');
+    await tap(setting.locator('button').last());
+    await strict.until('LocalNotifications.requestPermissions', 2);
+    scene.check(await off(), 'açmaya çalışınca da kapalı kalıyor');
+    // Telefonun ayarlarından izin verince açılıyor; sonra oradan kapatılırsa menü de kapalı gösteriyor.
+    strict.permission = 'granted';
+    strict.grant = true;
+    await tap(setting.locator('button').last());
+    await denied.waitForFunction(() => document.querySelector('[data-choice="notices"] button:last-child').getAttribute('aria-pressed') === 'true');
+    strict.permission = 'denied';
+    await tap(denied.locator('.sheet .main').last());
+    await tap(denied.locator('.sheet .foot button'));
+    await denied.waitForFunction(() => document.querySelector('[data-choice="notices"] button').getAttribute('aria-pressed') === 'true');
+    scene.check(true, 'izin telefonun ayarlarından geri alınınca menü kapalı gösteriyor');
+
+    // Soru ve ayarın yazısı üç dilde, 360 px'te en büyük yazıyla sığıyor.
+    const narrow = await nativePhone(scene, { platform: 'android', permission: 'denied', size: [360, 740] });
+    const thin = await scene.page(narrow.context);
+    const wrong = [];
+    for (const code of ['tr', 'en', 'de']) {
+      await reopen(thin, 'dolu', { lang: code, text: 2 });
+      const look = async (tag) => wrong.push(...(await flaws(thin)).map((flaw) => `${code} ${tag}: ${flaw}`), ...(await misread(thin, code)).map((line) => `${code} ${tag}: ${line}`));
+      await thin.waitForSelector('[data-ask="notices"]');
+      await look('soru');
+      await scene.shot(thin, `soru-${code}`);
+      await tap(thin.locator('.sheet .foot button'));
+      await thin.locator('.sheet [role="status"]').scrollIntoViewIfNeeded();
+      await look('ayar');
+      await scene.shot(thin, `ayar-${code}`);
+    }
+    if (wrong.length) throw new Error(wrong.join('; '));
+    scene.check(true, 'soru ve ayar üç dilde, 360 px ve en büyük yazıyla sığıyor');
+
     // iPhone'da titreşim Haptics'ten.
     const iphone = await nativePhone(scene, { platform: 'ios' });
     const small = await scene.page(iphone.context);
@@ -1533,6 +1597,13 @@ const SCENES = {
     const web = readdirSync(join(DIST, 'assets')).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DIST, 'assets', file), 'utf8')).join('');
     scene.check(!/apacitor|minimizeApp|LocalNotifications/.test(web), 'web yapımında kabuğun kodu yok');
     await own.stop();
+  },
+
+  async 'kabuk-yok'(scene) {
+    const page = await scene.page(await scene.context([390, 844]), { save: 'dolu' });
+    const asked = await page.locator('[data-ask="notices"]').count();
+    await tap(page.locator('.sheet .foot button'));
+    scene.check(!asked && !(await page.locator('[data-choice="notices"]').count()), "web'de bildirim sorusu ve ayarı yok");
   },
 
   async 'webgl-yok'(scene) {

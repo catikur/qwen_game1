@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ACCOUNT, Keeper, SAVE, restore } from './keep';
 import type { Kit } from './league';
+import { noticePlan, type Notice } from './notices';
 import { Session } from './session';
 import { setBuzzer } from './sound';
 import { deviceLang, lang, setLang, tr } from './text';
@@ -57,15 +58,30 @@ if (__LITE2_SHELL__ && shell) {
   setBuzzer(shell.buzz);
   // Geri tuşu Escape gibi: en üstteki sayfa ya da seçim kapandıysa tuşu yutmuş oluyor.
   shell.onBack(() => !([...document.querySelectorAll('.sheet')].at(-1) ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+  const { notices } = shell;
+  const ring = (list: Notice[]): void => void notices.set(list).catch(() => undefined);
+  // Dönen oyuncuya eski haber gelmesin; uygulama kapatılıp açıldıysa da.
+  ring([]);
   shell.onState((active) => {
-    if (active) return session.back();
+    if (active) {
+      ring([]);
+      return session.back();
+    }
     session.touch();
     void keeper?.save();
+    if (!session.settings.notices) return;
+    const { league = null } = kit?.sync.state ?? {};
+    const joined = league && kit?.sync.api.account?.name ? { endsAt: league.endsAt, dayEndsAt: league.dayEndsAt, played: league.today === 'done' } : null;
+    ring(noticePlan({ holding: session.holding, league: joined }, Date.now()));
   });
 }
 
 const root = createRoot(document.getElementById('root')!);
-const draw = (league: Kit | null): void => root.render(<App session={session} league={league} />);
+let kit: Kit | null = null;
+const draw = (league: Kit | null): void => {
+  kit = league;
+  root.render(<App session={session} league={league} bell={shell?.notices} />);
+};
 draw(null);
 // Lig ayrı parça; adres verilmemiş yapımda (Pages, geçişe kadar) hiç yok: sekme de istek de.
 if (__LITE2_LEAGUE__) {

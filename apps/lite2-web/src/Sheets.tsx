@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { BUILDINGS, dealPreview, dividend, idlePlan, own, paperOdds, result, rivalRate, saleCapital, sizeOf, specPreview, specsOf, stepGain, supplyOf, type Game, type Move } from '@capital/lite2-model';
 import { Coin, Star } from './icons';
 import { lesson } from './lesson';
+import { NoticeSetting } from './Notices';
 import type { Session, Settings } from './session';
+import type { Shell } from './shell';
 import { canBuzz } from './sound';
 import { LANGS, LANG_NAMES, count, lang, money, signed, tr } from './text';
 
@@ -150,7 +152,7 @@ export function Sale({ g, onNext }: { g: Game; onNext: () => void }) {
 }
 
 /** `langs`: seçeneklerin kendi dili (ekran okuyucu doğru okusun). */
-function Choice<T extends number>({ id, label, options, langs, value, onPick }: { id: string; label: string; options: readonly string[]; langs?: readonly string[]; value: T; onPick: (value: T) => void }) {
+export function Choice<T extends number>({ id, label, options, langs, value, onPick }: { id: string; label: string; options: readonly string[]; langs?: readonly string[]; value: T; onPick: (value: T) => void }) {
   return (
     <fieldset className="pickone" data-choice={id}>
       <legend>{label}</legend>
@@ -175,7 +177,7 @@ export function Lesson({ text, onAsk, onSkip }: { text: string; onAsk: () => voi
 }
 
 /** `onBring`: lig varken, hiç satışı olmayan cihaza oyunu öbüründen getirmek. */
-export function Menu({ session, onClose, onSet, onAsk, onHolding, onBring }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void; onBring?: () => void }) {
+export function Menu({ session, bell, onClose, onSet, onAsk, onHolding, onBring }: { session: Session; bell?: Shell['notices'] | undefined; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void; onBring?: () => void }) {
   const [sure, setSure] = useState<'restart' | 'skip' | null>(null);
   const ask = (what: 'restart' | 'skip') => (): void => {
     onAsk();
@@ -206,6 +208,7 @@ export function Menu({ session, onClose, onSet, onAsk, onHolding, onBring }: { s
       <Choice id="palette" label={tr.palette} options={[tr.off, tr.on]} value={settings.palette ? 1 : 0} onPick={(on) => onSet({ palette: on === 1 })} />
       <Choice id="calm" label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
       {canBuzz() && <Choice id="buzz" label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
+      {bell && <NoticeSetting bell={bell} value={settings.notices} onSet={onSet} />}
       <div className="buttons stack">
         {race && <button data-league="" onClick={leave(() => session.sit('holding'))}>{tr.league.back}</button>}
         {onBring && !session.sold.length && <button data-bring="" onClick={leave(onBring)}>{tr.league.bring}</button>}

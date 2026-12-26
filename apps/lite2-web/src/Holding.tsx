@@ -33,7 +33,9 @@ import { MiniCity } from './mini';
 import { FAMILY_COLOR } from './scene/buildings';
 import { portraitKey } from './scene/stage';
 import type { Session } from './session';
+import { NoticeAsk } from './Notices';
 import { Sheet } from './Sheets';
+import type { Shell } from './shell';
 import type { Sound } from './sound';
 import { count, tr } from './text';
 
@@ -293,7 +295,7 @@ export type Tab = (typeof TABS)[number];
  * dönüyor. `onNew` yeni bir sayfanın açıldığını söylüyor (quiet.ts). `league`
  * yoksa Lig sekmesi de yok; `door` açılışta görünecek sekme.
  */
-export function HoldingPage({ session, faces, inCity, league, door, onClose, onMenu, onNew, sound, say, onStale }: { session: Session; faces: Map<string, string>; inCity: boolean; league: Kit | null; door: Tab | null; onClose: () => void; onMenu: () => void; onNew: () => void; sound: (name: Sound) => void; say: (text: string) => void; onStale: () => void }) {
+export function HoldingPage({ session, bell, faces, inCity, league, door, onClose, onMenu, onNew, sound, say, onStale }: { session: Session; bell?: Shell['notices'] | undefined; faces: Map<string, string>; inCity: boolean; league: Kit | null; door: Tab | null; onClose: () => void; onMenu: () => void; onNew: () => void; sound: (name: Sound) => void; say: (text: string) => void; onStale: () => void }) {
   const [tab, setTab] = useState<Tab>((league && door) || (inCity ? 'atlas' : 'next'));
   const [seed, setSeed] = useState<number | null>(null);
   const h = session.holding;
@@ -352,6 +354,7 @@ export function HoldingPage({ session, faces, inCity, league, door, onClose, onM
           </div>
         </div>
       )}
+      {bell && h.cities.length > 0 && session.settings.notices === null && <NoticeAsk bell={bell} onSet={(patch) => session.set(patch)} say={say} />}
       <div id="tab" role={h.cities.length ? 'tabpanel' : undefined} aria-labelledby={h.cities.length ? `tab-${tab}` : undefined}>{body[tab]()}</div>
       <div className="buttons foot"><button onClick={inCity ? onClose : onMenu}>{inCity ? tr.backToCity : tr.menu}</button></div>
     </Sheet>

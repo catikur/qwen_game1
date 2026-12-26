@@ -49,6 +49,15 @@ function feel(sound: Sound): void {
   else quietly(Haptics.impact({ style: kind as ImpactStyle }));
 }
 
+/** Kurma ve silme sırayla: hızla dönen oyuncunun silmesi, süren kurmanın önüne geçmesin. */
+let last: Promise<void> = Promise.resolve();
+async function schedule(list: readonly Notice[]): Promise<void> {
+  await LocalNotifications.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) });
+  // İzin telefonun ayarlarından geri alınmış olabilir.
+  if (!list.length || (await LocalNotifications.checkPermissions()).display !== 'granted') return;
+  await LocalNotifications.schedule({ notifications: list.map(({ id, at, title, body }) => ({ id: IDS[id], title, body, schedule: { at: new Date(at) } })) });
+}
+
 /** Tarayıcıda (paketin yapımı orada da açılıyor) null. */
 export function openShell(): Shell | null {
   const platform = Capacitor.getPlatform();
@@ -69,10 +78,7 @@ export function openShell(): Shell | null {
         return display === 'granted' || display === 'denied' ? display : 'prompt';
       },
       ask: async () => (await LocalNotifications.requestPermissions()).display === 'granted',
-      async set(list) {
-        await LocalNotifications.cancel({ notifications: Object.values(IDS).map((id) => ({ id })) });
-        if (list.length) await LocalNotifications.schedule({ notifications: list.map(({ id, at, title, body }) => ({ id: IDS[id], title, body, schedule: { at: new Date(at) } })) });
-      },
+      set: (list) => (last = last.catch(() => undefined).then(() => schedule(list))),
     },
   };
 }
