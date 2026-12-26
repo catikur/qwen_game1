@@ -1,5 +1,5 @@
 /** Şehirler arası: sermaye, sıradaki şehir, harita, yatırım, ustalar; usta seçimi, şehre hazırlık ve dönüş. */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import {
   CHAINS,
   EVENTS,
@@ -328,14 +328,24 @@ export function HoldingPage({ session, faces, inCity, league, door, onClose, onM
     masters: () => <Masters h={h} />,
     league: () => league && <league.Page sync={league.sync} session={session} say={say} sound={sound} onAsk={onNew} />,
   };
+  /** Oklar, Home ve End: seçim odakla birlikte gidiyor; Tab listeyi tek durakta geçiyor. */
+  const walk = (e: KeyboardEvent<HTMLDivElement>): void => {
+    const now = tabs.indexOf(tab);
+    const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: -1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = tabs.at(to % tabs.length)!;
+    setTab(next);
+    e.currentTarget.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus();
+  };
   return (
     <Sheet title={h.cities.length ? tr.holding : tr.chooseCity} aside={h.cities.length ? tr.citiesSold(h.cities.length) : tr.cityNo(session.no)} tone="full" onClose={inCity ? onClose : undefined}>
       {h.cities.length > 0 && (
         <div className="desk">
           <Fund session={session} onCollect={collect} />
-          <div className="tabs" role="tablist" aria-label={tr.holding}>
+          <div className="tabs" role="tablist" aria-label={tr.holding} onKeyDown={walk}>
             {tabs.map((id) => (
-              <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="tab" data-tab={id} aria-label={id === 'invest' && ready > 0 ? `${tr.tabs.invest}, ${tr.readyLabel(ready)}` : undefined} onClick={() => (sound('tap'), setTab(id))}>
+              <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="tab" tabIndex={tab === id ? 0 : -1} data-tab={id} aria-label={id === 'invest' && ready > 0 ? `${tr.tabs.invest}, ${tr.readyLabel(ready)}` : undefined} onClick={() => (sound('tap'), setTab(id))}>
                 {tr.tabs[id]}{id === 'invest' && ready > 0 && <b>{ready}</b>}
               </button>
             ))}

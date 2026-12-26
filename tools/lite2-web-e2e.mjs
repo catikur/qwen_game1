@@ -11,6 +11,7 @@
 // holdingin sayfaları, saatler sonra dönüş, 6×6 büyükşehir. Lig ikinci bir
 // yapımda (`VITE_LITE2_LEAGUE`), yerel lig sunucusuyla: haftanın şehri, özel
 // lig, taşıma kodu, kopan bağlantı; ligsiz yapımda sekmenin olmadığı.
+// Erişilebilirlik: sekmelerde oklar, renk körlüğü paleti.
 // İngilizce ve Almanca bütün duraklar (taşma ve Türkçe kalmış yazı), dil seçimi.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
@@ -1120,6 +1121,41 @@ const SCENES = {
       await scene.shot(other, `buyuk-${save}`);
     }
     scene.check(true, 'gazete, gece ve satış da en büyük yazıda taşmıyor');
+  },
+
+  async erisim(scene) {
+    const page = await scene.page(await scene.context([360, 640]), { save: 'dolu' });
+    await page.waitForSelector('[role="tablist"]');
+    const at = () => page.evaluate(() => [document.activeElement.dataset.tab, document.querySelector('[data-tab][aria-selected="true"]').dataset.tab, [...document.querySelectorAll('[data-tab]')].filter((el) => el.tabIndex === 0).length].join());
+    await page.locator('[data-tab][aria-selected="true"]').focus();
+    const seen = [await at()];
+    for (const key of ['ArrowRight', 'End', 'ArrowRight', 'ArrowLeft', 'Home']) {
+      await page.keyboard.press(key);
+      seen.push(await at());
+    }
+    scene.check(seen.join(' ') === 'next,next,1 atlas,atlas,1 masters,masters,1 next,next,1 masters,masters,1 next,next,1', `sekmelerde oklar, Home ve End odağı ve seçimi taşıyor, tek Tab durağı (${seen.join(' ')})`);
+
+    await reopen(page, 'el', {});
+    const good = () => page.evaluate(() => [document.documentElement.dataset.palette, getComputedStyle(document.querySelector('.cash')).color].join(' '));
+    const before = await good();
+    await tap(page.locator('.round'));
+    const nameless = await page.$$eval('.pickone', (all) => all.filter((set) => !set.querySelector('legend')?.textContent.trim() || set.querySelectorAll('[aria-pressed="true"]').length !== 1).length);
+    scene.check(!nameless && (await page.locator('.pickone').count()) >= 6, 'menüdeki her seçenek kümesinin adı ve tek seçilisi var');
+    await tap(page.locator('[data-choice="palette"] button').last());
+    await tap(page.locator('.sheet .main'));
+    const after = await good();
+    scene.check(before.startsWith('0 ') && after.startsWith('1 ') && before !== after, `palet renkleri değiştiriyor (${before} → ${after})`);
+    for (let n = 0; n < 3; n++) {
+      await tap(page.locator('.card').nth(n));
+      await tapLot(page, Number(await page.locator('[data-lot][data-mark]').first().getAttribute('data-lot')));
+      await scene.shot(page, `palet-${n}`);
+      await tap(page.locator('.panel .buttons button').first());
+    }
+    await page.reload();
+    await opened(page);
+    scene.check((await good()) === after, 'yenileyince de');
+    await reopen(page, 'satis', { palette: true });
+    await scene.shot(page, 'palet-satis');
   },
 
   async yatik(scene) {

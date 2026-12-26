@@ -599,6 +599,7 @@ export const german: Text = {
   language: 'Sprache',
   textSize: 'Schriftgröße',
   textSizes: ['Normal', 'Groß', 'Sehr groß'],
+  palette: 'Farben für Farbfehlsichtige',
   calm: 'Weniger Bewegung',
   buzz: 'Vibration',
   on: 'An',

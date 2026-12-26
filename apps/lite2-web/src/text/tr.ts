@@ -622,6 +622,7 @@ export const turkish = {
   language: 'Dil',
   textSize: 'Yazı boyu',
   textSizes: ['Normal', 'Büyük', 'En büyük'],
+  palette: 'Renk körlüğüne uygun renkler',
   calm: 'Hareketi azalt',
   buzz: 'Titreşim',
   on: 'Açık',

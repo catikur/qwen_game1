@@ -597,6 +597,7 @@ export const english: Text = {
   language: 'Language',
   textSize: 'Text size',
   textSizes: ['Normal', 'Large', 'Largest'],
+  palette: 'Color-blind friendly colors',
   calm: 'Reduce motion',
   buzz: 'Vibration',
   on: 'On',

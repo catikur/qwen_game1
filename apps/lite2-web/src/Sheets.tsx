@@ -197,6 +197,7 @@ export function Menu({ session, onClose, onSet, onAsk, onHolding, onBring }: { s
       <Choice id="sound" label={tr.sound} options={tr.soundLevels} value={settings.sound} onPick={(sound) => onSet({ sound })} />
       <Choice id="lang" label={tr.language} options={LANGS.map((one) => LANG_NAMES[one])} langs={LANGS} value={LANGS.indexOf(lang())} onPick={(n) => onSet({ lang: LANGS[n] })} />
       <Choice id="text" label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
+      <Choice id="palette" label={tr.palette} options={[tr.off, tr.on]} value={settings.palette ? 1 : 0} onPick={(on) => onSet({ palette: on === 1 })} />
       <Choice id="calm" label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
       {canBuzz() && <Choice id="buzz" label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
       <div className="buttons stack">

@@ -184,7 +184,9 @@ export function App({ session, league }: { session: Session; league: Kit | null 
     const root = document.documentElement;
     root.dataset.text = String(settings.text);
     root.dataset.calm = String(calm());
-  }, [settings, calm]);
+    root.dataset.palette = settings.palette ? '1' : '0';
+    stage?.palette(settings.palette);
+  }, [settings, calm, stage]);
   useEffect(() => {
     document.documentElement.dataset.light = view ? lightOf(view) : 'morning';
   }, [view]);

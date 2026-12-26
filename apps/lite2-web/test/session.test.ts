@@ -92,7 +92,7 @@ describe('kayıt', () => {
     assert.ok(open(new FakeDisk(JSON.stringify({ ...save, root: 'x' }))).game!.tiles[7]);
     const odd = open(new FakeDisk(JSON.stringify({ ...save, settings: { sound: 99, text: 'x' }, holding: { cities: [{ no: 1 }, 5], capital: -3 } })));
     assert.ok(odd.game!.tiles[7]);
-    assert.deepEqual([odd.settings, odd.sold, odd.holding.capital], [{ sound: 2, text: 0, calm: false, buzz: true, lang: 'tr' }, [], 0]);
+    assert.deepEqual([odd.settings, odd.sold, odd.holding.capital], [{ sound: 2, text: 0, calm: false, buzz: true, palette: false, lang: 'tr' }, [], 0]);
   });
 
   test('yalnız şehri okunamayan kayıt: satışlar, ayarlar ve oyuncunun tohumu duruyor', () => {
@@ -248,11 +248,11 @@ describe('şehirden şehre', () => {
     const session = open(disk);
     let calls = 0;
     const stop = session.subscribe(() => (calls += 1));
-    session.set({ sound: 0, calm: true });
+    session.set({ sound: 0, calm: true, palette: true });
     stop();
     session.set({ text: 2 });
     assert.equal(calls, 1);
-    assert.deepEqual(open(disk).settings, { sound: 0, text: 2, calm: true, buzz: true, lang: null });
+    assert.deepEqual(open(disk).settings, { sound: 0, text: 2, calm: true, buzz: true, palette: true, lang: null });
     session.set({ buzz: false });
     assert.equal(open(disk).settings.buzz, false);
   });
