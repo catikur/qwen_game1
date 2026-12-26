@@ -144,6 +144,9 @@ test('Lite 2 modelinin denetimi: aynı, farklı, eski sunucu, kapalı lig, okuna
   assert.deepEqual(await cityCheck('https://lig.test/', local, server({ ...TRUSTING, city: { open: true, model: changed } })), { status: 'different', live: '2.0123456789abcdef' });
   // Lig oyunculara kapalıyken farkın kimseye zararı yok.
   assert.deepEqual(await cityCheck('https://lig.test/', local, server({ ...TRUSTING, city: { open: false, model: changed } })), { status: 'closed', live: '2.0123456789abcdef' });
+  // Açılış günü yazılmışsa o güne kadar düzelmesi gerekiyor.
+  const waiting = { open: false, from: Date.UTC(2126, 0, 7), model: changed };
+  assert.deepEqual(await cityCheck('https://lig.test/', local, server({ ...TRUSTING, city: waiting })), { status: 'different', live: '2.0123456789abcdef' });
   assert.deepEqual(await cityCheck('https://lig.test/', local, server()), { status: 'same', live: local });
   const old = (async () => Response.json({ ok: true, week: '2026-W42', lite: modelId() })) as typeof fetch;
   assert.deepEqual(await cityCheck('https://lig.test', local, old), { status: 'old' });

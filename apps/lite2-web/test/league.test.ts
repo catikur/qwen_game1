@@ -263,4 +263,4 @@ test('yatırım: yardımlar yalnız bütün yollar açılınca; parası yeten al
   assert.deepEqual(waiting.filter((row) => read(row).includes(tr.helpBought)).length, 1);
 });
 
-test('modelin izi bu ekranla da aynı', () => assert.equal(`${LITE2_MODEL.version}.${LITE2_MODEL.fingerprint}`, '1.9f2b70d595b6f1db'));
+test('modelin izi bu ekranla da aynı', () => assert.equal(`${LITE2_MODEL.version}.${LITE2_MODEL.fingerprint}`, '1.86b12cba5780a740'));

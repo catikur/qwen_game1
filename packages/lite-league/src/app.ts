@@ -91,7 +91,13 @@ export interface Options {
   /** Lite modelinin izi; yoksa bu derlemeninki (`LITE_MODEL`). Testler başka sürümdeki sunucuyu taklit ediyor. */
   model?: LiteModelId;
   /** Lite 2'nin ligi (Tur 128, `city.ts`). Yoksa ya da `open` değilse uçları kapalı. `model`: `model` gibi, testler için. */
-  city?: { open: boolean; model?: Lite2ModelId };
+  city?: CityLeague & { model?: Lite2ModelId };
+}
+
+/** `from`: ligin açıldığı ya da açılacağı an (`opening.ts`). */
+export interface CityLeague {
+  open: boolean;
+  from?: number;
 }
 
 const DEFAULTS: Options = { attest: APPLE_ATTEST };
@@ -148,6 +154,8 @@ async function route(request: Request, db: Db, now: number, options: Options): P
         lite: modelId(options.model ?? LITE_MODEL),
         lite2: lite2ModelId(options.city?.model ?? LITE2_MODEL),
         city: options.city?.open ? 1 : 0,
+        // Açılacağı gün; açıksa ya da gün verilmemişse null.
+        opens: options.city?.from && !options.city.open ? new Date(options.city.from).toISOString().slice(0, 10) : null,
         ...(await watch(db, now)),
       });
     }
@@ -175,7 +183,7 @@ async function route(request: Request, db: Db, now: number, options: Options): P
     // Geçen haftanın bölüm değişimi henüz yapılmadıysa şimdi (cron kaçarsa da doğru kalsın).
     // Hesap silme beklemiyor: ikisi birlikte istek başına 50 sorguyu aşıyordu (Tur 128).
     // Lite 2'ninkini kendi uçları ve cron yapıyor: tabloları eksikse bugünkü Lite düşmesin.
-    if (route !== 'DELETE /v1/players/me') await weekly(db, now, options.city?.open && path.startsWith('/v2/'));
+    if (route !== 'DELETE /v1/players/me') await weekly(db, now, { open: !!options.city?.open && path.startsWith('/v2/'), from: options.city?.from });
     const me = await db.first<Player>('SELECT * FROM players WHERE id = ?', session.player.id);
     // Bu arada hesap silindi (bağlı başka cihazdan).
     if (!me) throw new HttpError(401, 'auth');
@@ -365,23 +373,27 @@ async function submit(request: Request, db: Db, me: Player, now: number, options
   return json(await standings(db, LITE, me, now));
 }
 
-/** Bugünkü Lite'ın geçen haftasının bölüm değişimi; hafta başına bir kez. */
-export const rollover = (db: Db, now: number): Promise<boolean> => turnWeek(db, LITE, now);
+/**
+ * Bugünkü Lite'ın geçen haftasının bölüm değişimi; hafta başına bir kez.
+ * Bölüm iki oyunda ortak: yeni lig açıldıktan sonraki haftalarda bölümü o
+ * değiştiriyor, eski oyunun açık kalmış sekmesi değiştirmiyor.
+ */
+export const rollover = (db: Db, now: number, from = Infinity): Promise<boolean> => turnWeek(db, LITE, now, weekStart(weekId(now)) <= from);
 
 /**
  * Haftalık işler: bölüm değişimi, ardından temizlik (hafta başına bir kez).
- * `city`: Lite 2'nin ligi açık (Tur 128), onun geçişi ve eski hakları da.
+ * `city`: Lite 2'nin ligi açıksa (Tur 128) onun geçişi ve eski hakları da.
  */
-export async function weekly(db: Db, now: number, city = false): Promise<void> {
-  if (await rollover(db, now)) {
+export async function weekly(db: Db, now: number, city: CityLeague = { open: false }): Promise<void> {
+  if (await rollover(db, now, city.from)) {
     await purgeOrphans(db, now);
     await purgeErrors(db, now);
   }
-  if (city && (await turnWeek(db, CITY, now))) await purgeRuns(db, now);
+  if (city.open && (await turnWeek(db, CITY, now))) await purgeRuns(db, now);
 }
 
 /** Pazartesi 00:05 UTC'nin cron'u (`worker.ts`). Hatası da sayaca (`cron`), sonra Cloudflare'a (Tur 87). */
-export async function cron(db: Db, now: number, city = false): Promise<void> {
+export async function cron(db: Db, now: number, city?: CityLeague): Promise<void> {
   try {
     await weekly(db, now, city);
   } catch (error) {

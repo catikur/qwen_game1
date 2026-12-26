@@ -163,7 +163,7 @@ function readUpload(body: Record<string, unknown>, now: number): Upload {
 
 /**
  * Ortak tabloya yazılan yıldızlar: önerilmiş şehirler, aralarında en az
- * `SALE_GAP`. Hesabın açılışından (`since`) önceki an uydurma: günlük o andan sonra başlıyor.
+ * `SALE_GAP`. Hesabın ya da ligin açılışından (`since`) önceki an uydurma: günlük ikisinden de sonra başlıyor.
  */
 function countStars(sales: readonly Sale[], since: number, stars: number, last: number): { stars: number; last: number } {
   for (const sale of sales) if (sale.offered && sale.at >= since && sale.at - last >= SALE_GAP) [stars, last] = [stars + sale.stars, sale.at];
@@ -208,7 +208,7 @@ async function syncHolding(request: Request, db: Db, me: Player, device: Device,
     const before = JSON.parse(row.state) as Holding;
     const { holding, sales } = seen ? { holding: before, sales: [] } : applyOps(before, row.root, upload.ops, upload.shift, now);
     holding.capital += row.prize;
-    const { stars, last } = countStars(sales, me.created_at, row.stars, row.last_sale);
+    const { stars, last } = countStars(sales, Math.max(me.created_at, options.city?.from ?? 0), row.stars, row.last_sale);
     // Boş gönderim tekrarlansa da bir şey değiştirmiyor: listede yer tutmuyor.
     const batches = seen || !upload.ops.length ? recent : [mine + upload.batch, ...recent.filter((one) => one.startsWith(mine)).slice(0, RECENT.device - 1), ...recent.filter((one) => !one.startsWith(mine))].slice(0, RECENT.all);
     const sent = upload.draft;

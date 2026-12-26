@@ -5,7 +5,7 @@
  */
 import { DIVISION_KEYS, LEAGUE, divisionMoves, weekId, weekStart } from '../../lite-model/src/index';
 import type { Player } from './accounts';
-import type { Db } from './db';
+import type { Db, Statement } from './db';
 
 const WEEK_MS = 7 * 86_400_000;
 
@@ -182,18 +182,19 @@ export async function standings(db: Db, board: Board, me: Player, now: number) {
   };
 }
 
-/** Geçen haftanın bölüm değişimi; hafta başına bir kez (tablo satırıyla kilitli). */
-export async function turnWeek(db: Db, board: Board, now: number): Promise<boolean> {
+/** Geçen haftanın bölüm değişimi; hafta başına bir kez (tablo satırıyla kilitli). `moves` değilse yalnız işareti. */
+export async function turnWeek(db: Db, board: Board, now: number, moves = true): Promise<boolean> {
   const previous = weekId(weekStart(weekId(now)) - 1);
   if (await db.first(`SELECT 1 AS x FROM ${board.rollovers} WHERE week = ?`, previous)) return false;
   // İşaret ve bütün bölüm değişiklikleri tek işlemde, iki ifadede. Yarıda kalırsa hiçbiri
   // yazılmıyor ve sonraki istek baştan deniyor; aynı anda iki istek gelirse işareti ikinci
   // kez yazamayan (birincil anahtar) bütün işlemiyle geri alınıyor. Geçen haftanın grupları
   // artık değişmiyor (gönderim yalnızca bu haftaya).
+  const change: Statement = [rolloverMoves(board), previous, LEAGUE.promote, LEAGUE.divisions - 1, LEAGUE.minGroupForDemotion, LEAGUE.demote];
   try {
     await db.batch([
       [`INSERT INTO ${board.rollovers} (week, at) VALUES (?, ?)`, previous, now],
-      [rolloverMoves(board), previous, LEAGUE.promote, LEAGUE.divisions - 1, LEAGUE.minGroupForDemotion, LEAGUE.demote],
+      ...(moves ? [change] : []),
     ]);
   } catch (error) {
     if (await db.first(`SELECT 1 AS x FROM ${board.rollovers} WHERE week = ?`, previous)) return false;
