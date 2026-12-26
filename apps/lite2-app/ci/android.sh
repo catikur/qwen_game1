@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Emülatörde deneme paketi: üç dilde aç, ilk çizimi bekle, kare al. Sonra
+# Emülatörde deneme paketi: üç dilde aç; ilk çizimi, sonra karede şehrin ve
+# kartların görünmesini bekle (scene.mjs). Sonra
 # köprü gerçek cihazda: ayrılınca kaydın yedeği yazılıyor, geri tuşu
 # uygulamayı kapatmadan arka plana atıyor.
 # Kullanım: apps/lite2-app/ci/android.sh <apk> <çıkış dizini> <API>
@@ -9,6 +10,7 @@ OUT="$2"
 API="$3"
 BUNDLE=com.catikur.capitalforgelite.deneme
 ACTIVITY=com.catikur.capitalforgelite.MainActivity
+HERE="$(dirname "$0")"
 LOG="$(mktemp)"
 mkdir -p "$OUT"
 
@@ -29,6 +31,10 @@ fail() {
 }
 ready() { adb logcat -d > "$LOG"; grep -q "lite2:hazır $1" "$LOG"; }
 kept() { adb shell run-as "$BUNDLE" cat shared_prefs/CapacitorStorage.xml 2>/dev/null > "$LOG"; grep -q 'name="cf-lite2"' "$LOG"; }
+shot() {
+  adb exec-out screencap -p > "$OUT/android-$API-$1.png"
+  node "$HERE/scene.mjs" "$OUT/android-$API-$1.png"
+}
 front() { adb shell dumpsys activity activities > "$LOG"; grep -E "ResumedActivity" "$LOG" | grep -q "$BUNDLE"; }
 away() { ! front; }
 
@@ -41,8 +47,7 @@ for locale in tr-TR en-US de-DE; do
   adb logcat -c
   adb shell am start -W -n "$BUNDLE/$ACTIVITY"
   until_ok 120 ready "$code" || fail "$locale: ilk çizim gelmedi"
-  sleep 2
-  adb exec-out screencap -p > "$OUT/android-$API-$code.png"
+  until_ok 60 shot "$code" || fail "$locale: karede şehir ya da kartlar yok"
   echo "kare: $code"
 done
 

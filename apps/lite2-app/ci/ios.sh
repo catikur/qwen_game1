@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Simülatörde paket: iPhone ve iPad'de üç dilde aç, ilk çizimi bekle, kare
-# al. Sonra köprü: uygulama arka plana geçince kaydın yedeği yazılıyor.
+# Simülatörde paket: iPhone ve iPad'de üç dilde aç; ilk çizimi, sonra karede
+# şehrin ve kartların görünmesini bekle (scene.mjs). Sonra köprü: uygulama arka plana geçince kaydın yedeği yazılıyor.
 # Kullanım: apps/lite2-app/ci/ios.sh <App.app> <çıkış dizini>
 set -euo pipefail
 APP="$1"
 OUT="$2"
 BUNDLE=com.catikur.capitalforgelite
+HERE="$(dirname "$0")"
 LOG="$(mktemp)"
 mkdir -p "$OUT"
 
@@ -35,6 +36,10 @@ for runtime in sorted((r for r in runtimes if "iOS" in r), key=number, reverse=T
 # Konsol pty'ye: dosyaya giden çıktı tamponda bekliyor.
 start() { xcrun simctl launch --console-pty "$UDID" "$BUNDLE" -AppleLanguages "($1)" >> "$LOG" 2>&1 & }
 ready() { grep -q "lite2:hazır $1" "$LOG"; }
+shot() {
+  xcrun simctl io "$UDID" screenshot "$OUT/$NAME-$1.png" 2>/dev/null
+  node "$HERE/scene.mjs" "$OUT/$NAME-$1.png"
+}
 kept() {
   local data
   data="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)"
@@ -67,8 +72,7 @@ for NAME in iphone ipad; do
       start "$code"
     fi
     until_ok 120 ready "$code" || fail "$code: ilk çizim gelmedi"
-    sleep 2
-    xcrun simctl io "$UDID" screenshot "$OUT/$NAME-$code.png"
+    until_ok 60 shot "$code" || fail "$code: karede şehir ya da kartlar yok"
     echo "kare: $NAME $code"
   done
   xcrun simctl launch "$UDID" com.apple.Preferences

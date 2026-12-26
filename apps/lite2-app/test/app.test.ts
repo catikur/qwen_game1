@@ -6,6 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { deflateSync } from 'node:zlib';
+// @ts-expect-error — düz JS modülü (CI onu derlemeden koşuyor).
+import { look } from '../ci/scene.mjs';
 
 const APP = 'apps/lite2-app';
 const read = (path: string): string => readFileSync(join(APP, path), 'utf8');
@@ -106,6 +109,42 @@ test('simgeler: iPhone’unki tek ve saydamsız, Android’inkiler her yoğunluk
     assert.deepEqual(png(`${res}/drawable-${density}/ic_stat_shop.png`), { size: square(24), alpha: true });
   }
   assert.equal(json<{ plugins: { LocalNotifications: { smallIcon: string } } }>('capacitor.config.json').plugins.LocalNotifications.smallIcon, 'ic_stat_shop');
+});
+
+/** Tek renkli bantlardan PNG; satırlar sırayla 0–4. süzgeçle. */
+function picture(width: number, height: number, color: (y: number, x: number) => number[]): Buffer {
+  const bands = color(0, 0).length;
+  const rows: number[] = [];
+  let above = new Array<number>(width * bands).fill(0);
+  for (let y = 0; y < height; y++) {
+    const row = Array.from({ length: width }, (_, x) => color(y, x)).flat();
+    const kind = y % 5;
+    rows.push(kind);
+    row.forEach((value, x) => {
+      const [a, b, c] = [x < bands ? 0 : row[x - bands]!, above[x]!, x < bands ? 0 : above[x - bands]!];
+      const p = a + b - c;
+      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
+      const guess = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][kind]!;
+      rows.push((value - guess) & 255);
+    });
+    above = row;
+  }
+  const chunk = (type: string, data: Buffer): Buffer => Buffer.concat([Buffer.from(Uint32Array.of(data.length).buffer).swap32(), Buffer.from(type, 'latin1'), data, Buffer.alloc(4)]);
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head.set([8, bands === 4 ? 6 : 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.from(rows))), chunk('IEND', Buffer.alloc(0))]);
+}
+test('CI’ın kare denetimi: boş gök ve sahnesiz panel geçmiyor, şehir ve kartlar geçiyor', () => {
+  const [sky, grass, paper] = [[190, 230, 255], [138, 214, 108], [252, 253, 255]];
+  const shot = (parts: number[][], alpha = false) => look(picture(60, 90, (y) => [...parts[Math.floor((y / 90) * parts.length)]!, ...(alpha ? [255] : [])]));
+  assert.deepEqual(shot([sky!, sky!, sky!]), { scene: false, panel: false });
+  assert.deepEqual(shot([sky!, sky!, paper!]), { scene: false, panel: true });
+  assert.deepEqual(shot([sky!, grass!, grass!], true), { scene: true, panel: false });
+  assert.deepEqual(shot([sky!, grass!, paper!], true), { scene: true, panel: true });
+  // iPad: panel ortada, ekranın yarısı kadar geniş ve altta kısa bir şerit.
+  assert.deepEqual(look(picture(100, 130, (y, x) => (y > 107 && x > 24 && x < 76 ? paper! : grass!))), { scene: true, panel: true });
 });
 
 test('kabuğun şablonundan kalan resim ve örnek test yok', () => {
