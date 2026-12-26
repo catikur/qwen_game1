@@ -223,6 +223,22 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     assert.ok(near(revenue(0.1), revenue(0) * 0.9), `${revenue(0.1)} · ${revenue(0)}`);
   });
 
+  test('indirim yalnız rafta: fabrikana giden hammaddenin tahmini değişmiyor', () => {
+    const { state, me } = world(7, 30);
+    const mill = BUILDINGS.find((def) => def.role === 'process' && BUILDINGS.some((raw) => raw.role === 'extract' && raw.outputGoodId === GOODS.find((good) => good.id === def.outputGoodId)!.inputGoodId))!;
+    const inputId = GOODS.find((good) => good.id === mill.outputGoodId)!.inputGoodId!;
+    const farm = BUILDINGS.find((def) => def.role === 'extract' && def.outputGoodId === inputId)!;
+    const model = Object.values(state.buildings)[0]!;
+    const mills = Math.ceil((farm.capacity * 3) / mill.capacity);
+    for (let i = 0; i < mills; i++) state.buildings[`fabrika-${i}`] = { ...structuredClone(model), id: `fabrika-${i}`, companyId: me.id, defId: mill.id, stocked: [] };
+    const saved = (discount: number): number => {
+      me.purchaseDiscount = discount;
+      return estimateInvestment(state, 0, farm.id, me.id)!.revenue;
+    };
+    assert.ok(saved(0) > 0);
+    assert.ok(near(saved(0.1), saved(0)), `${saved(0.1)} · ${saved(0)}`);
+  });
+
   test('indirimi değişmeyen katılmada kart da haber de ucuzluk demiyor; yönetim yükü hemen güncel', () => {
     const w = world();
     const { id, buildings } = take(w, rival(w.state));

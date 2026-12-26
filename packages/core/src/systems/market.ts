@@ -320,9 +320,10 @@ function companyFlow(
   state: GameState,
   companyId: string,
   goodId: string,
-): { produced: number; consumed: number } {
+): { produced: number; consumed: number; shelf: number } {
   let produced = 0;
   let consumed = 0;
+  let shelf = 0;
 
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== companyId) continue;
@@ -336,15 +337,17 @@ function companyFlow(
     }
     if (def.role === 'outlet') {
       const draw = building.last.unitsSold > 0 ? building.last.unitsSold : def.capacity;
-      const shelf = building.stocked;
-      for (const stockedId of shelf) {
+      const { stocked } = building;
+      for (const stockedId of stocked) {
         if (GOOD_BY_ID[stockedId]?.inputGoodId !== goodId) continue;
-        consumed += building.soldByGood ? (building.soldByGood[stockedId] ?? 0) : draw / shelf.length;
+        const units = building.soldByGood ? (building.soldByGood[stockedId] ?? 0) : draw / stocked.length;
+        consumed += units;
+        shelf += units;
       }
     }
   }
 
-  return { produced, consumed };
+  return { produced, consumed, shelf };
 }
 
 /**
@@ -440,8 +443,11 @@ export function estimateInvestment(
     const internalUnits = Math.min(output, uncovered);
     const surplusUnits = output - internalUnits;
 
-    // Kendi mağazan bu malı alış indirimiyle alıyordu (Tur 132): kendin üretmek o fiyatı kurtarıyor.
-    const revenue = internalUnits * spot * purchaseMultiplier(state, companyId) + surplusUnits * spot * SURPLUS_HAIRCUT;
+    // Kendi üretmek pazarda ödeyeceğini kurtarıyor. Mağazaların payı alış indirimli
+    // (Tur 132); fabrikaların girdisi indirimsiz alınıyor (Codex #169).
+    const shelfShare = flow.consumed > 0 ? flow.shelf / flow.consumed : 0;
+    const saved = spot * (1 - shelfShare * (1 - purchaseMultiplier(state, companyId)));
+    const revenue = internalUnits * saved + surplusUnits * spot * SURPLUS_HAIRCUT;
     const cogs = output * inputCost;
     const dailyProfit = revenue - cogs - fixedCosts;
 
