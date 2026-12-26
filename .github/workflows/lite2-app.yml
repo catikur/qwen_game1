@@ -73,13 +73,16 @@ jobs:
         run: ./gradlew --no-daemon assembleDebug bundleRelease
       - name: Bildirim denetiminin kaydı
         run: mkdir -p kayit && node tools/run-node-script.mjs apps/lite2-web/test/saves.ts kayit
-      # Eklentilerin manifestleri birleştikten sonra kalan izinler.
-      - name: Paketin izinleri
+      # Eklentilerin manifestleri birleştikten sonra kalanlar.
+      - name: Paketin izinleri ve açılışta çalışanlar
         run: |
           set -euo pipefail
           AAPT=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           "$AAPT" dump badging apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk | grep -E "^package|^uses-permission|^application-label:" | tee badging.txt
           if grep -E "EXACT_ALARM|AD_ID|LOCATION|CAMERA|CONTACTS" badging.txt; then echo "::error::İstenmeyen izin"; exit 1; fi
+          "$AAPT" dump xmltree --file AndroidManifest.xml apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk > manifest.txt
+          grep -q "androidx.startup.InitializationProvider" manifest.txt
+          if grep "EmojiCompatInitializer" manifest.txt; then echo "::error::Açılışta Play Hizmetleri'nden yazı tipi isteniyor"; exit 1; fi
       - uses: actions/upload-artifact@v5
         with:
           name: lite2-android-packages

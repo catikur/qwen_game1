@@ -52,12 +52,15 @@ page() {
 
 # "Açıldı" diyen emülatör bir süre daha kendi işini yapıyor: geç gelen ana ekran
 # oyunun önüne geçiyor ya da donup "yanıt vermiyor" kutusunu üstüne açıyor
-# (Tur 129'da on açılışta iki kez). İşlemcinin çoğu art arda üç kez boş olana kadar bekle.
+# (Tur 129'da on açılışta iki kez). Ana ekran gelene, işlemcinin çoğu art arda üç
+# kez boş olana kadar bekle. Kutular kapalı: donan uygulamayı sistem kapatıyor.
+adb shell settings put global hide_error_dialogs 1
+home() { adb shell dumpsys activity activities > "$LOG"; grep "ResumedActivity" "$LOG" | grep -qi "launcher"; }
 idle() {
   adb shell 'head -1 /proc/stat; sleep 2; head -1 /proc/stat' |
     awk '{ all = 0; for (i = 2; i <= 9; i++) all += $i; if (NR == 1) { a = all; b = $5 } else exit !(($5 - b) / (all - a) > 0.6) }'
 }
-calm() { idle && idle && idle; }
+calm() { home && idle && idle && idle; }
 until_ok 60 calm || echo "Android $API: emülatör sakinleşmedi, yine de sürüyor"
 echo "Android $API: emülatör $SECONDS sn sonra hazır"
 
