@@ -14799,8 +14799,8 @@ mağazaya bir şey gönderilmedi, paketlerin ligi de Tur 130'a kadar kapalı.
   onun yeni sürümü olacaklar. Android'in deneme paketi ayrı adla, onun yanına kuruluyor.
 - **Üç dil.** Türkçe, İngilizce, Almanca; ilk açılışta cihazın dili, sonra menüden.
   Tur 129'dan önce oynanmış kayıt Türkçe kalıyor. Sayılar ve para da dile göre yazılıyor.
-- **Üç bildirim,** hepsi telefonun kendisinden: sermaye sayacı doldu, bugünkü hakkın
-  duruyor, haftanın şehri bitiyor. Bir kez soruluyor; akşam dokuzdan sabah dokuza
+- **Üç bildirim,** hepsi telefonun kendisinden: sermaye sayacı doldu, bir hakkın
+  bekliyor, haftanın şehri bitiyor. Bir kez soruluyor; akşam dokuzdan sabah dokuza
   kadar gelmiyor. İzin verilmezse ayar kapalı kalıyor ve nedenini yazıyor.
 - **Kaydın yedeği.** iPhone yer açarken web deposunu silebiliyor. Oyun kaydını
   telefonun kendi deposuna da yazıyor ve depo boşsa oradan geri getiriyor.
@@ -14809,15 +14809,40 @@ mağazaya bir şey gönderilmedi, paketlerin ligi de Tur 130'a kadar kapalı.
 - **Geri tuşu** açık sayfayı kapatıyor, sayfa yoksa oyunu arka plana alıyor. iPhone'da
   titreşim telefonun kendi motorundan.
 
+**Karelerin bulduğu üç kusur.** Üçü de birim testlerinde ve masaüstü tarayıcısında
+görünmüyordu:
+
+- iPhone simülatöründe şehrin tamamı karanlıktı: ekran kartı gölgenin derinlik
+  karşılaştırmasını yapmıyor, her yere "gölgede" diyor. Oyun açılışta bunu tek noktada
+  sınıyor, yapmayan kartta kenarı keskin gölgeye geçiyor. Gerçek iPhone'un etkilenip
+  etkilenmediği bilinmiyor.
+- Android 14 emülatöründe (WebView 113) şehir taze açılışta hiç görünmüyordu, üçte üç.
+  Sahne, sayfa bir kez bile çizilmeden kuruluyordu. Artık önce yükleme ekranı çiziliyor;
+  altı açılışın altısında şehir yerinde. Yavaş telefonda da boş ekran yerine o ekran var.
+- Açılıştaki uyarı yazısının süresi, yazı ekrana gelmeden işlemeye başlıyordu; ağır
+  açılışta oyuncu onu hiç görmüyordu.
+
+**Bağımsız inceleme** bir kritik, üç önemli, dokuz küçük kusur buldu. Kritik olan:
+Android 12'den beri eklenti bildirimi "tam saatinde" kurmak için ayar ekranı açıyor,
+uygulama arka plandayken de hiçbir şey kurmuyor. Emülatörde ikisi de görüldü; artık tam
+saat istenmiyor. Yedeğin okunamadığı bir açılışın ertesinde yeni oyun iyi yedeğin
+üstüne yazıyordu; şimdi yedek okunana kadar yazılmıyor ve büyük olan holding
+kazanıyor. Küçüklerin altısı da düzeldi: üst üste binen etiket, doğru olmayan bildirim
+cümlesi, İngilizcenin ve Almancanın dil hataları, dönünce ekranda kalan eski
+bildirim. Bugünkü Lite'ın Android bildiriminde aynı tam saat kusuru var; yeri Tur 130.
+
 **Sınama.** Yeni CI işi (`lite2-app.yml`) her değişiklikte APK'yı, AAB'yi ve iPhone
 paketini derliyor; Android 14 ve 16 emülatöründe, iPhone ve iPad simülatöründe üç dilde
-açıyor. Karede şehir ve kartlar görünmezse, arka plana geçince yedek yazılmazsa ya da
-Android'de geri tuşu oyunu kapatırsa kırmızı. Tarayıcı testinde kabuğun sahte köprülü
-sahnesi: yedekten dönüş, izin reddi, bildirimlerin kurulup silinmesi. Üç dilin bütün
-ekranları 360 pikselde ve en büyük yazıyla taşmadan sığıyor.
+açıyor. Karede şehir ve kartlar görünmezse, arka plana geçince yedek yazılmazsa,
+Android'de geri tuşu oyunu kapatırsa ya da ayrılınca bildirim kurulmazsa kırmızı.
+Birim testleri 1795. Tarayıcı testinde dokuz yeni sahne; üç dilin bütün ekranları 360
+pikselde ve en büyük yazıyla taşmadan sığıyor. İlk açılış 339 KB (sınır 500).
 
 **Kalan.** Gerçek telefonda denenmedi: kare hızı, pil ve titreşimin hissi ölçülmedi.
-Mağaza metni ve görselleri yeni oyununki değil; Tur 130'un işi.
+Mağaza metni ve görselleri yeni oyununki değil; Tur 130'un işi. Üç küçük eksik: WebGL
+açılamıyorsa sayfa boşa kare sayıyor; telefonun ayarından izin verip dönünce menüdeki
+açıklama menü yeniden açılana kadar eski; yedek yavaş okunursa ilk ekran dört saniyeye
+kadar düz gök.
 
 ## 3. Ölçülen durum
 
