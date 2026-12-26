@@ -12,6 +12,7 @@ import { categoryRevenueRate } from './council';
 import { investmentCost as effectiveCost } from '../actions';
 import { dailyWealthTax, overheadMultiplier } from './economy';
 import { boostMultiplier } from './cards';
+import { purchaseMultiplier } from './takeover';
 import { campaignPriceFactor } from './rivalry';
 import { settleInterest } from './credit';
 import type { BuildingDef, CategoryId, DistrictArchetypeId } from '@capital/content';
@@ -733,7 +734,7 @@ export function estimateInvestment(
   // Birim maliyet zincirden geliyor. Yeni bina için depo indirimi
   // varsayılmaz — tahmin temkinli olsun.
   const goodId = shelf[0];
-  const unitCogs = goodId ? unitCogsFor(state, companyId, goodId, 0, 1) * boostMultiplier(state, companyId, 'cogs') : 0;
+  const unitCogs = goodId ? unitCogsFor(state, companyId, goodId, 0, 1) * boostMultiplier(state, companyId, 'cogs') * purchaseMultiplier(state, companyId) : 0;
 
   // Yürürlükteki meclis kararı tahmine de giriyor: vergi gelen kategoride
   // "60 günde döner" demek, oyuncuya yalan söylemek olurdu.
@@ -1028,7 +1029,7 @@ function outletDay(
   outlet.service = serviceFactor(state, building.companyId);
   outlet.boost = boostMultiplier(state, building.companyId, 'attraction', def.category);
   outlet.project = projectAttraction(state, building.companyId, building.districtId);
-  outlet.cogsBoost = boostMultiplier(state, building.companyId, 'cogs');
+  outlet.cogsBoost = boostMultiplier(state, building.companyId, 'cogs') * purchaseMultiplier(state, building.companyId);
   return outlet;
 }
 

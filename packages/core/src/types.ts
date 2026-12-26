@@ -152,6 +152,8 @@ export interface BuildingInstance {
   tileId: number;
   districtId: number;
   companyId: string;
+  /** Oyuncunun kendi adıyla süren birimi (Tur 132): devralınan şirketin eski kimliği. */
+  unit?: string;
   /** Taban fiyata uygulanan çarpan. */
   priceMultiplier: number;
   /** Açıkken motor fiyatı kendi ayarlar (casual mod). */
@@ -304,6 +306,14 @@ export interface CompanyState {
   pruned?: PrunedBranch[];
   /** Devraldığı şirket sayısı (hedef merdiveni okur). */
   acquisitions?: number;
+  /**
+   * Oyuncu (Tur 132): kendi adıyla süren devralınmış şirketler, eski kimliğiyle.
+   * Binaları `BuildingInstance.unit` taşıyor; binası kalmayan kayıt okunmuyor
+   * (`takeoverUnits`).
+   */
+  units?: Record<string, CompanyUnit>;
+  /** Oyuncu (Tur 132): katılan şirketlerden gelen kalıcı alış indirimi, 0..`TAKEOVER.discountCap`. */
+  purchaseDiscount?: number;
   /** Kurucu kilidi: bu güne kadar hisseleri başkası alamaz (yeni gelen). */
   lockedUntilDay?: number;
   /**
@@ -360,6 +370,16 @@ export interface CompanyState {
   orders?: TakeoverOrder[];
   /** Rakibin oyuncuya karşı geri alıma başladığını en son haber yaptığı gün. */
   defenseNewsDay?: number;
+}
+
+/** Devralınıp kendi adıyla süren şirketin künyesi (Tur 132). */
+export interface CompanyUnit {
+  name: string;
+  color: string;
+  /** Devralındığı gün. */
+  day: number;
+  /** Oyuncu "kendi adıyla sürsün" dedi; soru yeniden gelmiyor. */
+  decided?: true;
 }
 
 /**
@@ -1516,6 +1536,8 @@ export type GameCommand =
   | { type: 'RESPOND_UNION'; response: UnionResponse }
   /** Masadaki karar kartında bir seçenek (Tur 37b). */
   | { type: 'CHOOSE_CARD'; choiceId: string }
+  /** Devralınan şirket ne olacak (Tur 132): kendi adıyla sürsün, katılsın ya da parça parça satılsın. */
+  | { type: 'SETTLE_TAKEOVER'; unitId: string; choice: 'keep' | 'merge' | 'sell' }
   /** Şehrin üstündeki fırsat balonunu yakala (Tur 37c). */
   | { type: 'CLAIM_BUBBLE' }
   /** Panodaki tamamlanmış görevin ödülünü al (Tur 37c). */

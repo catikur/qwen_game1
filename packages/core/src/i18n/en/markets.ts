@@ -156,4 +156,13 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.equity.takeoverTitle': '{acquirer} takes over {target}',
   'core.equity.takeoverBody':
     "More than half of {target}'s shares changed hands. {buildings|# building|# buildings} and all plots passed to {acquirer}; minority shareholders were cashed out.",
+
+  // takeover.ts — what happens to the acquired company (Tur 132)
+  'core.takeover.unitMissing': 'Acquired company not found.',
+  'core.takeover.unknownChoice': 'Unknown choice.',
+  'core.takeover.mergeNoCash': 'Merging {name} costs {cost}; not enough cash.',
+  'core.takeover.mergedTitle': '{name} is now {player}',
+  'core.takeover.mergedBody': "{buildings|# building now carries|# buildings now carry} your company's name. Buying in bulk makes your goods {discount} cheaper for good; your management load grew too.",
+  'core.takeover.soldTitle': '{name} sold off in parts',
+  'core.takeover.soldBody': '{buildings|# building and its plot|# buildings and their plots} brought in {amount}. The new owners are local traders.',
 };

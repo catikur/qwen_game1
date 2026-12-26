@@ -129,6 +129,8 @@ export { issueNetWorthEffect, issueQuote, issuanceEnabled } from './systems/issu
 export type { IssueQuote } from './systems/issuance';
 export { capRemaining, dailyBuyCap, findOrder, orderEstimate, sharesToControl } from './systems/orders';
 export type { OrderEstimate } from './systems/orders';
+export { purchaseMultiplier, takeoverOptions, takeoverUnits } from './systems/takeover';
+export type { TakeoverOptions, TakeoverUnit } from './systems/takeover';
 export { indirectEstimate } from './systems/indirect';
 export { PROJECTION_DAYS, projectBuilding } from './projection';
 export type { Projection } from './projection';

@@ -37,6 +37,29 @@ export const LATE_COSTS = {
 } as const;
 
 /**
+ * Devralma bir karar (Tur 132).
+ *
+ * ÖLÇÜM. Devralınan binalar oyuncunun yönetim yüküne biniyordu: Nova
+ * Holding'in günde 59–111 bin ₺'lik kârı 30 günde 1–40 bine iniyor, yük
+ * oyuncunun kendi binalarını da pahalılaştırıyordu. Oyuncunun da yapacağı
+ * bir şey yoktu. Artık devralınan şirket bir birim; üç yolun da yeri var
+ * (DURUM, Tur 132): küçük ya da erken alınanı katmak, büyük ya da geç
+ * alınanı kendi adıyla yaşatmak kazandırıyor, satış zafere az kala.
+ */
+export const TAKEOVER = {
+  /** Kendi adıyla süren birimin ayrı yönetimi: bakım ve ücrete eklenen oran. */
+  officeRate: 0.1,
+  /** Birleştirme gideri: birimin defter değerinin oranı. */
+  mergeCostRatio: 0.1,
+  /** Katılan birimin ciro payı başına kalıcı alış indirimi. */
+  discountPerShare: 0.4,
+  /** Alış indiriminin toplam tavanı. */
+  discountCap: 0.12,
+  /** Parça parça satışta borsanın biçtiği değerin ele geçen kısmı. */
+  partsRatio: 0.85,
+} as const;
+
+/**
  * Kriz (Tur 37a): dönemlerden sert, olaylardan uzun.
  *
  * Mevcut "Durgunluk" olayı 30 gün sürüyordu ve dönemlerin etkisi ±%8–12;

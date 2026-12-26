@@ -1,0 +1,277 @@
+/**
+ * Tur 132: devralma bir karar. Devralınan şirket oyuncunun içinde bir birim:
+ * kendi adıyla sürüyor, şirkete katılıyor ya da parça parça satılıyor.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { BUILDING_BY_ID, LATE_COSTS, STRUCTURE_BY_ID, TAKEOVER } from '@capital/content';
+import { GameEngine } from '../src/engine';
+import { overheadRate } from '../src/systems/economy';
+import { purchaseMultiplier, takeoverOptions, takeoverUnits } from '../src/systems/takeover';
+import { createNewGame } from '../src/worldgen';
+import type { BuildingInstance, CompanyState, GameState } from '../src/types';
+
+const near = (a: number, b: number, eps = 1e-6): boolean => Math.abs(a - b) <= eps * Math.max(1, Math.abs(a), Math.abs(b));
+
+function owned(state: GameState, companyId: string): BuildingInstance[] {
+  return Object.values(state.buildings).filter((building) => building.companyId === companyId);
+}
+
+interface World {
+  engine: GameEngine;
+  state: GameState;
+  me: CompanyState;
+}
+
+function world(seed = 7, days = 60): World {
+  const engine = new GameEngine(createNewGame({ seed, companyName: 'Devralan AŞ' }));
+  for (let day = 0; day < days; day++) engine.runDay();
+  const state = engine.getState();
+  return { engine, state, me: state.companies[state.playerCompanyId]! };
+}
+
+/** En çok (ya da `order`. en çok) binası olan rakip. */
+function rival(state: GameState, order = 0): CompanyState {
+  return Object.values(state.companies)
+    .filter((company) => !company.isPlayer)
+    .sort((a, b) => owned(state, b.id).length - owned(state, a.id).length || (a.id < b.id ? -1 : 1))[order]!;
+}
+
+/** Oyuncu rakibin yarıdan çoğunu tutuyor; devralma gün sonunda. */
+function take({ engine, me }: World, target: CompanyState): { id: string; name: string; color: string; buildings: number } {
+  const facts = { id: target.id, name: target.name, color: target.color };
+  // Baskını gören hedef ihraç edebiliyor; pay yine yarıdan çok.
+  me.shares[target.id] = 9_000;
+  engine.runDay();
+  assert.equal(engine.getState().companies[facts.id], undefined, 'devralındı');
+  return { ...facts, buildings: Object.values(engine.getState().buildings).filter((b) => b.unit === facts.id).length };
+}
+
+/** Yalnız sayım için: şirkete `count` bina daha (kopya kimlikler; gün koşulmuyor). */
+function pad(state: GameState, companyId: string, count: number, unit?: string): GameState {
+  const copy = structuredClone(state);
+  const model = Object.values(copy.buildings)[0]!;
+  for (let i = 0; i < count; i++) {
+    copy.buildings[`pad-${unit ?? 'own'}-${i}`] = { ...structuredClone(model), id: `pad-${unit ?? 'own'}-${i}`, companyId, ...(unit ? { unit } : {}) };
+  }
+  return copy;
+}
+
+describe('devralınan şirket bir birim (Tur 132)', () => {
+  test('oyuncunun devraldığı şirket kendi adıyla sürüyor', () => {
+    const w = world();
+    const target = rival(w.state);
+    const before = owned(w.state, target.id).length;
+    assert.ok(before >= 5, `test anlamlı: ${before} bina`);
+    const taken = take(w, target);
+    const units = takeoverUnits(w.state);
+    assert.equal(units.length, 1);
+    assert.deepEqual(
+      { id: units[0]!.id, name: units[0]!.name, color: units[0]!.color, day: units[0]!.day, decided: units[0]!.decided },
+      { id: taken.id, name: taken.name, color: taken.color, day: w.state.time.day, decided: false },
+    );
+    assert.equal(units[0]!.buildings, taken.buildings);
+    assert.ok(taken.buildings >= before - 1, 'binaları işaretli');
+    assert.ok(owned(w.state, w.me.id).filter((b) => b.unit === taken.id).length === taken.buildings, 'binalar oyuncunun');
+  });
+
+  test('rakip rakibi devralınca birim yok', () => {
+    const w = world();
+    const [big, small] = [rival(w.state, 0), rival(w.state, 1)];
+    big.shares[small.id] = 6_000;
+    const { id } = small;
+    w.engine.runDay();
+    assert.equal(w.state.companies[id], undefined);
+    assert.equal(big.units, undefined);
+    assert.ok(Object.values(w.state.buildings).every((building) => building.unit === undefined));
+  });
+
+  test('ayrı yönetim: oyuncunun yükü değişmiyor; birim +%10 ve kendi 30 binasından sonrası', () => {
+    const { state, me } = world(7, 1);
+    const free = LATE_COSTS.overheadFreeBuildings;
+    const mine = owned(state, me.id).length;
+    const own = pad(state, me.id, free - mine + 10);
+    assert.ok(near(overheadRate(own, me.id), 10 * LATE_COSTS.overheadPerBuilding));
+    const small = pad(own, me.id, 20, 'x');
+    assert.ok(near(overheadRate(small, me.id), 10 * LATE_COSTS.overheadPerBuilding), 'birim oyuncunun yüküne binmiyor');
+    assert.ok(near(overheadRate(small, me.id, 'x'), TAKEOVER.officeRate));
+    const large = pad(own, me.id, free + 25, 'x');
+    assert.ok(near(overheadRate(large, me.id, 'x'), TAKEOVER.officeRate + 25 * LATE_COSTS.overheadPerBuilding));
+    assert.equal(overheadRate(pad(own, me.id, 500, 'x'), me.id, 'x'), LATE_COSTS.overheadCap);
+    const off = pad(own, me.id, 60, 'x');
+    off.flags.lateCosts = false;
+    assert.equal(overheadRate(off, me.id, 'x'), 0, 'bayrak kapalı: ayrı yönetim de bedava');
+  });
+
+  test('birimin bakım ve ücreti kendi yüküyle ödeniyor', () => {
+    const w = world();
+    const { id } = take(w, rival(w.state));
+    w.engine.runDay();
+    const sample = Object.values(w.state.buildings).find((b) => b.unit === id && b.last.wages > 0 && !b.development)!;
+    const paid = sample.last.wages;
+    const rate = 1 + overheadRate(w.state, w.me.id, id);
+    const ownRate = 1 + overheadRate(w.state, w.me.id);
+    assert.ok(rate > ownRate, 'test anlamlı');
+    // Aynı günü birim oyuncunun kendi binasıyken bir daha koş: oran farkı ücrette.
+    const again = world();
+    take(again, rival(again.state));
+    delete again.state.buildings[sample.id]!.unit;
+    again.engine.runDay();
+    assert.ok(near(paid / again.state.buildings[sample.id]!.last.wages, rate / (1 + overheadRate(again.state, again.me.id)), 1e-9));
+  });
+
+  test('iki birim karışmıyor; binası kalmayan birim listeden düşüyor', () => {
+    const w = world();
+    const first = take(w, rival(w.state));
+    const second = take(w, rival(w.state));
+    assert.deepEqual(takeoverUnits(w.state).map((unit) => unit.id), [first.id, second.id], 'devralma sırasıyla');
+    assert.ok(second.buildings > 0);
+    for (const building of Object.values(w.state.buildings)) {
+      if (building.unit !== first.id) continue;
+      assert.ok(w.engine.dispatch({ type: 'DEMOLISH', tileId: building.tileId }).ok);
+    }
+    assert.deepEqual(takeoverUnits(w.state).map((unit) => unit.id), [second.id]);
+    assert.equal(takeoverOptions(w.state, first.id), null);
+  });
+});
+
+describe('yaşat, kat ya da sat (Tur 132)', () => {
+  test('yaşat: soru kapanıyor, binalar birimde kalıyor, sonra katılabiliyor', () => {
+    const w = world();
+    const { id, buildings } = take(w, rival(w.state));
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'keep' }).ok);
+    const unit = takeoverUnits(w.state)[0]!;
+    assert.equal(unit.decided, true);
+    assert.equal(unit.buildings, buildings);
+    w.me.cash += 50_000_000;
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' }).ok);
+    assert.equal(takeoverUnits(w.state).length, 0);
+  });
+
+  test('kat: işaret kalkıyor, gider kasadan, alış indirimi kalıcı ve tavanlı', () => {
+    const w = world();
+    const { id, buildings } = take(w, rival(w.state));
+    w.me.cash += 50_000_000;
+    const options = takeoverOptions(w.state, id)!;
+    assert.ok(options.merge.cost > 0 && options.merge.discount > 0, JSON.stringify(options));
+    assert.ok(options.merge.discount <= TAKEOVER.discountCap);
+    assert.equal(purchaseMultiplier(w.state, w.me.id), 1);
+    const cash = w.me.cash;
+    const mine = owned(w.state, w.me.id).length;
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' }).ok);
+    assert.ok(near(w.me.cash, cash - options.merge.cost));
+    assert.equal(owned(w.state, w.me.id).length, mine, 'binalar duruyor');
+    assert.ok(buildings > 0 && Object.values(w.state.buildings).every((building) => building.unit === undefined));
+    assert.ok(near(purchaseMultiplier(w.state, w.me.id), 1 - options.merge.discount));
+    for (let day = 0; day < 3; day++) w.engine.runDay();
+    assert.ok(near(purchaseMultiplier(w.state, w.me.id), 1 - options.merge.discount), 'kalıcı');
+    // İkinci şirket de katılınca toplam tavanı geçmiyor.
+    w.me.purchaseDiscount = TAKEOVER.discountCap - 0.001;
+    const next = take(w, rival(w.state));
+    assert.ok(takeoverOptions(w.state, next.id)!.merge.discount <= 0.001 + 1e-9);
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: next.id, choice: 'merge' }).ok);
+    assert.ok(w.me.purchaseDiscount <= TAKEOVER.discountCap + 1e-9);
+  });
+
+  test('indirim rafın maliyetinde: aynı satışın malı ucuz', () => {
+    const cogs = (discount: number): number => {
+      const w = world(7, 30);
+      const target = rival(w.state);
+      take(w, target);
+      if (discount) w.me.purchaseDiscount = discount;
+      w.engine.runDay();
+      return w.me.today.cogs / w.me.today.revenue;
+    };
+    const [full, cut] = [cogs(0), cogs(0.1)];
+    assert.ok(full > 0.05, 'test anlamlı');
+    assert.ok(cut < full * 0.97, `${cut} · ${full}`);
+  });
+
+  test('kat: nakit yetmezse ret, hiçbir şey değişmiyor', () => {
+    const w = world();
+    const { id } = take(w, rival(w.state));
+    w.me.cash = takeoverOptions(w.state, id)!.merge.cost - 1;
+    assert.equal(takeoverOptions(w.state, id)!.merge.affordable, false);
+    const before = JSON.stringify(w.state);
+    const result = w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' });
+    assert.equal(result.ok, false);
+    assert.ok(result.reason);
+    assert.equal(JSON.stringify(w.state), before);
+  });
+
+  test('sat: gösterilen para kasada, binalar şehrin yapısı, arsa piyasada', () => {
+    const w = world();
+    const { id } = take(w, rival(w.state));
+    const mine = owned(w.state, w.me.id).filter((b) => b.unit !== id).length;
+    const sites = Object.values(w.state.buildings).filter((b) => b.unit === id).map((b) => ({ tileId: b.tileId, role: BUILDING_BY_ID[b.defId]!.role }));
+    for (const loan of w.me.credit?.loans ?? []) loan.collateral = [];
+    const options = takeoverOptions(w.state, id)!;
+    assert.ok(options.sell.cash > 0);
+    assert.equal(options.sell.loans, 0);
+    const cash = w.me.cash;
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'sell' }).ok);
+    assert.ok(near(w.me.cash, cash + options.sell.cash));
+    assert.equal(owned(w.state, w.me.id).length, mine);
+    assert.equal(takeoverUnits(w.state).length, 0);
+    assert.equal(w.me.purchaseDiscount, undefined, 'satışın indirimi yok');
+    for (const { tileId, role } of sites) {
+      const tile = w.state.map.tiles[tileId]!;
+      assert.equal(tile.ownerId, null);
+      assert.equal(tile.buildingId, null);
+      const structure = STRUCTURE_BY_ID[tile.structureId ?? '']!;
+      assert.ok(structure.buyoutMultiplier !== null, 'sonradan yine alınabilir');
+      assert.ok(tile.structureHeight >= structure.minHeight && tile.structureHeight <= structure.maxHeight, `${structure.id} ${tile.structureHeight}`);
+      if (role === 'outlet') assert.equal(tile.structureId, 'old_shopfront');
+    }
+    for (let day = 0; day < 5; day++) w.engine.runDay();
+  });
+
+  test('sat: teminattaki arsa önce kendi kredisini kapatıyor', () => {
+    const w = world();
+    const { id } = take(w, rival(w.state));
+    const tiles = Object.values(w.state.buildings).filter((b) => b.unit === id).map((b) => b.tileId);
+    const free = structuredClone(w.state);
+    for (const loan of free.companies[w.me.id]!.credit?.loans ?? []) loan.collateral = [];
+    const gross = takeoverOptions(free, id)!.sell.cash;
+    const owed = gross / 100;
+    w.me.credit = {
+      ...(w.me.credit ?? { rating: 'A', overdraftDays: 0 }),
+      loans: [{ id: 'l1', kind: 'secured', principal: owed, balance: owed, rate: 0.2, termDays: 360, takenDay: w.state.time.day, payment: 1, collateral: [tiles[0]!, tiles[1]!] }],
+    } as unknown as NonNullable<CompanyState['credit']>;
+    w.me.debt = owed;
+    const options = takeoverOptions(w.state, id)!;
+    assert.ok(near(options.sell.loans, owed), `${options.sell.loans} · ${owed}`);
+    assert.ok(near(options.sell.cash, gross - owed));
+    const cash = w.me.cash;
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'sell' }).ok);
+    assert.ok(near(w.me.cash, cash + gross - owed));
+    assert.ok(near(w.me.debt, 0));
+    assert.equal(w.me.credit!.loans.length, 0);
+  });
+
+  test('bilinmeyen birim ve bozuk seçim ret', () => {
+    const w = world();
+    const { id } = take(w, rival(w.state));
+    assert.equal(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: 'yok', choice: 'sell' }).ok, false);
+    assert.equal(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'yak' as 'sell' }).ok, false);
+    assert.equal(takeoverUnits(w.state)[0]!.decided, false);
+  });
+
+  test('tahmin tutuyor: yaşat ve kat arasındaki fark ertesi günün gerçeğiyle aynı', () => {
+    for (const seed of [7, 42]) {
+      const w = world(seed, 150);
+      const { id } = take(w, rival(w.state));
+      w.me.cash += 50_000_000;
+      const options = takeoverOptions(w.state, id)!;
+      const profit = (choice: 'keep' | 'merge'): number => {
+        const engine = new GameEngine(structuredClone(w.state));
+        assert.ok(engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice }).ok);
+        engine.runDay();
+        return Object.values(engine.getState().buildings).reduce((sum, b) => sum + (b.companyId === w.me.id ? b.last.profit : 0), 0);
+      };
+      const real = profit('merge') - profit('keep');
+      const told = options.merge.profit - options.keep.profit;
+      assert.ok(Math.abs(real - told) < Math.max(500, Math.abs(real) * 0.35), `tohum ${seed}: gerçek ${real.toFixed(0)}, tahmin ${told.toFixed(0)}`);
+    }
+  });
+});
