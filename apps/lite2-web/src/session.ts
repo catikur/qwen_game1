@@ -335,7 +335,8 @@ export class Session {
   /** Hesap açıldı: günlük bu andan başlıyor. `adopt`: kodla gelen cihaz, ilk yanıtta hesabın holdingini alıyor. */
   join(id: string, adopt = false): void {
     this.#stale();
-    const { holding, root } = this.#save;
+    const { holding, root, link } = this.#save;
+    if (!adopt && link?.id === id) return;
     this.#save = { ...this.#save, link: { id, ops: [], batch: null, start: adopt ? null : { holding, root }, city: !adopt } };
     this.#write();
   }
