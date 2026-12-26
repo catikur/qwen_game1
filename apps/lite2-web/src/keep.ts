@@ -37,8 +37,9 @@ function ahead(text: string | null, own: string | null): boolean {
 /**
  * Depo silinmişse yedeği geri koyuyor. Anahtarlardan biri bile duruyorsa depo
  * silinmemiştir: eksik olan (çıkılan hesap) oyuncunun kendi kararı. Telefon
- * oyunu hamleden hemen sonra kapattıysa web deposu son yazıları kaçırmış
- * olabiliyor: aynı holdingin yedeği ilerideyse yalnız oyunun kaydı ondan.
+ * oyunu bir işten hemen sonra kapattıysa web deposu son yazıları kaçırmış
+ * olabiliyor: aynı holdingin yedeği ilerideyse o, hesabıyla birlikte. Yoksa
+ * silinen hesap geri gelir, yeni adlandırılan sahipsiz kalırdı.
  *
  * Yanıt `false` ise yedeğin ne tuttuğu bilinmiyor: okunana kadar, sonraki
  * açılışlarda da üstüne yazılmamalı. O arada başlanan oyunda yedektekinden az
@@ -47,19 +48,21 @@ function ahead(text: string | null, own: string | null): boolean {
 export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[], wait = 4000): Promise<boolean> {
   try {
     const own = keys.map((key) => shelf.getItem(key));
+    const put = (found: (string | null)[]): void =>
+      found.forEach((text, i) => (text === null ? shelf.removeItem(keys[i]!) : shelf.setItem(keys[i]!, text)));
     const wiped = own.every((text) => text === null);
     const intact = !wiped && shelf.getItem(UNREAD) === null;
     const timeout = new Promise<null>((done) => setTimeout(() => done(null), intact ? Math.min(wait, 1000) : wait));
     const found = await Promise.race([Promise.all(keys.map((key) => vault.get(key))), timeout]).catch(() => null);
     if (intact) {
-      if (found && ahead(found[0]!, own[0]!)) shelf.setItem(keys[0]!, found[0]!);
+      if (found && ahead(found[0]!, own[0]!)) put(found);
       return true;
     }
     if (!found) {
       shelf.setItem(UNREAD, '1');
       return false;
     }
-    if (wiped || cities(found[0]!) > cities(own[0]!)) found.forEach((text, i) => (text === null ? shelf.removeItem(keys[i]!) : shelf.setItem(keys[i]!, text)));
+    if (wiped || cities(found[0]!) > cities(own[0]!)) put(found);
     shelf.removeItem(UNREAD);
     return true;
   } catch {
@@ -67,7 +70,11 @@ export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[
   }
 }
 
-/** Kaydı yedeğe geçiriyor: yalnız değişeni, sırayla. Yazılamayan bir sonrakinde yeniden deneniyor. */
+/**
+ * Kaydı yedeğe geçiriyor: yalnız değişeni, hepsi aynı andan. Oyunun kaydı en
+ * son: yedekteki ilerideyse yanındaki hesap ondan eski değil. Yazılamayan ve
+ * ardındakiler bir sonrakinde yeniden deneniyor.
+ */
 export class Keeper {
   readonly #kept = new Map<string, string | null>();
   #last: Promise<void> = Promise.resolve();
@@ -83,15 +90,15 @@ export class Keeper {
   }
 
   async #save(): Promise<void> {
-    for (const key of this.keys) {
-      try {
-        const text = this.shelf.getItem(key);
+    try {
+      const now = this.keys.map((key) => [key, this.shelf.getItem(key)] as const).reverse();
+      for (const [key, text] of now) {
         if (this.#kept.get(key) === text) continue;
         await (text === null ? this.vault.remove(key) : this.vault.set(key, text));
         this.#kept.set(key, text);
-      } catch {
-        // Yedek kapalı: oyun sürüyor.
       }
+    } catch {
+      // Yedek kapalı: oyun sürüyor.
     }
   }
 }

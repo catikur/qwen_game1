@@ -14913,17 +14913,18 @@ Mağazaya giden paket artık yeni oyun. Geçiş gününü beklemeyen parça bu o
   derliyor, canlı ligin adresiyle. Sırlardan biri eksikse hiçbir şey gitmiyor. iPhone'un tek
   dış Swift paketi kilitli revizyonda ve anahtar diske yazılmadan iniyor.
 - **Ligin adresi tek dosyada** (`packages/lite-league/address.txt`): Pages, masaüstü,
-  denetim ve mağaza paketi oradan okuyor. CI, açtığı deneme paketinde adresin olmadığına,
-  mağaza paketinde olduğuna bakıyor.
+  denetim ve mağaza paketi oradan okuyor; dosya boşsa ya da yoksa hepsi duruyor. CI, açtığı
+  deneme paketinde adresin olmadığına, mağaza paketinde olduğuna bakıyor.
 - **Son hamleler.** Telefon oyunu hamleden hemen sonra kapatırsa web deposu son yazıyı
   kaçırabiliyordu. Kayıt kaçıncı yazış olduğunu taşıyor; aynı holdingin yedeği ilerideyse
-  oyun ondan açılıyor. Ölçü saat değil: telefonun saati geri alınabiliyor.
+  oyun ondan, hesabıyla birlikte açılıyor. Ölçü saat değil: telefonun saati geri alınabiliyor.
+  Hesap da geldiği için yeni silinmiş hesabın yerine sessizce yenisi açılmıyor.
 - **Paketin eksikleri.** Sorun bildirisi yapı numarasını da yazıyor; Android'in bildirim
   kanalı oyunun dilinde; telefonun uygulama dili listesinde üç dil; web görünümü panoyu vermezse
   de taşıma kodu kopyalanıyor.
 
 **Kalan.** "Lite gönderim"in kendisi koşturulmadı: Apple ve Google hesapları gerekiyor.
-İmzasız arşiv ve AAB her değişiklikte CI'da derleniyor. Görseller tarayıcıdan, telefonun
+Aynı Xcode'la imzasız iPhone derlemesi ve AAB her değişiklikte CI'da yapılıyor. Görseller tarayıcıdan, telefonun
 saat ve pil çubuğu yok. `ios-lite/README.md` eski gönderimi anlatıyor; klasör 130d'de kalkıyor.
 
 ## 3. Ölçülen durum

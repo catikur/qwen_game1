@@ -62,7 +62,7 @@ jobs:
       - name: Sağlık, kayıt, lig
         run: |
           set -euo pipefail
-          URL=$(cat packages/lite-league/address.txt)
+          URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           echo "Sunucu: $URL"
           curl -fsS "$URL/v1/health"; echo
           # Tur 86: günlük denetim yalnız okuyor; hesap açan adımlar birleşmede ve elle.
@@ -140,7 +140,7 @@ jobs:
           STRICT: ${{ github.event_name != 'pull_request' && '--strict' || '' }}
           WAIT: ${{ needs.deploy.outputs.deployed == 'true' && '--wait' || '' }}
         run: |
-          URL=$(cat packages/lite-league/address.txt)
+          URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           node tools/run-node-script.mjs packages/lite-league/scripts/sim-check.ts "$URL" $STRICT $WAIT
       # Tur 87: haftalık geçiş yapıldı mı, dün beklenmedik hata (500) oldu mu
       # (packages/lite-league/scripts/liveCheck.ts). Geç kalan geçiş main'de,
@@ -152,7 +152,7 @@ jobs:
           STRICT: ${{ github.event_name != 'pull_request' && '--strict' || '' }}
           DAILY: ${{ github.event_name == 'schedule' && '--daily' || '' }}
         run: |
-          URL=$(cat packages/lite-league/address.txt)
+          URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           node tools/run-node-script.mjs packages/lite-league/scripts/live-check.ts "$URL" $STRICT $DAILY
 
   deploy:

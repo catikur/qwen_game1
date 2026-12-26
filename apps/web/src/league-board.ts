@@ -25,7 +25,7 @@ import { createServerBoard } from './league-server';
 
 /**
  * Lig sunucusunun adresi. Paket derlenirken veriliyor (`VITE_LEAGUE_URL`;
- * Pages'te `ios-lite/App/project.yml` → `LiteLeagueURL`), varsayılan boş:
+ * Pages'te `packages/lite-league/address.txt`'ten), varsayılan boş:
  * yerel derleme ve testler canlı sunucuya hiç gitmiyor. Tarayıcı testi
  * yerel sunucuyu `window.__capitalLeagueUrl` ile veriyor.
  */

@@ -22,7 +22,7 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    // Play'e yükleme anahtarı ortam değişkenlerinden (apps/lite-android/README.md); yoksa paket imzasız.
+    // Play'e yükleme anahtarı ortam değişkenlerinden (apps/lite2-app/README.md); yoksa paket imzasız.
     def keystore = System.getenv('CF_KEYSTORE')
     signingConfigs {
         if (keystore) {

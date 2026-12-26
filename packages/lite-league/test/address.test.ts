@@ -5,7 +5,10 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { allowedOrigin } from '../src/http';
 
 const read = (path: string): string => readFileSync(path, 'utf8');
@@ -29,8 +32,24 @@ test('iş akışları adresi yalnız bu dosyadan okuyor; dosya yoksa adım düş
     // `export X=$(cat …)` dosya yokken de 0 dönüyor.
     assert.doesNotMatch(text, /export \w+=[$"]+\(/, name);
   }
-  const users = flows.filter(([, text]) => text.includes(FILE)).map(([name]) => name).sort();
-  assert.deepEqual(users, ['desktop.yml', 'lite-league.yml', 'pages.yml']);
+  const users = flows.filter(([, text]) => /\$\([^()\n]*lite-league\/address\.txt/.test(text)).map(([name]) => name).sort();
+  assert.deepEqual(users, ['desktop.yml', 'lite-league.yml', 'lite2-app.yml', 'pages.yml']);
+});
+
+test('dosya boşsa ya da adres https değilse okuyan komut düşüyor: hiçbir paket sessizce ligsiz çıkmıyor', () => {
+  const reads = ['package.json', ...readdirSync('.github/workflows').map((name) => `../../.github/workflows/${name}`)]
+    .map((path) => read(join('apps/lite2-app', path)))
+    .flatMap((text) => [...text.matchAll(/\$\(([^()\n]*lite-league\/address\.txt"?)\)/g)].map((m) => m[1]!.replaceAll('\\"', '"')));
+  assert.ok(reads.length >= 9, `${reads.length} okuma`);
+  const file = join(mkdtempSync(join(tmpdir(), 'adres-')), 'address.txt');
+  const run = (command: string, text: string) => {
+    writeFileSync(file, text);
+    return spawnSync('sh', ['-c', `X=$(${command.replace(/\S*lite-league\/address\.txt"?/, `'${file}'`)}) && printf %s "$X"`], { encoding: 'utf8' });
+  };
+  for (const command of new Set(reads)) {
+    assert.deepEqual([run(command, `${address}\n`).status, run(command, `${address}\n`).stdout], [0, address], command);
+    for (const bad of ['', '\n', 'http://ornek\n']) assert.notEqual(run(command, bad).status, 0, `${command}: ${JSON.stringify(bad)}`);
+  }
 });
 
 test('telefon paketinin iki kökeni sunucunun izin listesinde', () => {
@@ -43,5 +62,5 @@ test('mağaza paketi ligli, denemeninki ligsiz', () => {
   assert.doesNotMatch(scripts.build!, /LEAGUE/);
   assert.doesNotMatch(scripts.sync!, /LEAGUE/);
   // Dosya yoksa `&&`'de duruyor; adres doğrudan `pnpm`'in önünde okunsa paket sessizce ligsiz çıkardı.
-  assert.equal(scripts['sync:store'], 'LEAGUE=$(cat ../../packages/lite-league/address.txt) && VITE_LITE2_LEAGUE=$LEAGUE pnpm sync');
+  assert.equal(scripts['sync:store'], "LEAGUE=$(grep -m1 ^https:// ../../packages/lite-league/address.txt) && VITE_LITE2_LEAGUE=$LEAGUE pnpm sync");
 });

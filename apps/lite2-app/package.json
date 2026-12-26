@@ -6,7 +6,7 @@
   "scripts": {
     "build": "VITE_LITE2_SHELL=1 pnpm --filter @capital/lite2-web exec vite build --outDir ../lite2-app/www --emptyOutDir",
     "sync": "pnpm build && cap sync",
-    "sync:store": "LEAGUE=$(cat ../../packages/lite-league/address.txt) && VITE_LITE2_LEAGUE=$LEAGUE pnpm sync",
+    "sync:store": "LEAGUE=$(grep -m1 ^https:// ../../packages/lite-league/address.txt) && VITE_LITE2_LEAGUE=$LEAGUE pnpm sync",
     "icons": "node tools/make-icons.mjs"
   },
   "dependencies": {

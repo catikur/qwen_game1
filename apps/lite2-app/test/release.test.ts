@@ -260,6 +260,17 @@ test('CI: deneme paketi ligsiz, mağaza paketi ligli; canlı sunucuya bağlanan 
   assert.match(android.join(''), /if grep -qaF "\$LEAGUE" "\$RUNNER_TEMP\/deneme"; then [^\n]*exit 1; fi/);
   assert.match(android.join(''), /if ! grep -qaF "\$LEAGUE" "\$RUNNER_TEMP\/magaza"; then [^\n]*exit 1; fi/);
   assert.match(ios.join(''), /grep -rqF "\$LEAGUE" "\$APP\/public"/);
+  // Cihaz derlemesi gönderimin arşiviyle aynı: aynı Xcode, aynı paket adımı.
+  const release = steps(job(read('.github/workflows/lite-release.yml'), 'ios'));
+  const same = (name: string) => {
+    const [mine, theirs] = [steps(job(ci, 'ios')), release].map((list) => list.find((one) => one.name === name)?.text.split('run: |')[1]?.split(/\n {0,8}\S/)[0]?.trimEnd());
+    assert.ok(mine, `CI: ${name}`);
+    assert.equal(mine, theirs, name);
+  };
+  same('En yeni Xcode');
+  same("iPhone'un paketleri");
+  assert.ok(at(ios, /^name: En yeni Xcode/) < at(ios, /^name: iPhone'un paketleri/) && at(ios, /^name: iPhone'un paketleri/) < at(ios, /-sdk iphoneos/));
+  assert.match(ios[at(ios, /-sdk iphoneos/)]!, /-clonedSourcePackagesDirPath "\$RUNNER_TEMP\/paketler"/);
   assert.equal(ci.split("- 'packages/lite-league/address.txt'").length, 3, 'push ve pull_request');
 });
 

@@ -148,7 +148,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: apps/desktop/src-tauri
-      # Lig sunucusu Pages'teki oyunla aynı (Lite'ın adresi, ios-lite/App/project.yml).
+      # Lig sunucusu Pages'teki oyunla aynı (packages/lite-league/address.txt).
       - name: Kurulum paketleri
         shell: bash
         # Apple sırları yalnız bu adımda ve yalnız macOS'ta (Codex #104): bağımlılıkların
@@ -162,7 +162,7 @@ jobs:
           SIGN_APPLE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_PASSWORD || '' }}
           SIGN_APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
         run: |
-          VITE_LEAGUE_URL=$(cat packages/lite-league/address.txt)
+          VITE_LEAGUE_URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           export VITE_LEAGUE_URL
           echo "Lig sunucusu: $VITE_LEAGUE_URL"
           source tools/apple-signing.sh
@@ -188,7 +188,7 @@ jobs:
           SIGN_APPLE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_PASSWORD || '' }}
           SIGN_APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
         run: |
-          VITE_LEAGUE_URL=$(cat packages/lite-league/address.txt)
+          VITE_LEAGUE_URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           export VITE_LEAGUE_URL
           source tools/apple-signing.sh
           if [ "$RUNNER_OS" = "macOS" ]; then

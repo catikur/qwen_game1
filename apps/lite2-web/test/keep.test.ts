@@ -102,12 +102,13 @@ describe('yedek', () => {
   test('telefon oyunu hamleden hemen sonra kapattıysa: yedek aynı holdingin daha ileri kaydıysa o', async () => {
     const save = (root: number, step?: number): string => JSON.stringify({ root, step });
     /** Web'de `own`, yedekte `kept`: açılınca oyun ve hesap. */
-    const open = async (own: string, kept: string): Promise<(string | null)[]> => {
+    const open = async (own: string, kept: string, account: string | null = 'yeni kod'): Promise<(string | null)[]> => {
       const shelf = new FakeShelf({ oyun: own, hesap: 'kod' });
-      assert.equal(await restore(shelf, new FakeVault({ oyun: kept, hesap: 'eski kod' }), KEYS), true);
+      assert.equal(await restore(shelf, new FakeVault({ oyun: kept, ...(account && { hesap: account }) }), KEYS), true);
       return KEYS.map(shelf.getItem);
     };
-    assert.deepEqual(await open(save(7, 40), save(7, 43)), [save(7, 43), 'kod'], 'hesap web deposundaki');
+    assert.deepEqual(await open(save(7, 40), save(7, 43)), [save(7, 43), 'yeni kod'], 'hesap da o kaydın hesabı');
+    assert.deepEqual(await open(save(7, 40), save(7, 43), null), [save(7, 43), null], 'silinen hesap geri gelmiyor');
     for (const [own, kept, why] of [
       [save(7, 43), save(7, 40), 'yedek geride'],
       [save(7, 40), save(7, 40), 'aynı'],
@@ -127,17 +128,44 @@ describe('yedek', () => {
     assert.deepEqual([...shelf.map], [['oyun', 'a']]);
   });
 
+  test('yedekteki hesap yedekteki oyundan eski kalmıyor: önce hesap yazılıyor, o yazılamadıysa oyun da', async () => {
+    const shelf = new FakeShelf({ oyun: 'a', hesap: 'kod' });
+    const vault = new FakeVault();
+    const wrote: string[] = [];
+    const slow: Vault = {
+      get: (key) => vault.get(key),
+      remove: (key) => vault.remove(key),
+      set: async (key, text) => {
+        wrote.push(key);
+        // Oyun ilerliyor: yazılan ikili aynı andan olmalı.
+        if (key === 'hesap') shelf.map.set('oyun', 'b');
+        await vault.set(key, text);
+      },
+    };
+    const keeper = new Keeper(shelf, slow, KEYS);
+    await keeper.save();
+    assert.deepEqual(wrote, ['hesap', 'oyun']);
+    assert.equal(vault.map.get('oyun'), 'a');
+    await keeper.save();
+    assert.equal(vault.map.get('oyun'), 'b');
+    shelf.map.delete('hesap');
+    shelf.map.set('oyun', 'c');
+    const stuck = new Keeper(shelf, { ...slow, remove: () => Promise.reject(new Error('dolu')) }, KEYS);
+    await stuck.save();
+    assert.equal(vault.map.get('oyun'), 'b', 'hesap silinemedi: oyun da eski kaldı');
+  });
+
   test('değişmeyen anahtar yeniden yazılmıyor, silinen yedekten de siliniyor', async () => {
     const shelf = new FakeShelf({ oyun: 'a', hesap: 'kod' });
     const vault = new FakeVault();
     const keeper = new Keeper(shelf, vault, KEYS);
     await keeper.save();
     await keeper.save();
-    assert.deepEqual(vault.log, ['yaz oyun', 'yaz hesap']);
+    assert.deepEqual(vault.log, ['yaz hesap', 'yaz oyun']);
     shelf.map.set('oyun', 'b');
     shelf.map.delete('hesap');
     await keeper.save();
-    assert.deepEqual(vault.log.slice(2), ['yaz oyun', 'sil hesap']);
+    assert.deepEqual(vault.log.slice(2), ['sil hesap', 'yaz oyun']);
     assert.deepEqual([...vault.map], [['oyun', 'b']]);
   });
 

@@ -94,8 +94,7 @@ jobs:
       - name: Lig yalnız mağaza paketinde
         run: |
           set -euo pipefail
-          LEAGUE=$(cat packages/lite-league/address.txt)
-          test -n "$LEAGUE"
+          LEAGUE=$(grep -m1 ^https:// packages/lite-league/address.txt)
           DEBUG=apps/lite2-app/android/app/build/outputs/apk/debug/app-debug.apk
           RELEASE=apps/lite2-app/android/app/build/outputs/bundle/release/app-release.aab
           unzip -p "$DEBUG" 'assets/public/*' > "$RUNNER_TEMP/deneme"
@@ -188,27 +187,38 @@ jobs:
         run: |
           pnpm --filter @capital/lite2-app sync:store
           git diff --exit-code -- apps/lite2-app
-      # "Lite gönderim"in arşiviyle aynı derleme, imzasız: ligli paket, koşunun yapı numarası.
+      # Buradan sonrası "Lite gönderim"in arşiviyle aynı, imzasız: en yeni kararlı Xcode,
+      # kilitli paketler, ligli yapım, koşunun yapı numarası.
+      - name: En yeni Xcode
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+      - name: iPhone'un paketleri
+        working-directory: apps/lite2-app/ios/App
+        run: |
+          xcodebuild -resolvePackageDependencies -project App.xcodeproj -scheme App \
+            -onlyUsePackageVersionsFromResolvedFile -clonedSourcePackagesDirPath "$RUNNER_TEMP/paketler"
       - name: Derleme (cihaz, Release, imzasız)
         working-directory: apps/lite2-app/ios/App
         run: |
           set -o pipefail
           xcodebuild -project App.xcodeproj -scheme App -configuration Release \
-            -onlyUsePackageVersionsFromResolvedFile CURRENT_PROJECT_VERSION="3.$GITHUB_RUN_NUMBER" \
+            -onlyUsePackageVersionsFromResolvedFile -clonedSourcePackagesDirPath "$RUNNER_TEMP/paketler" \
+            CURRENT_PROJECT_VERSION="3.$GITHUB_RUN_NUMBER" \
             -sdk iphoneos -destination 'generic/platform=iOS' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            -derivedDataPath build/magaza CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" build.log || { tail -60 build.log; exit 1; }
       - name: Paket denetimi
         working-directory: apps/lite2-app/ios/App
         run: |
           set -euo pipefail
-          APP=build/Build/Products/Release-iphoneos/App.app
+          APP=build/magaza/Build/Products/Release-iphoneos/App.app
           plist() { /usr/libexec/PlistBuddy -c "Print :$1" "$APP/Info.plist"; }
           plutil -lint "$APP/PrivacyInfo.xcprivacy"
           test -f "$APP/Assets.car"
           test -f "$APP/public/index.html"
-          LEAGUE=$(cat "$GITHUB_WORKSPACE/packages/lite-league/address.txt")
-          test -n "$LEAGUE"
+          LEAGUE=$(grep -m1 ^https:// "$GITHUB_WORKSPACE/packages/lite-league/address.txt")
           grep -rqF "$LEAGUE" "$APP/public"
           test "$(plist CFBundleVersion)" = "3.$GITHUB_RUN_NUMBER"
           test "$(plist CFBundleIdentifier)" = com.catikur.capitalforgelite

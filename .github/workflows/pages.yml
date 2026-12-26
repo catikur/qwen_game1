@@ -43,7 +43,7 @@ jobs:
       # yerel derleme ve testler canlı sunucuya gitmiyor.
       - name: Alt yolla derleme
         run: |
-          VITE_LEAGUE_URL=$(cat packages/lite-league/address.txt)
+          VITE_LEAGUE_URL=$(grep -m1 ^https:// packages/lite-league/address.txt)
           export VITE_LEAGUE_URL
           echo "Lig sunucusu: $VITE_LEAGUE_URL"
           pnpm --filter @capital/web exec vite build --base=/${{ github.event.repository.name }}/

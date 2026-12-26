@@ -57,7 +57,7 @@ test('metinler üç dilde ve sınırların içinde; açıklama üç dilde aynı 
   assert.equal(new Set(LANGS.map((lang) => shape(store(lang).trial))).size, 1);
 });
 
-test('açıklamanın sayıları ve ailelerin adları oyundaki gibi', () => {
+test('açıklamanın sayıları, ailelerin ve ustaların adları oyundaki gibi', () => {
   for (const lang of LANGS) {
     const { description, notes } = store(lang);
     for (const claim of CLAIMS[lang](N)) assert.ok(description.includes(claim), `${lang}: "${claim}" açıklamada yok`);
@@ -67,6 +67,11 @@ test('açıklamanın sayıları ve ailelerin adları oyundaki gibi', () => {
       const name = TEXTS[lang].family[id].toLocaleLowerCase(lang);
       at = description.toLocaleLowerCase(lang).indexOf(name, at);
       assert.ok(at >= 0, `${lang}: ${name} yok ya da sırası başka`);
+    }
+    // Ustaların adı da: açıklamadaki "gazeteci" oyunda "Muhabir"di.
+    for (const id of ['baker', 'architect', 'journalist', 'pilot'] as const) {
+      const name = TEXTS[lang].master[id].name.toLocaleLowerCase(lang).split(' ').at(-1)!;
+      assert.ok(description.toLocaleLowerCase(lang).includes(name), `${lang}: ustalar arasında ${name} yok`);
     }
   }
 });

@@ -54,7 +54,7 @@ bugünkü Lite'ınkiler. Mağaza incelemesine geçişten sonra gönder.
 Üç karttan birini seç, arsasını bul, şehrini kur. Rakibini geç, sat, büyü.
 ```
 
-**Açıklama** (1506)
+**Açıklama** (1504)
 
 ```
 Üç kart çek. Birini seç. Şehrini kur.
@@ -74,14 +74,14 @@ HER ŞEHİR BAŞKA
 HOLDİNGİNİ BÜYÜT
 • Şehri sat, haritana ekle: sattığın şehirler sen yokken de kazanıyor.
 • Kazandığın sermayeyle yeni aileler, uzmanlıklar ve büyükşehirler aç.
-• 16 ustadan ekibini kur: fırıncı, mimar, gazeteci, pilot…
+• 16 ustadan ekibini kur: fırıncı, mimar, muhabir, pilot…
 
 YARIŞ
 • Haftanın şehri herkese aynı: aynı arazi, aynı kartlar, günde bir hak.
 • 30 kişilik grupta yarış: hafta bitince ilk 5 üst lige çıkıyor.
 • Arkadaşlarınla özel lig kur, kodunu gönder.
 
-Süre baskısı yok: şehir bıraktığın yerden sürüyor. Reklam yok, satın alma yok, izleme yok. Şehirler internet yokken de oynanıyor; yalnız lig bağlantı istiyor. Holdingini bir kodla başka telefona, tablete ya da tarayıcıya taşıyabilirsin. Yazı boyu, renk körlüğüne uygun renkler ve az hareket menüde.
+Süre baskısı yok: kendi şehirlerin seni bekliyor. Reklam yok, satın alma yok, izleme yok. Şehirler internet yokken de oynanıyor; yalnız lig bağlantı istiyor. Holdingini bir kodla başka telefona, tablete ya da tarayıcıya taşıyabilirsin. Yazı boyu, renk körlüğüne uygun renkler ve az hareket menüde.
 ```
 
 ## English
@@ -110,7 +110,7 @@ city builder,card,strategy,puzzle,idle,tycoon,supply chain,factory,shop,rival,le
 Pick one of three cards, find its plot, build your city. Beat your rival. Sell.
 ```
 
-**Açıklama** (1722)
+**Açıklama** (1726)
 
 ```
 Draw three cards. Pick one. Build your city.
@@ -130,14 +130,14 @@ EVERY CITY IS DIFFERENT
 GROW YOUR HOLDING
 • Sell the city and add it to your map: the cities you sold keep earning while you’re away.
 • Use your capital to open new families, specialties and the metropolis.
-• Put together a team from 16 masters: a baker, an architect, a journalist, a pilot…
+• Choose your team from 16 masters: a baker, an architect, a reporter, an airline captain…
 
 COMPETE
 • The city of the week is the same for everyone: same land, same cards, one run a day.
 • Race in a group of 30: at the end of the week, the top 5 move up a league.
 • Start a private league and send your friends the code.
 
-No time pressure: a city waits where you left it. No ads, no purchases, no tracking. Cities work without an internet connection; only the league needs one. Move your holding to another phone, tablet or browser with a code. Text size, colorblind-friendly colors and reduced motion are in the menu.
+No time pressure: your own cities wait for you. No ads, no purchases, no tracking. Cities work without an internet connection; only the league needs one. Move your holding to another phone, tablet or browser with a code. Text size, colorblind-friendly colors and reduced motion are in the menu.
 ```
 
 ## Deutsch
@@ -166,7 +166,7 @@ aufbau,stadt,karten,strategie,puzzle,idle,tycoon,wirtschaft,lieferkette,fabrik,l
 Nimm eine von drei Karten, finde ihren Platz, bau deine Stadt und verkauf sie.
 ```
 
-**Açıklama** (1859)
+**Açıklama** (1854)
 
 ```
 Zieh drei Karten. Nimm eine. Bau deine Stadt.
@@ -184,16 +184,16 @@ JEDE STADT IST ANDERS
 • Schon am Morgen siehst du, wo die Konkurrenz bauen will: Schnapp dir den Platz zuerst.
 
 BAU DEINE HOLDING AUS
-• Verkauf die Stadt und nimm sie in deine Karte auf: Verkaufte Städte verdienen weiter, auch wenn du weg bist.
+• Verkauf die Stadt und setz sie auf deine Landkarte: Verkaufte Städte verdienen weiter, auch wenn du weg bist.
 • Schalte mit deinem Kapital neue Familien, Spezialisierungen und Großstädte frei.
-• Stell dir ein Team aus 16 Meistern zusammen: Backen, Architektur, Presse, Luftfahrt …
+• Wähl dein Team aus 16 Meistern: Bäckermeister, Architekt, Reporter, Flugkapitän …
 
 TRITT AN
 • Die Stadt der Woche ist für alle gleich: gleiches Gelände, gleiche Karten, ein Versuch am Tag.
 • Spiel in einer Gruppe von 30: Am Ende der Woche steigen die ersten 5 auf.
 • Gründe eine private Liga und schick deinen Freunden den Code.
 
-Kein Zeitdruck: Die Stadt wartet, wo du aufgehört hast. Keine Werbung, keine Käufe, kein Tracking. Die Städte laufen auch ohne Internet; nur die Liga braucht eine Verbindung. Mit einem Code nimmst du deine Holding auf ein anderes Handy, ein Tablet oder in den Browser mit. Schriftgröße, Farben für Farbfehlsichtige und weniger Bewegung findest du im Menü.
+Kein Zeitdruck: Deine eigenen Städte warten auf dich. Keine Werbung, keine Käufe, kein Tracking. Die Städte laufen auch ohne Internet; nur die Liga braucht eine Verbindung. Mit einem Code nimmst du deine Holding auf ein anderes Handy, ein Tablet oder in den Browser mit. Schriftgröße, Farben für Farbfehlsichtige und weniger Bewegung findest du im Menü.
 ```
 
 ## Sürüm notları
@@ -225,14 +225,14 @@ First release: build the city yourself.
 • In Turkish, English and German.
 ```
 
-**Deutsch** (383)
+**Deutsch** (400)
 
 ```
 0.8.0
 Erste Version: Bau die Stadt selbst.
 • Nimm eine von drei Karten, finde ihren Platz: 8 Familien, 32 Gebäude.
 • In jeder Stadt anderes Land, andere Regeln, Rivalen und Nachrichten.
-• Verkauf die Stadt an deine Holding; verkaufte Städte verdienen weiter, auch wenn du weg bist.
+• Verkauf die Stadt und nimm sie in deine Holding auf; verkaufte Städte verdienen weiter, auch wenn du weg bist.
 • Stadt der Woche: dieselbe Stadt für alle, ein Versuch am Tag.
 • Auf Türkisch, Englisch und Deutsch.
 ```

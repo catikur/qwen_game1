@@ -467,9 +467,9 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
   Android bir saate kadar geciktirebildiği için son kurma saati 20.00. Son
   ikisi yalnız lige adıyla katılmış oyuncuya.
 - **Telefonda kaydın yedeği** var. Tarayıcı deposu tamamen boşsa oyun yedekten
-  açılıyor. Kayıt yerindeyse yalnız aynı holdingin daha ileri yedeği geçiyor:
-  telefon oyunu hamleden hemen sonra kapattıysa son hamleler oradan geliyor
-  (Tur 130c). İleriyi saat değil kayıttaki sayaç söylüyor. Yedek o açılışta
+  açılıyor. Kayıt yerindeyse yalnız aynı holdingin daha ileri yedeği geçiyor,
+  hesabıyla birlikte: telefon oyunu hamleden hemen sonra kapattıysa son
+  hamleler oradan geliyor (Tur 130c). İleriyi saat değil kayıttaki sayaç söylüyor. Yedek o açılışta
   okunamadıysa okunana kadar yedek alınmıyor; arada başlanan oyunda
   yedektekinden az şehir satılmışsa yedek geri geliyor.
 

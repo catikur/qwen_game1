@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { LITE2_MODEL, WEEK, newGame, weekCity } from '@capital/lite2-model';
 import { handle } from '../../../packages/lite-league/src/app';
 import { Fail } from '../src/league/api';
-import { ACCOUNT, type Shelf } from '../src/keep';
+import { ACCOUNT, SAVE, restore, type Shelf } from '../src/keep';
 import { meetOld } from '../src/old';
 import saved from './eski-lite.json';
 import { FakeDisk, HOUR, idleMoves } from './fake';
@@ -254,6 +254,33 @@ describe('iki cihaz', () => {
     await Promise.all([a.sync.push(), b.sync.push()]);
     b.session.reload();
     assert.deepEqual([(await row(net))[0]!.sold, a.session.sold.length, b.session.sold.length, net.count('POST /v2/players')], [2, 2, 2, 1]);
+  });
+
+  test('telefon oyunu hesap silindikten ya da ad verildikten hemen sonra kapattıysa: yedekten hesabın son hâli geliyor', async () => {
+    const shelf = (map: Map<string, string>): Shelf => ({ getItem: (key) => map.get(key) ?? null, setItem: (key, text) => void map.set(key, text), removeItem: (key) => void map.delete(key) });
+    const disk = (one: Device) => new Map([[SAVE, one.disk.text!], [ACCOUNT, one.keys.text!]].filter(([, text]) => text) as [string, string][]);
+    /** `act`'in yazdıkları yalnız yedekte: web deposu kaçırdı, uygulama yeniden açılıyor. */
+    const missed = async (one: Device, act: () => Promise<unknown>): Promise<void> => {
+      const web = disk(one);
+      await act();
+      const kept = shelf(disk(one));
+      assert.equal(await restore(shelf(web), { get: async (key) => kept.getItem(key), set: async () => undefined, remove: async () => undefined }, [SAVE, ACCOUNT]), true);
+      [one.disk.text, one.keys.text] = [web.get(SAVE)!, web.get(ACCOUNT) ?? null];
+      one.reload();
+      await one.sync.push();
+      await one.wait();
+    };
+    const players = (net: Net) => net.db.all<{ name: string }>('SELECT name FROM players');
+
+    const gone = new Net();
+    const a = await Device.player(gone);
+    await missed(a, () => a.sync.erase());
+    assert.deepEqual([a.api.account, a.api.off, await players(gone)], [null, true, []], 'silinen hesap yerine sessizce yenisi açılmıyor');
+
+    const named = new Net();
+    const b = new Device(named).cities(3);
+    await missed(b, () => b.sync.rename('Atilla'));
+    assert.deepEqual([b.api.account?.name, await players(named)], ['Atilla', [{ name: 'Atilla' }]], 'adlı hesap sahipsiz kalmıyor');
   });
 
   test('hesap silinince holding cihazda, hesap yok; kendiliğinden yenisi açılmıyor, ad verince açılıyor', async () => {
