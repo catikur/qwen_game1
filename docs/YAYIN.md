@@ -389,3 +389,8 @@ iOS, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor.
      `delete-account.html`'in yolu.
 6. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
    web ve Android, en son iOS.
+7. **Lite 2'nin paketleri (Tur 129) mağazaya gitmiyor.** `apps/lite2-app` aynı
+   uygulama kimliğiyle derleniyor ama "Lite gönderim" onu bilmiyor; geçiş Tur 130'da.
+   Telefonda denemek için: **Actions → Lite 2 paketleri** → son koşu →
+   `lite2-android-packages` → `app-debug.apk`. "Lite 2 deneme" adıyla mağazadaki
+   Lite'ın yanına kuruluyor. iPhone için Mac gerekiyor: `apps/lite2-app/README.md`.
