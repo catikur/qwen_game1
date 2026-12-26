@@ -43,7 +43,7 @@ export interface WatchOptions {
 
 const HOUR = 3_600_000;
 const OPS = 'packages/lite-league/ops.sql';
-const UPDATE = 'Sunucuyu güncelle: Actions → Lite lig sunucusu → Run workflow (ios-lite/README.md).';
+const UPDATE = 'Sunucuyu güncelle: Actions → Lite lig sunucusu → Run workflow (packages/lite-league/README.md).';
 
 /** Denetimin CI satırları ve çıkış kodu. */
 export function watchReport(read: WatchRead, now: number, options: WatchOptions): { lines: string[]; code: number } {
@@ -70,7 +70,7 @@ export function watchReport(read: WatchRead, now: number, options: WatchOptions)
   }
   const errors = health.errors;
   if (errors === null || errors === undefined) {
-    lines.push(`::warning::Hata sayacının tablosu yok: şemayı uygula (packages/lite-league/d1-console.sql, ios-lite/README.md).`);
+    lines.push(`::warning::Hata sayacının tablosu yok: şemayı uygula (packages/lite-league/d1-console.sql, packages/lite-league/README.md).`);
   } else {
     if (errors.yesterday > 0) {
       lines.push(

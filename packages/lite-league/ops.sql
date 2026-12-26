@@ -5,7 +5,7 @@
 -- önce okuma sorgusuyla doğru satırı bul, BÜYÜK HARFLİ yer tutucuyu değiştir.
 -- Açıklamalarda noktalı virgül ve tırnak yok: konsol ifadeleri ayırırken bozuluyor.
 -- Bu hafta: sunucunun haftası, bugünün ISO haftası (UTC, w). Yeni haftada henüz kimse gelmediyse sonuç boş, geçen hafta gösterilmiyor.
--- Yordam ve ne zaman hangisi: ios-lite/README.md, İşletme. Sorgular test/ops.test.ts içinde deneniyor.
+-- Yordam ve ne zaman hangisi: packages/lite-league/README.md, İşletme. Sorgular test/ops.test.ts içinde deneniyor.
 
 -- == Okuma ==
 

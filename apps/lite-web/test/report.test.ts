@@ -78,7 +78,7 @@ test('Tur 113: oyuncu bildirimi şablonu iletinin satırlarıyla; depo herkese a
   const ids = [...form.matchAll(/^ {4}id: ([\w-]+)$/gm)].map((match) => match[1]);
   assert.deepEqual(ids, ['surum', 'kanal', 'cihaz', 'model', 'ne-oldu', 'adimlar']);
   // Cursor (#145): hesap kimliğinin ilk 8 hanesi e-postayla silmede sahipliğin kanıtı
-  // (ios-lite/README.md). Şablon iletinin "Hesap" satırını her dildeki adıyla anıp yazılmamasını
+  // (packages/lite-league/README.md). Şablon iletinin "Hesap" satırını her dildeki adıyla anıp yazılmamasını
   // söylüyor; örnek bir kimlik de içermiyor.
   for (const lang of SWIFT_LANGS) {
     assert.ok(form.includes(`"${tables[lang]!['report.account']}"`), `${lang}: report.account şablonda yok`);
@@ -87,7 +87,7 @@ test('Tur 113: oyuncu bildirimi şablonu iletinin satırlarıyla; depo herkese a
   assert.doesNotMatch(form, /\b[0-9a-f]{8}\b/, 'şablonda kimliğe benzeyen örnek');
   assert.ok(form.includes(SUPPORT_EMAIL));
   // Silme yordamı herkese açık yerde görünen kimliği kanıt saymıyor.
-  assert.match(read('ios-lite/README.md'), /Kimlik herkese açık bir yerde göründüyse \(issue, forum, ekran görüntüsü\) kanıt sayılmaz/);
+  assert.match(read('packages/lite-league/README.md'), /Kimlik herkese açık bir yerde göründüyse \(issue, forum, ekran görüntüsü\) kanıt sayılmaz/);
 });
 
 test('Platform: işletim sistemi ve sürümü, telefonun modeli ve tarayıcının kimliği yok', () => {

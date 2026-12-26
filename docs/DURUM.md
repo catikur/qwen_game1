@@ -14964,6 +14964,14 @@ gelişte, çalışanlara bakmak yasakken ve betiksiz tarayıcıda. Geri dönüş
 konunca eski kayıtla açılıyor, yeni oyunun kaydı duruyor. Bağımsız inceleme ikisini de gerçek
 yapımlarla oynattı, kritik ya da önemli kusur bulmadı.
 
+### Tur 130d'ye hazırlık — Lig sunucusunun belgesi
+
+Sunucunun dağıtımı, işletmesi, uygunsuz adın değiştirilmesi ve e-postayla hesap silme
+`ios-lite/README.md`'de yazıyordu; eski iPhone uygulamasının klasörü 130d'de kalkarken onlar da
+gidecekti. Artık sunucunun yanında: `packages/lite-league/README.md`. Yayın belgesi, iş akışı ve
+oyuncu bildiriminin şablonu oraya bakıyor. Bir test (`test/readme.test.ts`) sunucuyu
+anlatan dosyaların oraya baktığını denetliyor. Davranış değişmedi.
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):

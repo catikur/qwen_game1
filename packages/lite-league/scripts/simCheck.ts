@@ -60,7 +60,7 @@ export async function simCheck(url: string, local: string, fetcher: typeof fetch
   return result;
 }
 
-const UPDATE = 'Sunucuyu güncelle: Actions → Lite lig sunucusu → Run workflow, ya da pnpm lite:league-bundle ile panelden (ios-lite/README.md).';
+const UPDATE = 'Sunucuyu güncelle: Actions → Lite lig sunucusu → Run workflow, ya da pnpm lite:league-bundle ile panelden (packages/lite-league/README.md).';
 
 /**
  * Sonucun CI satırı ve çıkış kodu. Katı kipte (main'e birleşme, elle koşu)

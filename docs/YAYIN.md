@@ -214,7 +214,7 @@ sınamıyor.
   Geçiş gecikti ya da dün 500 olduysa kırmızı. Hatalar D1'de kişisel
   verisiz bir sayaçta; ayrıntı ve uygunsuz adın düzeltilmesi işletmecinin
   sorgularında (`packages/lite-league/ops.sql`). Ne yapılacağı
-  `ios-lite/README.md`'de, "İşletme: sunucunun gözü".
+  `packages/lite-league/README.md`'de, "İşletme: sunucunun gözü".
 - Lite modelinin izi `GET /v1/health`'in `lite` alanında (Tur 82,
   `packages/lite-model/src/version.ts`). Aynı adım onu da depodakiyle
   karşılaştırıyor; `main`'de fark ya da alanın yokluğu (Tur 82'den eski
@@ -409,7 +409,7 @@ beri giden paket yeni oyun: `apps/lite2-app`, canlı lige bağlı yapımla.
      kimliği yazılmıyor: kimliğin ilk 8 hanesi e-postayla silmede
      sahipliğin kanıtı (Cursor #145).
    - Hesabı bulmak gerekirse iletideki ilk 8 haneyle, e-posta kutusunda
-     kalarak: `ios-lite/README.md` → "E-postayla hesap silme isteği"ndeki
+     kalarak: `packages/lite-league/README.md` → "E-postayla hesap silme isteği"ndeki
      salt okunur sorgu. Silme isteği oyundaki **Lig → Hesap ve cihazlar** ya da
      `delete-account.html`'in yolu; kimliğin ilk 8 hanesi de orada. Sayfalar
      (gizlilik, destek, hesap silme) `apps/lite2-web/public`'te, bağları yalnız
