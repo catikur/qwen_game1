@@ -91,14 +91,15 @@ jobs:
           if-no-files-found: error
 
   emulator:
-    name: Android · emülatör (API ${{ matrix.api }})
+    name: Android · emülatör (API ${{ matrix.api }} · ${{ matrix.kez }})
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 36]
+        api: [34]
+        kez: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v5
@@ -122,11 +123,11 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: true
-          script: bash apps/lite2-app/ci/teshis.sh "$(find paket -name app-debug.apk)" kareler ${{ matrix.api }} "$(find paket -name dolu.json)"
+          script: bash apps/lite2-app/ci/android.sh "$(find paket -name app-debug.apk)" kareler ${{ matrix.api }} "$(find paket -name dolu.json)"
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: lite2-android-shots-${{ matrix.api }}
+          name: lite2-android-shots-${{ matrix.api }}-${{ matrix.kez }}
           path: kareler
           retention-days: 14
 
