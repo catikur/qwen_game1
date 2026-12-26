@@ -83,6 +83,11 @@ const draw = (league: Kit | null): void => {
   root.render(<App session={session} league={league} bell={shell?.notices} />);
 };
 draw(null);
+if (__LITE2_SHELL__ && shell) {
+  // Paketin CI'ı bu satırı bekliyor (apps/lite2-app/ci): perde kalktı, sahne çizildi. WebGL yoksa perde kalkmıyor.
+  const look = (): unknown => requestAnimationFrame(document.querySelector('.splash') || !document.querySelector('.play, .sheet') ? look : () => console.info(`lite2:hazır ${lang()}`));
+  look();
+}
 // Lig ayrı parça; adres verilmemiş yapımda (Pages, geçişe kadar) hiç yok: sekme de istek de.
 if (__LITE2_LEAGUE__) {
   const load = (): void =>

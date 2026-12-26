@@ -1500,7 +1500,11 @@ const SCENES = {
     await phone.back(page);
     await phone.until('App.minimizeApp', 1);
     scene.check(true, 'boş ekranda uygulama arka plana geçiyor');
+    // CI'ın emülatörde ve simülatörde beklediği işaret (apps/lite2-app/ci).
+    const sign = page.waitForEvent('console', (message) => message.text() === 'lite2:hazır tr');
     await reopen(page, 'gazete', {});
+    await sign;
+    scene.check(true, 'ilk kareden sonra "lite2:hazır" işareti');
     await phone.back(page);
     await phone.until('App.minimizeApp', 2);
     scene.check((await page.locator('[data-news]').count()) === 3, 'kapatılamayan sayfada (gazete) da: gazete duruyor');
