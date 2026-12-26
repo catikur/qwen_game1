@@ -15076,7 +15076,10 @@ testinin yeni bölümü "Devralma: yaşat, kat ya da sat" bunu CI'da tutuyor.
 **Bilerek bırakılanlar.** Önerilen rakip günden güne değişebiliyor. Hiç binası olmayan oyuncu
 katınca tam indirimi alıyor. Kart, karar kartı gibi, klavye odağını üstüne çekmiyor.
 
-**Doğrulama.** @@DOGRULAMA@@
+**Doğrulama.** Birim testleri 1920/1920, 33'ü yeni; tip denetimi temiz; denge testinin yeni bölümü
+geçiyor. Tarayıcı testi devralmanın bütün akışını oynuyor: çip, kart, "Sonra", kararı
+değiştirme, çift dokunuş, katma. Lig izi `0f6b3ea1e3acfee3`: birleşince lig sunucusu
+dağıtılmalı. Kayıt şeması aynı.
 
 ## 3. Ölçülen durum
 
