@@ -33,43 +33,44 @@ const NUMBER = ['', 'ein', 'zwei', 'drei', 'vier', 'fünf'];
 const word = (n: number): string => NUMBER[n] ?? String(n);
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
+/** Adlardaki \u00ad: dar kartta sözcük oradan bölünüyor. */
 const building: Text['building'] = {
-  wheat: { name: 'Weizenfeld', note: `Weizen für die Mühle. Auf fruchtbarem Boden ${times(EFFECT.soil)}.` },
+  wheat: { name: 'Weizen\u00adfeld', note: `Weizen für die Mühle. Auf fruchtbarem Boden ${times(EFFECT.soil)}.` },
   mill: { name: 'Mühle', note: 'Liefert Mehl an die Bäckerei nebenan.' },
-  bakery: { name: 'Bäckerei', note: `Wohnhäuser nebenan bringen ${add(EFFECT.houseBakery)} Kundschaft.` },
-  coffeefarm: { name: 'Kaffeegarten', note: `Bohnen für die Rösterei. Auf einem Hügel ${times(EFFECT.soil)}.` },
+  bakery: { name: 'Bäckerei', note: `Häuser nebenan bringen ${add(EFFECT.houseBakery)} Kundschaft.` },
+  coffeefarm: { name: 'Kaffee\u00adgarten', note: `Bohnen für die Rösterei. Auf einem Hügel ${times(EFFECT.soil)}.` },
   roast: { name: 'Rösterei', note: 'Liefert Kaffee an das Café nebenan.' },
   cafe: { name: 'Café', note: `Jeder andere Laden nebenan: ${add(EFFECT.cafeOtherShop)}.` },
-  cotton: { name: 'Baumwollfeld', note: `Für die Weberei. Auf fruchtbarem Boden ${times(EFFECT.soil)}.` },
+  cotton: { name: 'Baumwoll\u00adfeld', note: `Für die Weberei. Auf fruchtbarem Boden ${times(EFFECT.soil)}.` },
   textile: { name: 'Weberei', note: 'Liefert Stoff an die Boutique nebenan.' },
   boutique: { name: 'Boutique', note: `Ist ihre Farbe in Mode, verkauft sie ${times(FASHION.match)}.` },
-  ranch: { name: 'Rinderfarm', note: `Häute für die Gerberei. In einem Hain ${times(EFFECT.soil)}.` },
+  ranch: { name: 'Rinder\u00adfarm', note: `Häute für die Gerberei. In einem Hain ${times(EFFECT.soil)}.` },
   tannery: { name: 'Gerberei', note: 'Liefert Leder an den Schuhladen nebenan.' },
-  shoe: { name: 'Schuhladen', note: 'Sammelt Ware. Beim Warten steigt der Preis.' },
-  house: { name: 'Wohnhäuser', note: `${add(EFFECT.houseShop)} Kundschaft für die Läden nebenan.` },
-  park: { name: 'Park', note: `Läden nebenan ${add(EFFECT.parkShop)}, Wohnhäuser ${add(EFFECT.parkHouse)}.` },
+  shoe: { name: 'Schuh\u00adladen', note: 'Sammelt Ware. Beim Warten steigt der Preis.' },
+  house: { name: 'Häuser', note: `${add(EFFECT.houseShop)} Kundschaft für die Läden nebenan.` },
+  park: { name: 'Park', note: `Läden nebenan ${add(EFFECT.parkShop)}, Häuser ${add(EFFECT.parkHouse)}.` },
   turbine: { name: 'Windrad', note: `Jedes Gebäude nebenan ${add(EFFECT.turbine)}. Auf Hügeln doppelt.` },
-  market: { name: 'Wochenmarkt', note: 'Verdient an jeder Ladenart nebenan.' },
-  silicon: { name: 'Siliziumgrube', note: `Für die Chipfabrik. Auf einem Hügel ${times(EFFECT.soil)}.` },
-  chipfab: { name: 'Chipfabrik', note: 'Liefert Chips an den Technikladen nebenan.' },
-  electronics: { name: 'Technikladen', note: 'Einmal am Tag baut eine Karte zwei Stufen.' },
-  solar: { name: 'Solarpark', note: `Für das Stromnetz. Auf fruchtbarem Boden ${times(EFFECT.soil)}.` },
-  grid: { name: 'Stromnetz', note: `Fabriken bis 2 Plätze weit ${add(EFFECT.power)}. Stört Wohnhäuser.` },
-  powershop: { name: 'Stromladen', note: 'Bekommt Strom vom Stromnetz nebenan.' },
+  market: { name: 'Wochen\u00admarkt', note: 'Verdient an jeder Ladenart nebenan.' },
+  silicon: { name: 'Silizium\u00adgrube', note: `Für die Chipfabrik. Auf einem Hügel ${times(EFFECT.soil)}.` },
+  chipfab: { name: 'Chip\u00adfabrik', note: 'Liefert Chips an den Technikladen nebenan.' },
+  electronics: { name: 'Technik\u00adladen', note: 'Einmal am Tag baut eine Karte zwei Stufen.' },
+  solar: { name: 'Solar\u00adpark', note: `Für das Stromnetz. Auf fruchtbarem Boden ${times(EFFECT.soil)}.` },
+  grid: { name: 'Strom\u00adnetz', note: `Fabriken bis 2 Plätze weit ${add(EFFECT.power)}. Stört Häuser.` },
+  powershop: { name: 'Strom\u00adladen', note: 'Bekommt Strom vom Stromnetz nebenan.' },
   mine: { name: 'Bergwerk', note: `Metall für die Teilefabrik. Auf einem Hügel ${times(EFFECT.soil)}.` },
-  parts: { name: 'Teilefabrik', note: 'Liefert Teile an das Autohaus nebenan.' },
+  parts: { name: 'Teile\u00adfabrik', note: 'Liefert Teile an das Autohaus nebenan.' },
   dealer: { name: 'Autohaus', note: `Verkauft abends. Jede andere Fabrikart: ${add(EFFECT.dealerKinds)}.` },
-  alloy: { name: 'Legierungswerk', note: `Für die Montagehalle. An der Hauptstraße ${times(EFFECT.soil)}.` },
-  assembly: { name: 'Montagehalle', note: 'Liefert Flugzeuge an die Airline nebenan.' },
+  alloy: { name: 'Legierungs\u00adwerk', note: `Für die Montagehalle. An der Hauptstraße ${times(EFFECT.soil)}.` },
+  assembly: { name: 'Montage\u00adhalle', note: 'Liefert Flugzeuge an die Airline nebenan.' },
   airline: { name: 'Airline', note: `Einmal pro Stadt. Jede Ladenart: ${add(EFFECT.airlineKinds)}.` },
   depot: { name: 'Lager', note: 'Was es berührt, gilt in Ketten als benachbart.' },
-  billboard: { name: 'Werbetafel', note: `Läden in derselben Reihe und Spalte: ${add(EFFECT.billboard)}.` },
+  billboard: { name: 'Werbe\u00adtafel', note: `Läden in derselben Reihe und Spalte: ${add(EFFECT.billboard)}.` },
   harbor: { name: 'Hafen', note: `Nur am Ufer. Alle Läden ${add(EFFECT.harbor)}.` },
   cityhall: { name: 'Rathaus', note: 'Einmal pro Stadt. Jeden Tag ein Umzug mehr.' },
 };
 
 const land: Text['land'] = {
-  water: { name: 'Ufer', note: `Hier kannst du nicht bauen. Ein Café und Wohnhäuser daneben verdienen ${add(EFFECT.shore)}.` },
+  water: { name: 'Ufer', note: `Hier kannst du nicht bauen. Ein Café und Häuser daneben verdienen ${add(EFFECT.shore)}.` },
   plaza: { name: 'Marktplatz', note: `Ein Laden hier verdient ${add(EFFECT.plaza)}.` },
   fertile: { name: 'Fruchtbarer Boden', note: `Weizenfeld, Baumwollfeld und Solarpark verdienen hier ${times(EFFECT.soil)}.` },
   hill: { name: 'Hügel', note: `Kaffeegarten, Bergwerk und Siliziumgrube verdienen hier ${times(EFFECT.soil)}. Ein Windrad wirkt doppelt.` },
@@ -84,7 +85,7 @@ const rule: Text['rule'] = {
   industrial: { name: 'Gewerbegebiet', note: `Gehört dir die ganze Kette eines Ladens, ist seine Marge ${pct(MARGIN.industrial)} statt ${pct(MARGIN.full)}.` },
   nightlife: { name: 'Nachtleben', note: `Die Nacht dauert ${add(RULE_EFFECT.nightlife - 1)} länger: Alle verdienen mehr.` },
   openmarket: { name: 'Offener Markt', note: 'Mehrere gleiche Läden nehmen sich nur halb so viel Kundschaft weg.' },
-  housing: { name: 'Wohnungsbau', note: 'Wohnhäuser schicken doppelt so viel Kundschaft.' },
+  housing: { name: 'Wohnungsbau', note: 'Häuser schicken doppelt so viel Kundschaft.' },
   seaside: { name: 'Uferpromenade', note: `Jeder Laden am Ufer verdient ${add(EFFECT.seaside)}.` },
   workshops: { name: 'Industrieförderung', note: `Felder und Fabriken verdienen selbst ${times(RULE_EFFECT.workshops)}.` },
   terrace: { name: 'Einkaufsstraße', note: `Jedes deiner Gebäude neben einem Laden bringt ihm ${add(EFFECT.terrace)}.` },
@@ -118,7 +119,7 @@ const newsText: Text['news'] = {
   heatwave: { name: 'Hitzewelle, Klimaanlagen an', plain: `Stromläden ${news('heatwave', 0)}`, ready: `Stromläden ${news('heatwave', 1)}` },
   autoshow: { name: 'Die Automesse beginnt', plain: `Autohäuser verkaufen heute Abend ${news('autoshow', 0)}`, ready: `Autohäuser verkaufen heute Abend ${news('autoshow', 1)}` },
   holiday: { name: 'Ferien, alle Flüge voll', plain: `Airline ${news('holiday', 0)}`, ready: `Airline ${news('holiday', 1)}` },
-  movein: { name: 'Neue Nachbarn ziehen ein', plain: `Läden neben Wohnhäusern ${news('movein', 0)}`, ready: `Läden neben Wohnhäusern ${news('movein', 1)}` },
+  movein: { name: 'Neue Nachbarn ziehen ein', plain: `Läden neben Häusern ${news('movein', 0)}`, ready: `Läden neben Häusern ${news('movein', 1)}` },
   bazaar: { name: 'Der große Basar öffnet', plain: `Wochenmärkte ${news('bazaar', 0)}`, ready: `Wochenmärkte ${news('bazaar', 1)}` },
   stockup: { name: 'Alle kaufen Vorräte', plain: `Läden, die über ein Lager beliefert werden, ${news('stockup', 0)}`, ready: `Läden, die über ein Lager beliefert werden, ${news('stockup', 1)}` },
   campaign: { name: 'Alle reden über die Werbung', plain: `Läden im Blick einer Werbetafel ${news('campaign', 0)}`, ready: `Läden im Blick einer Werbetafel ${news('campaign', 1)}` },
@@ -169,7 +170,7 @@ function reason({ code, how, value }: Reason): string {
     case 'road': return `Hauptstraße ${add(value)}`;
     case 'soil': return `Lieblingsboden ${times(value)}`;
     case 'shore': return `Ufer ${add(value)}`;
-    case 'house': return `Wohnhäuser ${add(value)}`;
+    case 'house': return `Häuser ${add(value)}`;
     case 'park': return `Park ${add(value)}`;
     case 'turbine': return `Windrad ${add(value)}`;
     case 'otherShop': return `Laden nebenan ${add(value)}`;
@@ -249,7 +250,7 @@ const event: Text['event'] = {
 const familyOpening = (id: FamilyId): { name: string; note: string } => ({ name: family[id], note: `${CHAINS[id].map((k) => building[k].name).join(', ')} und ihr Meister.` });
 const specOpening = (id: FamilyId): { name: string; note: string } => {
   const shop = CHAINS[id][2];
-  return { name: `Spezialisierung: ${building[shop].name}`, note: `Auf Stufe 3 wählst du: ${SPECS[shop as ShopId].map((one) => spec[one as SpecId].name).join(' oder ')}.` };
+  return { name: `Zwei Wege: ${building[shop].name}`, note: `Auf Stufe 3 wählst du: ${SPECS[shop as ShopId].map((one) => spec[one as SpecId].name).join(' oder ')}.` };
 };
 const specialOpening = (id: SpecialId): { name: string; note: string } => building[id];
 const opening: Text['opening'] = {
@@ -258,8 +259,8 @@ const opening: Text['opening'] = {
   'spec-bread': specOpening('bread'), 'spec-coffee': specOpening('coffee'), 'spec-fashion': specOpening('fashion'), 'spec-leather': specOpening('leather'),
   'spec-tech': specOpening('tech'), 'spec-energy': specOpening('energy'), 'spec-auto': specOpening('auto'), 'spec-aviation': specOpening('aviation'),
   metro: { name: 'Großstadt', note: `Eine der Städte zur Wahl hat ${CITY_PLAN.metro.size}×${CITY_PLAN.metro.size} Bauplätze: ${CITY_PLAN.metro.days} Tage, zwei Regeln und viel Kapital, wenn du gewinnst.` },
-  slot2: { name: 'Zweiter Meisterplatz', note: 'Du nimmst zwei Meister in jede Stadt mit.' },
-  slot3: { name: 'Dritter Meisterplatz', note: 'Du nimmst drei Meister in jede Stadt mit.' },
+  slot2: { name: 'Platz für zwei Meister', note: 'Du nimmst zwei Meister in jede Stadt mit.' },
+  slot3: { name: 'Platz für drei Meister', note: 'Du nimmst drei Meister in jede Stadt mit.' },
 };
 
 export const german: Text = {
@@ -297,8 +298,8 @@ export const german: Text = {
   },
   otherTab: 'Das Spiel ist in einem anderen Tab weitergegangen. Es läuft von dort weiter.',
 
-  perHour: (x) => `${money(x)} pro Stunde`,
-  dayOf: (city, day, days) => `${city} · Tag ${day} von ${days}`,
+  perHour: (x) => `${money(x)} / Std.`,
+  dayOf: (city, day, days) => `${city} · Tag\u00a0${day}/${days}`,
   share: (x) => `Du ${x}\u00a0%`,
   shareLabel: (x, name) => `${x} Prozent der Stundeneinnahmen der Stadt gehen an dich, der Rest an ${name}`,
   shareEmpty: 'Wem wird die Stadt gehören?',
@@ -349,7 +350,8 @@ export const german: Text = {
   move: 'Umziehen',
   moveHere: 'Hierher umziehen',
   moveNote: (left) => (left > 1 ? `heute ${left}-mal gratis` : left ? 'heute gratis' : 'heute schon umgezogen'),
-  rivalEarns: (rate) => `Verdient ${rate}.`,
+  // Oran kısaltmayla bitiyor ("/ Std."): noktası cümleninki.
+  rivalEarns: (rate) => `Verdient ${rate}`,
   stockHour: (x) => `Ware für ${money(x)} pro Stunde`,
   stock: (worth, rate) => `Schuhe im Wert von ${worth} auf Lager${rate > 1 ? ` (${times(rate)})` : ''}`,
   stockWait: (rate) => `Wartest du bis morgen: ${times(rate)}`,
@@ -358,8 +360,8 @@ export const german: Text = {
   evening: (worth) => `Bisher ${worth}, Verkauf am Abend`,
   silence: {
     house: 'Neben einem Stromnetz: schickt keine Kundschaft',
-    grid: 'Wohnhäuser nebenan schicken keine Kundschaft',
-    shop: 'Die Wohnhäuser nebenan schicken wegen des Stromnetzes keine Kundschaft',
+    grid: 'Häuser nebenan schicken keine Kundschaft',
+    shop: 'Die Häuser nebenan schicken wegen des Stromnetzes keine Kundschaft',
   },
   noIncome: 'Verdient selbst kein Geld.',
 
@@ -594,6 +596,7 @@ export const german: Text = {
 
   sound: 'Ton',
   soundLevels: ['Aus', 'Leise', 'Mittel', 'Laut'],
+  language: 'Sprache',
   textSize: 'Schriftgröße',
   textSizes: ['Normal', 'Groß', 'Sehr groß'],
   calm: 'Weniger Bewegung',

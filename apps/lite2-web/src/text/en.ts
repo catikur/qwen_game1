@@ -298,7 +298,7 @@ export const english: Text = {
   otherTab: 'The game moved on in another tab. It continues from there.',
 
   perHour: (x) => `${money(x)} an hour`,
-  dayOf: (city, day, days) => `${city} · day ${day} of ${days}`,
+  dayOf: (city, day, days) => `${city} · day\u00a0${day}/${days}`,
   share: (x) => `You ${x}%`,
   shareLabel: (x, name) => `You make ${x} percent of the city’s hourly income, your rival ${name} makes the rest`,
   shareEmpty: 'Whose city will it be?',
@@ -594,6 +594,7 @@ export const english: Text = {
 
   sound: 'Sound',
   soundLevels: ['Off', 'Low', 'Medium', 'High'],
+  language: 'Language',
   textSize: 'Text size',
   textSizes: ['Normal', 'Large', 'Largest'],
   calm: 'Reduce motion',

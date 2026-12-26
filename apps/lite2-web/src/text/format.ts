@@ -1,6 +1,8 @@
 /** Sayıların üç dilde yazılışı. Dar yerlerde satır kırılmasın diye birimden önce bölünmeyen boşluk. */
 export const LANGS = ['tr', 'en', 'de'] as const;
 export type Lang = (typeof LANGS)[number];
+/** Dilin kendi dilindeki adı: menüsünü okuyamayan oyuncu da bulsun. */
+export const LANG_NAMES: Record<Lang, string> = { tr: 'Türkçe', en: 'English', de: 'Deutsch' };
 
 export interface Format {
   /** 9.999 ₺ · 12,3 B ₺ · 262 B ₺ · 1,25 M ₺ */

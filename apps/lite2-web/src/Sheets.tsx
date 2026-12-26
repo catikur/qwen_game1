@@ -5,7 +5,7 @@ import { Coin, Star } from './icons';
 import { lesson } from './lesson';
 import type { Session, Settings } from './session';
 import { canBuzz } from './sound';
-import { count, money, signed, tr } from './text';
+import { LANGS, LANG_NAMES, count, lang, money, signed, tr } from './text';
 
 export function Sheet({ title, aside, tone = '', children, onClose }: { title: string; aside?: string; tone?: string; children: ReactNode; onClose?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -143,11 +143,12 @@ export function Sale({ g, onNext }: { g: Game; onNext: () => void }) {
   );
 }
 
-function Choice<T extends number>({ label, options, value, onPick }: { label: string; options: readonly string[]; value: T; onPick: (value: T) => void }) {
+/** `langs`: seçeneklerin kendi dili (ekran okuyucu doğru okusun). */
+function Choice<T extends number>({ id, label, options, langs, value, onPick }: { id: string; label: string; options: readonly string[]; langs?: readonly string[]; value: T; onPick: (value: T) => void }) {
   return (
-    <fieldset className="pickone">
+    <fieldset className="pickone" data-choice={id}>
       <legend>{label}</legend>
-      <div>{options.map((name, n) => <button key={name} aria-pressed={value === n} onClick={() => onPick(n as T)}>{name}</button>)}</div>
+      <div>{options.map((name, n) => <button key={name} lang={langs?.[n]} aria-pressed={value === n} onClick={() => onPick(n as T)}>{name}</button>)}</div>
     </fieldset>
   );
 }
@@ -193,10 +194,11 @@ export function Menu({ session, onClose, onSet, onAsk, onHolding, onBring }: { s
         </ul>
       )}
       {session.trouble && <p className="soft">{tr.trouble[session.trouble]}</p>}
-      <Choice label={tr.sound} options={tr.soundLevels} value={settings.sound} onPick={(sound) => onSet({ sound })} />
-      <Choice label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
-      <Choice label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
-      {canBuzz() && <Choice label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
+      <Choice id="sound" label={tr.sound} options={tr.soundLevels} value={settings.sound} onPick={(sound) => onSet({ sound })} />
+      <Choice id="lang" label={tr.language} options={LANGS.map((one) => LANG_NAMES[one])} langs={LANGS} value={LANGS.indexOf(lang())} onPick={(n) => onSet({ lang: LANGS[n] })} />
+      <Choice id="text" label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
+      <Choice id="calm" label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
+      {canBuzz() && <Choice id="buzz" label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
       <div className="buttons stack">
         {race && <button data-league="" onClick={leave(() => session.sit('holding'))}>{tr.league.back}</button>}
         {onBring && !session.sold.length && <button data-bring="" onClick={leave(onBring)}>{tr.league.bring}</button>}

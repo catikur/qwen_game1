@@ -314,7 +314,7 @@ export const turkish = {
   otherTab: 'Oyun başka bir sekmede ilerlemiş. Kaldığı yerden sürüyor.',
 
   perHour: (x: number) => `saatte ${money(x)}`,
-  dayOf: (city: string, day: number, days: number) => `${city} · ${day}. gün / ${days}`,
+  dayOf: (city: string, day: number, days: number) => `${city} · ${day}.\u00a0gün\u00a0/\u00a0${days}`,
   share: (x: number) => `Sen %${x}`,
   shareLabel: (x: number, name: string) => `Şehrin saatlik gelirinin yüzde ${x} kadarı sende, kalanı ${name} adlı rakipte`,
   shareEmpty: 'Şehir kimin olacak?',
@@ -619,6 +619,7 @@ export const turkish = {
 
   sound: 'Ses',
   soundLevels: ['Kapalı', 'Kısık', 'Orta', 'Yüksek'],
+  language: 'Dil',
   textSize: 'Yazı boyu',
   textSizes: ['Normal', 'Büyük', 'En büyük'],
   calm: 'Hareketi azalt',

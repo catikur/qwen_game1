@@ -175,11 +175,11 @@ export function Atlas({ h }: { h: Holding }) {
 }
 
 // ------------------------------------------------------------------ yatırım
-const GROUPS: { title: string; kinds: OpeningKind[] }[] = [
-  { title: tr.groups.family, kinds: ['family'] },
-  { title: tr.groups.special, kinds: ['special'] },
-  { title: tr.groups.rest, kinds: ['slot', 'metro'] },
-  { title: tr.groups.spec, kinds: ['spec'] },
+const GROUPS: { id: keyof typeof tr.groups; kinds: OpeningKind[] }[] = [
+  { id: 'family', kinds: ['family'] },
+  { id: 'special', kinds: ['special'] },
+  { id: 'rest', kinds: ['slot', 'metro'] },
+  { id: 'spec', kinds: ['spec'] },
 ];
 
 function Look({ o, faces }: { o: Opening; faces: Map<string, string> }) {
@@ -197,9 +197,9 @@ export function Invest({ h, inCity, faces, onOpen, onHelp }: { h: Holding; inCit
     <>
       <p className="soft">{tr.investNote}{inCity && <> <b>{tr.investLater}</b></>}</p>
       {h.opened.length === OPENING_IDS.length && <Helps h={h} onHelp={onHelp} />}
-      {GROUPS.map(({ title, kinds }) => (
-        <section key={title}>
-          <h2 className="part">{title}</h2>
+      {GROUPS.map(({ id, kinds }) => (
+        <section key={id}>
+          <h2 className="part">{tr.groups[id]}</h2>
           <div className="list">
             {all.filter((o) => kinds.includes(o.kind)).map((o) => (
               <div key={o.id} className="choice row" data-opening={o.id} data-state={o.state} tabIndex={-1}>

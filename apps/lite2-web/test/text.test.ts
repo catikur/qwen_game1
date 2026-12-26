@@ -11,6 +11,10 @@ const plain = (text: string): string => text.replaceAll('\u00a0', ' ');
 const LANDS = ['water', 'plaza', 'fertile', 'hill', 'grove', 'road'] as const;
 
 describe('sayılar', () => {
+  test('kısaltmayla biten sayıdan sonra ikinci nokta gelmiyor', () => {
+    for (const text of Object.values(TEXTS)) assert.match(text.rivalEarns(text.perHour(304)), /[^.]\.$/);
+  });
+
   test('para kısa yazılıyor, "1000 B" hiç görünmüyor', () => {
     const cases: [number, string][] = [
       [0, '0 ₺'], [-0.2, '0 ₺'], [999, '999 ₺'], [9_999.4, '9.999 ₺'], [9_999.6, '10 B ₺'], [12_340, '12,3 B ₺'], [99_960, '100 B ₺'], [262_400, '262 B ₺'],

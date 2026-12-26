@@ -1,11 +1,11 @@
 /** Etkin dil. `tr` ekranların okuduğu sözlük: adı ilk dilden kaldı, dil değişince o dilinki oluyor. */
-import { LANGS, formatOf, type Format, type Lang } from './format';
+import { LANGS, LANG_NAMES, formatOf, type Format, type Lang } from './format';
 import { german } from './de';
 import { english } from './en';
 import { turkish, type Text } from './tr';
 
 export type { Lang, Text };
-export { LANGS };
+export { LANGS, LANG_NAMES };
 export const TEXTS: Record<Lang, Text> = { tr: turkish, en: english, de: german };
 
 let active: Lang = 'tr';
