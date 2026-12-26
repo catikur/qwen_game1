@@ -24,10 +24,23 @@ const cities = (text: string | null): number => {
   }
 };
 
+/** Aynı holdingin (`root`) daha çok yazılmış kaydı mı. */
+function ahead(text: string | null, own: string | null): boolean {
+  try {
+    const [a, b] = [JSON.parse(text!), JSON.parse(own!)];
+    return a.root === b.root && a.step > (b.step ?? 0);
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Depo silinmişse yedeği geri koyuyor. Anahtarlardan biri bile duruyorsa depo
- * silinmemiştir: eksik olan (çıkılan hesap) oyuncunun kendi kararı. Yanıt
- * `false` ise yedeğin ne tuttuğu bilinmiyor: okunana kadar, sonraki
+ * silinmemiştir: eksik olan (çıkılan hesap) oyuncunun kendi kararı. Telefon
+ * oyunu hamleden hemen sonra kapattıysa web deposu son yazıları kaçırmış
+ * olabiliyor: aynı holdingin yedeği ilerideyse yalnız oyunun kaydı ondan.
+ *
+ * Yanıt `false` ise yedeğin ne tuttuğu bilinmiyor: okunana kadar, sonraki
  * açılışlarda da üstüne yazılmamalı. O arada başlanan oyunda yedektekinden az
  * şehir satılmışsa yedek geri geliyor. İlk anahtar oyunun kaydı.
  */
@@ -35,9 +48,13 @@ export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[
   try {
     const own = keys.map((key) => shelf.getItem(key));
     const wiped = own.every((text) => text === null);
-    if (!wiped && shelf.getItem(UNREAD) === null) return true;
-    const timeout = new Promise<null>((done) => setTimeout(() => done(null), wait));
+    const intact = !wiped && shelf.getItem(UNREAD) === null;
+    const timeout = new Promise<null>((done) => setTimeout(() => done(null), intact ? Math.min(wait, 1000) : wait));
     const found = await Promise.race([Promise.all(keys.map((key) => vault.get(key))), timeout]).catch(() => null);
+    if (intact) {
+      if (found && ahead(found[0]!, own[0]!)) shelf.setItem(keys[0]!, found[0]!);
+      return true;
+    }
     if (!found) {
       shelf.setItem(UNREAD, '1');
       return false;

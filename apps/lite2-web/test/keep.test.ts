@@ -99,6 +99,34 @@ describe('yedek', () => {
     assert.deepEqual([...vault.map], [['oyun', save(30, 'yeni')], ['hesap', 'yeni kod']]);
   });
 
+  test('telefon oyunu hamleden hemen sonra kapattıysa: yedek aynı holdingin daha ileri kaydıysa o', async () => {
+    const save = (root: number, step?: number): string => JSON.stringify({ root, step });
+    /** Web'de `own`, yedekte `kept`: açılınca oyun ve hesap. */
+    const open = async (own: string, kept: string): Promise<(string | null)[]> => {
+      const shelf = new FakeShelf({ oyun: own, hesap: 'kod' });
+      assert.equal(await restore(shelf, new FakeVault({ oyun: kept, hesap: 'eski kod' }), KEYS), true);
+      return KEYS.map(shelf.getItem);
+    };
+    assert.deepEqual(await open(save(7, 40), save(7, 43)), [save(7, 43), 'kod'], 'hesap web deposundaki');
+    for (const [own, kept, why] of [
+      [save(7, 43), save(7, 40), 'yedek geride'],
+      [save(7, 40), save(7, 40), 'aynı'],
+      [save(7, 40), save(8, 90), 'holding değişmiş'],
+      [save(7, 40), save(7), 'adımı olmayan eski yedek'],
+      [save(7, 40), '{', 'bozuk yedek'],
+      ['{', save(7, 40), 'bozuk kayıt oyunun işi'],
+    ] as const) assert.deepEqual(await open(own, kept), [own, 'kod'], why);
+  });
+
+  test('kayıt yerindeyse okunamayan yedek oyunu bekletmiyor, yedek alınmaya devam ediyor', async () => {
+    const shelf = new FakeShelf({ oyun: 'a' });
+    const vault = new FakeVault({ oyun: 'b' });
+    vault.broken = true;
+    assert.equal(await restore(shelf, vault, KEYS), true);
+    assert.equal(await restore(shelf, { ...vault, get: () => new Promise(() => undefined) }, KEYS, 20), true);
+    assert.deepEqual([...shelf.map], [['oyun', 'a']]);
+  });
+
   test('değişmeyen anahtar yeniden yazılmıyor, silinen yedekten de siliniyor', async () => {
     const shelf = new FakeShelf({ oyun: 'a', hesap: 'kod' });
     const vault = new FakeVault();
