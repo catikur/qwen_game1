@@ -447,7 +447,9 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
 - **Sunucu ile cihaz sermayede ayrışırsa** sunucunun hesabı geçerli, ama açılmış
   bir şey geri alınmaz ve oynanmış şehir silinmez; sermaye en az sıfıra iner. İki
   cihazda oynanınca sunucuya önce varan durur, ötekinin bekleyen hamleleri onun
-  üstüne uygulanır (bugünkü kural).
+  üstüne uygulanır (bugünkü kural). İki cihaz hesaba bağlanmadan ayrı ayrı oynadıysa
+  daha çok şehir satmış olanın holdingi durur, eşitlikte önce varanınki (Tur 130a).
+  Yarım şehir kendi holdingiyle gider: bırakılan holdinginki sunucudakini ezmez.
 - **Kural değişince** haftanın şehri başladığı kuralla biter: kural paketi bir
   önceki sürümü de taşır, yeni kural lige pazartesi girer. Holdingde yarım kalan
   şehir de başladığı kuralla biter. İki sürümden eski bir yarım şehir kaldığı
@@ -487,8 +489,9 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
   görevi bitirmiş ya da bir şehir satmış oyuncu eski oyuncu sayılır.
 - **Oyuncunun gördüğü:** ilk açılışta tek sayfa: ne değişti, eski holdingi nerede, kaç
   sermayesi var, hesabı duruyor mu. Dili, yazı boyu, renkleri, sesi, titreşimi ve
-  hareket ayarı da gelir. Yarım kalan `/lite2/` şehri ezilmez. İkinci cihazda aynı
-  hesabın sermayesi bir daha verilmez.
+  hareket ayarı da gelir (yeni oyunda hamle yapmadıysa ve ayara dokunmadıysa). Yarım
+  kalan `/lite2/` şehri ezilmez. Aynı hesabın ikinci cihazında sermaye bir daha
+  verilmez; onun eski kaydında daha çok yıldız varsa yalnız farkı eklenir.
 - **Açılış günü sunucuda yazılır** (`LITE2_LEAGUE = "2027-01-04"` gibi): sunucu bir kez,
   önceden dağıtılır, pazartesi 00:00 UTC'de kendisi açılır. O andan sonra bölümleri
   yalnız yeni lig değiştirir; eski oyunda açık kalan sekme değiştirmez.

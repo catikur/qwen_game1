@@ -253,8 +253,10 @@ sınamıyor.
        artık bölüm değiştirmiyor.
     4. Bak: `/lite/` yeni oyunu açıyor, eski kayıtlı tarayıcıda karşılama geliyor,
        denetim yeşil (`lite2` izi depodakiyle aynı).
-  - **Geri dönüş** (90 gün): Pages'i geçişten önceki işlemenin `/lite/`'iyle yeniden
-    çıkar, `LITE2_LEAGUE`'i `"0"` yapıp sunucuyu onayla dağıt. Eski kayıt cihazda ve
+  - **Geri dönüş** (90 gün): Pages yalnız `main`'den çıkıyor, eski bir işleme elle
+    yayımlanamıyor. Bu yüzden `main`'de 130b'yi geri alan (`git revert`) bir PR birleşiyor;
+    130d de birleştiyse önce o geri alınıyor (eski Lite'ın kodu onunla gitti). Aynı PR'da
+    `LITE2_LEAGUE` `"0"`, sonra sunucu onayla dağıtılıyor. Eski kayıt cihazda ve
     sunucuda olduğu gibi duruyor; bölümleri yine eski lig değiştiriyor. Yeni oyunun
     kaydı da silinmiyor, ayrı anahtarda bekliyor.
   - Lite 2 bot denetimini (Turnstile) bilmiyor. Sunucuda `TURNSTILE_SECRET` varsa web

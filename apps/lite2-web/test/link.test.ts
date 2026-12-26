@@ -26,7 +26,7 @@ class Server {
       this.seen.push(out.batch);
     }
     const at = Math.min(now, out.draftAt! + this.skew);
-    const taken = out.draft !== undefined && (out.draftBase === this.row.draftAt || at >= this.row.draftAt);
+    const taken = out.draft !== undefined && out.draftRoot === this.row.root && (out.draftBase === this.row.draftAt || at >= this.row.draftAt);
     if (taken) [this.row.draft, this.row.draftAt] = [out.draft!, Math.max(at, this.row.draftAt + 1)];
     return { now, state: structuredClone(this.row.state), root: this.row.root, draftAt: this.row.draftAt, ...(taken ? {} : { draft: this.row.draft }) };
   }
@@ -46,7 +46,7 @@ function seller(disk = new FakeDisk()): Phone {
 }
 
 describe('kayıt', () => {
-  test('Tur 126 kaydı aynı şehir, sermaye ve yıldızla açılıyor, 5 diye yazılıyor', () => {
+  test('Tur 126 kaydı aynı şehir, sermaye ve yıldızla açılıyor, 6 diye yazılıyor', () => {
     const disk = new FakeDisk(JSON.stringify(old126.save));
     const phone = new Phone(old126.save.holding.at + HOUR, 1, disk);
     const { session } = phone;
@@ -57,7 +57,7 @@ describe('kayıt', () => {
     assert.deepEqual([session.link, session.run, session.seat, session.trouble], [null, null, 'holding', null]);
     session.set({ sound: 1 });
     const save = JSON.parse(disk.text!);
-    assert.deepEqual([save.v, save.root, save.setup, save.moves], [5, old126.save.root, old126.save.setup, old126.save.moves]);
+    assert.deepEqual([save.v, save.root, save.setup, save.moves], [6, old126.save.root, old126.save.setup, old126.save.moves]);
     assert.deepEqual(phone.open().holding.cities, cities);
   });
 
@@ -319,6 +319,28 @@ describe('yarım şehir', () => {
     const { a, b } = pair();
     assert.deepEqual([facts(b.session), b.session.game], [facts(a.session), a.session.game]);
     assert.deepEqual(JSON.parse(b.disk.text!).root, 12345);
+  });
+
+  test('kodla gelen cihazda yanıttan önce oynanan şehir bırakılan holdingin: hesabınki geçerli', () => {
+    const { a, server } = pair();
+    const b = new Phone(NOW + HOUR, 888);
+    b.session.join('hesap-1', true);
+    b.idle(2);
+    const out = b.session.outbox()!;
+    b.idle(1);
+    b.session.settle(out.batch, server.take(out, b.now));
+    assert.deepEqual([b.session.game, b.session.unsent], [a.session.game, false]);
+    // Satış sayfasında yakalanan: sayfa duruyor, hesabın yarım şehri silinmiyor.
+    const c = new Phone(NOW + HOUR, 999);
+    c.session.join('hesap-1', true);
+    const first = c.session.outbox()!;
+    c.idle();
+    c.session.settle(first.batch, server.take(first, c.now));
+    send(c, server);
+    assert.deepEqual([c.session.game!.phase, server.row!.draft!.moves.length], ['end', 5]);
+    c.session.leave();
+    send(c, server);
+    assert.deepEqual(c.session.game, a.session.game);
   });
 
   test('bir cihazda süren ya da satılan şehir ötekinde de öyle: iki kez satılmıyor', () => {

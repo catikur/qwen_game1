@@ -37,25 +37,31 @@ test('pazartesi 00:00 UTC: bir milisaniye önce kapalı, o anda açık; sağlık
   assert.deepEqual(await health(MONDAY, '0'), [0, null]);
 });
 
-test('eski ligin son haftası bölümleri işliyor; açılıştan sonra bölümü yalnız yeni lig değiştiriyor', async () => {
+for (const by of ['cron', 'istek'] as const) test(`eski ligin son haftası bölümleri işliyor; açılıştan sonra bölümü yalnız yeni lig değiştiriyor (${by})`, async () => {
   const db = memoryDb();
   const now = MONDAY - 3 * DAY;
   const old = (await call(db, now, 'POST', '/v1/players', { platform: 'web', name: 'Eski' }, undefined, at(now))).body as Account;
   const fresh = (await call(db, now, 'POST', '/v1/players', { platform: 'web', name: 'Yeni' }, undefined, at(now))).body as Account;
   const division = async (p: Account) => (await db.first<{ division: number }>('SELECT division FROM players WHERE id = ?', p.id))!.division;
+  /** O haftanın eski liginde, bölümünün birincisi. */
   const first = async (week: string, who: Account, group: number): Promise<void> => {
-    await db.run('INSERT INTO groups (week, player_id, division, group_no) VALUES (?, ?, 0, ?)', week, who.id, group);
+    await db.run('INSERT INTO groups (week, player_id, division, group_no) VALUES (?, ?, ?, ?)', week, who.id, await division(who), group);
     await db.run('INSERT INTO reports (player_id, week, score, city, stars, city_earned, levels, at) VALUES (?, ?, 50, 1, 0, 1, ?, 0)', who.id, week, JSON.stringify(CHAIN_IDS.map(() => [0, 0, 0])));
   };
+  /** Haftanın işleri: cron ya da, o kaçtıysa, haftanın ilk istekleri (önce eski oyundan). */
+  const week = async (now2: number): Promise<void> => {
+    if (by === 'cron') return await weekly(db, now2, at(now2).city);
+    for (const [path, who] of [['/v1/league', old], [`/v2/league?model=${MODEL}`, fresh]] as const) assert.equal((await call(db, now2, 'GET', path, undefined, who, at(now2))).status, 200, path);
+  };
   await first('2026-W53', old, 0);
-  await weekly(db, MONDAY + 5 * 60_000, at(MONDAY + 1).city);
+  await week(MONDAY + 5 * 60_000);
   assert.deepEqual([await division(old), await division(fresh)], [1, 0]);
 
   // Açılış haftası: biri eski oyunun açık kalmış sekmesinde, öteki yeni oyunda birinci.
   await first('2027-W01', old, 0);
   await db.run("INSERT INTO city_groups (week, player_id, division, group_no) VALUES ('2027-W01', ?, 0, 0)", fresh.id);
   await db.run("INSERT INTO city_scores (player_id, week, score, at) VALUES (?, '2027-W01', 5000, 0)", fresh.id);
-  for (const minutes of [5, 90]) await weekly(db, MONDAY + 7 * DAY + minutes * 60_000, at(MONDAY + 7 * DAY).city);
+  for (const minutes of [5, 90]) await week(MONDAY + 7 * DAY + minutes * 60_000);
   assert.deepEqual([await division(old), await division(fresh)], [1, 1]);
   for (const table of ['rollovers', 'city_rollovers']) assert.equal((await db.all(`SELECT week FROM ${table} WHERE week = '2027-W01'`)).length, 1, table);
 });

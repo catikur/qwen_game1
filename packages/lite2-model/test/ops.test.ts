@@ -177,9 +177,12 @@ describe('günlüğün biçimi', () => {
 });
 
 describe('eski oyundan gelen holding', () => {
-  test('eylemi bir kez geçiyor', () => {
-    const out = applyOps(newHolding(T0), ROOT, [['past', T0, 37], ['past', T0 + 5, 90]], 0, T0 + 10);
-    assert.deepEqual([out.holding.past, out.holding.capital, out.skipped], [37, 870, 1]);
+  test('eylemi bir kez geçiyor; çok yıldızlı cihaz sonra gelirse yalnız farkı', () => {
+    const run = (...stars: number[]) => applyOps(newHolding(T0), ROOT, stars.map((n, i) => ['past', T0 + i, n] as const).map((op) => [...op]), 0, T0 + 10);
+    for (const [stars, want] of [[[37, 37, 5], [37, 870, 2]], [[5, 146], [146, 1960, 0]], [[146, 5], [146, 1960, 1]]] as const) {
+      const out = run(...stars);
+      assert.deepEqual([out.holding.past, out.holding.capital, out.skipped], want);
+    }
   });
 });
 

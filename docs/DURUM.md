@@ -10173,8 +10173,8 @@ yazıyor; iOS kur ve katıl düğmelerini kapatıyor.
 
 **Gizlilik metni** (3 Aralık). Yeni olanlar: adsız hesabın süresi,
 e-postayla silme, D1'in geri yükleme geçmişi ve IP'nin saatlik özeti. Özet,
-kayıt sınırının sayacında en çok iki saat duruyor; IP'nin kendisi
-yazılmıyor.
+kayıt sınırının sayacında duruyor; IP'nin kendisi yazılmıyor. (Bu tur "en
+çok iki saat" yazılmıştı, sunucu öyle silmiyordu: Tur 130a'da düzeldi.)
 
 **Doğrulama.**
 - Sunucunun bu tur yazılan 10 testi (`contract.test.ts`) değişiklikten
@@ -14866,8 +14866,10 @@ Geçişin sırası `docs/YAYIN.md` §4'te; günü kullanıcı seçiyor.
   var, hesabı duruyor mu. Dil, yazı boyu, palet, ses, titreşim ve hareket ayarı da geliyor.
   Eski kayda yazılmıyor.
 - **İki cihaz.** İkinci cihaz hesabın sunucudaki holdingini alıyor; yarım şehir ezilmiyor,
-  sermaye bir daha verilmiyor. Hesabını yeni oyunda silen oyuncunun hesabı eski
-  anahtardan geri gelmiyor.
+  sermaye bir daha verilmiyor. İki cihaz `/lite2/`'yi ayrı ayrı oynamışsa daha çok
+  şehir satmış holding kalıyor, sunucuya hangisi önce varırsa varsın. Eski kayıtları
+  farklıysa çok yıldızlı olan geçerli. Hesabını yeni oyunda silen oyuncunun hesabı
+  eski anahtardan geri gelmiyor.
 - **Açılış günü.** Sunucuya bir pazartesi yazılıyor, o gün 00:00 UTC'de kendisi açılıyor.
   Dağıtım gece yarısını beklemiyor.
 - **Çevrimdışı.** Önbelleğin adı oyunun adresinden. `/lite/`'teki yeni oyun eski
@@ -14876,15 +14878,24 @@ Geçişin sırası `docs/YAYIN.md` §4'te; günü kullanıcı seçiyor.
   bir test sunucunun kodundan okuyor. Menüde "Sorun bildir", hesap bölümünde kimliğin
   ilk 8 hanesi var. Eski hesabıyla gelip daha şehir satmamış oyuncu hesabını menüden
   silebiliyor.
+- **Gizlilik metninde bir düzeltme, bugünkü Lite'ta da.** IP'nin saatlik özeti "en çok
+  iki saat" duruyor yazıyordu. Sunucu onu sonraki hesap açılışında, en geç haftalık
+  temizlikte siliyor. Metin sunucunun yaptığını söylüyor artık.
 
-**Sınama.** Birim testleri 1827 (1795 → 1827). Tarayıcı testinde üç yeni sahne: eski
+**İnceleme.** Bağımsız inceleme on iki bulgu getirdi, dördü önemliydi: boş cihaz önce
+varınca dolu holdingin silinmesi, ikinci cihazın ilk hamlelerinin öbürünün yarım şehrini
+ezmesi, bayat cihazın az yıldızının kalıcı olması ve yukarıdaki gizlilik cümlesi. Hepsi
+önce kırmızı testle, sonra düzeltmeyle kapandı. Açılış gününün testi de gerçek isteklerle
+koşuyor: eskisi yanlış geçişi göremiyordu.
+
+**Sınama.** Birim testleri 1838 (1795 → 1838). Tarayıcı testinde üç yeni sahne: eski
 Lite'ın çalışanı (sw.js) aynı adreste yerini yeni oyuna bırakıyor ve oyun ağ kopukken
 açılıyor; karşılama ve menü üç dilde en büyük yazıyla sığıyor; üç sayfa dar ve geniş
 ekranda taşmıyor. Aynı geçiş bir kez de gerçek eski yapımla elle yapıldı.
 
 **Kalan.** Yıldız sayısını cihaz söylüyor, sunucu eski kayıtla karşılaştırmıyor: hileyle
 en çok 2.000 sermaye alınabilir, tabloya etkisi yok. İki cihazda `/lite2/`'yi ayrı ayrı
-denemiş aynı hesapta sunucuya önce varanın holdingi geçerli.
+oynamış aynı hesapta az şehirli holding sorulmadan bırakılıyor; destek sayfası söylüyor.
 
 ## 3. Ölçülen durum
 

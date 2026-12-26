@@ -54,6 +54,33 @@ test('süreler sunucununkiyle aynı', () => {
   }
 });
 
+test('IP sayacının ne zaman silindiği: sunucu saatinde değil, sonraki kayıtta ya da haftalık temizlikte siliyor; bugünkü Lite\'ın sayfasında da', () => {
+  const says: Record<Lang, RegExp> = { tr: /IP adresinin o saatle[^;]*haftalık temizlikte siliniyor;/, en: /hash of your IP address[^;]*weekly clean-up;/, de: /Hash deiner IP-Adresse[^;]*wöchentlichen Bereinigung;/ };
+  for (const page of [pages.privacy, read('apps/lite-web/public/privacy.html')]) {
+    assert.doesNotMatch(page, /iki saat|two hours|zwei Stunden/);
+    for (const lang of LANGS) assert.match(page, says[lang], lang);
+  }
+});
+
+test('gizlilik: öbür oyuncuların gördükleri ve eski kayıttan okunanlar eksiksiz; silme sayfası telefonun yedeğini söylüyor', () => {
+  const words: Record<Lang, [string[], string[], string[]]> = {
+    tr: [['en iyi satışını', 'sıranı', 'yıldız sayını', 'cihaz türünü'], ['görevlerde'], ['iCloud']],
+    en: [['best sale', 'rank', 'star count', 'device type'], ['tasks'], ['iCloud']],
+    de: [['besten Verkauf', 'Platz', 'Zahl deiner Sterne', 'Gerätetyp'], ['Aufgaben'], ['iCloud']],
+  };
+  for (const lang of LANGS) {
+    const [seen, read2, backup] = words[lang];
+    const rows = pages.privacy.split(/<li>|<p>/).map((row) => row.replace(/<[^>]+>/g, ''));
+    for (const list of [seen, read2]) assert.ok(rows.some((row) => list.every((word) => row.includes(word)) && (list === seen ? /ligdeki öbür|other players|andere Spieler/i : /eski Lite|old Lite|alte Lite/i).test(row)), `${lang}: ${list.join()}`);
+    for (const word of backup) assert.ok(part('delete-account', lang).includes(word), `${lang}: ${word}`);
+  }
+});
+
+test('arsa ve bölüm her yerde oyundaki adıyla', () => {
+  for (const text of [read('apps/lite2-web/src/text/en.ts'), pages.support]) assert.doesNotMatch(text, /\b(?:on an? |empty |the )lots?\b/);
+  for (const text of [read('apps/lite2-web/src/text/de.ts'), pages.support]) assert.doesNotMatch(text, /Grundstück|Spielklasse/);
+});
+
 test('sayfalar düğmelerin oyundaki adlarını söylüyor', () => {
   for (const lang of LANGS) {
     const { tabs, menu, report, league } = TEXTS[lang];

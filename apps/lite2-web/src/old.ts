@@ -7,7 +7,7 @@ import { MAX_PAST } from '@capital/lite2-model';
 import { ACCOUNT, type Shelf } from './keep';
 import type { Session, Settings } from './session';
 
-/** Karşılama sayfasına: eski yıldızlar, verdikleri sermaye, hesap da geldi mi. */
+/** Karşılama sayfasına: eski yıldızlar, verdikleri sermaye, ligdeki (adlı) hesap da geldi mi. */
 export interface Old {
   stars: number;
   capital: number;
@@ -44,7 +44,7 @@ function settings({ language, textSize, palette, motion, sound, volume, haptics 
   };
 }
 
-/** Eski oyuncu ilk kez açtıysa holdingi, hesabı ve (yeni oyunu hiç oynamadıysa) ayarları geliyor. */
+/** Eski oyuncu ilk kez açtıysa holdingi, hesabı ve (yeni oyunda daha bir şey yapmadıysa) ayarları geliyor. */
 export function meetOld(session: Session, shelf: () => Shelf = () => localStorage): Old | null {
   try {
     const store = shelf();
@@ -56,15 +56,14 @@ export function meetOld(session: Session, shelf: () => Shelf = () => localStorag
     const found = parse(store.getItem('lite.league.account'));
     const account = typeof found.id === 'string' && typeof found.token === 'string' && store.getItem(ACCOUNT) === null;
     if (!played && !account) return null;
-    if (session.fresh) session.set(settings(parse(store.getItem('lite.settings'))));
+    if (session.untouched) session.set(settings(parse(store.getItem('lite.settings'))));
     if (account) {
       store.setItem(ACCOUNT, JSON.stringify(found));
-      // Öteki cihaz yeni oyuna önce geçmiş olabilir: ilk yanıtta hesabın holdingi geliyor, yoksa bu cihazınki gidiyor.
-      session.join(found.id as string, true);
+      session.join(found.id as string);
     }
     const capital = played ? session.inherit(own) : 0;
     store.setItem(MET, '1');
-    return capital ? { stars: own!, capital, account } : null;
+    return capital ? { stars: own!, capital, account: account && !!found.name } : null;
   } catch {
     // Depo kapalı: eski oyun da burada saklanmamış.
     return null;

@@ -340,7 +340,9 @@ describe('eski oyundan gelen holding', () => {
     const h = inherit(newHolding(T0), 37)!;
     assert.deepEqual([h.past, h.capital], [37, 870]);
     assert.deepEqual([0, 146, 5000].map(pastCapital), [500, 1960, 2000]);
-    assert.equal(inherit(h, 90), null);
+    // Öbür cihazın eski kaydında daha çok yıldız varmış: yalnız farkı.
+    assert.deepEqual([inherit(h, 90)!.past, inherit(h, 90)!.capital, inherit({ ...h, capital: 5 }, 5000)!.capital], [90, 1400, 1135]);
+    assert.deepEqual([inherit(h, 37), inherit(h, 5)], [null, null]);
     assert.equal(inherit(owning(sold()), 37)!.cities.length, 1);
   });
 

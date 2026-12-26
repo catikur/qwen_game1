@@ -160,9 +160,10 @@ export function sellCity(h: Holding, game: Game, now: number): Holding {
 /** Eski yıldızların başlangıç sermayesi. */
 export const pastCapital = (stars: number): number => Math.min(HOLDING.past.max, HOLDING.past.base + HOLDING.past.star * stars);
 
-/** Eski holding bir kez geliyor; geldiyse null. */
+/** Eski holding bir kez geliyor. Cihazların eski kayıtları farklı olabilir: sonra gelen daha yıldızlıysa farkını ekliyor, değilse null. */
 export function inherit(h: Holding, stars: number): Holding | null {
-  return h.past === null ? { ...h, past: stars, capital: h.capital + pastCapital(stars) } : null;
+  if (h.past !== null && stars <= h.past) return null;
+  return { ...h, past: stars, capital: h.capital + pastCapital(stars) - (h.past === null ? 0 : pastCapital(h.past)) };
 }
 
 // ------------------------------------------------------------------ açılımlar

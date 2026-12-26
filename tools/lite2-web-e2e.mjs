@@ -1536,6 +1536,7 @@ const SCENES = {
       for (const [key, text] of Object.entries(all)) localStorage.setItem(key, text);
       await caches.open('capitalforge-ana-oyun');
       await caches.open('cf-lite2-v1');
+      await caches.open('cf-lite2:/lite2/');
       await navigator.serviceWorker.ready;
     }, keys);
     await page.goto(own.url);

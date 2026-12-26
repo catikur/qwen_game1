@@ -64,6 +64,25 @@ describe('eski oyuncunun ilk açılışı', () => {
     assert.deepEqual([phone.session.sold.length, phone.session.holding.capital, phone.session.settings.lang, phone.session.settings.sound, phone.session.settings.palette], [1, capital + 870, 'de', 3, false]);
   });
 
+  test('yeni oyuna yalnız bakmış: ayarları yine geliyor; hamlesi ya da ayarı olanınkine dokunulmuyor', () => {
+    const lang = (visit: (phone: Phone) => void): string | null => {
+      const phone = new Phone(NOW);
+      visit(phone);
+      phone.session.touch();
+      phone.open();
+      meet(phone, new Store());
+      return phone.session.settings.lang;
+    };
+    assert.deepEqual([lang(() => undefined), lang((phone) => phone.idle(1)), lang((phone) => phone.session.set({ sound: 0 }))], ['tr', null, null]);
+  });
+
+  test('hiç lige katılmamış (adsız) hesap da geliyor; karşılama bölümden söz etmiyor', () => {
+    const found = JSON.parse(OLD['lite.league.account']!) as object;
+    const phone = new Phone(NOW);
+    assert.equal(meet(phone, new Store({ ...OLD, 'lite.league.account': JSON.stringify({ ...found, name: '' }) }))?.account, false);
+    assert.equal(phone.session.link?.id, account.id);
+  });
+
   test('hiç satmamış ama dört görev bitirmiş oyuncu 0 yıldızla sayılıyor; bir bakıp çıkan sayılmıyor, hesabı yine geliyor', () => {
     const phone = new Phone(NOW);
     assert.deepEqual(meet(phone, new Store(withState({ stars: 0, goal: 4 }))), { stars: 0, capital: 500, account: true });

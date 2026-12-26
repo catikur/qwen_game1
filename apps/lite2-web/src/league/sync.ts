@@ -281,8 +281,11 @@ export class Sync {
         // Hesap ya da sunucudaki holdingi yok: bu cihazdaki holdingle baştan.
         if (!again && (fail.kind === 'auth' || fail.code === 'start')) {
           again = true;
-          if (fail.kind === 'auth') this.#gone();
-          else this.session.part();
+          if (fail.kind === 'auth') {
+            this.#gone();
+            // Daha şehir satmamış oyuncunun yeni hesabı ilk satışında.
+            if (!this.#may()) throw fail;
+          } else this.session.part();
           continue;
         }
         // Geçmeyen günlük atılmıyor: sunucu düzelince gidecek.

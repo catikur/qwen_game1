@@ -35,7 +35,7 @@
     <p>Oyunun, ayarların ve hesabının gizli anahtarı cihazında saklanıyor: web'de tarayıcının yerel deposunda, telefonda uygulamanın kendi deposunda. Anahtar her istekte şifreli bağlantıyla sunucuya gidiyor; sunucuda yalnızca özeti tutuluyor, anahtarın kendisi saklanmıyor.</p>
     <p>Telefonunda Google ya da iCloud yedeği açıksa uygulamanın bu verileri o yedeğe de girebilir. Yedek senin Google ya da Apple hesabında; biz göremiyoruz.</p>
     <p>Uygulamada izin verirsen gelen bildirimler cihazında zamanlanıyor; bunun için sunucu yok.</p>
-    <p>Eski Lite'ı bu cihazda oynadıysan onun kaydı da silinmeden duruyor. Yeni oyun ondan yalnızca hesabını, yıldız sayını ve ayarlarını okuyor.</p>
+    <p>Eski Lite'ı bu cihazda oynadıysan onun kaydı da silinmeden duruyor. Yeni oyun ondan yalnızca hesabını, yıldız sayını, görevlerde nereye geldiğini ve ayarlarını okuyor.</p>
   </section>
 
   <section>
@@ -46,11 +46,11 @@
       <li>Holdingin: sattığın şehirler ve yıldızları, sermayen, açtıkların ve ustaların. Yarım kalan şehrin ve oradaki hamlelerin de; öbür cihazında kaldığın yerden sürdüresin diye.</li>
       <li>Haftanın şehrindeki hakların: hamlelerin, sonuçları ve zamanları. Sunucu şehri hamlelerinle yeniden oynatıp değerini kendisi buluyor; böylece hile işe yaramıyor. Bunlar 28 gün dolduktan sonraki haftalık temizlikte siliniyor.</li>
       <li>Haftanın en iyi satışı, ligin, haftalık grubun ve yıldız sayın: tablolar için.</li>
-      <li>Tablo için bir ad yazarsan o ad ve kurduğun özel liglerin adları. Bunları ligdeki öbür oyuncular görür. Ad yazmazsan hiçbir tabloda görünmüyorsun.</li>
+      <li>Tablo için bir ad yazarsan o ad ve kurduğun özel liglerin adları. Ligdeki öbür oyuncular bunları, haftanın en iyi satışını, sıranı, yıldız sayını ve cihaz türünü görebilir. Ad yazmazsan hiçbir tabloda görünmüyorsun.</li>
       <li>Oyununu başka cihaza taşımak için kod alırsan o kod: tek seferlik, 10 dakika geçerli.</li>
       <li>Eski Lite'ı oynadıysan ondan kalanlar: oyun kaydın, haftalık puanların, yıldızın, reddedilen gönderimlerin nedeni ve eski iPhone uygulamasının doğrulama anahtarı. Hesabını silince bunlar da siliniyor.</li>
     </ul>
-    <p>Gerçek adın, e-posta adresin, konumun, rehberin, IP adresin ya da reklam kimliğin saklanmıyor. Hesap açmayı kötüye kullanıma karşı sınırlamak için (bir ağdan saatte en çok 10 hesap) IP adresinin o saatle karıştırılmış özeti bir sayaçta en çok iki saat tutulup siliniyor; IP adresinin kendisi yazılmıyor. Veriler Cloudflare D1'de, Avrupa'daki bir veri merkezinde duruyor; istekleri Cloudflare Workers işliyor. Cloudflare yalnızca altyapı sağlayıcısı. Bağlantı HTTPS ile şifreli.</p>
+    <p>Gerçek adın, e-posta adresin, konumun, rehberin, IP adresin ya da reklam kimliğin saklanmıyor. Hesap açmayı kötüye kullanıma karşı sınırlamak için (bir ağdan saatte en çok 10 hesap) IP adresinin o saatle karıştırılmış özeti bir sayaçta duruyor ve sonraki saatlerin ilk hesap açılışında, en geç haftalık temizlikte siliniyor; IP adresinin kendisi yazılmıyor. Veriler Cloudflare D1'de, Avrupa'daki bir veri merkezinde duruyor; istekleri Cloudflare Workers işliyor. Cloudflare yalnızca altyapı sağlayıcısı. Bağlantı HTTPS ile şifreli.</p>
     <p>Oyunun web sayfasını GitHub Pages sunuyor; GitHub ziyaretçilerin IP adresini güvenlik için kendi kayıtlarında tutuyor. O kayıtları biz görmüyoruz (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub'ın gizlilik bildirimi</a>).</p>
   </section>
 
@@ -63,7 +63,7 @@
 
   <section>
     <h2>Çocuklar</h2>
-    <p>Oyunda sohbet ya da mesajlaşma yok. Öbür oyuncuların gördüğü tek içerik oyuncu ve lig adları; bunlar küfür süzgecinden geçiyor. Çocuklardan bilerek kişisel veri toplamıyoruz.</p>
+    <p>Oyunda sohbet ya da mesajlaşma yok. Oyuncuların yazıp öbürlerinin gördüğü tek şey oyuncu ve lig adları; bunlar küfür süzgecinden geçiyor. Çocuklardan bilerek kişisel veri toplamıyoruz.</p>
   </section>
 
   <section>
@@ -89,7 +89,7 @@
     <p>Your game, your settings and your account's secret key are stored on your device: on the web in the browser's local storage, on a phone in the app's own storage. The key is sent with each request over an encrypted connection; the server keeps only a hash of it, never the key itself.</p>
     <p>If Google or iCloud backup is turned on for your phone, this app data may be part of that backup. The backup is in your own Google or Apple account; we can't see it.</p>
     <p>In the app, notifications (if you allow them) are scheduled on the device; there is no server for them.</p>
-    <p>If you played the old Lite on this device, its save also stays there, untouched. The new game only reads your account, your star count and your settings from it.</p>
+    <p>If you played the old Lite on this device, its save also stays there, untouched. The new game only reads your account, your star count, how far you got in the tasks and your settings from it.</p>
   </section>
 
   <section>
@@ -100,11 +100,11 @@
       <li>Your holding: the cities you sold and their stars, your capital, what you've opened and your masters. Also your unfinished city and your moves in it, so you can pick it up on your other device.</li>
       <li>Your runs in the city of the week: your moves, the results and the times. The server replays the city from your moves and works out its value itself, so cheating doesn't work. These are deleted in the weekly clean-up once they are 28 days old.</li>
       <li>Your best sale of the week, your league, your weekly group and your star count, for the tables.</li>
-      <li>If you enter one, your name for the table, and the names of private leagues you create. Other players in the league can see them. Without a name you don't appear in any table.</li>
+      <li>If you enter one, your name for the table, and the names of private leagues you create. Other players in the league can see these, your best sale of the week, your rank, your star count and your device type. Without a name you don't appear in any table.</li>
       <li>If you get a code to take your game to another device, that code: single use, valid for 10 minutes.</li>
       <li>If you played the old Lite, what remains from it: your save, weekly scores, stars, the reasons for rejected submissions and the old iPhone app's verification key. These are deleted together with your account.</li>
     </ul>
-    <p>We don't store your real name, email address, location, contacts, IP address or advertising identifier. To limit account creation against abuse (at most 10 accounts an hour from one network), a hash of your IP address mixed with the current hour is kept in a counter for at most two hours and then deleted; the IP address itself is never written. Data is stored in Cloudflare D1, in a European data center, and requests are handled by Cloudflare Workers. Cloudflare acts only as an infrastructure provider. Connections are encrypted with HTTPS.</p>
+    <p>We don't store your real name, email address, location, contacts, IP address or advertising identifier. To limit account creation against abuse (at most 10 accounts an hour from one network), a hash of your IP address mixed with the current hour is kept in a counter and deleted when the next account is created in a later hour, or at the latest in the weekly clean-up; the IP address itself is never written. Data is stored in Cloudflare D1, in a European data center, and requests are handled by Cloudflare Workers. Cloudflare acts only as an infrastructure provider. Connections are encrypted with HTTPS.</p>
     <p>The game's web page is served by GitHub Pages; GitHub logs visitors' IP addresses for security. We don't see those logs (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a>).</p>
   </section>
 
@@ -117,7 +117,7 @@
 
   <section>
     <h2>Children</h2>
-    <p>There's no chat or messaging in the game. The only content other players see is player and league names, which pass a profanity filter. We don't knowingly collect personal data from children.</p>
+    <p>There's no chat or messaging in the game. The only things players write that others can see are player and league names, which pass a profanity filter. We don't knowingly collect personal data from children.</p>
   </section>
 
   <section>
@@ -143,7 +143,7 @@
     <p>Dein Spiel, deine Einstellungen und der geheime Schlüssel deines Kontos werden auf deinem Gerät gespeichert: im Web im lokalen Speicher des Browsers, auf dem Handy im eigenen Speicher der App. Der Schlüssel wird bei jeder Anfrage über eine verschlüsselte Verbindung gesendet; der Server speichert nur einen Hash davon, nie den Schlüssel selbst.</p>
     <p>Ist auf deinem Handy die Sicherung bei Google oder iCloud eingeschaltet, können diese App-Daten auch dort landen. Die Sicherung liegt in deinem eigenen Google- oder Apple-Konto; wir können sie nicht sehen.</p>
     <p>Benachrichtigungen in der App (wenn du sie erlaubst) werden auf dem Gerät geplant; dafür gibt es keinen Server.</p>
-    <p>Hast du auf diesem Gerät das alte Lite gespielt, bleibt auch dessen Spielstand unverändert liegen. Das neue Spiel liest daraus nur dein Konto, die Zahl deiner Sterne und deine Einstellungen.</p>
+    <p>Hast du auf diesem Gerät das alte Lite gespielt, bleibt auch dessen Spielstand unverändert liegen. Das neue Spiel liest daraus nur dein Konto, die Zahl deiner Sterne, wie weit du bei den Aufgaben warst und deine Einstellungen.</p>
   </section>
 
   <section>
@@ -154,11 +154,11 @@
       <li>Deine Holding: die verkauften Städte und ihre Sterne, dein Kapital, was du freigeschaltet hast und deine Meister. Außerdem deine angefangene Stadt und deine Züge darin, damit du sie auf dem anderen Gerät weiterspielen kannst.</li>
       <li>Deine Versuche in der Stadt der Woche: deine Züge, die Ergebnisse und die Zeitpunkte. Der Server spielt die Stadt mit deinen Zügen nach und ermittelt ihren Wert selbst, sodass Schummeln nicht funktioniert. Sind sie älter als 28 Tage, werden sie bei der wöchentlichen Bereinigung gelöscht.</li>
       <li>Deinen besten Verkauf der Woche, deine Liga, deine Wochengruppe und die Zahl deiner Sterne, für die Tabellen.</li>
-      <li>Wenn du einen eingibst, deinen Namen für die Tabelle und die Namen privater Ligen, die du gründest. Andere Spieler in der Liga können sie sehen. Ohne Namen erscheinst du in keiner Tabelle.</li>
+      <li>Wenn du einen eingibst, deinen Namen für die Tabelle und die Namen privater Ligen, die du gründest. Andere Spieler in der Liga können sie sehen, dazu deinen besten Verkauf der Woche, deinen Platz, die Zahl deiner Sterne und deinen Gerätetyp. Ohne Namen erscheinst du in keiner Tabelle.</li>
       <li>Wenn du einen Code holst, um dein Spiel auf ein anderes Gerät zu bringen, diesen Code: einmal nutzbar, 10 Minuten gültig.</li>
       <li>Hast du das alte Lite gespielt, was davon übrig ist: Spielstand, Wochenpunkte, Sterne, die Gründe für abgelehnte Übertragungen und der Prüfschlüssel der alten iPhone-App. Das alles wird zusammen mit deinem Konto gelöscht.</li>
     </ul>
-    <p>Wir speichern weder deinen echten Namen noch deine E-Mail-Adresse, deinen Standort, deine Kontakte, deine IP-Adresse oder deine Werbe-ID. Um das Anlegen von Konten gegen Missbrauch zu begrenzen (höchstens 10 Konten pro Stunde aus einem Netz), wird ein Hash deiner IP-Adresse, gemischt mit der aktuellen Stunde, höchstens zwei Stunden lang in einem Zähler gehalten und dann gelöscht; die IP-Adresse selbst wird nie gespeichert. Die Daten liegen in Cloudflare D1 in einem europäischen Rechenzentrum, Anfragen bearbeiten Cloudflare Workers. Cloudflare ist nur Infrastrukturanbieter. Verbindungen sind per HTTPS verschlüsselt.</p>
+    <p>Wir speichern weder deinen echten Namen noch deine E-Mail-Adresse, deinen Standort, deine Kontakte, deine IP-Adresse oder deine Werbe-ID. Um das Anlegen von Konten gegen Missbrauch zu begrenzen (höchstens 10 Konten pro Stunde aus einem Netz), wird ein Hash deiner IP-Adresse, gemischt mit der aktuellen Stunde, in einem Zähler gehalten und gelöscht, sobald in einer späteren Stunde das nächste Konto angelegt wird, spätestens bei der wöchentlichen Bereinigung; die IP-Adresse selbst wird nie gespeichert. Die Daten liegen in Cloudflare D1 in einem europäischen Rechenzentrum, Anfragen bearbeiten Cloudflare Workers. Cloudflare ist nur Infrastrukturanbieter. Verbindungen sind per HTTPS verschlüsselt.</p>
     <p>Die Webseite des Spiels liefert GitHub Pages aus; GitHub protokolliert zur Sicherheit die IP-Adressen der Besucher. Diese Protokolle sehen wir nicht (<a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>).</p>
   </section>
 
@@ -171,7 +171,7 @@
 
   <section>
     <h2>Kinder</h2>
-    <p>Das Spiel hat keinen Chat und keine Nachrichten. Andere Spieler sehen nur Spieler- und Liganamen, die einen Filter für anstößige Wörter durchlaufen. Wir erheben wissentlich keine personenbezogenen Daten von Kindern.</p>
+    <p>Das Spiel hat keinen Chat und keine Nachrichten. Von dem, was Spieler schreiben, sehen andere nur Spieler- und Liganamen; sie durchlaufen einen Filter für anstößige Wörter. Wir erheben wissentlich keine personenbezogenen Daten von Kindern.</p>
   </section>
 
   <section>

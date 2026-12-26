@@ -22,6 +22,7 @@ import {
   LITE2_MODEL,
   WEEK,
   applyOps,
+  inherit,
   readHolding,
   replay,
   result,
@@ -131,13 +132,15 @@ interface Upload {
   /**
    * Cihazın yarım şehri. Yoksa cihazda değişmemiş ya da cihaz yeni bağlanmış.
    * `at`: cihazda son değiştiği an, sunucunun saatiyle. `base`: cihazın bildiği son `draftAt`.
+   * `root`: hangi holdingin şehri.
    */
-  draft?: { text: string | null; at: number; base: number | null };
+  draft?: { text: string | null; at: number; base: number | null; root: number };
   start?: { holding: Holding; root: number };
 }
 
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const instant = (x: unknown): x is number => Number.isFinite(x) && Math.abs(x as number) <= FAR;
+const seed = (x: unknown): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 0xffffffff;
 
 function readUpload(body: Record<string, unknown>, now: number): Upload {
   if (!instant(body.now)) throw new HttpError(400, 'now');
@@ -147,16 +150,16 @@ function readUpload(body: Record<string, unknown>, now: number): Upload {
   if (body.draft !== undefined) {
     const { setup, moves } = isRecord(body.draft) ? body.draft : ({} as Record<string, unknown>);
     if (body.draft !== null && !(validSetup(setup) && Array.isArray(moves) && moves.length <= JOURNAL.maxMoves && moves.every(validMove))) throw new HttpError(400, 'draft');
-    const { draftAt: at, draftBase: base = null } = body;
-    if (!instant(at) || !(base === null || instant(base))) throw new HttpError(400, 'draft');
-    upload.draft = { text: body.draft === null ? null : JSON.stringify({ setup, moves }), at: Math.min(now, Math.round(at + upload.shift)), base };
+    const { draftAt: at, draftBase: base = null, draftRoot: root } = body;
+    if (!instant(at) || !(base === null || instant(base)) || !seed(root)) throw new HttpError(400, 'draft');
+    upload.draft = { text: body.draft === null ? null : JSON.stringify({ setup, moves }), at: Math.min(now, Math.round(at + upload.shift)), base, root };
   }
   if (body.start !== undefined) {
     const { holding, root } = isRecord(body.start) ? body.start : ({} as Record<string, unknown>);
-    if (!isRecord(holding) || !Number.isInteger(root) || (root as number) < 0 || (root as number) > 0xffffffff) throw new HttpError(400, 'start');
+    if (!isRecord(holding) || !seed(root)) throw new HttpError(400, 'start');
     const h = shiftHolding(readHolding(holding, body.now), upload.shift);
     // Gelecekte an yok: saati oynanmış cihazın sayacı şimdiden başlıyor.
-    upload.start = { holding: { ...h, since: Math.min(h.since, now), at: Math.min(h.at, now), seen: Math.min(h.seen, now) }, root: root as number };
+    upload.start = { holding: { ...h, since: Math.min(h.since, now), at: Math.min(h.at, now), seen: Math.min(h.seen, now) }, root };
   }
   return upload;
 }
@@ -175,8 +178,12 @@ function countStars(sales: readonly Sale[], since: number, stars: number, last: 
  * başka cihaz arada yazdıysa günlük onun üstüne ekleniyor. Aynı kimlikli
  * gönderim bir kez uygulanıyor; bekleyen lig sermayesi de burada holdinge geçiyor.
  *
+ * İki cihaz hesaba bağlanmadan ayrı ayrı oynamış olabilir: başlangıcı daha çok
+ * şehir satmış olan geçerli, eşitlikte önce varan. Öbürünün holdingi bırakılıyor.
+ *
  * Yarım şehirde son oynayanınki kalıyor: arada başka cihaz yazmadıysa ya da
- * gönderilen daha yeniyse o. Yoksa yanıt sunucudakini taşıyor (satılmışsa null).
+ * gönderilen daha yeniyse o. Bırakılan holdingin şehri alınmıyor. Alınmadıysa
+ * yanıt sunucudakini taşıyor (satılmışsa null).
  */
 async function syncHolding(request: Request, db: Db, me: Player, device: Device, now: number, options: Options): Promise<Response> {
   const body = await readJson(request, MAX_BODY);
@@ -200,26 +207,29 @@ async function syncHolding(request: Request, db: Db, me: Player, device: Device,
         now,
         me.id,
       );
-      // Başka cihazın başlangıcı önce vardıysa onunki geçerli; bu cihazın günlüğü onun üstüne.
       continue;
     }
     const recent = JSON.parse(row.batches) as string[];
     const seen = recent.includes(mine + upload.batch);
-    const before = JSON.parse(row.state) as Holding;
-    const { holding, sales } = seen ? { holding: before, sales: [] } : applyOps(before, row.root, upload.ops, upload.shift, now);
+    const old = JSON.parse(row.state) as Holding;
+    const more = upload.start && upload.start.holding.cities.length > old.cities.length ? upload.start : null;
+    const before = more ? ((old.past !== null && inherit(more.holding, old.past)) || more.holding) : old;
+    const root = more?.root ?? row.root;
+    const { holding, sales } = seen ? { holding: before, sales: [] } : applyOps(before, root, upload.ops, upload.shift, now);
     holding.capital += row.prize;
     const { stars, last } = countStars(sales, Math.max(me.created_at, options.city?.from ?? 0), row.stars, row.last_sale);
     // Boş gönderim tekrarlansa da bir şey değiştirmiyor: listede yer tutmuyor.
     const batches = seen || !upload.ops.length ? recent : [mine + upload.batch, ...recent.filter((one) => one.startsWith(mine)).slice(0, RECENT.device - 1), ...recent.filter((one) => !one.startsWith(mine))].slice(0, RECENT.all);
     const sent = upload.draft;
-    const taken = sent && (sent.base === row.draft_at || sent.at >= row.draft_at) ? sent : null;
-    const draft = taken ? taken.text : row.draft;
+    const taken = sent && sent.root === root && (more || sent.base === row.draft_at || sent.at >= row.draft_at) ? sent : null;
+    const draft = taken ? taken.text : more ? null : row.draft;
     // Her yazımda artıyor: öteki cihazlar değiştiğini `draftBase`ten anlıyor.
     const draftAt = taken ? Math.max(taken.at, row.draft_at + 1) : row.draft_at;
     const changed = await db.run(
-      `UPDATE city_holdings SET version = version + 1, state = ?, stars = ?, sold = ?, last_sale = ?, prize = 0, draft = ?, draft_at = ?, batches = ?, at = ?
+      `UPDATE city_holdings SET version = version + 1, state = ?, root = ?, stars = ?, sold = ?, last_sale = ?, prize = 0, draft = ?, draft_at = ?, batches = ?, at = ?
         WHERE player_id = ? AND version = ? AND prize = ?`,
       JSON.stringify(holding),
+      root,
       stars,
       holding.cities.length,
       last,
@@ -235,7 +245,7 @@ async function syncHolding(request: Request, db: Db, me: Player, device: Device,
     return json({
       now,
       state: holding,
-      root: row.root,
+      root,
       stars,
       sold: holding.cities.length,
       draftAt,

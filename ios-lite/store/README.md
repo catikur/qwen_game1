@@ -395,8 +395,8 @@ ve `apps/lite-android/README.md`'deki Play yanıtları bununla aynı):
   (gönderimin gerçek uygulamadan geldiğini doğrulamak için). Uygulamaya özgü;
   başka uygulamalarda kimlik değil, Apple'ın "Device ID" sınıfına girmiyor.
 - IP adresi yazılmıyor. Kayıt ucunun saatlik sınırı için IP'nin saatle
-  karıştırılmış özeti en çok iki saat bir sayaçta duruyor (kötüye kullanımı
-  önleme). İki mağazada da geçici işleme sayılıp sayılmayacağı kullanıcının
+  karıştırılmış özeti bir sayaçta duruyor (kötüye kullanımı önleme); sonraki
+  saatlerin ilk hesap açılışında, en geç haftalık temizlikte siliniyor. İki mağazada da geçici işleme sayılıp sayılmayacağı kullanıcının
   kararı; ikisinde aynı yanıt verilmeli.
 - Silme: uygulamada Lig → Hesabı sil; uygulamaya erişemeyen için
   `delete-account.html`. Adsız hesap 180 gün girilmezse siliniyor.

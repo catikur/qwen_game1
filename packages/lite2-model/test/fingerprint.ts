@@ -33,7 +33,7 @@ function journal(): { holding: Holding; sales: unknown } {
     holding = out.holding;
     sales.push(out.sales, out.skipped);
   };
-  add(T0, ['past', T0, 37]);
+  add(T0, ['past', T0, 37], ['past', T0, 90], ['past', T0, 37]);
   for (let day = 0; day < 8; day++) {
     const now = T0 + day * DAY;
     const offer = nextCities(holding, ROOT)[day % 3]!;
