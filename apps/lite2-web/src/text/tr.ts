@@ -520,10 +520,12 @@ export const tr = {
     offline: 'Lig sunucusuna ulaşılamıyor. Oynadıkların cihazında duruyor.',
     client: 'Oyunun yeni sürümü hazır. Sayfayı yenile.',
     server: 'Lig sunucusu güncelleniyor. Oynadıkların cihazında duruyor.',
+    late: 'Gün bitti, sonucun gönderilememişti. Bağlanınca sayılıp sayılmadığını göreceksin.',
     lost: {
       day: 'Gün bitti, bu hak yandı. Yeni hakkın hazır.',
       used: 'Bugünkü hakkını başka cihazında bitirmişsin. Buradaki sayılmadı.',
       moves: 'Sunucu bu oynanışı sayamadı. Hakkını yeniden oynayabilirsin.',
+      account: 'Hesabın silinmiş, bugünkü hakkın onunla gitti. Şehirlerin bu cihazda duruyor.',
     },
     fail: {
       offline: 'Lig sunucusuna ulaşılamıyor. Bağlanınca yeniden dene.',

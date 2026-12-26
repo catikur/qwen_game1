@@ -2,7 +2,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { HOLDING, OPENING_IDS, WEEK, applyOps, newGame, newHolding, shiftHolding, weekCity, type Holding, type HoldingOp } from '@capital/lite2-model';
-import type { Outbox, Session } from '../src/session';
+import type { Draft, Outbox, Reply, Session } from '../src/session';
 import { BATCH } from '../src/link';
 import { FakeDisk, HOUR, Phone, step } from './fake';
 import old126 from './eski-kayit-126.json';
@@ -10,23 +10,25 @@ import old126 from './eski-kayit-126.json';
 const NOW = Date.UTC(2027, 0, 6, 12);
 const RUN = { week: '2027-W01', day: '2027-01-06', ends: Date.UTC(2027, 0, 7) };
 
-/** Sunucunun yaptığı: başlangıç yoksa al, günlüğü kendi saatiyle uygula, aynı gönderimi bir kez. */
+/** Sunucunun yaptığı: başlangıç yoksa al, günlüğü kendi saatiyle uygula, aynı gönderimi bir kez; yarım şehirde son oynayanınki. */
 class Server {
-  row: { state: Holding; root: number; draft: Outbox['draft'] | null } | null = null;
+  row: { state: Holding; root: number; draft: Draft | null; draftAt: number } | null = null;
   seen: string[] = [];
   constructor(readonly skew = 0) {}
-  take(out: Outbox, clock: number): { now: number; state: Holding; root: number; draft?: Outbox['draft'] | null } {
+  take(out: Outbox, clock: number): Reply {
     const now = clock + this.skew;
     if (!this.row) {
       assert.ok(out.start, 'ilk gönderim holdingi taşıyor');
-      this.row = { state: shiftHolding(out.start.holding, this.skew), root: out.start.root, draft: null };
+      this.row = { state: shiftHolding(out.start.holding, this.skew), root: out.start.root, draft: null, draftAt: 0 };
     }
     if (!this.seen.includes(out.batch)) {
       this.row.state = applyOps(this.row.state, this.row.root, out.ops, this.skew, now).holding;
       this.seen.push(out.batch);
     }
-    if (out.draft !== undefined) this.row.draft = out.draft;
-    return { now, state: structuredClone(this.row.state), root: this.row.root, ...(out.draft === undefined ? { draft: this.row.draft } : {}) };
+    const at = Math.min(now, out.draftAt! + this.skew);
+    const taken = out.draft !== undefined && (out.draftBase === this.row.draftAt || at >= this.row.draftAt);
+    if (taken) [this.row.draft, this.row.draftAt] = [out.draft!, Math.max(at, this.row.draftAt + 1)];
+    return { now, state: structuredClone(this.row.state), root: this.row.root, draftAt: this.row.draftAt, ...(taken ? {} : { draft: this.row.draft }) };
   }
 }
 const send = (phone: Phone, server: Server): void => {
@@ -255,6 +257,18 @@ describe('gönderim', () => {
     phone.session.back();
     phone.open();
     assert.deepEqual([phone.session.holding.event, kinds(phone.session)], [null, []]);
+  });
+
+  test('gizli sekmenin arka planda gönderdiği ayrılığı kısaltmıyor: olay yine geliyor', () => {
+    const phone = seller();
+    const server = new Server();
+    phone.session.join('hesap-1');
+    phone.session.touch();
+    phone.now += 5 * HOUR;
+    send(phone, server);
+    phone.now += 3 * HOUR;
+    phone.session.back();
+    assert.deepEqual([!!phone.session.holding.event, kinds(phone.session)], [true, ['back']]);
   });
 
   test('disk yazmıyorsa ya da kayıt yeni bir sürümünse hiçbir şey gönderilmiyor', () => {

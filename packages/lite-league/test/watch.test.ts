@@ -78,6 +78,7 @@ test('Hata satırının ucu: değişken parçalar :x, sabit parçalar olduğu gi
   assert.equal(routeLabel('GET', '/v1/seed/leagues/QWERTY/weeks/2026-W42'), 'GET /v1/seed/leagues/:x/weeks/:x');
   assert.equal(routeLabel('GET', '/v1/seed/codes/CF1.abcdef0123'), 'GET /v1/seed/codes/:x');
   assert.equal(routeLabel('GET', '/v1/seed/days/2026-10-15'), 'GET /v1/seed/days/:x');
+  assert.equal(routeLabel('POST', '/v2/runs/finish'), 'POST /v2/runs/finish');
   assert.equal(routeLabel('get <script>', '/v1/health'), 'OTHER /v1/health');
   assert.ok(routeLabel('GET', `/${'a'.repeat(500)}`).length <= 80);
   // Sunucunun bütün sabit uçları olduğu gibi kalıyor (yeni uç eklenince sözcüğü de).
@@ -86,7 +87,7 @@ test('Hata satırının ucu: değişken parçalar :x, sabit parçalar olduğu gi
   while (!existsSync(join(root, 'pnpm-workspace.yaml'))) root = dirname(root);
   const dir = join(root, 'packages/lite-league/src');
   const sources = readdirSync(dir).map((file) => readFileSync(join(dir, file), 'utf8')).join('\n');
-  const routes = [...sources.matchAll(/'(GET|POST|PATCH|DELETE) (\/v1\/[^' ]*)'/g)];
+  const routes = [...sources.matchAll(/'(GET|POST|PATCH|DELETE) (\/v[12]\/[^' ]*)'/g)];
   assert.ok(routes.length >= 20, `yalnız ${routes.length} uç bulundu`);
   for (const [, method, path] of routes) assert.equal(routeLabel(method!, path!), `${method} ${path}`);
 });

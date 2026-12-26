@@ -264,6 +264,9 @@ export function buyHelp(h: Holding, id: HelpId): Holding | null {
 }
 
 // ------------------------------------------------------------------ sıradaki şehir
+/** Oyunda görülen holdinglerde birkaç deneme yetiyor. */
+const OFFER_TRIES = 1000;
+
 /** Üç aday: adı, rakibi, ilk kuralı farklı; en son açılan bina ya da uzmanlık en az birinde. Yenilemeyle değişmiyor. */
 export function nextCities(h: Holding, root: number): Setup[] {
   const no = h.cities.length + 1;
@@ -274,12 +277,14 @@ export function nextCities(h: Holding, root: number): Setup[] {
   const fresh = h.opened.map(describeOpening).map((o, i) => o.family ?? (o.kind === 'special' ? h.opened[i]! : null)).filter(Boolean).at(-1) as FamilyId | SpecialId | undefined;
   const late = h.cities.slice(-HOLDING.names).map((city) => city.name);
   const out: { setup: Setup; city: City }[] = [];
-  while (out.length < sizes.length) {
+  for (let tries = 0; out.length < sizes.length; tries++) {
     const size = sizes[out.length]!;
     const setup: Setup = { kind: size === 'metro' ? 'metro' : 'town', seed: rng.int(0x7fffffff), no, pool, masters: [], rules: size === 'town' ? 1 : 2, fixedHands: false, edition: 3 };
     const city = cityOf(setup);
-    if (late.includes(city.name) || out.some((o) => o.city.rival === city.rival || o.city.name === city.name || o.city.rules[0] === city.rules[0])) continue;
-    if (fresh && out.length === sizes.length - 1 && ![...out.map((o) => o.city), city].some((c) => ([...c.families, ...c.specials] as string[]).includes(fresh))) continue;
+    // Uydurulmuş bir holdingin koşulları hiç tutmayabilir: sunucu orada kalmasın.
+    const strict = tries < OFFER_TRIES;
+    if (strict && (late.includes(city.name) || out.some((o) => o.city.rival === city.rival || o.city.name === city.name || o.city.rules[0] === city.rules[0]))) continue;
+    if (strict && fresh && out.length === sizes.length - 1 && ![...out.map((o) => o.city), city].some((c) => ([...c.families, ...c.specials] as string[]).includes(fresh))) continue;
     out.push({ setup, city });
   }
   return out.map((o) => o.setup);
@@ -311,7 +316,7 @@ export function readHolding(x: unknown, now: number): Holding {
   const time = (t: unknown): number => (Number.isFinite(t) && Math.abs(t as number) <= FAR ? (t as number) : now);
   const h: Holding = {
     capital: int(capital, 0, Number.MAX_SAFE_INTEGER) ? capital : 0,
-    opened: known(opened, OPENING_IDS),
+    opened: [],
     masters: known(masters, MASTER_IDS),
     owed: int(owed, 0, 1e6) ? owed : 0,
     cities: Array.isArray(cities) ? cities.flatMap((city) => readSold(city) ?? []) : [],
@@ -323,6 +328,8 @@ export function readHolding(x: unknown, now: number): Holding {
     events: int(events, 0, 1e9) ? events : 0,
     help: HELP_IDS.includes(help as HelpId) ? (help as HelpId) : null,
   };
+  // Sırayla yeniden: koşulu sağlanmamış açılım (ailesiz uzmanlık) oyunda olamaz.
+  for (const one of known(opened, OPENING_IDS)) if (!needsOf(h, one, poolOf(h).families)) h.opened.push(one);
   const { id, city } = record(event);
   if (EVENT_IDS.includes(id as EventId) && int(city, 0, h.cities.length - 1)) h.event = { id: id as EventId, city };
   return h;

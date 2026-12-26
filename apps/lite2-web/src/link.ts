@@ -13,12 +13,14 @@ export interface Link {
   id: string;
   /** Sunucunun henüz onaylamadığı eylemler. */
   ops: HoldingOp[];
-  /** Yanıtı beklenen gönderim: ilk `count` eylem. `city`: yarım şehri de taşıyor. */
-  batch: { id: string; count: number; city: boolean } | null;
+  /** Yanıtı beklenen gönderim: ilk `count` eylem. `city`: taşıdığı yarım şehrin değiştiği an. */
+  batch: { id: string; count: number; city: number | null } | null;
   /** Bağlanma anındaki holding. İlk yanıta kadar her gönderimde: hesabın holdingi bundan kuruluyor. */
   start: { holding: Holding; root: number } | null;
-  /** Holdingdeki şehir son gönderimden sonra değişti. */
-  city: boolean;
+  /** Holdingdeki şehrin son gönderimden sonra değiştiği an; değişmediyse null. */
+  city: number | null;
+  /** Sunucudaki yarım şehrin bu cihazın bildiği son anı, sunucunun saatiyle. */
+  base: number;
 }
 
 /** Haftanın şehrindeki hak. */
@@ -34,17 +36,18 @@ export interface Run {
 }
 
 const record = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+const moment = (x: unknown): number | null => (Number.isFinite(x) ? (x as number) : null);
 const whole = (x: unknown, max: number): x is number => Number.isInteger(x) && (x as number) >= 0 && (x as number) <= max;
 
 /** Bozuksa null: hesap yeniden bağlanıyor, holding sunucudan geliyor. */
 export function readLink(x: unknown, now: number): Link | null {
-  const { id, ops, batch, start, city } = record(x);
+  const { id, ops, batch, start, city, base } = record(x);
   if (typeof id !== 'string' || !id || !Array.isArray(ops) || !ops.every(validOp)) return null;
-  const link: Link = { id, ops, batch: null, start: null, city: city !== false };
+  const link: Link = { id, ops, batch: null, start: null, city: moment(city), base: moment(base) ?? 0 };
   if (batch !== null) {
     const b = record(batch);
     if (typeof b.id !== 'string' || !whole(b.count, ops.length)) return null;
-    link.batch = { id: b.id, count: b.count, city: b.city === true };
+    link.batch = { id: b.id, count: b.count, city: moment(b.city) };
   }
   if (start !== null) {
     const { holding, root } = record(start);

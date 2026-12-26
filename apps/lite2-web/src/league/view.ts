@@ -54,7 +54,7 @@ export function leagueView(state: State, me: Me, now: number): View {
 export function saleView({ busy, trouble }: State, run: Run, now: number): { lines: string[]; button: Button } {
   if (trouble === 'client') return { lines: [T.client], button: 'reload' };
   if (trouble === 'server') return { lines: [T.server], button: 'retry' };
-  if (trouble && !busy) return { lines: [T.unsent(until(run.ends, now))], button: 'retry' };
+  if (trouble && !busy) return { lines: [now < run.ends ? T.unsent(until(run.ends, now)) : T.late], button: 'retry' };
   return { lines: [T.sending], button: null };
 }
 

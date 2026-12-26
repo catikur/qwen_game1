@@ -113,6 +113,18 @@ describe('eşitleme', () => {
     assert.deepEqual([(await row(net))[0]!.sold, a.session.unsent], [3, false]);
   });
 
+  test('sunucu hesap açmayı reddederse durmadan istemiyor: aralıklar uzuyor', async () => {
+    const net = new Net();
+    net.options = { city: { open: true }, turnstile: async () => false };
+    const a = new Device(net).cities(1);
+    const waits: number[] = [];
+    for (let n = 0; n < 4; n++) {
+      await a.wait();
+      waits.push(...a.timer.waits);
+    }
+    assert.deepEqual([waits, a.sync.state.trouble, net.count('POST /v2/players')], [[4000, 15_000, 60_000, 300_000], 'server', 4]);
+  });
+
   test('kayıt sınırına takılan cihaz sonra yeniden deniyor; diski dolu cihaz boş yere hesap açmıyor', async () => {
     const net = new Net();
     const late = new Device(net).cities(1);
@@ -172,6 +184,57 @@ describe('iki cihaz', () => {
     await b.sync.push();
     assert.deepEqual([a.session.sold.length, a.session.sold], [6, b.session.sold]);
     assert.equal(a.session.holding.capital, b.session.holding.capital);
+  });
+
+  test('yanıtı kaybolan satış, öbür cihaz arada çok kez açılıp kapansa da bir kez', async () => {
+    const { net, a, b } = await pair();
+    a.idle();
+    a.session.leave();
+    net.lose = '/v2/sync';
+    await a.sync.push();
+    for (let n = 0; n < 20; n++) await b.sync.push();
+    a.reload();
+    await a.sync.push();
+    assert.deepEqual([(await row(net))[0]!.sold, a.session.sold.length], [4, 4]);
+  });
+
+  test('duran cihaz öbüründe ilerleyen şehri geri almıyor: bağlanınca o da orada', async () => {
+    const { net, a, b } = await pair();
+    // a çevrimdışı birkaç hamle yapıyor; b altı saat sonra çok daha ileride.
+    net.down = true;
+    a.idle(2);
+    await a.sync.push();
+    net.down = false;
+    at(net, NOW + 6 * HOUR, a, b);
+    b.idle(15);
+    await b.sync.push();
+    const { game } = b.session;
+    at(net, NOW + 7 * HOUR, a, b);
+    a.reload();
+    await a.sync.push();
+    await b.sync.push();
+    assert.deepEqual([a.session.game, b.session.game], [game, game]);
+    // Aynı şehri son oynayan a olursa onunki.
+    a.idle(1);
+    await a.sync.push();
+    await b.sync.push();
+    assert.deepEqual(b.session.game, a.session.game);
+  });
+
+  test('öbür cihazda satılmış şehir, yanıtı kaybolan eski gönderimle geri gelmiyor', async () => {
+    const { net, a, b } = await pair();
+    at(net, NOW + HOUR, a, b);
+    a.idle(2);
+    net.lose = '/v2/sync';
+    await a.sync.push();
+    at(net, NOW + 2 * HOUR, a, b);
+    await b.sync.push();
+    b.idle();
+    b.session.leave();
+    await b.sync.push();
+    a.reload();
+    await a.sync.push();
+    assert.deepEqual([a.session.game, a.session.sold.length], [null, 4]);
   });
 
   test('aynı cihazda iki sekme: aynı günlük iki kez gitse de bir kez sayılıyor', async () => {
@@ -283,6 +346,28 @@ describe('haftanın hakkı', () => {
     assert.deepEqual([a.session.run, a.session.seat, a.sync.state.lost, a.session.sold.length], [null, 'holding', 'day', 3]);
     await a.sync.refresh();
     assert.equal(a.sync.state.league!.today, 'free');
+  });
+
+  test('hesap başka cihazda silinince hak da gidiyor: nedeni söyleniyor, silen kendisiyse söylenmiyor', async () => {
+    const gone = async (net: Net, a: Device): Promise<void> => {
+      await handle(new Request('https://lig.test/v1/players/me', { method: 'DELETE', headers: { authorization: `Bearer ${a.api.account!.id}.${a.api.account!.token}` } }), net.db, net.now, net.options);
+    };
+    for (const how of ['push', 'finish', 'half'] as const) {
+      const net = new Net();
+      const a = await Device.player(net);
+      await a.sync.begin();
+      if (how === 'half') a.idle(5);
+      else end(a);
+      await gone(net, a);
+      if (how === 'finish') assert.equal(await a.sync.finish(), null);
+      else await a.sync.push();
+      assert.deepEqual([a.session.run, a.sync.state.lost, a.session.sold.length, a.sync.state.trouble], [null, 'account', 3, null], how);
+    }
+    const net = new Net();
+    const a = await Device.player(net);
+    await a.sync.begin();
+    await a.sync.erase();
+    assert.deepEqual([a.session.run, a.sync.state.lost], [null, null]);
   });
 
   test('yarım kalan hakkın günü bitti: ağ olmasa da yanıyor, bir kez söyleniyor; gönderilmiş hakkın sayfası açıksa duruyor', async () => {

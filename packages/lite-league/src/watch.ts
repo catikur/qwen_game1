@@ -28,8 +28,8 @@ export function dayId(now: number): string {
 
 /** Uçların sabit parçaları; geri kalan her parça (kod, hafta, gün) `:x`. */
 const ROUTE_WORDS = new Set([
-  'v1', 'health', 'players', 'me', 'attest', 'challenge', 'reports', 'league', 'leagues', 'join', 'save', 'sync',
-  'link', 'claim', 'stars', 'seed', 'sim', 'runs', 'weeks', 'days', 'codes',
+  'v1', 'v2', 'health', 'players', 'me', 'attest', 'challenge', 'reports', 'league', 'leagues', 'join', 'save', 'sync',
+  'link', 'claim', 'stars', 'seed', 'sim', 'runs', 'weeks', 'days', 'codes', 'finish',
 ]);
 
 /** Hata satırının ucu: yöntem ve yol, değişken parçalar `:x` (ör. `DELETE /v1/leagues/:x`). */

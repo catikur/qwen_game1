@@ -90,6 +90,9 @@ export interface Outbox {
   ops: HoldingOp[];
   /** null: yarım şehir yok. Alan yoksa bu cihazda değişmedi, sunucunun yarım şehri yanıtta. */
   draft?: Draft | null;
+  /** Yarım şehrin burada değiştiği an ve bu cihazın sunucudan bildiği son an: hangisinin yeni olduğu bunlardan. */
+  draftAt?: number;
+  draftBase?: number;
   start?: { holding: Holding; root: number };
 }
 /** Sunucunun yanıtından oturuma gerekenler; anlar sunucunun saatiyle. */
@@ -97,7 +100,9 @@ export interface Reply {
   now: number;
   state: Holding;
   root: number;
+  /** Gönderilen yarım şehir alınmadıysa ya da gönderilmediyse sunucununki. */
   draft?: Draft | null;
+  draftAt: number;
 }
 /** Kayıt neden tutulamıyor: tarayıcı yazmıyor ya da diskteki kayıt daha yeni bir sürümün. */
 export type Trouble = 'disk' | 'newer';
@@ -199,7 +204,7 @@ export class Session {
   /** Sunucunun bilmediği bir şey var. */
   get unsent(): boolean {
     const { link } = this.#save;
-    return !!link && !!(link.ops.length || link.batch || link.start || link.city);
+    return !!link && (link.ops.length > 0 || !!link.batch || !!link.start || link.city !== null);
   }
   get holding(): Holding {
     return this.#save.holding;
@@ -337,8 +342,8 @@ export class Session {
     this.#stale();
     const { holding, root, link } = this.#save;
     if (!adopt && link?.id === id) return;
-    this.#save = { ...this.#save, link: { id, ops: [], batch: null, start: adopt ? null : { holding, root }, city: !adopt } };
-    this.#write();
+    this.#save = { ...this.#save, link: { id, ops: [], batch: null, start: adopt ? null : { holding, root }, city: adopt ? null : this.clock(), base: 0 } };
+    this.#write(false);
   }
 
   /** Hesap gitti: holding cihazda kalıyor, günlük ve hak onunla gidiyor. */
@@ -346,7 +351,7 @@ export class Session {
     this.#stale();
     this.#race = null;
     this.#save = { ...this.#save, link: null, run: null, seat: 'holding' };
-    this.#write();
+    this.#write(false);
   }
 
   /** Sıradaki gönderim. Yanıtı gelene kadar aynı eylemler aynı kimlikle; kayıt tutulamıyorsa null. */
@@ -355,19 +360,20 @@ export class Session {
     const { link, setup, moves } = this.#save;
     if (!link || this.#trouble) return null;
     const old = link.batch;
-    if (!old || link.city) {
-      const batch = old ? { ...old, city: true } : { id: batchId(), count: fitting(link.ops), city: link.city };
-      this.#save = { ...this.#save, link: { ...link, batch, city: false } };
-      this.#write();
+    if (!old || link.city !== null) {
+      const batch = old ? { ...old, city: link.city } : { id: batchId(), count: fitting(link.ops), city: link.city };
+      this.#save = { ...this.#save, link: { ...link, batch, city: null } };
+      this.#write(false);
     }
-    const { batch, ops, start } = this.#save.link!;
+    const { batch, ops, start, base } = this.#save.link!;
     const half = this.#game && this.#game.phase !== 'end' ? { setup: setup!, moves } : null;
-    return { batch: batch!.id, ops: ops.slice(0, batch!.count), ...(batch!.city ? { draft: half } : {}), ...(start ? { start } : {}) };
+    return { batch: batch!.id, ops: ops.slice(0, batch!.count), ...(batch!.city !== null ? { draft: half, draftAt: batch!.city, draftBase: base } : {}), ...(start ? { start } : {}) };
   }
 
   /**
    * Yanıt: sunucunun holdingi bu cihazın saatine geliyor, gönderilmemiş eylemler
-   * onun üstüne. Yarım şehir burada değişmediyse sunucunun yarım şehri geçerli.
+   * onun üstüne. Yanıtta yarım şehir varsa öteki cihazınki daha yeni; burada bu
+   * arada oynanmadıysa o geçerli.
    */
   settle(batch: string, reply: Reply): void {
     this.#stale();
@@ -380,10 +386,9 @@ export class Session {
     const { holding } = applyOps(server, reply.root, ops, 0, now);
     // Sunucu oyuncuyu yalnız eylemlerinden tanıyor: ayrılık bu cihazda ölçülüyor.
     const seen = Math.max(holding.seen, Math.min(now, this.holding.seen));
-    const keep = link.batch.city || link.city || reply.draft === undefined || this.#game?.phase === 'end';
-    this.#save = { ...this.#save, root: reply.root, holding: { ...holding, seen }, link: { ...link, ops, batch: null, start: null } };
-    if (!keep) this.#take(reply.draft!);
-    this.#write();
+    this.#save = { ...this.#save, root: reply.root, holding: { ...holding, seen }, link: { ...link, ops, batch: null, start: null, base: reply.draftAt } };
+    if (reply.draft !== undefined && link.city === null && this.#game?.phase !== 'end') this.#take(reply.draft);
+    this.#write(false);
   }
 
   // ---------------------------------------------------------------- haftanın şehri
@@ -410,7 +415,7 @@ export class Session {
     this.#stale();
     if (!this.run) return;
     this.#save = { ...this.#save, run: { ...this.run, sent: true } };
-    this.#write();
+    this.#write(false);
   }
 
   /** Hak bitti ya da yandı. */
@@ -450,7 +455,7 @@ export class Session {
   /** Holdingin şehri değişti: sunucudaki yarım şehir eskidi. */
   #moved(): void {
     const { link } = this.#save;
-    if (link && !link.city) this.#save = { ...this.#save, link: { ...link, city: true } };
+    if (link) this.#save = { ...this.#save, link: { ...link, city: this.clock() } };
   }
 
   /** Oyuncu burada; ayrılık uzunsa olay geldi ve günlüğe girdi. */
@@ -511,9 +516,12 @@ export class Session {
     return true;
   }
 
-  #write(): void {
+  /** `here`: oyuncu burada. Sunucuyla konuşmanın yazdıkları arka planda da oluyor, ayrılığı bitirmiyor. */
+  #write(here = true): void {
+    const { seen } = this.holding;
+    const next = touch(this.holding, this.clock());
+    this.#save.holding = here ? next : { ...next, seen: Math.min(seen, next.seen) };
     // Açık kalmış eski sekme ya da önbellekteki eski sürüm, yeninin kaydını ezmiyor.
-    this.#save.holding = touch(this.holding, this.clock());
     if (this.#trouble !== 'newer') {
       const text = JSON.stringify(this.#save);
       const done = this.disk.write(text);

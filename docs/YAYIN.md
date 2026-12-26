@@ -242,6 +242,8 @@ sınamıyor.
   - Açarken sıra: sunucuyu dağıt (şema yeni `city_…` tablolarını kendisi
     ekliyor), sonra `LITE2_LEAGUE = "1"` ile bir daha dağıt, en son oyunu adresle
     derle.
+  - Lite 2 bot denetimini (Turnstile) bilmiyor. Sunucuda `TURNSTILE_SECRET` varsa web
+    ve Android'de yeni Lite 2 hesabı açılmıyor; bugün boş, lig açıkken de boş kalmalı.
   - Lite 2'nin model izi sağlığın `lite2` alanında (`packages/lite2-model/src/version.ts`).
     Lig kapalıyken fark yalnız bilgi satırı, açıkken denetimi kırmızıya çeviriyor.
     Lite 2'nin kurallarına dokunan değişiklikte sıra yine önce sunucu.

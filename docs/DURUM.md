@@ -14758,7 +14758,8 @@ derlemede sekmesi yok, canlı sunucuya bu tur dağıtılmadı.
   Lite'ınkinden ayrı tablolarda.
 - **Aynı holding her cihazda.** İlk satışta sessiz ve adsız bir hesap açılıyor.
   On dakikalık kod holdingi, süren şehri ve ligi öbür cihaza taşıyor. İki cihazda
-  çevrimdışı satılan şehirlerin ikisi de haritada kalıyor.
+  çevrimdışı satılan şehirlerin ikisi de haritada kalıyor; süren şehirde son
+  oynayanınki geçerli.
 - **Bağlantı koparsa** biten şehrin sonucu gün sonuna dek bekliyor, bağlanınca
   kendiliğinden gidiyor. Oyun ligsiz ve çevrimdışı da bütünüyle oynanıyor.
 - **21 açılımdan sonra** sermaye sıradaki şehrin ilk gününe yardım alıyor: beş
@@ -14776,10 +14777,18 @@ artık hak kapanıp nedeni yazılıyor. Bir sekmede silinen hesabı öbür sekme
 açıyordu; düzeldi. Hesap silme, haftalık geçişi beklemiyor: ikisi birlikte
 sunucunun istek başına 50 sorgu sınırını aşıyordu (bugünkü Lite için de geçerli).
 
+**Bağımsız inceleme** birleşmeden önce on sorun buldu, hepsi önce testle yeniden
+üretilip düzeltildi. En önemli üçü: yanıtı kaybolan satış, öbür cihaz arada on altı
+kez eşitlerse iki kez sayılıyordu; bir süre açılmamış cihaz, öbüründe ilerleyen hatta
+satılmış şehri geri getiriyordu; uydurulmuş bir holding sunucuyu aday ararken
+sonsuz döngüye sokuyordu.
+
 **Kalan.** Lig oyunculara Tur 130'da açılacak: gizlilik metinleri, eski ligin son
-haftası ve eski hesapların geçişi orada. Satışta kullanılan ilk gün yardımının
-gerçekten alınmış olduğunu sunucu denetlemiyor; ligin puanına etkisi yok, yıldız
-tablosunda bir iki yıldız kazandırabilir.
+haftası ve eski hesapların geçişi orada. Sunucu iki şeyde cihaza güveniyor: hesap
+açılırken gelen holding ve satışta kullanılan ilk gün yardımı. İkisi de ligin puanına
+dokunmuyor, ama uydurulursa oyuncunun kendi holdingini büyütür ve kolaylaşan
+şehirlerle yıldız tablosunda öne geçirebilir. Tabloya yalnız sunucunun oynattığı ve
+kendi önerdiği şehirler giriyor, hesap açıldıktan sonra dakikada en çok bir satış.
 
 ## 3. Ölçülen durum
 

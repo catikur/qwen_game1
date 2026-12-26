@@ -226,7 +226,9 @@ CREATE TABLE IF NOT EXISTS city_holdings (
   prize INTEGER NOT NULL DEFAULT 0,
   -- Yarım şehir (JSON: kurulum ve hamleler): başka cihaz oradan sürdürsün.
   draft TEXT,
-  -- Son gönderimlerin kimlikleri (JSON): yanıtı kaybolan tekrar edilirse.
+  -- Yarım şehrin son değiştiği an: geciken cihaz yenisinin üstüne yazmıyor.
+  draft_at INTEGER NOT NULL DEFAULT 0,
+  -- Cihazların son gönderimlerinin kimlikleri (JSON): yanıtı kaybolan tekrar edilirse.
   batches TEXT NOT NULL,
   at INTEGER NOT NULL
 );

@@ -174,14 +174,15 @@ async function route(request: Request, db: Db, now: number, options: Options): P
     if (!session) throw new HttpError(401, 'auth');
     // Geçen haftanın bölüm değişimi henüz yapılmadıysa şimdi (cron kaçarsa da doğru kalsın).
     // Hesap silme beklemiyor: ikisi birlikte istek başına 50 sorguyu aşıyordu (Tur 128).
-    if (route !== 'DELETE /v1/players/me') await weekly(db, now, options.city?.open);
+    // Lite 2'ninkini kendi uçları ve cron yapıyor: tabloları eksikse bugünkü Lite düşmesin.
+    if (route !== 'DELETE /v1/players/me') await weekly(db, now, options.city?.open && path.startsWith('/v2/'));
     const me = await db.first<Player>('SELECT * FROM players WHERE id = ?', session.player.id);
     // Bu arada hesap silindi (bağlı başka cihazdan).
     if (!me) throw new HttpError(401, 'auth');
     try {
       if (session.platform === 'capital') return await seedSignedIn(route, request, db, me, now, options);
       if (route === 'POST /v1/seed/runs') throw new HttpError(403, 'platform');
-      if (path.startsWith('/v2/')) return await cityRoute(route, request, db, me, session.platform, now, options);
+      if (path.startsWith('/v2/')) return await cityRoute(route, request, db, me, { platform: session.platform, key: session.key }, now, options);
       return await signedIn(route, request, db, me, session.platform, now, options);
     } finally {
       // Hesap bu istek sürerken silindiyse (bağlı başka cihazdan) bu isteğin yazdıkları da gidiyor.

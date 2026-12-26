@@ -56,8 +56,8 @@ export interface State {
   /** Bırakılan hakkın nedeni: sayfa bir kez söylüyor. */
   lost: Lost | null;
 }
-/** `day` günü bitti · `used` başka cihazda bitirilmiş · `moves` sunucu oynanışı geçerli saymadı. */
-export type Lost = 'day' | 'used' | 'moves';
+/** `day` günü bitti · `used` başka cihazda bitirilmiş · `moves` sunucu oynanışı geçerli saymadı · `account` hesap başka cihazda silinmiş. */
+export type Lost = 'day' | 'used' | 'moves' | 'account';
 export interface Timer {
   set(fn: () => void, ms: number): unknown;
   clear(id: unknown): void;
@@ -252,7 +252,8 @@ export class Sync {
   async #account(): Promise<void> {
     this.api.load();
     if (!this.api.account) {
-      const made = await this.api.call<Account>('POST', '/v2/players', { platform: this.api.platform });
+      // Reddeden sunucu durmadan sorulmuyor: ulaşılamayan gibi, aralıklarla.
+      const made = await this.api.call<Account>('POST', '/v2/players', { platform: this.api.platform }).catch(patient);
       // Bu arada öbür sekme de açtıysa onunki.
       this.api.load();
       if (!this.api.account) this.api.keep(made);
@@ -260,10 +261,12 @@ export class Sync {
     this.session.join(this.api.account!.id);
   }
 
+  /** Hesap yok. `off`: oyuncu buradan sildi. Sonucu gitmemiş hak hesapla gidiyor, oyuncu nedenini görüyor. */
   #gone(off = false): void {
+    const { run } = this.session;
     this.api.forget(off);
     this.session.part();
-    this.#set(EMPTY);
+    this.#set({ ...EMPTY, lost: !off && run && !run.sent ? 'account' : null });
   }
 
   async #sync(): Promise<void> {
@@ -283,7 +286,7 @@ export class Sync {
           continue;
         }
         // Geçmeyen günlük atılmıyor: sunucu düzelince gidecek.
-        throw fail.kind === 'refused' ? new Fail('server', fail.code) : fail;
+        patient(fail);
       }
       if (!this.session.link?.ops.length) return;
     }
@@ -324,8 +327,10 @@ export class Sync {
     try {
       result = await this.#ask<Result>('POST', '/v2/runs/finish', { day, moves });
     } catch (fail) {
-      // Bu oynanış sayılmayacak; bırakılmazsa aynı istek durmadan yinelenirdi.
       if (fail instanceof Fail && fail.kind === 'refused') {
+        // Hesap silinmişti, hak da onunla gitti (`#gone`).
+        if (!this.session.run) return void (await this.#league());
+        // Bu oynanış sayılmayacak; bırakılmazsa aynı istek durmadan yinelenirdi.
         this.session.dropRun();
         this.#set({ lost: fail.code === 'day' || fail.code === 'used' ? fail.code : 'moves' });
         await this.#league();
@@ -394,6 +399,11 @@ export class Sync {
     this.state = { ...this.state, ...patch };
     for (const fn of [...this.#listeners]) fn();
   }
+}
+
+/** Oyuncunun düzeltemeyeceği ret: sunucu düzelene kadar aralıklarla yeniden. */
+function patient(fail: unknown): never {
+  throw fail instanceof Fail && fail.kind === 'refused' ? new Fail('server', fail.code) : fail;
 }
 
 /** Kendiliğinden gönderimde reddedilen hak: `lost` söylüyor, eşitleme sürüyor. */

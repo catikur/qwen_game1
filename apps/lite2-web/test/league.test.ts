@@ -76,6 +76,8 @@ describe('sayfanın durumu', () => {
       assert.deepEqual(saleView({ ...calm, trouble }, run, NOW), { lines: [line], button });
     }
     assert.deepEqual(saleView({ ...calm, busy: true }, run, NOW), { lines: [T.sending], button: null });
+    // Gün bitti: "vaktin var" demiyor.
+    assert.deepEqual(saleView({ ...calm, trouble: 'offline' }, run, run.ends), { lines: [T.late], button: 'retry' });
   });
 
   test('bugünkü bitti: yenisine kaç saat kaldığı', () => {
@@ -100,8 +102,9 @@ describe('sayfanın durumu', () => {
   });
 
   test('bırakılan hak: nedeni en üstte', () => {
-    for (const lost of ['day', 'used', 'moves'] as const) assert.equal(view({ lost }).lines[0], T.lost[lost]);
+    for (const lost of ['day', 'used', 'moves', 'account'] as const) assert.equal(view({ lost }).lines[0], T.lost[lost]);
     assert.equal(T.lost.day, 'Gün bitti, bu hak yandı. Yeni hakkın hazır.');
+    assert.equal(T.lost.account, 'Hesabın silinmiş, bugünkü hakkın onunla gitti. Şehirlerin bu cihazda duruyor.');
     assert.equal(view({ lost: 'day', league: null, trouble: 'offline' }).lines[0], T.lost.day);
   });
 

@@ -357,6 +357,7 @@ robotlarla oynatılır ve eli kilitleyen tohum elenir.
   yalnız lige girerken soruluyor. Oyun ligsiz ve çevrimdışı da bütünüyle oynanıyor.
 - **Hesabı taşımak** on dakikalık bir kodla: holding, sürmekte olan şehir ve lig
   öbür cihazda açılıyor. İki cihazda çevrimdışı satılan şehirlerin ikisi de kalıyor.
+  Sürmekte olan şehirde son oynayan cihazınki geçerli; öbürü bağlanınca onu alıyor.
 - **Kopan bağlantı** hakkı yakmıyor: biten şehrin sonucu gün bitene dek bekliyor,
   bağlanınca gidiyor.
 - **Gruba** haftanın şehrine başlayınca giriliyor, satınca değil.

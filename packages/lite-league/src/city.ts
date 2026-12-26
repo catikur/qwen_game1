@@ -8,7 +8,7 @@
  * Uçlar (`Options.city.open` değilse hepsi 503 `closed`; istekte modelin izi,
  * uyuşmazlıkta 409 `model`):
  * - `POST /v2/players {platform, model, turnstile?}` → {id, token}: adsız, sessiz hesap
- * - `POST /v2/sync {model, now, batch, ops, draft?, start?}` → holding, kök, yıldızlar
+ * - `POST /v2/sync {model, now, batch, ops, draft?, draftAt?, draftBase?, start?}` → holding, kök, yıldızlar
  * - `GET  /v2/league` → bu haftaki grubum, bugünkü hakkım (GET'lerde iz `?model=`)
  * - `POST /v2/runs {model, week}` → bugünün hakkını başlat ya da sürdür
  * - `POST /v2/runs/finish {model, week, day, moves}` → hamleleri oynat, değeri yaz
@@ -48,8 +48,8 @@ const MAX_BODY = 1_048_576;
 const MAX_OPS = 200;
 /** Yıldızı sayılan iki satış arası en az (ms): kimse bir dakikada şehir bitirmiyor. */
 const SALE_GAP = 60_000;
-/** Son gönderimlerin kimlikleri: yanıtı kaybolanın tekrarı tanınıyor. */
-const RECENT_BATCHES = 16;
+/** Yanıtı kaybolan gönderimin tekrarı tanınsın diye: her cihazın son gönderimleri, toplamda en çok bu kadar. */
+const RECENT = { device: 4, all: 64 } as const;
 /** Aynı anda yazan cihazlardan sonra kaç kez yeniden deneniyor. */
 const ATTEMPTS = 4;
 const DAY_MS = 86_400_000;
@@ -79,7 +79,12 @@ export async function claimCityLink(request: Request, db: Db, now: number, optio
   return json({ id: player.id, token, name: player.name }, 201);
 }
 
-export async function cityRoute(route: string, request: Request, db: Db, me: Player, platform: Platform, now: number, options: Options): Promise<Response> {
+interface Device {
+  platform: Platform;
+  key: string;
+}
+
+export async function cityRoute(route: string, request: Request, db: Db, me: Player, device: Device, now: number, options: Options): Promise<Response> {
   if (request.method === 'GET') checkModel(request, options);
   switch (route) {
     case 'GET /v2/league':
@@ -93,7 +98,7 @@ export async function cityRoute(route: string, request: Request, db: Db, me: Pla
     case 'POST /v2/runs/finish':
       return await finishRun(request, db, me, now, options);
     case 'POST /v2/sync':
-      return await syncHolding(request, db, me, platform, now, options);
+      return await syncHolding(request, db, me, device, now, options);
     case 'POST /v2/link':
       checkModel(request, options, await readJson(request));
       // Holding sunucuda olmalı: kodu giren cihaz onu alacak.
@@ -114,6 +119,7 @@ interface HoldingRow {
   last_sale: number;
   prize: number;
   draft: string | null;
+  draft_at: number;
   batches: string;
 }
 
@@ -122,36 +128,45 @@ interface Upload {
   shift: number;
   batch: string;
   ops: HoldingOp[];
-  /** Yoksa cihaz yarım şehrini söylemiyor (yeni bağlanan cihaz): sunucudaki yanıtta. */
-  draft?: string | null;
+  /**
+   * Cihazın yarım şehri. Yoksa cihazda değişmemiş ya da cihaz yeni bağlanmış.
+   * `at`: cihazda son değiştiği an, sunucunun saatiyle. `base`: cihazın bildiği son `draftAt`.
+   */
+  draft?: { text: string | null; at: number; base: number | null };
   start?: { holding: Holding; root: number };
 }
 
 const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const instant = (x: unknown): x is number => Number.isFinite(x) && Math.abs(x as number) <= FAR;
 
 function readUpload(body: Record<string, unknown>, now: number): Upload {
-  if (!Number.isFinite(body.now) || Math.abs(body.now as number) > FAR) throw new HttpError(400, 'now');
+  if (!instant(body.now)) throw new HttpError(400, 'now');
   if (typeof body.batch !== 'string' || !/^[A-Za-z0-9_-]{8,40}$/.test(body.batch)) throw new HttpError(400, 'batch');
   if (!Array.isArray(body.ops) || body.ops.length > MAX_OPS || !body.ops.every(validOp)) throw new HttpError(400, 'ops');
-  const upload: Upload = { shift: now - (body.now as number), batch: body.batch, ops: body.ops };
+  const upload: Upload = { shift: now - body.now, batch: body.batch, ops: body.ops };
   if (body.draft !== undefined) {
     const { setup, moves } = isRecord(body.draft) ? body.draft : ({} as Record<string, unknown>);
     if (body.draft !== null && !(validSetup(setup) && Array.isArray(moves) && moves.length <= JOURNAL.maxMoves && moves.every(validMove))) throw new HttpError(400, 'draft');
-    upload.draft = body.draft === null ? null : JSON.stringify({ setup, moves });
+    const { draftAt: at, draftBase: base = null } = body;
+    if (!instant(at) || !(base === null || instant(base))) throw new HttpError(400, 'draft');
+    upload.draft = { text: body.draft === null ? null : JSON.stringify({ setup, moves }), at: Math.min(now, Math.round(at + upload.shift)), base };
   }
   if (body.start !== undefined) {
     const { holding, root } = isRecord(body.start) ? body.start : ({} as Record<string, unknown>);
     if (!isRecord(holding) || !Number.isInteger(root) || (root as number) < 0 || (root as number) > 0xffffffff) throw new HttpError(400, 'start');
-    const h = shiftHolding(readHolding(holding, body.now as number), upload.shift);
+    const h = shiftHolding(readHolding(holding, body.now), upload.shift);
     // Gelecekte an yok: saati oynanmış cihazın sayacı şimdiden başlıyor.
     upload.start = { holding: { ...h, since: Math.min(h.since, now), at: Math.min(h.at, now), seen: Math.min(h.seen, now) }, root: root as number };
   }
   return upload;
 }
 
-/** Ortak tabloya yazılan yıldızlar: önerilmiş şehirler, aralarında en az `SALE_GAP`. */
-function countStars(sales: readonly Sale[], stars: number, last: number): { stars: number; last: number } {
-  for (const sale of sales) if (sale.offered && sale.at - last >= SALE_GAP) [stars, last] = [stars + sale.stars, sale.at];
+/**
+ * Ortak tabloya yazılan yıldızlar: önerilmiş şehirler, aralarında en az
+ * `SALE_GAP`. Hesabın açılışından (`since`) önceki an uydurma: günlük o andan sonra başlıyor.
+ */
+function countStars(sales: readonly Sale[], since: number, stars: number, last: number): { stars: number; last: number } {
+  for (const sale of sales) if (sale.offered && sale.at >= since && sale.at - last >= SALE_GAP) [stars, last] = [stars + sale.stars, sale.at];
   return { stars, last };
 }
 
@@ -159,21 +174,25 @@ function countStars(sales: readonly Sale[], stars: number, last: number): { star
  * Cihazın günlüğünü sunucudaki holdingin üstüne uygular. "Bayat" hatası yok:
  * başka cihaz arada yazdıysa günlük onun üstüne ekleniyor. Aynı kimlikli
  * gönderim bir kez uygulanıyor; bekleyen lig sermayesi de burada holdinge geçiyor.
+ *
+ * Yarım şehirde son oynayanınki kalıyor: arada başka cihaz yazmadıysa ya da
+ * gönderilen daha yeniyse o. Yoksa yanıt sunucudakini taşıyor (satılmışsa null).
  */
-async function syncHolding(request: Request, db: Db, me: Player, platform: Platform, now: number, options: Options): Promise<Response> {
+async function syncHolding(request: Request, db: Db, me: Player, device: Device, now: number, options: Options): Promise<Response> {
   const body = await readJson(request, MAX_BODY);
   // Başka modelle oynatmak oyuncunun şehirlerini sessizce değiştirirdi.
   checkModel(request, options, body);
   const upload = readUpload(body, now);
-  await touchSeen(db, me.id, platform, now);
+  await touchSeen(db, me.id, device.platform, now);
+  const mine = `${device.key}.`;
   for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-    const row = await db.first<HoldingRow>('SELECT version, state, root, stars, sold, last_sale, prize, draft, batches FROM city_holdings WHERE player_id = ?', me.id);
+    const row = await db.first<HoldingRow>('SELECT version, state, root, stars, sold, last_sale, prize, draft, draft_at, batches FROM city_holdings WHERE player_id = ?', me.id);
     if (!row) {
       if (!upload.start) throw new HttpError(409, 'start');
       const { holding, root } = upload.start;
       await db.run(
-        `INSERT OR IGNORE INTO city_holdings (player_id, version, state, root, stars, sold, last_sale, prize, draft, batches, at)
-         SELECT ?, 0, ?, ?, 0, ?, 0, 0, NULL, '[]', ? WHERE EXISTS (SELECT 1 FROM players WHERE id = ?)`,
+        `INSERT OR IGNORE INTO city_holdings (player_id, version, state, root, stars, sold, last_sale, prize, draft, draft_at, batches, at)
+         SELECT ?, 0, ?, ?, 0, ?, 0, 0, NULL, 0, '[]', ? WHERE EXISTS (SELECT 1 FROM players WHERE id = ?)`,
         me.id,
         JSON.stringify(holding),
         root,
@@ -185,21 +204,28 @@ async function syncHolding(request: Request, db: Db, me: Player, platform: Platf
       continue;
     }
     const recent = JSON.parse(row.batches) as string[];
-    const seen = recent.includes(upload.batch);
+    const seen = recent.includes(mine + upload.batch);
     const before = JSON.parse(row.state) as Holding;
     const { holding, sales } = seen ? { holding: before, sales: [] } : applyOps(before, row.root, upload.ops, upload.shift, now);
     holding.capital += row.prize;
-    const { stars, last } = countStars(sales, row.stars, row.last_sale);
-    const draft = upload.draft === undefined ? row.draft : upload.draft;
+    const { stars, last } = countStars(sales, me.created_at, row.stars, row.last_sale);
+    // Boş gönderim tekrarlansa da bir şey değiştirmiyor: listede yer tutmuyor.
+    const batches = seen || !upload.ops.length ? recent : [mine + upload.batch, ...recent.filter((one) => one.startsWith(mine)).slice(0, RECENT.device - 1), ...recent.filter((one) => !one.startsWith(mine))].slice(0, RECENT.all);
+    const sent = upload.draft;
+    const taken = sent && (sent.base === row.draft_at || sent.at >= row.draft_at) ? sent : null;
+    const draft = taken ? taken.text : row.draft;
+    // Her yazımda artıyor: öteki cihazlar değiştiğini `draftBase`ten anlıyor.
+    const draftAt = taken ? Math.max(taken.at, row.draft_at + 1) : row.draft_at;
     const changed = await db.run(
-      `UPDATE city_holdings SET version = version + 1, state = ?, stars = ?, sold = ?, last_sale = ?, prize = 0, draft = ?, batches = ?, at = ?
+      `UPDATE city_holdings SET version = version + 1, state = ?, stars = ?, sold = ?, last_sale = ?, prize = 0, draft = ?, draft_at = ?, batches = ?, at = ?
         WHERE player_id = ? AND version = ? AND prize = ?`,
       JSON.stringify(holding),
       stars,
       holding.cities.length,
       last,
       draft,
-      JSON.stringify(seen ? recent : [upload.batch, ...recent].slice(0, RECENT_BATCHES)),
+      draftAt,
+      JSON.stringify(batches),
       now,
       me.id,
       row.version,
@@ -212,7 +238,8 @@ async function syncHolding(request: Request, db: Db, me: Player, platform: Platf
       root: row.root,
       stars,
       sold: holding.cities.length,
-      ...(upload.draft === undefined ? { draft: draft === null ? null : (JSON.parse(draft) as unknown) } : {}),
+      draftAt,
+      ...(taken ? {} : { draft: draft === null ? null : (JSON.parse(draft) as unknown) }),
     });
   }
   throw new HttpError(409, 'busy');

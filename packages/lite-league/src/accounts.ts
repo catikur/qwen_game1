@@ -38,6 +38,8 @@ export interface Session {
   player: Player;
   /** Bu cihazın platformu (ilk cihaz iOS uygulaması: `players.token_hash`). */
   platform: Device;
+  /** Cihazı hesabın öteki cihazlarından ayıran kısa kimlik: anahtarının özetinin başı. */
+  key: string;
 }
 
 export async function authenticate(request: Request, db: Db): Promise<Session | null> {
@@ -46,12 +48,13 @@ export async function authenticate(request: Request, db: Db): Promise<Session | 
   const player = await db.first<Player>('SELECT * FROM players WHERE id = ?', match[1]!);
   if (!player) return null;
   const hash = await sha256(match[2]!);
+  const key = hash.slice(0, 12);
   if (player.token_hash === hash) {
     const first = await db.first<{ platform: Device }>('SELECT platform FROM tokens WHERE token_hash = ?', hash);
-    return { player, platform: first?.platform ?? 'ios' };
+    return { player, platform: first?.platform ?? 'ios', key };
   }
   const device = await db.first<{ platform: Device }>('SELECT platform FROM tokens WHERE token_hash = ? AND player_id = ?', hash, player.id);
-  return device ? { player, platform: device.platform } : null;
+  return device ? { player, platform: device.platform, key } : null;
 }
 
 /**

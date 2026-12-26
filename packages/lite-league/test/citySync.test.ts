@@ -48,6 +48,15 @@ test('şeması henüz uygulanmamış veritabanında bugünkü Lite: hesap silme 
   assert.equal(await rows(db, 'players'), 0, `süresi dolan ${b.id} da silindi`);
 });
 
+test('kapı şemadan önce açılırsa bugünkü Lite çalışıyor; Lite 2 uçları hata veriyor', async () => {
+  const db = memoryDb();
+  for (const table of [...CITY_TABLES, 'city_rollovers']) await db.run(`DROP TABLE ${table}`);
+  const a = (await call(db, NOW, 'POST', '/v1/players', { platform: 'web', name: 'Atilla' })).body as { id: string; token: string };
+  assert.equal((await call(db, NOW, 'GET', '/v1/league', undefined, a)).status, 200);
+  assert.equal((await call(db, NOW, 'DELETE', '/v1/players/me', undefined, a)).status, 200);
+  await assert.rejects(player(db, NOW).then((p) => p.sync()), /no such table/);
+});
+
 // ------------------------------------------------------------ eşitleme
 
 test('hesap sessizce açılıyor, holding ve günlük gidiyor; sunucunun holdingi cihazınki', async () => {
@@ -111,6 +120,68 @@ test('iki cihaz aynı anda gönderiyor: iki satış da haritada', async () => {
   assert.deepEqual(new Set(r.body.state.cities.map((c: { value: number }) => c.value)), new Set([...phone.h.cities, ...tablet.h.cities].map((c) => c.value)));
 });
 
+test('kaç cihaz ne kadar gönderirse göndersin yanıtı kaybolan satış bir kez; aynı cihazın geç varan eski gönderimi de', async () => {
+  const db = memoryDb();
+  const p = await player(db, NOW);
+  p.city(1);
+  const lost = p.body();
+  await call(db, p.server, 'POST', '/v2/sync', lost, p.who);
+  const link = await call(db, p.server, 'POST', '/v2/link', { model: MODEL }, p.who);
+  const taken = (await call(db, p.server, 'POST', '/v2/link/claim', { code: link.body.code, platform: 'web', model: MODEL })).body as { id: string; token: string };
+  const other = new Player(db, taken, p.server, 0, p.h);
+  for (let n = 0; n < 40; n++) {
+    other.now += HOUR;
+    if (n % 2) other.collect();
+    await other.sync({ start: undefined });
+  }
+  p.now = other.now;
+  assert.equal((await call(db, p.server, 'POST', '/v2/sync', lost, p.who)).body.sold, 1);
+  for (let n = 0; n < 3; n++) await p.sync({ start: undefined, ops: [['collect', p.now]] });
+  assert.equal((await call(db, p.server, 'POST', '/v2/sync', lost, p.who)).body.sold, 1);
+});
+
+test('yarım şehir: son oynayanınki kalıyor, gecikeni sunucununkini alıyor; satılmış şehir geri gelmiyor', async () => {
+  const db = memoryDb();
+  const p = await player(db, NOW);
+  const { setup, moves } = p.city(1);
+  const half = (n: number) => ({ setup, moves: moves.slice(0, n) });
+  const T = p.server;
+  const send = async (hours: number, body: Record<string, unknown>) => {
+    p.now = T + hours * HOUR;
+    p.ops = [];
+    return await p.sync(body);
+  };
+  const first = await send(0, { draft: half(5), draftAt: T });
+  assert.deepEqual([first.draft, first.draftAt], [undefined, T]);
+  // Öbür cihaz daha ileride oynamış.
+  const second = await send(6, { draft: half(20), draftAt: T + 5 * HOUR });
+  assert.deepEqual([second.draft, second.draftAt], [undefined, T + 5 * HOUR]);
+  // İlkinin yanıtını almamış cihaz aynı yarım şehri yeniden gönderiyor.
+  const late = await send(7, { draft: half(5), draftAt: T });
+  assert.deepEqual([late.draft, late.draftAt], [half(20), T + 5 * HOUR]);
+  assert.deepEqual((await send(7, {})).draft, half(20));
+  // Şehir satıldı; satıştan habersiz cihazınki geri getirmiyor.
+  assert.equal((await send(8, { draft: null, draftAt: T + 8 * HOUR })).draft, undefined);
+  assert.equal((await send(9, { draft: half(20), draftAt: T + 5 * HOUR })).draft, null);
+  // Satıştan sonra başlayan yenisi geçerli. Saati ileri olan da en çok şimdiyi söyleyebiliyor.
+  assert.deepEqual([(await send(10, { draft: half(3), draftAt: T + 900 * HOUR })).draftAt], [T + 10 * HOUR]);
+  assert.equal((await send(11, { draft: half(4), draftAt: T + 11 * HOUR })).draft, undefined);
+  assert.deepEqual((await send(11, {})).draft, half(4));
+});
+
+test('yarım şehir: arada başkası yazmadıysa cihazın saati düzelse de kendi ilerlemesi geçiyor', async () => {
+  const db = memoryDb();
+  const p = await player(db, NOW);
+  const { setup, moves } = p.city(1);
+  const first = await p.sync({ draft: { setup, moves: moves.slice(0, 5) }, draftAt: p.now });
+  // İki saat geri kalmış saatle oynanan hamleler; gönderirken saat doğru.
+  p.now += 600_000;
+  const next = await p.sync({ start: undefined, draft: { setup, moves: moves.slice(0, 9) }, draftAt: p.now - 2 * HOUR, draftBase: first.draftAt });
+  assert.equal(next.draft, undefined);
+  assert.ok(next.draftAt > first.draftAt, 'öbür cihaz değiştiğini görüyor');
+  assert.equal((await p.sync({ start: undefined })).draft.moves.length, 9);
+});
+
 test('cihazın saati beş saat ileri: kâr payı ve anlar sunucunun saatiyle; ileri alıp duran kazanmıyor', async () => {
   const db = memoryDb();
   const p = await player(db, NOW, 5 * HOUR);
@@ -157,6 +228,17 @@ test('yıldız: yalnız holdingin önerdiği şehirden, aynı dakikada ikinci sa
   r.city(1);
   r.city(2);
   assert.equal((await r.sync()).stars, r.h.cities[0]!.stars + r.h.cities[1]!.stars);
+});
+
+test('hesabın açılışından önceye yazılan satışlar haritada, yıldızları tabloda değil', async () => {
+  const db = memoryDb();
+  const p = new Player(db, await account(db, NOW), NOW - 30 * DAY);
+  for (let n = 0; n < 4; n++) p.city(n);
+  p.now = NOW;
+  const old = await p.sync();
+  assert.deepEqual([old.sold, old.stars], [4, 0]);
+  p.city(5);
+  assert.equal((await p.sync({ start: undefined })).stars, p.h.cities[4]!.stars);
 });
 
 test('başlangıç holdingindeki yıldızlar tabloya girmiyor; kaydı olan hesap yeni başlangıcı yok sayıyor', async () => {
@@ -207,7 +289,8 @@ test('bozuk istekler: kaydı olmayan hesap başlangıç göndermeli; bozuk günl
   for (const ops of [5, [['uçur', 1]], [['collect', NaN]], Array(201).fill(['collect', p.now])]) assert.deepEqual(await ask({ ops }), [400, 'ops']);
   for (const batch of [undefined, 'kısa', 5]) assert.deepEqual(await ask({ batch }), [400, 'batch']);
   for (const now of [undefined, 'x', 1e300]) assert.deepEqual(await ask({ now }), [400, 'now']);
-  assert.deepEqual(await ask({ draft: { setup: {}, moves: [] } }), [400, 'draft']);
+  assert.deepEqual(await ask({ draft: { setup: {}, moves: [] }, draftAt: NOW }), [400, 'draft']);
+  for (const over of [{}, { draftAt: 'x' }, { draftAt: 1e300 }, { draftAt: NOW, draftBase: 'x' }]) assert.deepEqual(await ask({ draft: null, ...over }), [400, 'draft']);
   assert.deepEqual(await ask({ dolgu: 'x'.repeat(1_100_000) }), [413, 'body']);
   assert.equal(await rows(db, 'city_holdings'), 0);
   assert.equal((await call(db, NOW, 'POST', '/v2/sync', p.body())).status, 401);
@@ -224,7 +307,7 @@ test('taşıma kodu: ikinci cihaz aynı hesabı, holdingi ve yarım şehri alıy
   const p = await player(db, NOW);
   assert.deepEqual([(await call(db, NOW, 'POST', '/v2/link', { model: MODEL }, p.who)).body.error], ['save']);
   const { setup, moves } = p.city(1);
-  await p.sync({ draft: { setup, moves: moves.slice(0, 9) } });
+  await p.sync({ draft: { setup, moves: moves.slice(0, 9) }, draftAt: p.now });
   const link = await call(db, p.server, 'POST', '/v2/link', { model: MODEL }, p.who);
   assert.equal(link.status, 201);
   assert.match(link.body.code, /^[A-Z0-9]{6}$/);
@@ -239,7 +322,7 @@ test('taşıma kodu: ikinci cihaz aynı hesabı, holdingi ve yarım şehri alıy
   same(seen.state, p.h);
   assert.deepEqual(seen.draft, { setup, moves: moves.slice(0, 9) });
   // Şehir bitince taslak da gidiyor.
-  await other.sync({ start: undefined, draft: null });
+  await other.sync({ start: undefined, draft: null, draftAt: other.now, draftBase: seen.draftAt });
   assert.equal((await p.sync({ start: undefined })).draft, null);
   // Eski anahtar da çalışıyor; süresi geçen kod çalışmıyor.
   const late = await call(db, p.server, 'POST', '/v2/link', { model: MODEL }, p.who);
