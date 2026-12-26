@@ -531,9 +531,13 @@ const SCENES = {
   async 'dil-secimi'(scene) {
     const page = await scene.page(await scene.context([360, 640], { locale: 'en-US' }), { save: 'buyut' });
     const read = () => page.evaluate(() => [document.documentElement.lang, document.title, document.querySelector('.round').getAttribute('aria-label'), document.querySelector('.card').getAttribute('aria-label')].join(' | '));
+    const cash = () => page.locator('.cash').textContent();
     const before = await read();
     scene.check(before.startsWith('tr | Şehri sen kur') && /₺\./.test(before), `Türkçe oynanmış kayıt İngilizce telefonda da Türkçe (${before.slice(0, 60)}…)`);
     await tap(page.locator('.round'));
+    const paid = await cash();
+    await tap(page.locator('[data-choice="lang"] [lang="en"]'));
+    scene.check(/₺$/.test(paid) && /^₺/.test(await cash()), `English seçince kasa da İngilizce yazılıyor (${paid} → ${await cash()})`);
     await tap(page.locator('[data-choice="lang"] [lang="de"]'));
     const after = await read();
     scene.check(after.startsWith('de | Bau die Stadt') && after !== before && /Schriftgröße/.test(await page.locator('.sheet').textContent()), 'Deutsch seçince sayfa yenilenmeden bütün yazılar değişti');

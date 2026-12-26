@@ -2,12 +2,13 @@
 import { useLayoutEffect, useRef, type Ref } from 'react';
 import { cityIncome, fashionColor, rivalRate, type Game } from '@capital/lite2-model';
 import { Icon, Moment, Shape } from './icons';
-import { money, tr } from './text';
+import { lang, money, tr } from './text';
 
 /** Kasa: değer değişince `ms` boyunca sayıyor. Her karede React değil, yalnız yazı değişiyor. */
 export function Cash({ value, ms }: { value: number; ms: number }) {
   const text = useRef<HTMLSpanElement>(null);
   const shown = useRef(value);
+  const code = lang();
   useLayoutEffect(() => {
     const from = shown.current;
     const start = performance.now();
@@ -25,7 +26,7 @@ export function Cash({ value, ms }: { value: number; ms: number }) {
       cancelAnimationFrame(frame);
       clearTimeout(end);
     };
-  }, [value, ms]);
+  }, [value, ms, code]);
   return <span ref={text} className="cash" data-value={Math.round(value)} />;
 }
 

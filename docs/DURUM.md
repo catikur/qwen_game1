@@ -14829,7 +14829,8 @@ saat istenmiyor. Yedeğin okunamadığı bir açılışın ertesinde yeni oyun i
 üstüne yazıyordu; şimdi yedek okunana kadar yazılmıyor ve büyük olan holding
 kazanıyor. Küçüklerin altısı da düzeldi: üst üste binen etiket, doğru olmayan bildirim
 cümlesi, İngilizcenin ve Almancanın dil hataları, dönünce ekranda kalan eski
-bildirim. Bugünkü Lite'ın Android bildiriminde aynı tam saat kusuru var; yeri Tur 130.
+bildirim. Bugünkü Lite'ın Android bildiriminde aynı tam saat kusuru var; yeri Tur 130. Codex de
+bir tane buldu: şehir açıkken dil değişince üstteki kasa eski dilde kalıyordu.
 
 **Sınama.** Yeni CI işi (`lite2-app.yml`) her değişiklikte APK'yı, AAB'yi ve iPhone
 paketini derliyor; Android 14 ve 16 emülatöründe, iPhone ve iPad simülatöründe üç dilde

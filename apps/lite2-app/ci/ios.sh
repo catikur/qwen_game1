@@ -33,18 +33,37 @@ for runtime in sorted((r for r in runtimes if "iOS" in r), key=number, reverse=T
         break
 ' "$1"
 }
+# İlk açılışta sistem kendi taşımasını yapıyor; ardından gelen açılış kısa.
+boot() {
+  xcrun simctl boot "$UDID" || true
+  xcrun simctl bootstatus "$UDID" -b | tail -2
+  xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+}
 # Konsol pty'ye: dosyaya giden çıktı tamponda bekliyor. Yeni açılan simülatör
-# uygulamayı bazen tanımıyor ("unknown to FrontBoard"), bazen komuta hiç yanıt
-# vermiyor. Başlayınca ilk satır "<paket>: <süreç no>"; o gelmediyse yeniden.
-launched() { grep -qE "^$BUNDLE: [0-9]+" "$LOG"; }
+# uygulamayı bazen tanımıyor (komut hemen hatayla dönüyor), bazen komuta hiç
+# yanıt vermiyor (Tur 129'da iki cihazda da oldu). İkincisinde simülatör
+# kapatılıp açılıyor. Başlayan uygulamanın ilk satırları Capacitor'ın (⚡️).
+began() { grep -q "⚡️" "$LOG"; }
+answered() { began || ! kill -0 "$PID" 2>/dev/null; }
 start() {
+  local try from
   for try in 1 2 3; do
     : > "$LOG"
+    from=$SECONDS
     xcrun simctl launch --console-pty --terminate-running-process "$UDID" "$BUNDLE" -AppleLanguages "($1)" >> "$LOG" 2>&1 &
     PID=$!
-    until_ok "${WAIT:-45}" launched && return 0
-    echo "$NAME: $1: $try. başlatma yanıtsız: $(tail -c 300 "$LOG")"
-    kill "$PID" 2>/dev/null || true
+    until_ok "${WAIT:-100}" answered || true
+    if began; then
+      echo "$NAME: $1: ilk çıktı $((SECONDS - from)) sn ($try. başlatma)"
+      return 0
+    fi
+    echo "$NAME: $1: $try. başlatma $((SECONDS - from)) sn sonra olmadı: $(tail -c 300 "$LOG")"
+    if kill "$PID" 2>/dev/null; then
+      xcrun simctl shutdown "$UDID" || true
+      boot
+    else
+      sleep "${REST:-10}"
+    fi
   done
   return 1
 }
@@ -69,9 +88,7 @@ fail() {
 for NAME in iphone ipad; do
   UDID="$(pick "$([ "$NAME" = iphone ] && echo iPhone || echo iPad)")"
   xcrun simctl list devices | grep "$UDID"
-  xcrun simctl boot "$UDID" || true
-  xcrun simctl bootstatus "$UDID" -b
-  xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+  boot
   for code in tr en de; do
     # Her dil ilk açılış: kayıt da dil de kalmıyor.
     xcrun simctl uninstall "$UDID" "$BUNDLE" 2>/dev/null || true
