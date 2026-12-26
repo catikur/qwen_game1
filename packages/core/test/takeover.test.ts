@@ -5,7 +5,11 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BUILDING_BY_ID, LATE_COSTS, STRUCTURE_BY_ID, TAKEOVER } from '@capital/content';
+import { agenda } from '../src/agenda';
 import { GameEngine } from '../src/engine';
+import { ghostMoves } from '../src/ghost';
+import { simFingerprintParts } from '../src/league';
+import { isLoggable } from '../src/systems/league';
 import { overheadRate } from '../src/systems/economy';
 import { purchaseMultiplier, takeoverOptions, takeoverUnits } from '../src/systems/takeover';
 import { createNewGame } from '../src/worldgen';
@@ -273,5 +277,35 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
       const told = options.merge.profit - options.keep.profit;
       assert.ok(Math.abs(real - told) < Math.max(500, Math.abs(real) * 0.35), `tohum ${seed}: gerçek ${real.toFixed(0)}, tahmin ${told.toFixed(0)}`);
     }
+  });
+});
+
+describe('devralmanın sorusu gündemde ve günlükte (Tur 132)', () => {
+  test('Gündem karar bekleyen şirketi söylüyor, karar verilince susuyor', () => {
+    const w = world();
+    const first = take(w, rival(w.state));
+    const second = take(w, rival(w.state));
+    const items = (): string[] => agenda(w.state).filter((item) => item.kind === 'unit').map((item) => item.companyId!);
+    assert.deepEqual(items(), [first.id, second.id]);
+    const item = agenda(w.state).find((entry) => entry.kind === 'unit')!;
+    assert.equal(item.urgency, 2);
+    assert.equal(item.daysLeft, null, 'süresi yok');
+    assert.ok(item.label.includes(first.name), item.label);
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: first.id, choice: 'keep' }).ok);
+    assert.deepEqual(items(), [second.id]);
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: second.id, choice: 'sell' }).ok);
+    assert.deepEqual(items(), []);
+  });
+
+  test('lig günlüğüne giriyor ve liderin hamlelerinde görünüyor', () => {
+    const command = { type: 'SETTLE_TAKEOVER', unitId: 'nova_holding', choice: 'merge' } as const;
+    assert.ok(isLoggable(command));
+    assert.deepEqual(ghostMoves([[200, command], [205, { ...command, unitId: 'atlas' }]], 190, 210), [{ kind: 'settle', day: 200, lastDay: 205, count: 2 }]);
+  });
+
+  test('ligin izi üç yolu da ölçüyor', () => {
+    const parts = simFingerprintParts().filter((part) => part.startsWith('probe-takeover'));
+    assert.deepEqual(parts.map((part) => part.split(':')[1]), ['unit', 'keep', 'merge', 'sell'], parts.join('\n'));
+    for (const part of parts) assert.ok(!part.endsWith(':-') && !part.includes('NaN') && !part.includes('false'), part);
   });
 });

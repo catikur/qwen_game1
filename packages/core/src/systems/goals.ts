@@ -4,6 +4,7 @@ import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
 import { formatMoney } from '../selectors';
+import { orderEstimate } from './orders';
 import { founderLockFor, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './equity';
 import type { CompanyState, GameState, VictoryKind } from '../types';
 import { difficultyOf } from './rules';
@@ -106,6 +107,15 @@ export interface VictoryChase {
   lockedDays: number;
 }
 
+/** Oyuncu zafere mi oynuyor: oyun sürüyor, zafer yok, senaryonun hedefi de başka bir şey değil. */
+function towardVictory(state: GameState): boolean {
+  if (state.gameOver || state.victory) return false;
+  const run = state.scenario;
+  if (!run || run.finishedDay !== undefined) return true;
+  const kind = scenarioDefFor(run)?.goal.kind;
+  return kind === 'victory' || kind === 'holding' || kind === 'monopoly';
+}
+
 /**
  * Zafer eşiğini geçip birinci olamayan oyuncu (Tur 118).
  *
@@ -120,12 +130,7 @@ export interface VictoryChase {
  * oyuncuyu hedefinden saptırırdı.
  */
 export function victoryChase(state: GameState): VictoryChase | null {
-  if (state.gameOver || state.victory) return null;
-  const run = state.scenario;
-  if (run && run.finishedDay === undefined) {
-    const kind = scenarioDefFor(run)?.goal.kind;
-    if (kind !== 'victory' && kind !== 'holding' && kind !== 'monopoly') return null;
-  }
+  if (!towardVictory(state)) return null;
   const player = playerOf(state);
   const leader = leaderRival(state);
   if (!leader || createdValue(state) < victoryNetWorth(state) || player.netWorth > leader.netWorth) return null;
@@ -143,6 +148,44 @@ export function victoryChase(state: GameState): VictoryChase | null {
     affordable: count / outstanding,
     lockedDays,
   };
+}
+
+export interface TakeoverTarget {
+  companyId: string;
+  name: string;
+  /** Kontrole kalan hissenin bugünkü bedeli (₺). */
+  cost: number;
+  /** Günlük tavanla en az kaç gün. */
+  days: number;
+}
+
+/**
+ * Parasını karşılayabileceği en büyük rakip (Tur 132).
+ *
+ * Geç oyunda ağırlığı olan tek hamle rakibin hissesi (Tur 131), ama oyun onu
+ * ancak zafer eşiği geçilince öneriyordu (`victoryChase`); nakdin beşte biri
+ * o güne kadar kasada bekliyordu. Emir günlere yayılıyor, bu yüzden bütçe
+ * kasadaki nakit (borç düşülmüş) + emir sürerken bugünkü kârla kazanılacak
+ * para. En pahalısı: küçüğü almak büyüğün parasını bağlamasın. Süren bir
+ * emir varken susuyor. Yalnız okuyor.
+ */
+export function takeoverTarget(state: GameState): TakeoverTarget | null {
+  if (!towardVictory(state) || victoryChase(state)) return null;
+  const player = playerOf(state);
+  if (player.orders && player.orders.length > 0) return null;
+  const idle = player.cash - player.debt;
+  if (idle <= 0) return null;
+  const income = Math.max(0, player.today.profit);
+  let best: TakeoverTarget | null = null;
+  for (const company of Object.values(state.companies)) {
+    if (company.isPlayer) continue;
+    const lock = founderLockFor(state, company, player.id);
+    if (lock !== undefined && state.time.day < lock) continue;
+    const { need, days, cost, floatShort } = orderEstimate(state, player.id, company.id);
+    if (need <= 0 || floatShort || cost <= 0 || cost > idle + days * income) continue;
+    if (!best || cost > best.cost) best = { companyId: company.id, name: company.name, cost, days };
+  }
+  return best;
 }
 
 /** Zafer koşulu sağlanıyor mu, sağlanıyorsa hangi yoldan. */

@@ -95,7 +95,7 @@ export {
   TOTAL_SHARES,
 } from './systems/equity';
 export { districtPressure } from './systems/citygrowth';
-export { goalLadder, nextGoal, victoryChase, victoryNetWorth, victoryReached } from './systems/goals';
+export { goalLadder, nextGoal, takeoverTarget, victoryChase, victoryNetWorth, victoryReached } from './systems/goals';
 export { cityGoodScale, cityTypeOf, referencePrice, rivalRoster } from './systems/cityType';
 export { categoryRevenueRate, interestOf, motionSupport, permitMultiplier } from './systems/council';
 export type { SupportBreakdown } from './systems/council';
@@ -135,7 +135,7 @@ export { indirectEstimate } from './systems/indirect';
 export { PROJECTION_DAYS, projectBuilding } from './projection';
 export type { Projection } from './projection';
 export type { IndirectEstimate } from './systems/indirect';
-export type { GoalStatus, VictoryChase } from './systems/goals';
+export type { GoalStatus, TakeoverTarget, VictoryChase } from './systems/goals';
 export { collectEventModifiers } from './systems/events';
 export {
   activeCrisis,

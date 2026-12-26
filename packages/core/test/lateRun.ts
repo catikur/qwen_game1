@@ -10,6 +10,8 @@
  *   - `many`: aynı günlerde her bölgede bir bina;
  *   - `pause`: iki gün arasında bina yok (60 günlük aralar ve son üçte bir);
  *   - `shares`: bir günden sonra bina yerine rakip hissesi;
+ *   - `advice` (Tur 132): kuruyor, Gündem'in önerdiği rakibi de alıyor;
+ *     devraldığını hep yaşatıyor, katıyor, satıyor ya da tahmine bakıyor;
  *   - `shop`: sayımın eski perakende vekili (hastane, otel ve proje yok).
  *
  * Kaybedilen koşu (baskınla devralınan şirket) zafer günü sayılmıyor:
@@ -17,7 +19,8 @@
  */
 import { BUILDING_BY_ID } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer } from '../src/index';
-import { chaseLeader, defendAgainstRaids, menuPicks, menuStrategy, pathStrategy, takeoverStrategy } from './proxy';
+import { chaseLeader, defendAgainstRaids, followTakeoverAdvice, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
+import type { SettlePolicy } from './proxy';
 
 export const SEEDS = [1, 7, 42];
 export const MAX_DAYS = 1400;
@@ -26,7 +29,9 @@ const EVERY = 5;
 export const LATE_FROM = 385;
 
 export interface Plan {
-  id: 'build' | 'many' | 'pause' | 'shares' | 'shop';
+  id: 'build' | 'many' | 'pause' | 'shares' | 'advice' | 'shop';
+  /** `advice`: devralınan şirkete ne yapıyor (Tur 132). */
+  settle?: SettlePolicy;
   from?: number;
   to?: number;
 }
@@ -40,6 +45,10 @@ export const PLANS: Array<{ name: string; plan: Plan }> = [
   { name: '420–480. günlerde bina yok', plan: { id: 'pause', from: 420, to: 480 } },
   { name: `${LATE_FROM}. günden sonra bina yok`, plan: { id: 'pause', from: LATE_FROM, to: Infinity } },
   { name: `${LATE_FROM}. günden sonra bina yerine rakip hissesi`, plan: { id: 'shares', from: LATE_FROM } },
+  { name: 'öneriye uyup rakip alıyor, devraldığını yaşatıyor', plan: { id: 'advice', settle: 'keep' } },
+  { name: 'öneriye uyup rakip alıyor, şirkete katıyor', plan: { id: 'advice', settle: 'merge' } },
+  { name: 'öneriye uyup rakip alıyor, parça parça satıyor', plan: { id: 'advice', settle: 'sell' } },
+  { name: 'öneriye uyup rakip alıyor, tahmine göre seçiyor', plan: { id: 'advice', settle: 'estimate' } },
   { name: 'sayımın eski perakende vekili', plan: { id: 'shop' } },
 ];
 
@@ -75,6 +84,10 @@ function act(engine: GameEngine, plan: Plan): void {
   if (day % EVERY === 0) {
     if (!away) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
     else if (plan.id === 'shares') takeoverStrategy(engine);
+  }
+  if (plan.id === 'advice') {
+    settleUnits(engine, plan.settle ?? 'keep');
+    followTakeoverAdvice(engine);
   }
   if (day % 3 === 0) defendAgainstRaids(engine);
   if (day % EVERY === 0) chaseLeader(engine);

@@ -12,7 +12,7 @@
  * iki ölçüm aynı soruya farklı cevap verdi. Artık vekil bir tane; deney
  * yalnızca seçeneklerle (tavan, günlük) ayrışıyor.
  */
-import { BUILDINGS, BUILDING_BY_ID, CRISIS_BY_ID, ENERGY, GOOD_BY_ID, NPC_PROFILES, REAL_ESTATE } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CRISIS_BY_ID, ENERGY, GOOD_BY_ID, NPC_PROFILES, REAL_ESTATE, TAKEOVER } from '@capital/content';
 import {
   GameEngine,
   buildOptions,
@@ -56,6 +56,9 @@ import {
   priceBoard,
   tradeLines,
   victoryChase,
+  takeoverOptions,
+  takeoverTarget,
+  takeoverUnits,
 } from '../src/index';
 import type { ChainMove, RankedBuildOption } from '../src/index';
 import type { GameState } from '../src/types';
@@ -807,6 +810,34 @@ export function takeoverStrategy(engine: GameEngine): void {
     if (estimate.need > 0 && !estimate.floatShort && (!best || estimate.cost < best.cost)) best = { id: company.id, cost: estimate.cost };
   }
   if (best && best.cost < player.cash * 0.9) engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: best.id });
+}
+
+/** Gündemin devralma önerisine uyuyor (Tur 132): gösterilen rakibe hemen emir. */
+export function followTakeoverAdvice(engine: GameEngine): void {
+  const target = takeoverTarget(engine.getState());
+  if (target) engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: target.companyId });
+}
+
+export type SettlePolicy = 'keep' | 'merge' | 'sell' | 'estimate';
+
+/** Zafere kalan yol: `estimate` günlük kârı bu kadar gün sayıyor. */
+const SETTLE_HORIZON = 200;
+
+/** Karar bekleyen birimler (Tur 132): hep aynı seçim ya da ekrandaki tahmine göre. */
+export function settleUnits(engine: GameEngine, policy: SettlePolicy): void {
+  const state = engine.getState();
+  for (const unit of takeoverUnits(state)) {
+    if (unit.decided) continue;
+    const { keep, merge, sell } = takeoverOptions(state, unit.id)!;
+    let choice = policy === 'estimate' ? 'keep' : policy;
+    if (policy === 'estimate') {
+      const book = merge.cost / TAKEOVER.mergeCostRatio;
+      const values = { keep: book + keep.profit * SETTLE_HORIZON, merge: book - merge.cost + merge.profit * SETTLE_HORIZON, sell: sell.cash + sell.loans };
+      choice = (Object.keys(values) as Array<keyof typeof values>).sort((a, b) => values[b] - values[a])[0]!;
+    }
+    if (choice === 'merge' && !merge.affordable) continue;
+    engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: unit.id, choice });
+  }
 }
 
 /**

@@ -1,5 +1,6 @@
 import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
-import { nextGoal, victoryChase } from './systems/goals';
+import { nextGoal, takeoverTarget, victoryChase } from './systems/goals';
+import { takeoverUnits } from './systems/takeover';
 import { leagueBoardKind } from './systems/leagueWeek';
 import { OFFER_LIFETIME_DAYS, contractProgress } from './systems/contracts';
 import { FREIGHT, freightStanding } from './systems/freight';
@@ -64,6 +65,8 @@ export type AgendaKind =
   | 'fad'
   | 'project'
   | 'chase'
+  | 'unit'
+  | 'target'
   | 'goal';
 
 export interface AgendaItem {
@@ -597,6 +600,36 @@ export function agenda(state: GameState): AgendaItem[] {
       tone: 'neutral',
       progress: chase.progress,
       companyId: chase.leaderId,
+    });
+  }
+
+  // Devralınan şirket ne olacak (Tur 132): süresi yok, karar verilene kadar duruyor.
+  if (!state.gameOver) {
+    for (const unit of takeoverUnits(state)) {
+      if (unit.decided) continue;
+      items.push({
+        kind: 'unit',
+        key: `unit:${unit.id}:${unit.day}`,
+        urgency: 2,
+        daysLeft: null,
+        label: tc('core.agenda.unit', { name: unit.name }),
+        tone: 'good',
+        companyId: unit.id,
+      });
+    }
+  }
+
+  // Boştaki nakitle alınabilecek rakip (Tur 132), zafer eşiğinden önce.
+  const target = takeoverTarget(state);
+  if (target) {
+    items.push({
+      kind: 'target',
+      key: `target:${target.companyId}`,
+      urgency: 1,
+      daysLeft: null,
+      label: tc('core.agenda.target', { name: target.name, cost: formatMoney(target.cost) }),
+      tone: 'good',
+      companyId: target.companyId,
     });
   }
 
