@@ -232,16 +232,31 @@ sınamıyor.
     birleşmeden hemen sonra dağıt (ya da `LITE_LEAGUE_AUTODEPLOY=true`).
   - Modelin sürümü `version.ts`'te bir artıyor; `version.test.ts` izi
     denetliyor ve ne yapılacağını adım adım söylüyor.
-- **Lite 2'nin ligi (Tur 128) iki anahtarla açılıyor, ikisi de Tur 130'a kadar
-  kapalı:**
-  - Sunucuda `packages/lite-league/wrangler.toml` → `LITE2_LEAGUE`. `"1"`
-    değilse `/v2/…` uçları 503 `closed` dönüyor ve sağlıktaki `city` alanı 0.
+- **Lite 2'nin ligi (Tur 128) iki anahtarla açılıyor, ikisi de geçiş gününe (Tur 130b)
+  kadar kapalı:**
+  - Sunucuda `packages/lite-league/wrangler.toml` → `LITE2_LEAGUE`. `"0"`: kapalı,
+    `/v2/…` uçları 503 `closed` dönüyor. Bir pazartesi (`"2027-01-04"`): o gün
+    00:00 UTC'ye kadar kapalı, sonra kendiliğinden açık. Sağlıktaki `opens` alanı
+    günü, `city` alanı açık mı (1) kapalı mı (0) olduğunu söylüyor. Pazartesi olmayan ya da okunamayan
+    değer kapalı sayılıyor.
   - Oyunda derlemenin `VITE_LITE2_LEAGUE` değişkeni: sunucunun adresi. Boşken
     (Pages'te bugün) Lig sekmesi yok, sunucuya istek gitmiyor, ligin dosyası
     pakete girmiyor.
-  - Açarken sıra: sunucuyu dağıt (şema yeni `city_…` tablolarını kendisi
-    ekliyor), sonra `LITE2_LEAGUE = "1"` ile bir daha dağıt, en son oyunu adresle
-    derle.
+  - **Geçişin sırası:**
+    1. Önceki hafta: günü `LITE2_LEAGUE`'e yaz, birleştir, sunucuyu **onayla** dağıt
+       (Actions → Lite lig sunucusu). Şema yeni `city_…` tablolarını kendisi
+       ekliyor. `GET /v1/health`'te `opens` günü göstermeli, `city` 0 olmalı.
+    2. O pazartesi 00:00 UTC: sunucu açılıyor. Eski ligin son haftası kapanıyor,
+       bölümler son kez ondan değişiyor.
+    3. Aynı gün 130b birleşiyor: Pages `/lite/`'e yeni oyunu ligin adresiyle koyuyor,
+       `/lite2/` oraya yönleniyor. İkisinin arasında eski oyun çalışıyor ama puanı
+       artık bölüm değiştirmiyor.
+    4. Bak: `/lite/` yeni oyunu açıyor, eski kayıtlı tarayıcıda karşılama geliyor,
+       denetim yeşil (`lite2` izi depodakiyle aynı).
+  - **Geri dönüş** (90 gün): Pages'i geçişten önceki işlemenin `/lite/`'iyle yeniden
+    çıkar, `LITE2_LEAGUE`'i `"0"` yapıp sunucuyu onayla dağıt. Eski kayıt cihazda ve
+    sunucuda olduğu gibi duruyor; bölümleri yine eski lig değiştiriyor. Yeni oyunun
+    kaydı da silinmiyor, ayrı anahtarda bekliyor.
   - Lite 2 bot denetimini (Turnstile) bilmiyor. Sunucuda `TURNSTILE_SECRET` varsa web
     ve Android'de yeni Lite 2 hesabı açılmıyor; bugün boş, lig açıkken de boş kalmalı.
   - Lite 2'nin model izi sağlığın `lite2` alanında (`packages/lite2-model/src/version.ts`).
@@ -387,10 +402,13 @@ iOS, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor.
      kalarak: `ios-lite/README.md` → "E-postayla hesap silme isteği"ndeki
      salt okunur sorgu. Silme isteği uygulamadaki Lig → Hesabı sil ya da
      `delete-account.html`'in yolu.
+   - Lite 2'de aynı yol **Menü → Sorun bildir**, hesap silme **Lig → Hesap ve
+     cihazlar**; kimliğin ilk 8 hanesi de orada. Sayfaları `apps/lite2-web/public`'te
+     (gizlilik, destek, hesap silme), bağları yalnız ligli yapımın menüsünde.
 6. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
    web ve Android, en son iOS.
 7. **Lite 2'nin paketleri (Tur 129) mağazaya gitmiyor.** `apps/lite2-app` aynı
-   uygulama kimliğiyle derleniyor ama "Lite gönderim" onu bilmiyor; geçiş Tur 130'da.
+   uygulama kimliğiyle derleniyor ama "Lite gönderim" onu bilmiyor; geçişi Tur 130c'de.
    Telefonda denemek için: **Actions → Lite 2 paketleri** → son koşu →
    `lite2-android-packages` → `app-debug.apk`. "Lite 2 deneme" adıyla mağazadaki
    Lite'ın yanına kuruluyor. iPhone için Mac gerekiyor: `apps/lite2-app/README.md`.
