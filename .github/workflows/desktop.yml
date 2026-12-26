@@ -162,8 +162,9 @@ jobs:
           SIGN_APPLE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_PASSWORD || '' }}
           SIGN_APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
         run: |
-          export VITE_LEAGUE_URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
-          echo "Lig sunucusu: ${VITE_LEAGUE_URL:-yok}"
+          VITE_LEAGUE_URL=$(cat packages/lite-league/address.txt)
+          export VITE_LEAGUE_URL
+          echo "Lig sunucusu: $VITE_LEAGUE_URL"
           source tools/apple-signing.sh
           pnpm --filter @capital/desktop exec tauri build
       - uses: actions/upload-artifact@v5
@@ -187,7 +188,8 @@ jobs:
           SIGN_APPLE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_PASSWORD || '' }}
           SIGN_APPLE_TEAM_ID: ${{ runner.os == 'macOS' && secrets.APPLE_TEAM_ID || '' }}
         run: |
-          export VITE_LEAGUE_URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
+          VITE_LEAGUE_URL=$(cat packages/lite-league/address.txt)
+          export VITE_LEAGUE_URL
           source tools/apple-signing.sh
           if [ "$RUNNER_OS" = "macOS" ]; then
             rustup target add aarch64-apple-darwin x86_64-apple-darwin

@@ -39,12 +39,13 @@ jobs:
       # Pages oyunu depo adının altında sunuyor (/qwen_game1/); varlık
       # yolları o önekle yazılmalı. Yerel derleme ve CI kökte kalıyor.
       # Tohum Ligi'nin tablosu lig sunucusunda (Tur 51): Lite ile aynı adres,
-      # `ios-lite/App/project.yml` → `LiteLeagueURL`. Yalnız burada veriliyor;
+      # `packages/lite-league/address.txt`. Yalnız burada veriliyor;
       # yerel derleme ve testler canlı sunucuya gitmiyor.
       - name: Alt yolla derleme
         run: |
-          export VITE_LEAGUE_URL=$(sed -n 's/^ *LiteLeagueURL: *"\(.*\)"/\1/p' ios-lite/App/project.yml)
-          echo "Lig sunucusu: ${VITE_LEAGUE_URL:-yok}"
+          VITE_LEAGUE_URL=$(cat packages/lite-league/address.txt)
+          export VITE_LEAGUE_URL
+          echo "Lig sunucusu: $VITE_LEAGUE_URL"
           pnpm --filter @capital/web exec vite build --base=/${{ github.event.repository.name }}/
       # CapitalForge Lite web sürümü /lite/ altında (göreli yollarla derleniyor);
       # gizlilik ve destek sayfaları da onun paketinde.
