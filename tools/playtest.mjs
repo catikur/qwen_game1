@@ -974,6 +974,49 @@ async function finish(browser, consoleErrors) {
   await page.waitForTimeout(150);
   check('Durum geçince gündem susuyor', (await page.locator('.agenda [data-agenda="chase"]').count()) === 0);
 
+  // Parasının yettiği rakip (Tur 132): zafer eşiğinden önce de gündemde, yolu aynı satır.
+  // Nakit ve kurucu kilitleri elle kuruluyor, sonunda geri alınıyor.
+  await page.evaluate(() => {
+    const api = window.__capital;
+    const s = api.getState();
+    const me = s.companies[s.playerCompanyId];
+    const rivals = Object.values(s.companies).filter((c) => !c.isPlayer);
+    api.targetProbe = { cash: me.cash, locks: rivals.map((c) => ({ id: c.id, lock: c.lockedUntilDay, playerLock: c.playerLockedUntilDay })) };
+    me.cash = 60_000_000;
+    for (const rival of rivals) {
+      delete rival.lockedUntilDay;
+      delete rival.playerLockedUntilDay;
+    }
+    api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  const affordChip = page.locator('.agenda [data-agenda="target"] button');
+  await affordChip.waitFor({ timeout: 5000 }).catch(() => {});
+  const affordText = ((await affordChip.textContent().catch(() => '')) ?? '').trim();
+  await page.evaluate(() => document.querySelector('.agenda [data-agenda="target"] button')?.click());
+  await page.waitForTimeout(300);
+  const affordRow = await page.evaluate(() => {
+    const row = document.querySelector('[data-target-row]')?.closest('.bourse-row');
+    if (!row) return { marked: false };
+    const box = row.getBoundingClientRect();
+    const mid = box.top + box.height / 2;
+    return { marked: true, name: window.__capital.getState().companies[row.dataset.company]?.name ?? '', visible: mid > 0 && mid < innerHeight };
+  });
+  check("Paran bir rakibi almaya yetince gündem adını ve bedelini söylüyor, Borsa'da satırına götürüyor",
+    affordRow.marked && affordRow.visible && affordText.includes(affordRow.name) && affordText.includes('₺'), `${affordText || 'çip yok'} · ${JSON.stringify(affordRow)}`);
+  await page.screenshot({ path: `${OUT}/target-bourse.png` });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const api = window.__capital;
+    const s = api.getState();
+    s.companies[s.playerCompanyId].cash = api.targetProbe.cash;
+    for (const { id, lock, playerLock } of api.targetProbe.locks) {
+      if (lock !== undefined) s.companies[id].lockedUntilDay = lock;
+      if (playerLock !== undefined) s.companies[id].playerLockedUntilDay = playerLock;
+    }
+    api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  await page.waitForTimeout(150);
+
   // Olay yerine git: yeri olan haber bir dokunuşla oraya götürür.
   const newsProbe = await page.evaluate(() => {
     const s = window.__capital.getState();

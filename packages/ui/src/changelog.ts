@@ -25,6 +25,27 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.24.0',
+    date: '2026-12-26',
+    notes: {
+      tr: [
+        'Devralma artık bir karar. Aldığın şirket kendi adı ve rengiyle çalışmaya devam ediyor, sen de seçiyorsun: kendi adıyla sürsün, şirketine katılsın ya da parça parça satılsın. Kart her yolun günlük kârını ve parasını yazıyor.',
+        'Kendi adıyla süren şirket genel merkezini kendi ödüyor ve yönetim yükünü büyütmüyor. Katılan şirket bütün mağazalarında malı kalıcı ucuzlatıyor ama yönetim yükün büyüyor. Satılan şirketin parası aynı gün kasada. Acelesi yok: kendi adıyla süren şirketi Borsa\'daki "Şirketlerin" bölümünden sonra da katabilir ya da satabilirsin.',
+        'Paran bir rakibi almaya yettiğinde Gündem adını ve bedelini yazıyor. Eskiden bu yolu ancak zafer eşiğini geçince söylüyordu.',
+      ],
+      en: [
+        'A takeover is now a decision. The company you buy keeps running under its own name and color, and you choose: let it run, merge it into yours, or sell it off piece by piece. The card shows the daily profit and the cash of each path.',
+        'A company that keeps its name pays for its own head office and does not add to your management load. A merged one makes goods cheaper in all your stores for good, but your management load grows. A company you sell off pays you the same day. No rush: a company running under its own name can still be merged or sold later, from "Your companies" in the stock market.',
+        'When you can afford to take over a rival, the agenda shows the name and the price. It used to mention this only after you passed the victory threshold.',
+      ],
+      de: [
+        'Eine Übernahme ist jetzt eine Entscheidung. Das gekaufte Unternehmen läuft unter eigenem Namen und in eigener Farbe weiter, und du wählst: weiterführen, eingliedern oder in Teilen verkaufen. Die Karte zeigt für jeden Weg den Tagesgewinn und das Geld.',
+        'Ein Unternehmen, das seinen Namen behält, bezahlt seine Zentrale selbst und erhöht deinen Verwaltungsaufwand nicht. Ein eingegliedertes macht Waren in allen deinen Läden dauerhaft billiger, aber dein Verwaltungsaufwand wächst. Beim Verkauf in Teilen ist das Geld noch am selben Tag da. Es eilt nicht: Ein weitergeführtes Unternehmen kannst du auch später noch in der Börse unter „Deine Unternehmen“ eingliedern oder verkaufen.',
+        'Sobald dein Geld für die Übernahme eines Rivalen reicht, nennt die Agenda Namen und Preis. Bisher tat sie das erst, wenn du die Siegschwelle überschritten hattest.',
+      ],
+    },
+  },
+  {
     version: '1.23.0',
     date: '2026-12-22',
     notes: {
