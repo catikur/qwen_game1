@@ -50,8 +50,8 @@ girilmediğini iş akışının günlüğü söylüyor.
 | Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
 | Lig sunucusu | Ayakta, 22 Aralık'ta dağıtıldı: simülasyon izi ana dalla aynı (`40aa1c17a47b417d`), Lite modeli aynı, hata yok | Dağıtım tek düğme (§4) | Haftalık cron'un çalıştığını 28 Aralık pazartesinin denetimi söyleyecek (21 Aralık'ta çalışmamış görünüyordu; geçiş ilk kimlikli istekte yapılıyor, veri doğru). Kırmızıysa Cloudflare'daki tetikleyiciye bak (adım 1) |
 | Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). Tur 114'te yeniden koştu: üç depo tar'la, yükleme işinin içerik denetimi temiz, ~12 dk. 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
-| Lite · iOS | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Mağaza metni, sürüm notu, gizlilik ve yaş yanıtları üç dilde. Mağaza görselleri CI'da: Tur 110'da ilk kez koştu, 3 dilde 42 görsel (iPhone 6, iPad 4, Android 4). Tur 113'ten beri: açıklamanın iddiaları Lite modeline testle bağlı; TestFlight dış testinin notu ("What to Test") üç dilde; oyuncu bildirimi şablonu | App Store Connect kaydı ve üç sır (§9) |
-| Lite · Android | Mağazada değil | Aynı görseller; Play'in kendi tam açıklaması (Game Center ve iPhone satırları olmadan, Tur 113). Kapalı testin notu üç dilde. Sorun bildir iletisi yapı numarasını da yazıyor (Tur 113). AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
+| Lite · iPhone | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Tur 130c'den beri yeni oyun (`apps/lite2-app`, 0.8.0): mağaza metni, sürüm ve test notu, gizlilik ve yaş yanıtları üç dilde, sayıları modele testle bağlı. 6,9" iPhone ve 13" iPad görselleri CI'da. Cihaz derlemesi her değişiklikte, imzasız | App Store Connect kaydı ve üç sır (§9) |
+| Lite · Android | Mağazada değil | Aynı oyun ve metin; Play telefonu ve öne çıkan görsel üç dilde. AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
 
 **Tur 110'un masaüstü koşusu** (Actions → Masaüstü, `main`, 1.20.0):
 kurulum paketleri üç işletim sisteminde çıktı (macOS imzasız), üç Steam
@@ -100,11 +100,11 @@ koşusundan alınmalı.
    yükleme tek düğme: Actions → Masaüstü → Run workflow → "Steam'e
    yükle". Girmezsen yükleme kendi hesabınla, elle (adım 11).
 5. **Apple Developer Program** (yıllık 99 $). Hem macOS imzası (§5, altı
-   sır) hem Lite'ın iOS'u: App Store Connect'te uygulamanın kaydı ve
-   üç sır (`ios-lite/README.md`, "CI'dan tek düğme").
+   sır) hem Lite'ın iPhone'u: App Store Connect'te uygulamanın kaydı ve
+   üç sır (`apps/lite2-app/README.md`, "Mağazaya göndermek").
 6. **Google Play Console** (bir kez 25 $; şirket hesabına D-U-N-S
    numarası). Lite'ın kaydı, yükleme anahtarı, ilk paketin elle
-   yüklenmesi ve sırlar (`apps/lite-android/README.md`).
+   yüklenmesi ve beş sır (aynı README).
 7. Sırlar girince **Actions → Lite gönderim** (ya da bana söyle):
    TestFlight ve Play'in iç test kanalı. İlk oyunculara giden not ve
    geri bildirimin yolu §9'da (Tur 113).
@@ -372,26 +372,26 @@ aynı; ayrı dosya olarak da alınabiliyor:
 
 Lite'ın web sürümü Pages'le ana oyunla birlikte çıkıyor. Mağaza sürümleri
 tek düğmeyle (Tur 89): **Actions → Lite gönderim → Run workflow**, mağaza
-iOS, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor.
+iPhone, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor. Tur 130c'den
+beri giden paket yeni oyun: `apps/lite2-app`, canlı lige bağlı yapımla.
 
-1. Sürüm: `ios-lite/App/project.yml`'de `CFBundleShortVersionString`,
-   Android `versionName` aynı (`apps/lite-web/test/store.test.ts`
-   denetliyor). Sürüm notu `ios-lite/store/README.md`'de, üç dilde.
-2. Gönderim: iOS arşivi otomatik imzayla TestFlight'a, Android AAB'si
+1. Sürüm: `apps/lite2-app/package.json` → `version`; iPhone'unki
+   `project.pbxproj` → `MARKETING_VERSION` (`test/app.test.ts` eşitliyor).
+   Sürüm notu `apps/lite2-app/store/README.md`'de, üç dilde.
+2. Gönderim: iPhone arşivi otomatik imzayla TestFlight'a, Android AAB'si
    Play'in iç test kanalına. Yapı numarası her gönderimde kendiliğinden
    büyüyor, depoya yazılmıyor.
-3. Sırlar yoksa o mağazanın adımı "atlandı" deyip yeşil bitiyor.
-   Kurulum: `ios-lite/README.md` ve `apps/lite-android/README.md`, "CI'dan
-   tek düğme". Her sır yalnız onu kullanan adımda; iOS koşusunun açtığı
-   Development sertifikaları iş bitince geri alınıyor.
-4. İlk oyuncular: TestFlight dış testi ve Play kapalı testi (aynı
-   README'ler). Onlara giden not "ne denensin", sürüm notu değil:
-   `ios-lite/store/README.md` → "Test sürümü", üç dilde, Play'in 500
-   karakterine sığıyor (Tur 113). Play'in tam açıklaması ayrı (aynı dosya,
-   "Google Play: tam açıklama").
+3. Sırlar yoksa o mağazanın adımı "atlandı" deyip yeşil bitiyor. Hesaplar,
+   sırlar ve ilk paket: `apps/lite2-app/README.md` → "Mağazaya göndermek".
+   Her sır yalnız onu kullanan adımda; iPhone koşusunun açtığı Development
+   sertifikaları iş bitince geri alınıyor.
+4. İlk oyuncular: TestFlight dış testi ve Play kapalı testi (aynı README).
+   Onlara giden not "ne denensin", sürüm notu değil: `store/README.md` →
+   "Test sürümü", üç dilde. Önce §4'teki geçiş: ondan önce dağıtılan test
+   sürümünde Lig sekmesi "sunucu güncelleniyor" diyor, oynananlar cihazda bekliyor.
 5. Geri bildirimin yolu (Tur 88, 113):
-   - Oyuncu sorunu oyundan bildiriyor: **Ayarlar → Sorun bildir**. E-posta
-     sürüm ve yapı numarası, cihaz, dil, hesap kimliğinin ilk 8 hanesi ve
+   - Oyuncu sorunu oyundan bildiriyor: **Menü → Sorun bildir**. E-posta
+     sürüm ve yapı numarası, sistem, dil, hesap kimliğinin ilk 8 hanesi ve
      modelin iziyle hazır açılıyor; info@conforcus.com'a geliyor.
      TestFlight'ın ve Play'in kendi geri bildirimi de var (README'ler).
    - Yanıt oyuncuya e-postayla. Düzeltilecek sorun depoya
@@ -402,15 +402,13 @@ iOS, Android ya da ikisi. `main`'e birleşme bir şey göndermiyor.
      sahipliğin kanıtı (Cursor #145).
    - Hesabı bulmak gerekirse iletideki ilk 8 haneyle, e-posta kutusunda
      kalarak: `ios-lite/README.md` → "E-postayla hesap silme isteği"ndeki
-     salt okunur sorgu. Silme isteği uygulamadaki Lig → Hesabı sil ya da
-     `delete-account.html`'in yolu.
-   - Lite 2'de aynı yol **Menü → Sorun bildir**, hesap silme **Lig → Hesap ve
-     cihazlar**; kimliğin ilk 8 hanesi de orada. Sayfaları `apps/lite2-web/public`'te
-     (gizlilik, destek, hesap silme), bağları yalnız ligli yapımın menüsünde.
+     salt okunur sorgu. Silme isteği oyundaki **Lig → Hesap ve cihazlar** ya da
+     `delete-account.html`'in yolu; kimliğin ilk 8 hanesi de orada. Sayfalar
+     (gizlilik, destek, hesap silme) `apps/lite2-web/public`'te, bağları yalnız
+     ligli yapımın menüsünde. Bugünkü Lite'ta aynı yol **Ayarlar → Sorun bildir**.
 6. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
    web ve Android, en son iOS.
-7. **Lite 2'nin paketleri (Tur 129) mağazaya gitmiyor.** `apps/lite2-app` aynı
-   uygulama kimliğiyle derleniyor ama "Lite gönderim" onu bilmiyor; geçişi Tur 130c'de.
-   Telefonda denemek için: **Actions → Lite 2 paketleri** → son koşu →
+7. Telefonda denemek için, mağazasız: **Actions → Lite 2 paketleri** → son koşu →
    `lite2-android-packages` → `app-debug.apk`. "Lite 2 deneme" adıyla mağazadaki
-   Lite'ın yanına kuruluyor. iPhone için Mac gerekiyor: `apps/lite2-app/README.md`.
+   Lite'ın yanına kuruluyor, canlı lige bağlanmıyor. iPhone için Mac gerekiyor.
+   Aynı çıktıdaki `app-release.aab` mağaza paketi: Play'in elle istediği ilk paket.

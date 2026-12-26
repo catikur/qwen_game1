@@ -1111,8 +1111,11 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   - Eski yıldızlar "İlk holding" oluyor: bir kez 500–2.000 sermaye, saatte 2 kâr payı.
   - Karşılama sayfası; hesap, dil ve ayarlar da geliyor, eski kayda yazılmıyor.
   - Sunucunun açılış günü, adrese göre önbellek, gizlilik ve destek sayfaları.
-- Sırada (belgenin §9'u): 130b geçiş günü ve Faz 16 raporu, 130c mağaza, 130d eski
-  Lite'ın kodu.
+- **Tur 130c · Mağaza.** Geçiş gününü beklemeden, 130b'den önce.
+  - Mağaza metni, sürüm ve test notu üç dilde; sayıları modele testle bağlı.
+  - 57 görsel yeni oyundan. "Lite gönderim" yeni paketi gönderiyor, canlı lige bağlı.
+  - Telefon oyunu hamleden hemen sonra kapatırsa son hamleler yedekten geliyor.
+- Sırada (belgenin §9'u): 130b geçiş günü ve Faz 16 raporu, 130d eski Lite'ın kodu.
 
 ## Her fazda sürecek işler
 

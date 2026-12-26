@@ -46,7 +46,8 @@ kırmızı.
 iPhone'da TestFlight'a, Android'de Play'in iç test kanalına gidiyor; oyuncuya
 açmak mağazanın kendi sayfasından, elle. `main`'e birleşme bir şey
 göndermiyor. Bir mağazanın sırlarından biri bile eksikse o iş "atlandı" deyip
-yeşil bitiyor; hiçbir şey gitmiyor.
+yeşil bitiyor; hiçbir şey gitmiyor. Lig açılmadan (`docs/YAYIN.md` §4, "Geçişin
+sırası") gönderilen sürümde Lig sekmesi "sunucu güncelleniyor" diyor.
 
 Sırlar depoda: **Settings → Secrets and variables → Actions → Repository
 secrets**. Hiçbirini sohbete yapıştırma.

@@ -5098,7 +5098,7 @@ giriyor. Canlı sunucunun güncellenmesi bu yüzden Tur 52'ye bırakıldı
   gönderim düğmesi açık kalıyor.
 
 **Adres ve canlı sunucu.** Paket lig adresini yalnız Pages'te alıyor
-(`VITE_LEAGUE_URL`, `ios-lite/App/project.yml` → `LiteLeagueURL`).
+(`VITE_LEAGUE_URL`; Tur 130c'den beri `packages/lite-league/address.txt`'ten).
 Varsayılan boş: yerel derleme, CI ve tarayıcı testi canlı sunucuya hiç
 gitmiyor. Tarayıcı testi yerel sunucuyu test kancasıyla veriyor
 (`window.__capitalLeagueUrl`).
@@ -14897,6 +14897,34 @@ ekranda taşmıyor. Aynı geçiş bir kez de gerçek eski yapımla elle yapıld�
 **Kalan.** Yıldız sayısını cihaz söylüyor, sunucu eski kayıtla karşılaştırmıyor: hileyle
 en çok 2.000 sermaye alınabilir, tabloya etkisi yok. İki cihazda `/lite2/`'yi ayrı ayrı
 oynamış aynı hesapta az şehirli holding sorulmadan bırakılıyor; destek sayfası söylüyor.
+
+### Tur 130c — Mağaza
+
+Mağazaya giden paket artık yeni oyun. Geçiş gününü beklemeyen parça bu olduğu için
+130b'den önce yapıldı. Mağazaya bir şey gönderilmedi: hesaplar ve sırlar kullanıcıda.
+
+- **Metin.** Açıklama, alt başlık, anahtar kelimeler, sürüm ve test notu, gizlilik ve yaş
+  yanıtları, inceleme notu üç dilde (`apps/lite2-app/store/README.md`). İki mağazaya tek
+  açıklama. Aile, bina, rakip ve grup sayıları ile menü adları testte oyunun kendisinden
+  okunuyor.
+- **Görsel.** Dil başına altı kare, üç boyda, ve Play'in öne çıkan görseli: 57 dosya. Kareleri
+  tarayıcı testi oyundan çekiyor; şehirler robotun iyi oynadığı tohumlardan.
+- **Gönderim.** "Lite gönderim" iPhone arşivini ve Android paketini `apps/lite2-app`'ten
+  derliyor, canlı ligin adresiyle. Sırlardan biri eksikse hiçbir şey gitmiyor. iPhone'un tek
+  dış Swift paketi kilitli revizyonda ve anahtar diske yazılmadan iniyor.
+- **Ligin adresi tek dosyada** (`packages/lite-league/address.txt`): Pages, masaüstü,
+  denetim ve mağaza paketi oradan okuyor. CI, açtığı deneme paketinde adresin olmadığına,
+  mağaza paketinde olduğuna bakıyor.
+- **Son hamleler.** Telefon oyunu hamleden hemen sonra kapatırsa web deposu son yazıyı
+  kaçırabiliyordu. Kayıt kaçıncı yazış olduğunu taşıyor; aynı holdingin yedeği ilerideyse
+  oyun ondan açılıyor. Ölçü saat değil: telefonun saati geri alınabiliyor.
+- **Paketin eksikleri.** Sorun bildirisi yapı numarasını da yazıyor; Android'in bildirim
+  kanalı oyunun dilinde; telefonun uygulama dili listesinde üç dil; web görünümü panoyu vermezse
+  de taşıma kodu kopyalanıyor.
+
+**Kalan.** "Lite gönderim"in kendisi koşturulmadı: Apple ve Google hesapları gerekiyor.
+İmzasız arşiv ve AAB her değişiklikte CI'da derleniyor. Görseller tarayıcıdan, telefonun
+saat ve pil çubuğu yok. `ios-lite/README.md` eski gönderimi anlatıyor; klasör 130d'de kalkıyor.
 
 ## 3. Ölçülen durum
 
