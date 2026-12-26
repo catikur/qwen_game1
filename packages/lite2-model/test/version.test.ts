@@ -9,7 +9,7 @@ import { lite2Fingerprint } from './fingerprint';
 
 /** Yayımlanmış her sürümün izi. Lig açıldıktan sonra eski satır değişmez, yenisi eklenir. */
 const RELEASED: Record<number, string> = {
-  1: '9f2b70d595b6f1db',
+  1: '86b12cba5780a740',
 };
 
 test('Lite 2 modelinin izi LITE2_MODEL ile aynı (model değiştiyse sürüm artmalı)', () => {

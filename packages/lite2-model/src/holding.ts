@@ -74,17 +74,20 @@ export interface Holding {
   events: number;
   /** Sıradaki şehre gidecek yardım. */
   help: HelpId | null;
+  /** Eski oyundaki holdingin yıldızı (docs/LITE-2-TASARIMI.md §7); gelmediyse null. */
+  past: number | null;
 }
 
 export function newHolding(now: number): Holding {
-  return { capital: 0, opened: [], masters: [], owed: 0, cities: [], stored: 0, since: now, at: now, seen: now, event: null, events: 0, help: null };
+  return { capital: 0, opened: [], masters: [], owed: 0, cities: [], stored: 0, since: now, at: now, seen: now, event: null, events: 0, help: null, past: null };
 }
 
 // ------------------------------------------------------------------ kâr payı
 export const saleCapital = (size: CitySize, stars: 1 | 2 | 3): number => HOLDING.sale[size][stars - 1]!;
 /** Şehrin saatlik kâr payı. */
 export const dividend = (city: Pick<Sold, 'size' | 'stars'>): number => HOLDING.dividend[city.size][city.stars - 1]!;
-export const rateOf = (h: Holding): number => h.cities.reduce((sum, city) => sum + dividend(city), 0);
+/** Eski oyundan gelen anı da ilk satışla ödemeye başlıyor. */
+export const rateOf = (h: Holding): number => (h.cities.length ? h.cities.reduce((sum, city) => sum + dividend(city), h.past === null ? 0 : HOLDING.past.hourly) : 0);
 
 /** `now`a kadar birikenin küsuratlı hâli: son toplamadan sonraki 24 saatin geçen kısmı. */
 function grown(h: Holding, now: number): number {
@@ -151,6 +154,15 @@ export function sellCity(h: Holding, game: Game, now: number): Holding {
   // İlk şehir: 24 saat, gelir başlayınca saysın.
   const since = h.cities.length ? next.since : now;
   return { ...next, since, capital: next.capital + saleCapital(size, stars), owed: next.owed + 1, cities: [...next.cities, city] };
+}
+
+// ------------------------------------------------------------------ eski oyundan
+/** Eski yıldızların başlangıç sermayesi. */
+export const pastCapital = (stars: number): number => Math.min(HOLDING.past.max, HOLDING.past.base + HOLDING.past.star * stars);
+
+/** Eski holding bir kez geliyor; geldiyse null. */
+export function inherit(h: Holding, stars: number): Holding | null {
+  return h.past === null ? { ...h, past: stars, capital: h.capital + pastCapital(stars) } : null;
 }
 
 // ------------------------------------------------------------------ açılımlar
@@ -300,6 +312,8 @@ export function startCity(h: Holding, setup: Setup, masters: readonly MasterId[]
 const int = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
 const record = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 const known = <T extends string>(x: unknown, all: readonly T[]): T[] => (Array.isArray(x) ? [...new Set(x.filter((id): id is T => all.includes(id as T)))] : []);
+/** Eski oyunda görülebilecek en çok yıldızın çok üstü. */
+export const MAX_PAST = 1e9;
 /** Tarihin gösterebildiği en uzak an. */
 const FAR = 8.64e15;
 
@@ -312,7 +326,7 @@ function readSold(x: unknown): Sold | null {
 
 /** Kayıttaki holding: bozuk alan başlangıç değerine dönüyor, sağlamlar duruyor. */
 export function readHolding(x: unknown, now: number): Holding {
-  const { capital, opened, masters, owed, cities, stored, since, at, seen, event, events, help } = record(x);
+  const { capital, opened, masters, owed, cities, stored, since, at, seen, event, events, help, past } = record(x);
   const time = (t: unknown): number => (Number.isFinite(t) && Math.abs(t as number) <= FAR ? (t as number) : now);
   const h: Holding = {
     capital: int(capital, 0, Number.MAX_SAFE_INTEGER) ? capital : 0,
@@ -327,6 +341,7 @@ export function readHolding(x: unknown, now: number): Holding {
     event: null,
     events: int(events, 0, 1e9) ? events : 0,
     help: HELP_IDS.includes(help as HelpId) ? (help as HelpId) : null,
+    past: int(past, 0, MAX_PAST) ? past : null,
   };
   // Sırayla yeniden: koşulu sağlanmamış açılım (ailesiz uzmanlık) oyunda olamaz.
   for (const one of known(opened, OPENING_IDS)) if (!needsOf(h, one, poolOf(h).families)) h.opened.push(one);

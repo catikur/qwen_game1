@@ -425,6 +425,8 @@ export const HOLDING = {
   price: { first: 1000, step: 455, round: 50, kind: { family: 1.2, special: 0.7, spec: 0.8, metro: 1.4, slot: 1.1 } as Record<OpeningKind, number> },
   /** Bütün yollar açılınca sermayenin yeri: sıradaki şehre bir yardım. */
   help: 2500,
+  /** Eski oyundan gelen: bir kez sermaye (taban + yıldız × `star`, en çok `max`) ve haritadaki anının saatlik kâr payı. */
+  past: { base: 500, star: 10, max: 2000, hourly: 2 },
   /** Kaçıncı satıştan sonra iki kurallı şehir çıkıyor. */
   cityAfter: 3,
   /** Son bu kadar şehrin adı yeni adaylarda çıkmıyor. */

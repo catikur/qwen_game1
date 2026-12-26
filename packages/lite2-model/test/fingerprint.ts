@@ -24,7 +24,7 @@ const DAY = 86_400_000;
 const T0 = Date.UTC(2027, 0, 4, 9);
 const ROOT = 77;
 
-/** Sekiz gün: her gün bir şehir, bir usta, sırayla bir açılım; arada dönüş ve toplama. */
+/** Eski oyundan gelen holding, sonra sekiz gün: her gün bir şehir, bir usta, sırayla bir açılım; arada dönüş ve toplama. */
 function journal(): { holding: Holding; sales: unknown } {
   let holding = newHolding(T0);
   const sales: unknown[] = [];
@@ -33,6 +33,7 @@ function journal(): { holding: Holding; sales: unknown } {
     holding = out.holding;
     sales.push(out.sales, out.skipped);
   };
+  add(T0, ['past', T0, 37]);
   for (let day = 0; day < 8; day++) {
     const now = T0 + day * DAY;
     const offer = nextCities(holding, ROOT)[day % 3]!;

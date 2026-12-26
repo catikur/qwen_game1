@@ -8,7 +8,7 @@
  */
 import { HELP_IDS, HOLDING, MASTER_IDS, OPENING_IDS, type HelpId, type MasterId, type OpeningId } from './content';
 import { FIRST_CITY, result, type Move, type Setup } from './game';
-import { answer, canBuyHelp, collect, comeBack, nextCities, openings, sellCity, slots, type Holding } from './holding';
+import { MAX_PAST, answer, canBuyHelp, collect, comeBack, inherit, nextCities, openings, sellCity, slots, type Holding } from './holding';
 import { JOURNAL, replay, validMove, validSetup } from './journal';
 
 /** İkinci alan hep eylemin cihazdaki anı (ms). */
@@ -24,7 +24,9 @@ export type HoldingOp =
   | ['help', number, HelpId]
   /** Bekleyen yardım başlayan şehre gitti. */
   | ['start', number]
-  | ['sell', number, Setup, Move[]];
+  | ['sell', number, Setup, Move[]]
+  /** Eski oyundaki holding, yıldızıyla. */
+  | ['past', number, number];
 
 /** Alandan sonra gelenlerin biçimi. */
 const SHAPE = new Map<unknown, (...rest: unknown[]) => boolean>(
@@ -37,9 +39,10 @@ const SHAPE = new Map<unknown, (...rest: unknown[]) => boolean>(
     help: (id) => HELP_IDS.includes(id as HelpId),
     start: () => true,
     sell: (setup, moves) => validSetup(setup) && Array.isArray(moves) && moves.length <= JOURNAL.maxMoves && moves.every(validMove),
+    past: (stars) => Number.isInteger(stars) && (stars as number) >= 0 && (stars as number) <= MAX_PAST,
   } satisfies Record<HoldingOp[0], (...rest: unknown[]) => boolean>),
 );
-const LENGTH: Record<HoldingOp[0], number> = { collect: 2, open: 3, hire: 3, back: 2, answer: 3, help: 3, start: 2, sell: 4 };
+const LENGTH: Record<HoldingOp[0], number> = { collect: 2, open: 3, hire: 3, back: 2, answer: 3, help: 3, start: 2, sell: 4, past: 3 };
 /** Tarihin gösterebildiği en uzak an. */
 const FAR = 8.64e15;
 
@@ -94,6 +97,10 @@ function applyOp(h: Holding, root: number, op: HoldingOp, now: number): { holdin
     }
     case 'hire':
       return h.owed < 1 || h.masters.includes(op[2]) ? null : { holding: { ...h, owed: h.owed - 1, masters: [...h.masters, op[2]] } };
+    case 'past': {
+      const next = inherit(h, op[2]);
+      return next && { holding: next };
+    }
     case 'sell': {
       const [, , setup, moves] = op;
       const played = replay(setup, moves);

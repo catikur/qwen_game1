@@ -19,12 +19,14 @@ import {
   eventGain,
   hire,
   hires,
+  inherit,
   lookOf,
   newHolding,
   nextCities,
   openUp,
   openings,
   own,
+  pastCapital,
   pending,
   poolOf,
   rateOf,
@@ -330,6 +332,40 @@ describe('sıradaki şehir', () => {
         assert.ok(cities.some((c) => (c.families as string[]).includes(wanted) || (c.specials as string[]).includes(wanted)), `${root} ${last}`);
       }
     }
+  });
+});
+
+describe('eski oyundan gelen holding', () => {
+  test('bir kez sermaye: yıldıza göre 500 ile 2.000 arası', () => {
+    const h = inherit(newHolding(T0), 37)!;
+    assert.deepEqual([h.past, h.capital], [37, 870]);
+    assert.deepEqual([0, 146, 5000].map(pastCapital), [500, 1960, 2000]);
+    assert.equal(inherit(h, 90), null);
+    assert.equal(inherit(owning(sold()), 37)!.cities.length, 1);
+  });
+
+  test('haritada saatte 2 kâr payı; ilk satışla başlıyor, geçmişi yok', () => {
+    const { game } = randomGame(FIRST_CITY, 3);
+    const h = inherit(newHolding(T0), 37)!;
+    const later = touch(h, T0 + 10 * HOUR);
+    assert.deepEqual([rateOf(later), pending(later, T0 + 20 * HOUR).amount, later.stored], [0, 0, 0]);
+    const next = sellCity(later, game, T0 + 20 * HOUR);
+    assert.equal(pending(next, T0 + 20 * HOUR).amount, 0);
+    assert.equal(rateOf(next), dividend(next.cities[0]!) + 2);
+    assert.equal(pending(next, T0 + 30 * HOUR).amount, 10 * rateOf(next));
+  });
+
+  test('adayları, usta tekliflerini ve dönüş olayını değiştirmiyor', () => {
+    const h = { ...owning(sold(), sold(3)), owed: 1 };
+    const old = inherit(h, 37)!;
+    assert.deepEqual(nextCities(old, ROOT), nextCities(h, ROOT));
+    assert.deepEqual(hires(old, ROOT), hires(h, ROOT));
+    assert.deepEqual(comeBack(old, ROOT, T0 + 9 * HOUR).event, comeBack(h, ROOT, T0 + 9 * HOUR).event);
+  });
+
+  test('kayıttan: yoksa ya da bozuksa null', () => {
+    const read = (past: unknown) => readHolding(JSON.parse(JSON.stringify({ ...newHolding(T0), past })), T0).past;
+    assert.deepEqual([undefined, null, -1, 1.5, 'x', 0, 37].map(read), [null, null, null, null, null, 0, 37]);
   });
 });
 

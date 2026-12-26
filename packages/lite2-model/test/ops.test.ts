@@ -165,13 +165,21 @@ describe('günlüğün biçimi', () => {
   test('tanınan eylemler ve bozukları', () => {
     const { device } = twelveDays();
     for (const op of JSON.parse(JSON.stringify(device.ops))) assert.ok(validOp(op), JSON.stringify(op).slice(0, 80));
-    assert.ok(validOp(['help', T0, 'scout']));
+    assert.ok(validOp(['help', T0, 'scout']) && validOp(['past', T0, 0]) && validOp(['past', T0, 37]));
     const setup = FIRST_CITY;
     const bad: unknown[] = [
       null, [], 'collect', ['collect'], ['collect', NaN], ['collect', '5'], ['collect', 1e300], ['collect', T0, 1], ['open', T0], ['open', T0, 'toString'], ['hire', T0, 'x'], ['answer', T0, 2], ['answer', T0], ['help', T0, 'x'],
+      ['past', T0], ['past', T0, -1], ['past', T0, 1.5], ['past', T0, 2e9], ['past', T0, '37'],
       ['constructor', T0], ['sell', T0, setup], ['sell', T0, null, []], ['sell', T0, setup, [['place', 1]]], ['sell', T0, setup, Array(JOURNAL.maxMoves + 1).fill(['pass'])],
     ];
     for (const op of bad) assert.equal(validOp(op), false, JSON.stringify(op)?.slice(0, 80));
+  });
+});
+
+describe('eski oyundan gelen holding', () => {
+  test('eylemi bir kez geçiyor', () => {
+    const out = applyOps(newHolding(T0), ROOT, [['past', T0, 37], ['past', T0 + 5, 90]], 0, T0 + 10);
+    assert.deepEqual([out.holding.past, out.holding.capital, out.skipped], [37, 870, 1]);
   });
 });
 
