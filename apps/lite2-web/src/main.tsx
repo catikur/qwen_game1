@@ -1,22 +1,37 @@
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { ACCOUNT, Keeper, SAVE, restore } from './keep';
 import type { Kit } from './league';
+import { noticePlan, type Notice } from './notices';
 import { Session } from './session';
+import { setBuzzer } from './sound';
+import { deviceLang, lang, setLang, tr } from './text';
 import './style.css';
 
-const KEY = 'cf-lite2';
+/** Telefon paketi. Web yapımında bu satırın içi derlenmiyor. */
+const shell = __LITE2_SHELL__ ? await import('./shell').then(({ openShell }) => openShell()).catch(() => null) : null;
+/** Yedeğin ne tuttuğu okunana kadar yedek alınmıyor: üstüne boş oyun yazılmasın. */
+const keeper = __LITE2_SHELL__ && shell && (await restore(localStorage, shell.vault, [SAVE, ACCOUNT])) ? new Keeper(localStorage, shell.vault, [SAVE, ACCOUNT]) : null;
+let soon = 0;
+/** Art arda hamlelerde bir kez, son hamleden iki saniye sonra. */
+const stash = (): void => {
+  clearTimeout(soon);
+  soon = window.setTimeout(() => void keeper?.save(), 2000);
+};
+
 /** Saklama kapalıysa (gizli pencere, dolu disk) oyun bellekte sürüyor. */
 const disk = {
   read(): string | null {
     try {
-      return localStorage.getItem(KEY);
+      return localStorage.getItem(SAVE);
     } catch {
       return null;
     }
   },
   write(text: string): boolean {
     try {
-      localStorage.setItem(KEY, text);
+      localStorage.setItem(SAVE, text);
+      if (keeper) stash();
       return true;
     } catch {
       return false;
@@ -24,24 +39,63 @@ const disk = {
   },
 };
 const session = new Session(disk, () => crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now);
+/** Ekrandan önce dinliyor: ayar değişince sözlük yeni çizimden önce değişmiş oluyor. */
+function speak(): void {
+  setLang(session.settings.lang ?? deviceLang());
+  document.documentElement.lang = lang();
+  document.title = `${tr.title} · CapitalForge Lite 2`;
+}
+speak();
+session.subscribe(speak);
 addEventListener('storage', (event) => {
-  if (event.key === KEY || event.key === null) session.reload();
+  if (event.key === SAVE || event.key === null) session.reload();
 });
 // Sen yokken: ayrılırken saat yazılıyor, dönünce birikene ve olaya bakılıyor.
 document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? session.touch() : session.back()));
 addEventListener('pagehide', () => session.touch());
 addEventListener('pageshow', (event) => event.persisted && session.back());
+if (__LITE2_SHELL__ && shell) {
+  setBuzzer(shell.buzz);
+  // Geri tuşu Escape gibi: en üstteki sayfa ya da seçim kapandıysa tuşu yutmuş oluyor.
+  shell.onBack(() => !([...document.querySelectorAll('.sheet')].at(-1) ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+  const { notices } = shell;
+  const ring = (list: Notice[]): void => void notices.set(list).catch(() => undefined);
+  // Dönen oyuncuya eski haber gelmesin; uygulama kapatılıp açıldıysa da.
+  ring([]);
+  shell.onState((active) => {
+    if (active) {
+      ring([]);
+      return session.back();
+    }
+    session.touch();
+    void keeper?.save();
+    if (!session.settings.notices) return;
+    const { league = null } = kit?.sync.state ?? {};
+    const joined = league && kit?.sync.api.account?.name ? { endsAt: league.endsAt, dayEndsAt: league.dayEndsAt, played: league.today === 'done' } : null;
+    ring(noticePlan({ holding: session.holding, league: joined }, Date.now()));
+  });
+}
 
 const root = createRoot(document.getElementById('root')!);
-const draw = (league: Kit | null): void => root.render(<App session={session} league={league} />);
+let kit: Kit | null = null;
+const draw = (league: Kit | null): void => {
+  kit = league;
+  root.render(<App session={session} league={league} bell={shell?.notices} />);
+};
 draw(null);
+if (__LITE2_SHELL__ && shell) {
+  // Paketin CI'ı bu satırı bekliyor (apps/lite2-app/ci): perde kalktı, sahne çizildi. WebGL yoksa perde kalkmıyor.
+  const look = (): unknown => requestAnimationFrame(document.querySelector('.splash') || !document.querySelector('.play, .sheet') ? look : () => console.info(`lite2:hazır ${lang()}`));
+  look();
+}
 // Lig ayrı parça; adres verilmemiş yapımda (Pages, geçişe kadar) hiç yok: sekme de istek de.
 if (__LITE2_LEAGUE__) {
   const load = (): void =>
-    void import('./league').then(({ start }) => draw(start(__LITE2_LEAGUE__, session))).catch(() => addEventListener('online', load, { once: true }));
+    void import('./league').then(({ start }) => draw(start(__LITE2_LEAGUE__, session, shell?.platform))).catch(() => addEventListener('online', load, { once: true }));
   load();
 }
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+// Paketin dosyaları zaten telefonda.
+if (!__LITE2_SHELL__ && 'serviceWorker' in navigator && import.meta.env.PROD) {
   addEventListener('load', () => void navigator.serviceWorker.register('sw.js').catch(() => undefined));
 }

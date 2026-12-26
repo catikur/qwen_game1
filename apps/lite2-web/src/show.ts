@@ -4,8 +4,7 @@ import { cues, flagsOf, links, offerAt, type Cue } from './cues';
 import { FAMILY_COLOR } from './scene/buildings';
 import type { Stage } from './scene/stage';
 import type { Sound } from './sound';
-import { signed } from './text/format';
-import { tr } from './text/tr';
+import { signed, tr } from './text';
 
 export interface Host {
   say(text: string): void;

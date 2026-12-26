@@ -1,0 +1,80 @@
+/**
+ * Telefon paketinde kaydın yedeği. iPhone yer açarken web deposunu
+ * silebiliyor; yedek uygulamanın kendi deposunda (`shell.ts`) duruyor.
+ */
+/** Oyunun kaydı ve ligin hesabı. Bugünkü Lite'ınkilerden (`cf-lite-…`) ayrı: iki oyun geçişe kadar yan yana. */
+export const SAVE = 'cf-lite2';
+export const ACCOUNT = 'cf-lite2-account';
+
+export interface Vault {
+  get(key: string): Promise<string | null>;
+  set(key: string, text: string): Promise<void>;
+  remove(key: string): Promise<void>;
+}
+export type Shelf = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+
+/** Yedeğin okunamadığı açılıştan kalan işaret: ne tuttuğu hâlâ bilinmiyor. */
+const UNREAD = 'cf-lite2-unread';
+/** Kayıttaki satılmış şehirler. */
+const cities = (text: string | null): number => {
+  try {
+    return JSON.parse(text!).holding.cities.length;
+  } catch {
+    return 0;
+  }
+};
+
+/**
+ * Depo silinmişse yedeği geri koyuyor. Anahtarlardan biri bile duruyorsa depo
+ * silinmemiştir: eksik olan (çıkılan hesap) oyuncunun kendi kararı. Yanıt
+ * `false` ise yedeğin ne tuttuğu bilinmiyor: okunana kadar, sonraki
+ * açılışlarda da üstüne yazılmamalı. O arada başlanan oyunda yedektekinden az
+ * şehir satılmışsa yedek geri geliyor. İlk anahtar oyunun kaydı.
+ */
+export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[], wait = 4000): Promise<boolean> {
+  try {
+    const own = keys.map((key) => shelf.getItem(key));
+    const wiped = own.every((text) => text === null);
+    if (!wiped && shelf.getItem(UNREAD) === null) return true;
+    const timeout = new Promise<null>((done) => setTimeout(() => done(null), wait));
+    const found = await Promise.race([Promise.all(keys.map((key) => vault.get(key))), timeout]).catch(() => null);
+    if (!found) {
+      shelf.setItem(UNREAD, '1');
+      return false;
+    }
+    if (wiped || cities(found[0]!) > cities(own[0]!)) found.forEach((text, i) => (text === null ? shelf.removeItem(keys[i]!) : shelf.setItem(keys[i]!, text)));
+    shelf.removeItem(UNREAD);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Kaydı yedeğe geçiriyor: yalnız değişeni, sırayla. Yazılamayan bir sonrakinde yeniden deneniyor. */
+export class Keeper {
+  readonly #kept = new Map<string, string | null>();
+  #last: Promise<void> = Promise.resolve();
+
+  constructor(
+    private readonly shelf: Shelf,
+    private readonly vault: Vault,
+    private readonly keys: readonly string[],
+  ) {}
+
+  save(): Promise<void> {
+    return (this.#last = this.#last.then(() => this.#save()));
+  }
+
+  async #save(): Promise<void> {
+    for (const key of this.keys) {
+      try {
+        const text = this.shelf.getItem(key);
+        if (this.#kept.get(key) === text) continue;
+        await (text === null ? this.vault.remove(key) : this.vault.set(key, text));
+        this.#kept.set(key, text);
+      } catch {
+        // Yedek kapalı: oyun sürüyor.
+      }
+    }
+  }
+}

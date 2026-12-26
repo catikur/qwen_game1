@@ -1,6 +1,6 @@
 /** İlk şehrin dersleri (docs/LITE-2-TASARIMI.md §4.7): her gün bir yenilik, bir kez, arsanın üstünde gösterilerek. */
 import { neighbours, own, type Game } from '@capital/lite2-model';
-import { tr } from './text/tr';
+import { tr } from './text';
 
 export interface Lesson {
   id: keyof typeof tr.lesson;

@@ -1,5 +1,5 @@
 /** Şehirler arası: sermaye, sıradaki şehir, harita, yatırım, ustalar; usta seçimi, şehre hazırlık ve dönüş. */
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import {
   CHAINS,
   EVENTS,
@@ -33,10 +33,11 @@ import { MiniCity } from './mini';
 import { FAMILY_COLOR } from './scene/buildings';
 import { portraitKey } from './scene/stage';
 import type { Session } from './session';
+import { NoticeAsk } from './Bell';
 import { Sheet } from './Sheets';
+import type { Shell } from './shell';
 import type { Sound } from './sound';
-import { count } from './text/format';
-import { tr } from './text/tr';
+import { count, tr } from './text';
 
 const LAND_TONE: Record<LandId | 'plain', string> = { plain: '#8ad66c', water: '#5cc6f5', plaza: '#f3d9a4', fertile: '#9a6638', hill: '#4c9a43', grove: '#2f7f49', road: '#7d849c' };
 export function LandMap({ city }: { city: City }) {
@@ -176,11 +177,11 @@ export function Atlas({ h }: { h: Holding }) {
 }
 
 // ------------------------------------------------------------------ yatırım
-const GROUPS: { title: string; kinds: OpeningKind[] }[] = [
-  { title: tr.groups.family, kinds: ['family'] },
-  { title: tr.groups.special, kinds: ['special'] },
-  { title: tr.groups.rest, kinds: ['slot', 'metro'] },
-  { title: tr.groups.spec, kinds: ['spec'] },
+const GROUPS: { id: keyof typeof tr.groups; kinds: OpeningKind[] }[] = [
+  { id: 'family', kinds: ['family'] },
+  { id: 'special', kinds: ['special'] },
+  { id: 'rest', kinds: ['slot', 'metro'] },
+  { id: 'spec', kinds: ['spec'] },
 ];
 
 function Look({ o, faces }: { o: Opening; faces: Map<string, string> }) {
@@ -198,9 +199,9 @@ export function Invest({ h, inCity, faces, onOpen, onHelp }: { h: Holding; inCit
     <>
       <p className="soft">{tr.investNote}{inCity && <> <b>{tr.investLater}</b></>}</p>
       {h.opened.length === OPENING_IDS.length && <Helps h={h} onHelp={onHelp} />}
-      {GROUPS.map(({ title, kinds }) => (
-        <section key={title}>
-          <h2 className="part">{title}</h2>
+      {GROUPS.map(({ id, kinds }) => (
+        <section key={id}>
+          <h2 className="part">{tr.groups[id]}</h2>
           <div className="list">
             {all.filter((o) => kinds.includes(o.kind)).map((o) => (
               <div key={o.id} className="choice row" data-opening={o.id} data-state={o.state} tabIndex={-1}>
@@ -294,7 +295,7 @@ export type Tab = (typeof TABS)[number];
  * dönüyor. `onNew` yeni bir sayfanın açıldığını söylüyor (quiet.ts). `league`
  * yoksa Lig sekmesi de yok; `door` açılışta görünecek sekme.
  */
-export function HoldingPage({ session, faces, inCity, league, door, onClose, onMenu, onNew, sound, say, onStale }: { session: Session; faces: Map<string, string>; inCity: boolean; league: Kit | null; door: Tab | null; onClose: () => void; onMenu: () => void; onNew: () => void; sound: (name: Sound) => void; say: (text: string) => void; onStale: () => void }) {
+export function HoldingPage({ session, bell, faces, inCity, league, door, onClose, onMenu, onNew, sound, say, onStale }: { session: Session; bell?: Shell['notices'] | undefined; faces: Map<string, string>; inCity: boolean; league: Kit | null; door: Tab | null; onClose: () => void; onMenu: () => void; onNew: () => void; sound: (name: Sound) => void; say: (text: string) => void; onStale: () => void }) {
   const [tab, setTab] = useState<Tab>((league && door) || (inCity ? 'atlas' : 'next'));
   const [seed, setSeed] = useState<number | null>(null);
   const h = session.holding;
@@ -329,20 +330,31 @@ export function HoldingPage({ session, faces, inCity, league, door, onClose, onM
     masters: () => <Masters h={h} />,
     league: () => league && <league.Page sync={league.sync} session={session} say={say} sound={sound} onAsk={onNew} />,
   };
+  /** Oklar, Home ve End: seçim odakla birlikte gidiyor; Tab listeyi tek durakta geçiyor. */
+  const walk = (e: KeyboardEvent<HTMLDivElement>): void => {
+    const now = tabs.indexOf(tab);
+    const to = { ArrowRight: now + 1, ArrowLeft: now - 1, Home: 0, End: -1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = tabs.at(to % tabs.length)!;
+    setTab(next);
+    e.currentTarget.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus();
+  };
   return (
     <Sheet title={h.cities.length ? tr.holding : tr.chooseCity} aside={h.cities.length ? tr.citiesSold(h.cities.length) : tr.cityNo(session.no)} tone="full" onClose={inCity ? onClose : undefined}>
       {h.cities.length > 0 && (
         <div className="desk">
           <Fund session={session} onCollect={collect} />
-          <div className="tabs" role="tablist" aria-label={tr.holding}>
+          <div className="tabs" role="tablist" aria-label={tr.holding} onKeyDown={walk}>
             {tabs.map((id) => (
-              <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="tab" data-tab={id} aria-label={id === 'invest' && ready > 0 ? `${tr.tabs.invest}, ${tr.readyLabel(ready)}` : undefined} onClick={() => (sound('tap'), setTab(id))}>
+              <button key={id} role="tab" id={`tab-${id}`} aria-selected={tab === id} aria-controls="tab" tabIndex={tab === id ? 0 : -1} data-tab={id} aria-label={id === 'invest' && ready > 0 ? `${tr.tabs.invest}, ${tr.readyLabel(ready)}` : undefined} onClick={() => (sound('tap'), setTab(id))}>
                 {tr.tabs[id]}{id === 'invest' && ready > 0 && <b>{ready}</b>}
               </button>
             ))}
           </div>
         </div>
       )}
+      {bell && h.cities.length > 0 && session.settings.notices === null && <NoticeAsk bell={bell} onSet={(patch) => session.set(patch)} say={say} />}
       <div id="tab" role={h.cities.length ? 'tabpanel' : undefined} aria-labelledby={h.cities.length ? `tab-${tab}` : undefined}>{body[tab]()}</div>
       <div className="buttons foot"><button onClick={inCity ? onClose : onMenu}>{inCity ? tr.backToCity : tr.menu}</button></div>
     </Sheet>

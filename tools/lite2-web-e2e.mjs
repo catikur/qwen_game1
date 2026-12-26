@@ -11,10 +11,14 @@
 // holdingin sayfaları, saatler sonra dönüş, 6×6 büyükşehir. Lig ikinci bir
 // yapımda (`VITE_LITE2_LEAGUE`), yerel lig sunucusuyla: haftanın şehri, özel
 // lig, taşıma kodu, kopan bağlantı; ligsiz yapımda sekmenin olmadığı.
+// Erişilebilirlik: sekmelerde oklar, renk körlüğü paleti.
+// İngilizce ve Almanca bütün duraklar (taşma ve Türkçe kalmış yazı), dil seçimi.
+// Telefon kabuğu üçüncü bir yapımda (`VITE_LITE2_SHELL`), sahte Capacitor
+// köprüsüyle: geri tuşu, silinen deponun yedeği, bildirimler.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
 //
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
-//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım), SHOTS=<dizin> karelerin yeri.
+//   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım, SHELL_DIST: kabuk yapımı), SHOTS=<dizin> karelerin yeri.
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -23,6 +27,7 @@ import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
+import { look } from '../apps/lite2-app/ci/scene.mjs';
 
 const require = createRequire(import.meta.url);
 function loadPlaywright() {
@@ -43,6 +48,7 @@ const only = process.argv.find((arg) => arg.startsWith('--only='))?.slice('--onl
 const temp = mkdtempSync(join(tmpdir(), 'lite2-web-'));
 const DIST = process.env.DIST || join(temp, 'dist');
 const LEAGUE_DIST = process.env.LEAGUE_DIST || join(temp, 'dist-lig');
+const SHELL_DIST = process.env.SHELL_DIST || join(temp, 'dist-kabuk');
 const KEY = 'cf-lite2';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
@@ -101,7 +107,7 @@ class Scene {
     this.notes.push(`  ✔ ${message}`);
   }
   async context([width, height], { motion = false, ...options } = {}) {
-    const context = await this.browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: motion ? 'no-preference' : 'reduce', serviceWorkers: 'block', ...options });
+    const context = await this.browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: motion ? 'no-preference' : 'reduce', serviceWorkers: 'block', locale: 'tr-TR', ...options });
     context.setDefaultTimeout(20_000);
     this.contexts.push(context);
     return context;
@@ -197,6 +203,7 @@ const train = async (page, [x, y], ms, gap = 230, hold = 170) => {
 };
 /** Düğmenin ortası; panel kayarak geliyorsa yerine oturunca. */
 const middle = async (locator) => {
+  await locator.scrollIntoViewIfNeeded();
   await locator.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
   const box = await locator.boundingBox();
   return [box.x + box.width / 2, box.y + box.height / 2];
@@ -222,6 +229,10 @@ const flaws = (page) =>
     }
     for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong'))
       if (!(el instanceof SVGElement) && !el.matches('.face, .face *, i, i *, .ask p') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`yazı kutusundan taşıyor: ${name(el)}`);
+    for (const card of all('.card')) {
+      const [tag, tone] = ['.tag', '.tone'].map((one) => card.querySelector(one)?.getBoundingClientRect());
+      if (tag && tone && tag.right > tone.left - 2) out.push(`etiket rengin üstünde: ${name(card)}`);
+    }
     for (const parent of all('.ask, .bar, .chips, .buttons, .about, .card, .choice, .sheet, .panel, .dock, .desk, .fund, .tabs, .atlas li, .league, .line, .club, .ranks li, .fold')) {
       const kids = [...parent.children].filter((el) => seen(el) && !el.matches('.tag, .tone, .face, .card .price, .foot, .desk, .fund i')).map((el) => [el, el.getBoundingClientRect()]);
       for (const [a, p] of kids) for (const [b, q] of kids) if (a !== b && a.compareDocumentPosition(b) & 4 && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 1 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 1) out.push(`üst üste: ${name(a)} ve ${name(b)}`);
@@ -287,6 +298,7 @@ async function step(scene, page, { dragging, once }) {
     });
   await tap(card);
   const lot = await goal();
+  const label0 = await page.locator(`[data-lot="${lot}"]`).getAttribute('aria-label');
   await tapLot(page, lot);
   await once('onizleme');
   const build = page.locator('.panel .main');
@@ -307,7 +319,7 @@ async function step(scene, page, { dragging, once }) {
     const label = await drag(page, [box.x + box.width / 2, box.y + 40], [x, y + 58]);
     if (!/₺/.test(label)) throw new Error(`sürüklerken fark ve fiyat görünmüyor: ${label}`);
   } else await tap(build);
-  await page.waitForFunction((i) => /seviye/.test(document.querySelector(`[data-lot="${i}"]`).getAttribute('aria-label')), lot);
+  await page.waitForFunction(([i, was]) => document.querySelector(`[data-lot="${i}"]`).getAttribute('aria-label') !== was, [lot, label0]);
   return 'kart';
 }
 
@@ -333,13 +345,77 @@ async function passThrough(page) {
   throw new Error('haftanın şehri bitmedi');
 }
 
+/**
+ * Sahte telefon: `@capacitor/core`'un yerel köprüsünü (`window.Capacitor`) sayfadan önce kuruyor;
+ * çağrılar burada işleniyor. Uygulamanın deposu tarayıcınınkinden ayrı duruyor.
+ */
+async function nativePhone(scene, { platform, permission = 'prompt', grant = true, size = [390, 844] }) {
+  const context = await scene.context(size);
+  const log = [];
+  const phone = { context, permission, grant, vault: new Map(), scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
+  const answer = {
+    'Preferences.get': ({ key }) => ({ value: phone.vault.get(key) ?? null }),
+    'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
+    'Preferences.remove': ({ key }) => void phone.vault.delete(key),
+    'LocalNotifications.checkPermissions': () => ({ display: phone.permission }),
+    'LocalNotifications.requestPermissions': () => ({ display: (phone.permission = phone.grant ? 'granted' : 'denied') }),
+    // Gerçek eklenti gibi: "tam saatinde" istenen bildirim (söylenmezse öyle sayılıyor) Android 12'den beri
+    // ayar ekranı açıyor; uygulama arka plandayken o ekran açılmıyor ve hiçbir şey kurulmuyor.
+    'LocalNotifications.schedule': ({ notifications }) => {
+      if (platform === 'android' && notifications.some((one) => one.isExactNotification !== false)) return new Promise(() => undefined);
+      phone.scheduled.push(...notifications);
+      return { notifications: notifications.map(({ id }) => ({ id })) };
+    },
+    'LocalNotifications.removeDeliveredNotificationsById': ({ ids }) => void (phone.shown = phone.shown.filter((id) => !ids.includes(id))),
+    'LocalNotifications.cancel': ({ notifications }) => void (phone.scheduled = phone.scheduled.filter((one) => !notifications.some(({ id }) => id === one.id))),
+  };
+  await context.exposeFunction('__yerel', (name, options) => {
+    log.push({ name, options });
+    return answer[name]?.(options ?? {}) ?? null;
+  });
+  await context.addInitScript((kind) => {
+    if (kind === 'android') window.androidBridge = { postMessage: () => undefined };
+    else window.webkit = { messageHandlers: { bridge: { postMessage: () => undefined } } };
+    window.__dinleyen = {};
+    const methods = (...names) => [{ name: 'addListener', rtype: 'callback' }, { name: 'removeListener' }, ...names.map((name) => ({ name, rtype: 'promise' }))];
+    window.Capacitor = {
+      PluginHeaders: [
+        { name: 'App', methods: methods('minimizeApp', 'getInfo') },
+        { name: 'Preferences', methods: methods('get', 'set', 'remove') },
+        { name: 'Haptics', methods: methods('impact', 'notification') },
+        { name: 'LocalNotifications', methods: methods('checkPermissions', 'requestPermissions', 'schedule', 'cancel', 'removeDeliveredNotificationsById') },
+      ],
+      nativePromise: (plugin, method, options) => window.__yerel(`${plugin}.${method}`, options === undefined ? null : JSON.parse(JSON.stringify(options))),
+      nativeCallback: (plugin, method, options, callback) => {
+        window.__dinleyen[`${plugin}.${options.eventName}`] = callback;
+        return `${plugin}.${options.eventName}`;
+      },
+    };
+  }, platform);
+  const fire = (page, event, data) => page.evaluate(([name, value]) => window.__dinleyen[name](value), [event, data]);
+  const wait = async (what, good) => {
+    for (let n = 0; n < 60; n++) {
+      if (good()) return;
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    throw new Error(`telefon beklenen çağrıyı görmedi: ${what}`);
+  };
+  return Object.assign(phone, {
+    back: (page) => fire(page, 'App.backButton', { canGoBack: false }),
+    state: (page, isActive) => fire(page, 'App.appStateChange', { isActive }),
+    until: (name, times) => wait(name, () => phone.calls(name).length >= times),
+    empty: () => wait('bildirimlerin silinmesi', () => !phone.scheduled.length && !phone.shown.length),
+    kept: (good) => wait('yedek', () => phone.vault.has(KEY) && good(phone.vault.get(KEY))),
+  });
+}
+
 /** İlk şehir baştan sona, satış, ikinci şehrin ilk günü. */
 const playthrough = (size, options) => async (scene) => {
   const page = await scene.page(await scene.context(size, options), { root: options.root });
   const seen = new Set();
   let town = 1;
   const once = async (tag) => {
-    if (town === 1 && tag === 'gazete' && !seen.has('1gazete')) scene.check(/Bugünden sonra her sabah gazete var/.test(await page.locator('.sheet').textContent()), 'ilk gazete kendini anlatıyor');
+    if (town === 1 && tag === 'gazete' && !seen.has('1gazete') && !options.locale) scene.check(/Bugünden sonra her sabah gazete var/.test(await page.locator('.sheet').textContent()), 'ilk gazete kendini anlatıyor');
     await audit(scene, page, `${town}. şehir, ${tag}`);
     if (seen.has(`${town}${tag}`)) return;
     seen.add(`${town}${tag}`);
@@ -356,11 +432,122 @@ const playthrough = (size, options) => async (scene) => {
   scene.check(counts.kart >= 12, `${counts.kart} bina ${options.dragging ? 'sürükleyerek' : 'dokunarak'} kuruldu`);
 };
 
+/** Kaydı bu ayarlarla açıyor. */
+async function reopen(page, save, settings) {
+  const text = JSON.parse(readFileSync(join(temp, `${save}.json`), 'utf8'));
+  await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify({ ...text, settings: { ...text.settings, sound: 0, ...settings } })]);
+  await page.reload();
+  await opened(page);
+}
+/** Ekranda ve ekran okuyucuda çift noktalı ya da Türkçe kalmış yazılar; şehirlerin ve rakiplerin adı çevrilmiyor. */
+const misread = async (page, code) => {
+  const names = JSON.parse(readFileSync(join(temp, 'adlar.json'), 'utf8'));
+  const all = await page.evaluate(() => [document.title, ...document.body.innerText.split('\n'), ...[...document.querySelectorAll('[aria-label]')].map((el) => el.getAttribute('aria-label'))]);
+  const twice = all.filter((line) => /[^.]\.\.([^.]|$)/.test(line)).map((line) => `çift nokta: ${line}`);
+  if (code === 'tr') return twice;
+  const left = all.filter((line) => (code === 'de' ? /[çğışÇĞİŞ]/ : /[çğıöşüÇĞİÖŞÜ]/).test(names.reduce((rest, name) => rest.replaceAll(name, ''), line)));
+  return [...twice, ...left.map((line) => `Türkçe kalmış: ${line}`)];
+};
+/** Bütün duraklar bir dilde: hiçbir yazı taşmıyor, çeviride Türkçe kalmamış. */
+const translated = (code, size, text) => async (scene) => {
+  const page = await scene.page(await scene.context(size, { locale: code }));
+  const settings = { text, lang: code };
+  let stops = 0;
+  /** Bütün duraklar geziliyor, kusurlar sonda birlikte. */
+  const wrong = [];
+  const look = async (tag, shot = true) => {
+    await settled(page);
+    wrong.push(...(await flaws(page)).map((flaw) => `${tag}: ${flaw}`), ...(await misread(page, code)).map((line) => `${tag}: ${line}`));
+    stops += 1;
+    if (shot) await scene.shot(page, tag);
+  };
+  /** Dolu ve özel arsaların bilgisi. */
+  const lots = async (save) => {
+    await reopen(page, save, settings);
+    await look(save);
+    if (await page.locator('.card').count()) await tap(page.locator('.ask .small').last());
+    const list = await page.$$eval('[data-lot]', (all) => all.filter((lot) => lot.getAttribute('aria-label').split(', ').length > 3).map((lot) => Number(lot.dataset.lot)));
+    for (const i of list.slice(0, 14)) {
+      await tapLot(page, i);
+      if (await page.locator('.about').count()) await look(`${save}, arsa ${i}`, false);
+    }
+  };
+  for (const save of ['gazete', 'erken', 'gece', 'son-gece', 'iki-bayrak', 'an-sonu', 'bes-kart', 'sessiz', 'galeri', 'hediye']) {
+    await reopen(page, save, settings);
+    await look(save);
+  }
+  await reopen(page, 'el', settings);
+  await tap(page.locator('.round'));
+  await look('menu');
+  await tap(page.locator('.sheet .main'));
+  for (let n = 0; n < 3; n++) {
+    await tap(page.locator('.card').nth(n));
+    const lot = page.locator('[data-lot][data-mark]').first();
+    if (!(await lot.count())) continue;
+    await tapLot(page, Number(await lot.getAttribute('data-lot')));
+    await look(`onizleme-${n}`);
+    await tap(page.locator('.panel .buttons button').first());
+  }
+  await lots('bilgi');
+  await lots('teklif');
+  await reopen(page, 'son-uzman', settings);
+  await look('uzman');
+  await reopen(page, 'satis', settings);
+  await look('satis');
+  await tap(page.locator('.sheet .main'));
+  await page.waitForSelector('[data-hire]');
+  await look('usta');
+  await reopen(page, 'dolu', settings);
+  await page.waitForSelector('[data-tab]');
+  for (const id of await page.$$eval('[data-tab]', (all) => all.map((el) => el.dataset.tab))) {
+    await tap(page.locator(`[data-tab="${id}"]`));
+    await page.waitForSelector(`[data-tab="${id}"][aria-selected="true"]`);
+    await look(`sekme-${id}`);
+  }
+  await reopen(page, 'buyuksehir', settings);
+  await look('buyuksehir');
+  await reopen(page, 'uc-sehir', settings);
+  await page.waitForSelector('[data-city]');
+  await tap(page.locator('[data-city]').first());
+  await page.waitForSelector('[data-start]');
+  await look('hazirlik');
+  await page.clock.setFixedTime(Date.now() + 30 * 3_600_000);
+  await reopen(page, 'ayrilik', settings);
+  await page.waitForSelector('.sheet');
+  await look('donus');
+  if (wrong.length) throw new Error([...new Set(wrong)].join('\n    '));
+  scene.check(stops > 30, `${stops} durakta hiçbir yazı taşmıyor${code === 'tr' ? '' : ', Türkçe kalmamış'}`);
+};
+
 const SCENES = {
   'oyna-360': playthrough([360, 640], { root: 1 }),
   // Üçüncü tohumda ikinci şehirde parası yetmeyen bir büyütme de var.
   'oyna-390': playthrough([390, 844], { root: 3, dragging: true }),
   'oyna-820': playthrough([820, 1180], { root: 2 }),
+  'oyna-de': playthrough([360, 640], { root: 1, locale: 'de-DE' }),
+  'dil-tr': translated('tr', [360, 640], 2),
+  'dil-en': translated('en', [390, 844], 1),
+  'dil-de': translated('de', [360, 640], 2),
+  async 'dil-secimi'(scene) {
+    const page = await scene.page(await scene.context([360, 640], { locale: 'en-US' }), { save: 'buyut' });
+    const read = () => page.evaluate(() => [document.documentElement.lang, document.title, document.querySelector('.round').getAttribute('aria-label'), document.querySelector('.card').getAttribute('aria-label')].join(' | '));
+    const cash = () => page.locator('.cash').textContent();
+    const before = await read();
+    scene.check(before.startsWith('tr | Şehri sen kur') && /₺\./.test(before), `Türkçe oynanmış kayıt İngilizce telefonda da Türkçe (${before.slice(0, 60)}…)`);
+    await tap(page.locator('.round'));
+    const paid = await cash();
+    await tap(page.locator('[data-choice="lang"] [lang="en"]'));
+    scene.check(/₺$/.test(paid) && /^₺/.test(await cash()), `English seçince kasa da İngilizce yazılıyor (${paid} → ${await cash()})`);
+    await tap(page.locator('[data-choice="lang"] [lang="de"]'));
+    const after = await read();
+    scene.check(after.startsWith('de | Bau die Stadt') && after !== before && /Schriftgröße/.test(await page.locator('.sheet').textContent()), 'Deutsch seçince sayfa yenilenmeden bütün yazılar değişti');
+    await scene.shot(page, 'menu');
+    await page.reload();
+    await opened(page);
+    scene.check((await read()) === after, 'yenileyince de Almanca');
+    const guest = await scene.page(await scene.context([360, 640], { locale: 'fr-FR' }));
+    scene.check((await guest.evaluate(() => document.documentElement.lang)) === 'en' && /Pick a card/.test(await guest.locator('.dock').textContent()), 'yeni oyuncu telefonunun dilinde; bilmediğimiz dilde İngilizce');
+  },
 
   /** Ötekiler "hareketi azalt" ile koşuyor (yazılımla çizimde dakikalar sürüyor); burada gösteriler oynuyor, sabırsız oyuncu dokunup hızlandırıyor. */
   async hareket(scene) {
@@ -492,8 +679,28 @@ const SCENES = {
 
     const newer = await scene.context([360, 640]);
     await newer.addInitScript((key) => localStorage.setItem(key, '{"v":99}'), KEY);
+    // Açılışın ilk karesi altı saniye takılıyor: uyarı yine okunacak kadar duruyor.
+    await newer.addInitScript(() => {
+      const real = requestAnimationFrame.bind(window);
+      let stuck = false;
+      window.requestAnimationFrame = (fn) =>
+        real((now) => {
+          if (!stuck && document.querySelector('.play, .sheet') && !document.querySelector('.splash')) {
+            stuck = true;
+            for (const from = performance.now(); performance.now() - from < 6000; );
+          }
+          fn(now);
+        });
+      window.told = {};
+      const look = () => {
+        const text = document.querySelector('.toast.on')?.textContent;
+        if (text && stuck) (told[text] ??= [performance.now(), 0])[1] = performance.now();
+        real(look);
+      };
+      real(look);
+    });
     const old = await scene.page(newer);
-    await old.waitForFunction(() => /yeni sürümü/.test(document.querySelector('.toast.on')?.textContent ?? ''), null, { timeout: 4000 });
+    await old.waitForFunction(() => Object.entries(told).some(([text, [from, to]]) => /yeni sürümü/.test(text) && to - from > 2000), null, { timeout: 15_000 });
     await tap(old.locator('.card').first());
     await tapLot(old, 7);
     await tap(old.locator('.panel .main'));
@@ -1012,6 +1219,41 @@ const SCENES = {
     scene.check(true, 'gazete, gece ve satış da en büyük yazıda taşmıyor');
   },
 
+  async erisim(scene) {
+    const page = await scene.page(await scene.context([360, 640]), { save: 'dolu' });
+    await page.waitForSelector('[role="tablist"]');
+    const at = () => page.evaluate(() => [document.activeElement.dataset.tab, document.querySelector('[data-tab][aria-selected="true"]').dataset.tab, [...document.querySelectorAll('[data-tab]')].filter((el) => el.tabIndex === 0).length].join());
+    await page.locator('[data-tab][aria-selected="true"]').focus();
+    const seen = [await at()];
+    for (const key of ['ArrowRight', 'End', 'ArrowRight', 'ArrowLeft', 'Home']) {
+      await page.keyboard.press(key);
+      seen.push(await at());
+    }
+    scene.check(seen.join(' ') === 'next,next,1 atlas,atlas,1 masters,masters,1 next,next,1 masters,masters,1 next,next,1', `sekmelerde oklar, Home ve End odağı ve seçimi taşıyor, tek Tab durağı (${seen.join(' ')})`);
+
+    await reopen(page, 'el', {});
+    const good = () => page.evaluate(() => [document.documentElement.dataset.palette, getComputedStyle(document.querySelector('.cash')).color].join(' '));
+    const before = await good();
+    await tap(page.locator('.round'));
+    const nameless = await page.$$eval('.pickone', (all) => all.filter((set) => !set.querySelector('legend')?.textContent.trim() || set.querySelectorAll('[aria-pressed="true"]').length !== 1).length);
+    scene.check(!nameless && (await page.locator('.pickone').count()) >= 6, 'menüdeki her seçenek kümesinin adı ve tek seçilisi var');
+    await tap(page.locator('[data-choice="palette"] button').last());
+    await tap(page.locator('.sheet .main'));
+    const after = await good();
+    scene.check(before.startsWith('0 ') && after.startsWith('1 ') && before !== after, `palet renkleri değiştiriyor (${before} → ${after})`);
+    for (let n = 0; n < 3; n++) {
+      await tap(page.locator('.card').nth(n));
+      await tapLot(page, Number(await page.locator('[data-lot][data-mark]').first().getAttribute('data-lot')));
+      await scene.shot(page, `palet-${n}`);
+      await tap(page.locator('.panel .buttons button').first());
+    }
+    await page.reload();
+    await opened(page);
+    scene.check((await good()) === after, 'yenileyince de');
+    await reopen(page, 'satis', { palette: true });
+    await scene.shot(page, 'palet-satis');
+  },
+
   async yatik(scene) {
     const page = await scene.page(await scene.context([740, 360]), { save: 'el' });
     await audit(scene, page, 'yatık, el');
@@ -1202,6 +1444,22 @@ const SCENES = {
     await openLeague(phone, '.ranks [data-me]');
     await audit(scene, phone, 'küçük telefonda lig');
     await scene.shot(phone, 'kucuk');
+    // Aynı ekran üç dilde, en büyük yazıyla: grup, özel lig, hesap.
+    for (const code of ['tr', 'en', 'de']) {
+      await phone.evaluate(([key, lang]) => {
+        const all = JSON.parse(localStorage.getItem(key));
+        localStorage.setItem(key, JSON.stringify({ ...all, settings: { ...all.settings, lang, text: 2 } }));
+      }, [KEY, code]);
+      await phone.reload();
+      await opened(phone);
+      await openLeague(phone, '.ranks [data-me]');
+      await audit(scene, phone, `lig, ${code}`);
+      for (const fold of await phone.locator('.fold summary').all()) await tap(fold);
+      await audit(scene, phone, `lig, ${code}, açık`);
+      const wrong = (await misread(phone, code)).filter((line) => !/Mahalle|Ayşe|Bora/.test(line));
+      scene.check(!wrong.length, `lig ekranı da ${code}${wrong.length ? `: ${wrong.join(' | ')}` : ''}`);
+      await scene.shot(phone, `kucuk-${code}`);
+    }
     await own.stop();
     league.stop();
   },
@@ -1260,6 +1518,138 @@ const SCENES = {
     scene.check(!/v2\/sync|v1\/leagues/.test(code), 'lig sunucusunun yolları pakette yok');
   },
 
+  /** Telefon kabuğu: Capacitor'ın köprüsü sahte, eklentilerin kendisi gerçek. */
+  async kabuk(scene) {
+    const own = await serve(SHELL_DIST);
+    scene.base = own.url;
+    const phone = await nativePhone(scene, { platform: 'android' });
+    const page = await scene.page(phone.context);
+    // Geri tuşu: menüyü kapatıyor, seçili kartı bırakıyor, boş ekranda uygulamayı küçültüyor.
+    await tap(page.locator('.round'));
+    await page.waitForSelector('.sheet');
+    await phone.back(page);
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await tap(page.locator('.card').first());
+    await phone.back(page);
+    await page.waitForSelector('.card[aria-pressed="true"]', { state: 'detached' });
+    scene.check(!phone.calls('App.minimizeApp').length, 'geri tuşu önce menüyü, sonra seçili kartı kapatıyor');
+    await phone.back(page);
+    await phone.until('App.minimizeApp', 1);
+    scene.check(true, 'boş ekranda uygulama arka plana geçiyor');
+    // CI'ın emülatörde ve simülatörde beklediği işaret (apps/lite2-app/ci).
+    const sign = page.waitForEvent('console', (message) => message.text() === 'lite2:hazır tr');
+    await reopen(page, 'gazete', {});
+    await sign;
+    scene.check(true, 'ilk kareden sonra "lite2:hazır" işareti');
+    await phone.back(page);
+    await phone.until('App.minimizeApp', 2);
+    scene.check((await page.locator('[data-news]').count()) === 3, 'kapatılamayan sayfada (gazete) da: gazete duruyor');
+
+    // Depo silinince holding yedekten geliyor.
+    await reopen(page, 'dolu', {});
+    await page.waitForSelector('[data-tab]');
+    const holding = JSON.parse(await saved(page)).holding;
+    await phone.state(page, false);
+    await phone.until('Preferences.set', 1);
+    await page.waitForFunction(() => true);
+    await phone.kept((text) => JSON.parse(text).holding.cities.length === holding.cities.length);
+    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => { Storage.prototype.setItem = () => undefined; });
+    await page.reload();
+    await opened(page);
+    await page.waitForSelector('[data-tab]');
+    scene.check(JSON.parse(await saved(page)).holding.capital === holding.capital, `silinen depo yedekten geldi (${holding.cities.length} şehir, ${holding.capital} sermaye)`);
+    scene.check(!(await page.evaluate(() => navigator.serviceWorker?.getRegistrations().then((all) => all.length))), 'hizmet çalışanı kurulmuyor');
+
+    // Bildirim: bir kez soruluyor; kurulan ayrılırken, silinen dönünce.
+    await page.waitForSelector('[data-ask="notices"]');
+    await audit(scene, page, 'bildirim sorusu');
+    await scene.shot(page, 'bildirim-sorusu');
+    await tap(page.locator('[data-ask="notices"] button').first());
+    await page.waitForSelector('[data-ask="notices"]', { state: 'detached' });
+    await phone.state(page, false);
+    await phone.until('LocalNotifications.schedule', 1);
+    for (let n = 0; n < 20 && !phone.scheduled.length; n++) await new Promise((done) => setTimeout(done, 100));
+    scene.check(phone.scheduled.length > 0, 'uygulama arka plandayken kurulabiliyor (tam saat istemiyor)');
+    const [notice] = phone.scheduled;
+    scene.check(notice.schedule.allowWhileIdle === true, 'uyuyan telefonda da geliyor');
+    phone.shown = [1];
+    scene.check(phone.scheduled.length === 1 && notice.id === 1 && /sermaye seni bekliyor/.test(notice.body) && Date.parse(notice.schedule.at) > Date.now(), `izin verince ayrılırken bir bildirim kuruluyor (${notice.title}: ${notice.body})`);
+    await phone.state(page, true);
+    await phone.empty();
+    scene.check(true, 'dönünce kurulu olan da ekranda duran da siliniyor');
+    await tap(page.locator('.sheet .foot button'));
+    await tap(page.locator('[data-choice="notices"] button').first());
+    await phone.state(page, false);
+    const before = phone.calls('LocalNotifications.schedule').length;
+    await new Promise((done) => setTimeout(done, 400));
+    scene.check(phone.calls('LocalNotifications.schedule').length === before && !phone.scheduled.length, 'menüden kapatınca kurulmuyor');
+
+    const strict = await nativePhone(scene, { platform: 'android', grant: false });
+    const denied = await scene.page(strict.context, { save: 'dolu' });
+    await tap(denied.locator('[data-ask="notices"] button').first());
+    await denied.waitForSelector('[data-ask="notices"]', { state: 'detached' });
+    await tap(denied.locator('.sheet .foot button'));
+    const setting = denied.locator('[data-choice="notices"]');
+    await denied.locator('.sheet [role="status"]', { hasText: 'ayarlarından izin ver' }).waitFor();
+    const off = async () => (await setting.locator('button').first().getAttribute('aria-pressed')) === 'true';
+    scene.check(await off(), 'izin verilmezse ayar kapalı, menü nedenini yazıyor');
+    await audit(scene, denied, 'izin yok');
+    await scene.shot(denied, 'izin-yok');
+    await tap(setting.locator('button').last());
+    await strict.until('LocalNotifications.requestPermissions', 2);
+    scene.check(await off(), 'açmaya çalışınca da kapalı kalıyor');
+    // Telefonun ayarlarından izin verince açılıyor; sonra oradan kapatılırsa menü de kapalı gösteriyor.
+    strict.permission = 'granted';
+    strict.grant = true;
+    await tap(setting.locator('button').last());
+    await denied.waitForFunction(() => document.querySelector('[data-choice="notices"] button:last-child').getAttribute('aria-pressed') === 'true');
+    strict.permission = 'denied';
+    await tap(denied.locator('.sheet .main').last());
+    await tap(denied.locator('.sheet .foot button'));
+    await denied.waitForFunction(() => document.querySelector('[data-choice="notices"] button').getAttribute('aria-pressed') === 'true');
+    scene.check(true, 'izin telefonun ayarlarından geri alınınca menü kapalı gösteriyor');
+
+    // Soru ve ayarın yazısı üç dilde, 360 px'te en büyük yazıyla sığıyor.
+    const narrow = await nativePhone(scene, { platform: 'android', permission: 'denied', size: [360, 740] });
+    const thin = await scene.page(narrow.context);
+    const wrong = [];
+    for (const code of ['tr', 'en', 'de']) {
+      await reopen(thin, 'dolu', { lang: code, text: 2 });
+      const look = async (tag) => wrong.push(...(await flaws(thin)).map((flaw) => `${code} ${tag}: ${flaw}`), ...(await misread(thin, code)).map((line) => `${code} ${tag}: ${line}`));
+      await thin.waitForSelector('[data-ask="notices"]');
+      await look('soru');
+      await scene.shot(thin, `soru-${code}`);
+      await tap(thin.locator('.sheet .foot button'));
+      await thin.locator('.sheet [role="status"]').scrollIntoViewIfNeeded();
+      await look('ayar');
+      await scene.shot(thin, `ayar-${code}`);
+    }
+    if (wrong.length) throw new Error(wrong.join('; '));
+    scene.check(true, 'soru ve ayar üç dilde, 360 px ve en büyük yazıyla sığıyor');
+
+    // iPhone'da titreşim Haptics'ten.
+    const iphone = await nativePhone(scene, { platform: 'ios' });
+    const small = await scene.page(iphone.context);
+    await tap(small.locator('.card').first());
+    await tapLot(small, 7);
+    await tap(small.locator('.panel .main'));
+    await iphone.until('Haptics.impact', 1);
+    await tap(small.locator('.round'));
+    scene.check((await small.locator('[data-choice="buzz"]').count()) === 1, 'iPhone: kurunca titriyor, menüde titreşim ayarı var');
+
+    const web = readdirSync(join(DIST, 'assets')).filter((file) => file.endsWith('.js')).map((file) => readFileSync(join(DIST, 'assets', file), 'utf8')).join('');
+    scene.check(!/apacitor|minimizeApp|LocalNotifications/.test(web), 'web yapımında kabuğun kodu yok');
+    await own.stop();
+  },
+
+  async 'kabuk-yok'(scene) {
+    const page = await scene.page(await scene.context([390, 844]), { save: 'dolu' });
+    const asked = await page.locator('[data-ask="notices"]').count();
+    await tap(page.locator('.sheet .foot button'));
+    scene.check(!asked && !(await page.locator('[data-choice="notices"]').count()), "web'de bildirim sorusu ve ayarı yok");
+  },
+
   async 'webgl-yok'(scene) {
     const context = await scene.context([390, 844]);
     await context.addInitScript(() => {
@@ -1272,6 +1662,47 @@ const SCENES = {
     await page.waitForFunction(() => /tarayıcı|3B|grafik/i.test(document.querySelector('.splash p')?.textContent ?? ''));
     await scene.shot(page, 'mesaj');
     scene.check(true, `WebGL yoksa: "${await page.locator('.splash p').textContent()}"`);
+  },
+
+  /** Şehir, yükleme ekranı bir kez çizildikten sonra kuruluyor: ağır açılışta boş ekran yok, eski Android WebView'ünde şehir kayıp değil. */
+  async 'acilis-ekrani'(scene) {
+    const context = await scene.context([390, 844]);
+    await context.addInitScript(() => {
+      let shown = 0;
+      const look = () => {
+        if (document.querySelector('.splash')) shown += 1;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+      const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+        if (/webgl/.test(kind)) window.before ??= shown;
+        return real.call(this, kind, ...rest);
+      };
+    });
+    const page = await scene.page(context);
+    const before = await page.evaluate(() => window.before);
+    scene.check(before >= 2, `şehirden önce yükleme ekranı çizildi (${before} kare)`);
+  },
+
+  /**
+   * Bazı ekran kartları gölgenin karşılaştırmasını yapmıyor (iPhone simülatörü): hepsi
+   * "gölgede" dönüyor. Oyun bunu açılışta anlayıp gölgeyi kendisi karşılaştırıyor.
+   */
+  async golge(scene) {
+    const context = await scene.context([390, 844]);
+    await context.addInitScript(() => {
+      const real = WebGL2RenderingContext.prototype.texParameteri;
+      WebGL2RenderingContext.prototype.texParameteri = function (target, name, value) {
+        return real.call(this, target, name, name === this.TEXTURE_COMPARE_FUNC ? this.NEVER : value);
+      };
+    });
+    const page = await scene.page(context, { save: 'el' });
+    await settled(page);
+    await still(page);
+    await scene.shot(page, 'karsilastirma-yok');
+    const seen = look(await page.screenshot());
+    scene.check(seen.scene && seen.light, 'gölge karşılaştırması çalışmayan ekran kartında şehir aydınlık');
   },
 
   async baglam(scene) {
@@ -1295,9 +1726,9 @@ const SCENES = {
 // ------------------------------------------------------------------ koşu
 const started = Date.now();
 mkdirSync(SHOTS, { recursive: true });
-const build = (dir, league = '') =>
-  promisify(execFile)('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_LITE2_LEAGUE: league } });
-await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, '/lig')]);
+const build = (dir, set = {}) =>
+  promisify(execFile)('pnpm', ['--filter', '@capital/lite2-web', 'exec', 'vite', 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: ROOT, env: { ...process.env, VITE_LITE2_LEAGUE: '', VITE_LITE2_SHELL: '', ...set } });
+await Promise.all([process.env.DIST || build(DIST), process.env.LEAGUE_DIST || build(LEAGUE_DIST, { VITE_LITE2_LEAGUE: '/lig' }), process.env.SHELL_DIST || build(SHELL_DIST, { VITE_LITE2_SHELL: '1' })]);
 execFileSync('node', ['tools/run-node-script.mjs', 'apps/lite2-web/test/saves.ts', temp], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 const site = await serve();
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

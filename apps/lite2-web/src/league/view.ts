@@ -1,12 +1,10 @@
 /** Lig sayfasının ne gösterdiği: durumdan yazı ve düğme. Ekranı bilmiyor (test/league.test.ts). */
 import { WEEK } from '@capital/lite2-model';
 import type { Run } from '../link';
-import { until } from '../text/format';
-import { tr } from '../text/tr';
+import { until, tr } from '../text';
 import type { Fail } from './api';
 import type { State } from './sync';
 
-const T = tr.league;
 const HOUR = 3_600_000;
 
 /** Sunucunun ad kuralı (`cleanName`). */
@@ -35,33 +33,33 @@ export interface View {
 export function leagueView(state: State, me: Me, now: number): View {
   const { league, trouble, lost } = state;
   const card = !!league;
-  const view = (stage: View['stage'], lines: string[], button: Button, seen = card): View => ({ stage, lines: lost ? [T.lost[lost], ...lines] : lines, button, card: seen });
-  if (me.sold < WEEK.unlock) return view('locked', [T.locked, T.lockedLeft(WEEK.unlock - me.sold)], null, false);
+  const view = (stage: View['stage'], lines: string[], button: Button, seen = card): View => ({ stage, lines: lost ? [tr.league.lost[lost], ...lines] : lines, button, card: seen });
+  if (me.sold < WEEK.unlock) return view('locked', [tr.league.locked, tr.league.lockedLeft(WEEK.unlock - me.sold)], null, false);
   // Başlamış hak ağ istemiyor.
-  if (me.run && !me.over) return view('playing', [T.runs(until(me.run.ends, now))], 'resume');
+  if (me.run && !me.over) return view('playing', [tr.league.runs(until(me.run.ends, now))], 'resume');
   if (me.run && !me.run.sent) return { stage: 'unsent', ...saleView(state, me.run, now), card: false };
-  if (trouble === 'client') return view('client', [T.client], 'reload', false);
-  if (trouble === 'server') return view('server', [T.server], 'retry', false);
-  if (!me.name) return view('name', [T.same, T.once], null, false);
-  if (!league) return state.busy && !trouble ? view('wait', [T.loading], null) : view('offline', [T.offline], 'retry');
-  if (trouble) return view('offline', [T.offline], 'retry');
+  if (trouble === 'client') return view('client', [tr.league.client], 'reload', false);
+  if (trouble === 'server') return view('server', [tr.league.server], 'retry', false);
+  if (!me.name) return view('name', [tr.league.same, tr.league.once], null, false);
+  if (!league) return state.busy && !trouble ? view('wait', [tr.league.loading], null) : view('offline', [tr.league.offline], 'retry');
+  if (trouble) return view('offline', [tr.league.offline], 'retry');
   // Sayfa açıkken gün döndüyse eldeki tablo dünün.
-  if (league.today === 'done' && now < league.dayEndsAt) return view('done', [T.done(Math.max(1, Math.ceil((league.dayEndsAt - now) / HOUR)))], null);
-  return view('ready', [league.today === 'open' && !me.run ? T.elsewhere : T.same, T.once], 'play');
+  if (league.today === 'done' && now < league.dayEndsAt) return view('done', [tr.league.done(Math.max(1, Math.ceil((league.dayEndsAt - now) / HOUR)))], null);
+  return view('ready', [league.today === 'open' && !me.run ? tr.league.elsewhere : tr.league.same, tr.league.once], 'play');
 }
 
 /** Bitmiş hakkın sonucu daha sunucuda değil. */
 export function saleView({ busy, trouble }: State, run: Run, now: number): { lines: string[]; button: Button } {
-  if (trouble === 'client') return { lines: [T.client], button: 'reload' };
-  if (trouble === 'server') return { lines: [T.server], button: 'retry' };
-  if (trouble && !busy) return { lines: [now < run.ends ? T.unsent(until(run.ends, now)) : T.late], button: 'retry' };
-  return { lines: [T.sending], button: null };
+  if (trouble === 'client') return { lines: [tr.league.client], button: 'reload' };
+  if (trouble === 'server') return { lines: [tr.league.server], button: 'retry' };
+  if (trouble && !busy) return { lines: [now < run.ends ? tr.league.unsent(until(run.ends, now)) : tr.league.late], button: 'retry' };
+  return { lines: [tr.league.sending], button: null };
 }
 
 /** İşlemin neden olmadığı, oyuncunun dilinde. */
 export function failText({ kind, code }: Fail): string {
-  if (kind !== 'refused') return T.fail[kind];
-  return Object.hasOwn(T.fail.refused, code) ? T.fail.refused[code as keyof typeof T.fail.refused] : T.fail.other;
+  if (kind !== 'refused') return tr.league.fail[kind];
+  return Object.hasOwn(tr.league.fail.refused, code) ? tr.league.fail.refused[code as keyof typeof tr.league.fail.refused] : tr.league.fail.other;
 }
 
 /** Kalabalık tabloda baştakiler ve oyuncunun çevresi; null atlanan yer. */

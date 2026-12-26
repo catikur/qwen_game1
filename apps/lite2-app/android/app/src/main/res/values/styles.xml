@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+      Oyunun kendisi açık renk: telefon koyu temadayken de çubukların yazısı
+      koyu, zemini gök. Eski WebView'larda çubukların altı bu zeminle doluyor.
+    -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:windowBackground">@color/sky</item>
+    </style>
+    <!-- Capacitor'ın köprüsü açılıştan sonra buna geçiyor. -->
+    <style name="AppTheme.NoActionBar" />
+    <!-- Açılış: gök ve simgedeki fırın. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/sky</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+    </style>
+</resources>

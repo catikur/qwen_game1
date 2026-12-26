@@ -1,12 +1,13 @@
 /** Sayfalar: sabah gazetesi, gece planı, uzmanlık, satış, menü. Şehirler arası `Holding`de. */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { BUILDINGS, dealPreview, dividend, idlePlan, own, paperOdds, result, rivalRate, saleCapital, sizeOf, specPreview, specsOf, stepGain, supplyOf, type Game, type Move } from '@capital/lite2-model';
 import { Coin, Star } from './icons';
 import { lesson } from './lesson';
+import { NoticeSetting } from './Bell';
 import type { Session, Settings } from './session';
+import type { Shell } from './shell';
 import { canBuzz } from './sound';
-import { count, money, signed } from './text/format';
-import { tr } from './text/tr';
+import { LANGS, LANG_NAMES, count, lang, money, signed, tr } from './text';
 
 export function Sheet({ title, aside, tone = '', children, onClose }: { title: string; aside?: string; tone?: string; children: ReactNode; onClose?: () => void }) {
   const box = useRef<HTMLDivElement>(null);
@@ -19,9 +20,15 @@ export function Sheet({ title, aside, tone = '', children, onClose }: { title: s
   useEffect(() => {
     if (document.activeElement === document.body) box.current?.focus({ preventScroll: true });
   });
+  /** Kapanan sayfa tuşu yutuyor: telefonun geri tuşu kapanıp kapanmadığını bundan anlıyor (main.tsx). */
+  const escape = (e: KeyboardEvent): void => {
+    if (e.key !== 'Escape' || !onClose) return;
+    e.preventDefault();
+    onClose();
+  };
   return (
     <div className={`veil ${tone}`} onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={(e) => e.key === 'Escape' && onClose?.()}>
+      <div ref={box} className="sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={escape}>
         <h1>{title}{aside && <small>{aside}</small>}</h1>
         {children}
       </div>
@@ -144,11 +151,12 @@ export function Sale({ g, onNext }: { g: Game; onNext: () => void }) {
   );
 }
 
-function Choice<T extends number>({ label, options, value, onPick }: { label: string; options: readonly string[]; value: T; onPick: (value: T) => void }) {
+/** `langs`: seçeneklerin kendi dili (ekran okuyucu doğru okusun). */
+export function Choice<T extends number>({ id, label, options, langs, value, onPick }: { id: string; label: string; options: readonly string[]; langs?: readonly string[]; value: T; onPick: (value: T) => void }) {
   return (
-    <fieldset className="pickone">
+    <fieldset className="pickone" data-choice={id}>
       <legend>{label}</legend>
-      <div>{options.map((name, n) => <button key={name} aria-pressed={value === n} onClick={() => onPick(n as T)}>{name}</button>)}</div>
+      <div>{options.map((name, n) => <button key={name} lang={langs?.[n]} aria-pressed={value === n} onClick={() => onPick(n as T)}>{name}</button>)}</div>
     </fieldset>
   );
 }
@@ -169,7 +177,7 @@ export function Lesson({ text, onAsk, onSkip }: { text: string; onAsk: () => voi
 }
 
 /** `onBring`: lig varken, hiç satışı olmayan cihaza oyunu öbüründen getirmek. */
-export function Menu({ session, onClose, onSet, onAsk, onHolding, onBring }: { session: Session; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void; onBring?: () => void }) {
+export function Menu({ session, bell, onClose, onSet, onAsk, onHolding, onBring }: { session: Session; bell?: Shell['notices'] | undefined; onClose: () => void; onSet: (patch: Partial<Settings>) => void; onAsk: () => void; onHolding: () => void; onBring?: () => void }) {
   const [sure, setSure] = useState<'restart' | 'skip' | null>(null);
   const ask = (what: 'restart' | 'skip') => (): void => {
     onAsk();
@@ -194,10 +202,13 @@ export function Menu({ session, onClose, onSet, onAsk, onHolding, onBring }: { s
         </ul>
       )}
       {session.trouble && <p className="soft">{tr.trouble[session.trouble]}</p>}
-      <Choice label={tr.sound} options={tr.soundLevels} value={settings.sound} onPick={(sound) => onSet({ sound })} />
-      <Choice label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
-      <Choice label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
-      {canBuzz() && <Choice label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
+      <Choice id="sound" label={tr.sound} options={tr.soundLevels} value={settings.sound} onPick={(sound) => onSet({ sound })} />
+      <Choice id="lang" label={tr.language} options={LANGS.map((one) => LANG_NAMES[one])} langs={LANGS} value={LANGS.indexOf(lang())} onPick={(n) => onSet({ lang: LANGS[n] })} />
+      <Choice id="text" label={tr.textSize} options={tr.textSizes} value={settings.text} onPick={(text) => onSet({ text })} />
+      <Choice id="palette" label={tr.palette} options={[tr.off, tr.on]} value={settings.palette ? 1 : 0} onPick={(on) => onSet({ palette: on === 1 })} />
+      <Choice id="calm" label={tr.calm} options={[tr.off, tr.on]} value={settings.calm ? 1 : 0} onPick={(on) => onSet({ calm: on === 1 })} />
+      {canBuzz() && <Choice id="buzz" label={tr.buzz} options={[tr.off, tr.on]} value={settings.buzz ? 1 : 0} onPick={(on) => onSet({ buzz: on === 1 })} />}
+      {bell && <NoticeSetting bell={bell} value={settings.notices} onSet={onSet} />}
       <div className="buttons stack">
         {race && <button data-league="" onClick={leave(() => session.sit('holding'))}>{tr.league.back}</button>}
         {onBring && !session.sold.length && <button data-bring="" onClick={leave(onBring)}>{tr.league.bring}</button>}

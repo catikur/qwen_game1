@@ -12,18 +12,18 @@ import { lesson } from './lesson';
 import { NOTHING, askSpec, ghostOf, marks as marksOf, solid, tapCard, tapTile, whyNot, type Pick, type Refusal } from './pick';
 import { Quiet } from './quiet';
 import { createStage, type Stage } from './scene/stage';
+import type { Shell } from './shell';
 import type { Session } from './session';
 import { rivalLine, show, type Host } from './show';
 import { buzz, play as playSound, unlock, type Sound } from './sound';
-import { money, signed } from './text/format';
-import { tr } from './text/tr';
+import { money, signed, tr } from './text';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const beside = matchMedia('(orientation: landscape) and (max-height: 560px)');
 /** Parmak kartın üstünü örtüyor: sürüklenen kart parmağın bu kadar yukarısındaki arsaya bakıyor. */
 const LIFT = 58;
 
-export function App({ session, league }: { session: Session; league: Kit | null }) {
+export function App({ session, league, bell }: { session: Session; league: Kit | null; bell?: Shell['notices'] | undefined }) {
   useSyncExternalStore(session.subscribe, () => session.stamp);
   const { game, settings, trouble } = session;
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -71,7 +71,11 @@ export function App({ session, league }: { session: Session; league: Kit | null 
   const say = useCallback((text: string) => {
     setToast(text);
     clearTimeout(hush.current);
-    hush.current = window.setTimeout(() => setToast(''), 1400 + text.length * 45);
+    // Süre yazı ekrana çizilince başlıyor: ağır açılışta oyuncu onu hiç görmüyordu.
+    requestAnimationFrame(() => {
+      clearTimeout(hush.current);
+      hush.current = window.setTimeout(() => setToast(''), 1400 + text.length * 45);
+    });
   }, []);
   const float = useCallback((tile: number, text: string) => {
     if (!stage || !layer.current) return;
@@ -85,27 +89,33 @@ export function App({ session, league }: { session: Session; league: Kit | null 
   }, [stage]);
 
   // ---------------------------------------------------------------- sahne
+  // Önce yükleme ekranı bir kez çiziliyor: resimler hazırlanırken ekran boş kalmıyor. Eski Android WebView'ü (113)
+  // de ilk çiziminden önce kurulan sahneyi hiç göstermiyordu.
   useLayoutEffect(() => {
-    let made: Stage;
-    try {
-      made = createStage(canvas.current!, calm);
-    } catch {
-      setBroken('none');
-      return;
-    }
-    setFaces(made.portraits());
-    setStage(made);
     const el = canvas.current!;
-    // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
-    Object.assign(el, { stats: made.stats });
+    let made: Stage | null = null;
     const lost = (): void => setBroken('lost');
     const back = (): void => setBroken(null);
-    el.addEventListener('webglcontextlost', lost);
-    el.addEventListener('webglcontextrestored', back);
+    const open = (): void => {
+      try {
+        made = createStage(el, calm);
+      } catch {
+        setBroken('none');
+        return;
+      }
+      setFaces(made.portraits());
+      setStage(made);
+      // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
+      Object.assign(el, { stats: made.stats });
+      el.addEventListener('webglcontextlost', lost);
+      el.addEventListener('webglcontextrestored', back);
+    };
+    let frame = requestAnimationFrame(() => (frame = requestAnimationFrame(open)));
     return () => {
+      cancelAnimationFrame(frame);
       el.removeEventListener('webglcontextlost', lost);
       el.removeEventListener('webglcontextrestored', back);
-      made.dispose();
+      made?.dispose();
     };
   }, [calm]);
 
@@ -172,7 +182,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
 
   // ---------------------------------------------------------------- işaretler
   const paused = busy || !view || menu;
-  const taught = useMemo(() => (view && !busy ? lesson(view) : null), [view, busy]);
+  const taught = useMemo(() => (view && !busy ? lesson(view) : null), [view, busy, settings.lang]);
   const list = useMemo(() => (view && !busy ? marksOf(view, pick) : []), [view, pick, busy]);
   useLayoutEffect(() => {
     if (!stage || !view) return;
@@ -185,14 +195,16 @@ export function App({ session, league }: { session: Session; league: Kit | null 
     const root = document.documentElement;
     root.dataset.text = String(settings.text);
     root.dataset.calm = String(calm());
-  }, [settings, calm]);
+    root.dataset.palette = settings.palette ? '1' : '0';
+    stage?.palette(settings.palette);
+  }, [settings, calm, stage]);
   useEffect(() => {
     document.documentElement.dataset.light = view ? lightOf(view) : 'morning';
   }, [view]);
 
   useEffect(() => {
-    if (trouble) say(tr.trouble[trouble]);
-  }, [trouble, say]);
+    if (trouble && stage) say(tr.trouble[trouble]);
+  }, [trouble, say, stage]);
 
   // ---------------------------------------------------------------- hamle
   const host = useMemo<Host>(() => ({ say, float, sound, count: (ms) => setCash({ value: drawn.current?.cash ?? 0, ms: calm() ? 0 : ms }) }), [say, float, sound, calm]);
@@ -341,7 +353,9 @@ export function App({ session, league }: { session: Session; league: Kit | null 
 
   useEffect(() => {
     const key = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape' && !menu) setPick(NOTHING);
+      if (e.key !== 'Escape' || menu) return;
+      if (pick !== NOTHING) e.preventDefault();
+      setPick(NOTHING);
     };
     addEventListener('keydown', key);
     addEventListener('pointerdown', unlock, { capture: true });
@@ -351,7 +365,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
       removeEventListener('pointerdown', unlock, { capture: true });
       removeEventListener('keydown', unlock, { capture: true });
     };
-  }, [menu]);
+  }, [menu, pick]);
 
   // ---------------------------------------------------------------- yeni panelin sakin anı (quiet.ts)
   const [quiet] = useState(() => new Quiet());
@@ -396,7 +410,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
   /** Dönüş olayı holdingin; haftanın şehrindeyken bekliyor. */
   const event = session.seat === 'holding' && holding.event;
   const desk = (inCity: boolean): ReactNode => (
-    <HoldingPage session={session} faces={faces} inCity={inCity} league={league} door={door} onClose={() => (setOffice(false), setDoor(null))} onMenu={() => setMenu(true)} onNew={asked} sound={sound} say={say} onStale={stale} />
+    <HoldingPage session={session} bell={bell} faces={faces} inCity={inCity} league={league} door={door} onClose={() => (setOffice(false), setDoor(null))} onMenu={() => setMenu(true)} onNew={asked} sound={sound} say={say} onStale={stale} />
   );
   const page =
     !ready || (!view && game) ? null
@@ -440,7 +454,7 @@ export function App({ session, league }: { session: Session; league: Kit | null 
         </div>
       )}
       {page && <div inert={menu}>{page}</div>}
-      {menu && <Menu session={session} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} onBring={league ? () => setBring(true) : undefined} />}
+      {menu && <Menu session={session} bell={bell} onClose={() => setMenu(false)} onSet={(patch) => session.set(patch)} onAsk={asked} onHolding={() => setOffice(true)} onBring={league ? () => setBring(true) : undefined} />}
       {drag && <div className={drag.bad ? 'drag bad' : 'drag'} style={{ transform: `translate(${drag.x}px, ${drag.y}px) translate(-50%, -230%)` }}>{drag.text}</div>}
       <div className={toast ? 'toast on' : 'toast'} role="status">{toast}</div>
       {!stage && <div className="splash"><h1>{tr.title}</h1><p>{broken === 'none' ? tr.noScene : tr.loading}</p></div>}

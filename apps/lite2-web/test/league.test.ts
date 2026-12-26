@@ -13,8 +13,7 @@ import { RunSale } from '../src/league/RunSale';
 import { NAME, failText, leagueView, saleView, shown, type Me, type View } from '../src/league/view';
 import type { League as Table, State } from '../src/league/sync';
 import { Menu } from '../src/Sheets';
-import { count, money, until } from '../src/text/format';
-import { tr } from '../src/text/tr';
+import { count, money, until, tr } from '../src/text';
 import { HOUR } from './fake';
 import { DAY, Device, NOW, Net, at } from './server';
 

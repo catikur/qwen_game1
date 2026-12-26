@@ -39,6 +39,7 @@ import {
   type Setup,
   type Sold,
 } from '@capital/lite2-model';
+import { LANGS, type Lang } from './text/format';
 import { batchId, fitting, readLink, readRun, type Link, type Run } from './link';
 
 export interface Disk {
@@ -54,6 +55,12 @@ export interface Settings {
   calm: boolean;
   /** Titreşim; yalnız titreyebilen cihazın menüsünde. */
   buzz: boolean;
+  /** Renk körlüğüne uygun renkler. */
+  palette: boolean;
+  /** Bildirimler; yalnız telefon paketinde. null: daha sorulmadı. */
+  notices: boolean | null;
+  /** null: cihazın dili. */
+  lang: Lang | null;
 }
 /**
  * Kaydın sürümü. Eski sürüm, tanımadığı bir destenin kaydını bozuk sanıp
@@ -109,18 +116,22 @@ export type Trouble = 'disk' | 'newer';
 /** `day`: haftanın hakkının günü bitti. */
 export type Played = { ok: true; before: Game; after: Game } | { ok: false; reason: Refusal | 'stale' | 'day' };
 
-const DEFAULTS: Settings = { sound: 2, text: 0, calm: false, buzz: true };
+const DEFAULTS: Settings = { sound: 2, text: 0, calm: false, buzz: true, palette: false, notices: null, lang: null };
 
 const int = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
 const record = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
 
 function readSettings(x: unknown): Settings {
-  const { sound, text, calm, buzz } = record(x);
+  const { sound, text, calm, buzz, palette, notices, lang } = record(x);
   return {
     sound: int(sound, 0, 3) ? (sound as Settings['sound']) : DEFAULTS.sound,
     text: int(text, 0, 2) ? (text as Settings['text']) : DEFAULTS.text,
     calm: calm === true,
     buzz: buzz !== false,
+    palette: palette === true,
+    notices: typeof notices === 'boolean' ? notices : null,
+    // Ayarı olup dili olmayan kayıt Tur 129'dan önceki: Türkçe oynandı.
+    lang: lang === null || !x ? null : LANGS.find((one) => one === lang) ?? 'tr',
   };
 }
 

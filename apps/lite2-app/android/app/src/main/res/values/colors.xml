@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Oyunun göğü (apps/lite2-web/index.html, theme-color). -->
+    <color name="sky">#8FD0FF</color>
+</resources>

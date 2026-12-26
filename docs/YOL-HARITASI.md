@@ -1097,14 +1097,17 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
   - 6×6 büyükşehir; üç adayın büyüklüğü zorluk ve sermaye seçimi.
   - Tur 125'te satılmış şehirler haritaya giriyor, sermayeleri hazır.
 - **Tur 127 · Oyuncu denemesi.** Kullanıcı oynadı, 26 Aralık 2026'da devam dedi. Kod değişmedi.
-- **Tur 128 · Haftanın şehri ve sunucusu** — bu PR.
+- **Tur 128 · Haftanın şehri ve sunucusu** — #159.
   - Herkese aynı şehir; günde bir hak, en iyi satış sayılıyor. Otuz kişilik
     gruplar, dört bölüm, özel ligler.
   - Sunucu hamleleri aynı kurallarla oynatıyor; holding cihazlar arasında eşit.
   - 21 açılımdan sonra sermaye sıradaki şehre yardım alıyor.
   - Lig oyunculara Tur 130'a kadar kapalı; yerel sunucuyla uçtan uca sınanıyor.
-- Sırada (belgenin §9'u): 129 iPhone ve Android paketi, bildirimler, üç dil ·
-  130 geçiş ve Faz 16 raporu.
+- **Tur 129 · Lite 2 telefonda, üç dilde** — #160.
+  - iPhone ve Android paketi aynı koddan; CI'da derleniyor ve üç dilde açılıyor.
+  - Türkçe, İngilizce, Almanca; üç yerel bildirim; renk körlüğü paleti.
+  - Kaydın telefonda yedeği. Mağazaya gönderim yok.
+- Sırada (belgenin §9'u): 130 geçiş ve Faz 16 raporu.
 
 ## Her fazda sürecek işler
 

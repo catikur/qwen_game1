@@ -5,6 +5,7 @@
  */
 import {
   AmbientLight,
+  BasicShadowMap,
   CanvasTexture,
   Color,
   DirectionalLight,
@@ -28,10 +29,12 @@ import {
 import { BUILDING_IDS, SPECS, own, type BuildingId, type Color as Fashion, type FamilyId, type Game, type LandId, type Level, type ShopId, type Tile } from '@capital/lite2-model';
 import { flagsOf, offerAt, type Light } from '../cues';
 import type { Look, Mark } from '../pick';
+import { MARK_COLORS, type Shade } from './marks';
 import { night, skin } from './bake';
 import { FAMILY_COLOR, building, flagpole, offerSign, parcel, rivalBuilding, truck } from './buildings';
 import { HEIGHT, ground } from './ground';
 import { Clock } from './clock';
+import { comparesDepth } from './shadows';
 
 export interface Insets {
   top: number;
@@ -54,7 +57,6 @@ const LIGHT: Record<Light, { sky: string; earth: string; soft: number; sun: stri
   evening: { sky: '#f3d8f5', earth: '#c79aa8', soft: 1.95, sun: '#ffb688', power: 2.45, night: 0.75, low: '#ffcfae' },
   night: { sky: '#7488e6', earth: '#2a3566', soft: 1.35, sun: '#9db2ff', power: 0.9, night: 1.7, low: '#26356f' },
 };
-const MARK_COLOR: Record<Mark | 'glow' | 'bad', string> = { open: '#ffffff', grow: '#ffd23d', chosen: '#ffe45c', helps: '#19d873', hurts: '#ff5142', glow: '#ffd23d', bad: '#ff5142' };
 
 const PITCH = (45 * Math.PI) / 180;
 /** Şehre bakış açısı. Büyükşehirde daha düz: 360 px telefonda da arsa parmak boyunda kalıyor. */
@@ -84,7 +86,9 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = NeutralToneMapping;
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFShadowMap;
+  // Kendisi karşılaştırmayan kartta kenarı keskin gölge: şehir karanlıkta kalmasın.
+  renderer.shadowMap.type = comparesDepth(renderer.getContext() as WebGL2RenderingContext) ? PCFShadowMap : BasicShadowMap;
+  renderer.resetState();
   renderer.shadowMap.autoUpdate = false;
   const scene = new Scene();
   const fog = new Fog('#cfeeff', 1, 2);
@@ -280,7 +284,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   }
 
   // ------------------------------------------------------------ işaretler
-  const frameTexture = (() => {
+  const frameTexture = (dash: number[]) => {
     const c = document.createElement('canvas');
     c.width = c.height = 128;
     const x = c.getContext('2d')!;
@@ -288,14 +292,23 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     x.roundRect(9, 9, 110, 110, 22);
     x.strokeStyle = x.fillStyle = '#fff';
     x.lineWidth = 11;
+    x.setLineDash(dash);
     x.stroke();
     x.globalAlpha = 0.3;
     x.fill();
     return new CanvasTexture(c);
-  })();
+  };
+  /** Zararın çerçevesi kesik: rengi ayırmayan göz de görüyor. */
+  const FRAME = { whole: frameTexture([]), broken: frameTexture([30, 17]) };
   const flat = new PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
-  const paint = (color: string, opacity: number): MeshBasicMaterial => new MeshBasicMaterial({ map: frameTexture, color, transparent: true, opacity, depthWrite: false, toneMapped: false, fog: false });
-  const RING: Record<Mark, MeshBasicMaterial> = { open: paint(MARK_COLOR.open, 0.7), grow: paint(MARK_COLOR.grow, 1), chosen: paint(MARK_COLOR.chosen, 1), helps: paint(MARK_COLOR.helps, 1), hurts: paint(MARK_COLOR.hurts, 1) };
+  let shade: Record<Shade, string> = MARK_COLORS.plain;
+  const paint = (color: string, opacity: number, map = FRAME.whole): MeshBasicMaterial => new MeshBasicMaterial({ map, color, transparent: true, opacity, depthWrite: false, toneMapped: false, fog: false });
+  const RING: Record<Mark, MeshBasicMaterial> = { open: paint(shade.open, 0.7), grow: paint(shade.grow, 1), chosen: paint(shade.chosen, 1), helps: paint(shade.helps, 1), hurts: paint(shade.hurts, 1, FRAME.broken) };
+  function palette(safe: boolean): void {
+    shade = MARK_COLORS[safe ? 'safe' : 'plain'];
+    for (const [mark, material] of Object.entries(RING) as [Mark, MeshBasicMaterial][]) material.color.set(shade[mark]);
+    wake();
+  }
   const HINT = paint('#fff27a', 0.9);
   const rings = new Map<number, Mesh>();
   const hints: Mesh[] = [];
@@ -433,7 +446,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
   }
   function glow(tiles: number[], bad = false): void {
     for (const i of tiles) {
-      const material = paint(MARK_COLOR[bad ? 'bad' : 'glow'], 1);
+      const material = paint(shade[bad ? 'bad' : 'glow'], 1, bad ? FRAME.broken : FRAME.whole);
       const mesh = framed(i, material, 0.09);
       void tween(1000, (t) => {
         mesh.scale.setScalar(1 + t * 0.65);
@@ -619,6 +632,7 @@ export function createStage(canvas: HTMLCanvasElement, calm: () => boolean) {
     tile,
     light,
     marks,
+    palette,
     ghost,
     signs,
     roads,

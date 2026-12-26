@@ -1,4 +1,5 @@
 /** Lig: ayrı yüklenen parça. Yalnız sunucunun adresi verilmiş yapımda (`VITE_LITE2_LEAGUE`). */
+import { ACCOUNT } from '../keep';
 import type { Session } from '../session';
 import { Bring } from './Account';
 import { Api } from './api';
@@ -13,10 +14,7 @@ export interface Kit {
   Bring: typeof Bring;
 }
 
-/** Bugünkü Lite'ın hesabından (`cf-lite-…`) ayrı: iki oyun geçişe kadar yan yana. */
-export const ACCOUNT = 'cf-lite2-account';
-
-export function start(url: string, session: Session): Kit {
+export function start(url: string, session: Session, platform: Api['platform'] = 'web'): Kit {
   /** Disk yazmıyorsa hesap bu sayfa kapanana kadar bellekte. */
   let kept: { text: string | null } | null = null;
   const keys = {
@@ -38,7 +36,7 @@ export function start(url: string, session: Session): Kit {
     },
   };
   const timer = { set: (fn: () => void, ms: number) => setTimeout(fn, ms), clear: (id: unknown) => clearTimeout(id as number) };
-  const sync = new Sync(new Api(url, keys), session, Date.now, timer);
+  const sync = new Sync(new Api(url, keys, undefined, platform), session, Date.now, timer);
   const push = (): void => void sync.push();
   addEventListener('online', push);
   // Ayrılırken yarım şehir de gidiyor, dönünce öbür cihazda oynanan geliyor.

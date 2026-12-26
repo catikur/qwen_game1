@@ -18,7 +18,7 @@ export default defineConfig({
   base: './',
   plugins: [react(), league],
   // Lig sunucusunun adresi. Boşken lig pakete girmiyor (docs/LITE-2-TASARIMI.md §7: geçişe kadar kapalı).
-  define: { __LITE2_LEAGUE__: JSON.stringify(process.env.VITE_LITE2_LEAGUE ?? '') },
+  define: { __LITE2_LEAGUE__: JSON.stringify(process.env.VITE_LITE2_LEAGUE ?? ''), __LITE2_SHELL__: JSON.stringify(!!process.env.VITE_LITE2_SHELL) },
   server: { port: 5177, host: '127.0.0.1' },
   // three tek başına uyarı sınırını aşıyor; asıl bütçe (ilk açılış ≤ 500 KB gzip) tools/lite2-web-e2e.mjs'de.
   build: { target: 'es2022', outDir: 'dist', chunkSizeWarningLimit: 900 },
