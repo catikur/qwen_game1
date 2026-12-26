@@ -50,10 +50,12 @@ page() {
   node "$HERE/eval.mjs" 9333 "$1"
 }
 
-# "Açıldı" diyen emülatör bir süre daha kendi işini yapıyor: geç gelen ana ekran
-# oyunun önüne geçiyor ya da donup "yanıt vermiyor" kutusunu üstüne açıyor
-# (Tur 129'da on açılışta iki kez). Ana ekran gelene, işlemcinin çoğu art arda üç
-# kez boş olana kadar bekle. Kutular kapalı: donan uygulamayı sistem kapatıyor.
+# "Açıldı" diyen emülatör bir süre daha kendi işini yapıyor (Tur 129'da on
+# açılışta iki kez): geç gelen ana ekran oyunun önüne geçiyor ya da donup "yanıt
+# vermiyor" kutusunu üstüne açıyor, yenilenen Play Hizmetleri o an WebView'e yazı
+# tipi verdiği oyunu da kapatıyor. Hizmetler ve kutular kapalı; ana ekran gelene,
+# işlemcinin çoğu art arda üç kez boş olana kadar bekle.
+adb shell pm disable-user --user 0 com.google.android.gms
 adb shell settings put global hide_error_dialogs 1
 home() { adb shell dumpsys activity activities > "$LOG"; grep "ResumedActivity" "$LOG" | grep -qi "launcher"; }
 idle() {
