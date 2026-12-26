@@ -211,7 +211,7 @@ test('bozuk istekler: kaydı olmayan hesap başlangıç göndermeli; bozuk günl
   assert.deepEqual(await ask({ dolgu: 'x'.repeat(1_100_000) }), [413, 'body']);
   assert.equal(await rows(db, 'city_holdings'), 0);
   assert.equal((await call(db, NOW, 'POST', '/v2/sync', p.body())).status, 401);
-  assert.equal((await call(db, NOW, 'GET', '/v2/bilinmeyen', undefined, p.who)).status, 404);
+  assert.equal((await call(db, NOW, 'GET', `/v2/bilinmeyen?model=${MODEL}`, undefined, p.who)).status, 404);
   // Ana oyunun hesabı bu uçlara giremiyor.
   const capital = (await call(db, NOW, 'POST', '/v1/seed/players', { name: 'Kurucu' })).body as { id: string; token: string };
   assert.equal((await call(db, NOW, 'POST', '/v2/sync', p.body(), capital)).status, 403);

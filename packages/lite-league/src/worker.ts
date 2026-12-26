@@ -38,6 +38,6 @@ export default {
     return handle(request, d1(env.DB), Date.now(), options);
   },
   async scheduled(_event: unknown, env: Env): Promise<void> {
-    await cron(d1(env.DB), Date.now());
+    await cron(d1(env.DB), Date.now(), env.LITE2_LEAGUE === '1');
   },
 };

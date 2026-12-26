@@ -173,3 +173,9 @@ export async function takeLink(db: Db, raw: unknown, platform: Platform, now: nu
 export async function requireAccount(db: Db, me: Player): Promise<void> {
   if (!(await db.first('SELECT 1 AS x FROM players WHERE id = ?', me.id))) throw new HttpError(401, 'auth');
 }
+
+/** Ligde herkes adıyla görünüyor: adsız hesap grup hakkı başlatamıyor, özel lig kuramıyor ve katılamıyor. */
+export
+function requireName(me: Player): void {
+  if (me.name === '') throw new HttpError(409, 'unnamed');
+}
