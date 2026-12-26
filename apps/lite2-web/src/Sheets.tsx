@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 import { BUILDINGS, dealPreview, dividend, idlePlan, own, paperOdds, result, rivalRate, saleCapital, sizeOf, specPreview, specsOf, stepGain, supplyOf, type Game, type Move } from '@capital/lite2-model';
 import { Coin, Star } from './icons';
 import { lesson } from './lesson';
-import { NoticeSetting } from './Notices';
+import { NoticeSetting } from './Bell';
 import type { Session, Settings } from './session';
 import type { Shell } from './shell';
 import { canBuzz } from './sound';

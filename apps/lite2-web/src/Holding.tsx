@@ -33,7 +33,7 @@ import { MiniCity } from './mini';
 import { FAMILY_COLOR } from './scene/buildings';
 import { portraitKey } from './scene/stage';
 import type { Session } from './session';
-import { NoticeAsk } from './Notices';
+import { NoticeAsk } from './Bell';
 import { Sheet } from './Sheets';
 import type { Shell } from './shell';
 import type { Sound } from './sound';
