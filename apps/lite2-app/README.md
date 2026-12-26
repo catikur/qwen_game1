@@ -48,7 +48,8 @@ kırmızı.
 ve iPhone ile iPad simülatöründe üç dilde ilk açılış (`ci/android.sh`,
 `ci/ios.sh`), arka plana geçince kaydın yedeği, Android'de geri tuşu ve
 ayrılınca kurulan bildirim; App Store arşiviyle aynı derleme, imzasız.
-Betikler önce oyunun ilk çizimden sonra konsola yazdığı `lite2:hazır <dil>`
+Android betiği önce emülatörün sakinleşmesini bekliyor ve Play Hizmetleri'ni
+kapatıyor; nedenleri `ci/android.sh`'de. Betikler önce oyunun ilk çizimden sonra konsola yazdığı `lite2:hazır <dil>`
 satırını, sonra karede şehrin ve kartların görünmesini bekliyor
 (`ci/scene.mjs`). `ci/eval.mjs` deneme paketinin açık sayfasında bir ifade
 çalıştırıyor; emülatörde bir şeye bakmak için de işe yarıyor.

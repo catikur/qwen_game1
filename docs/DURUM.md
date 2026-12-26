@@ -14836,10 +14836,18 @@ bir tane buldu: şehir açıkken dil değişince üstteki kasa eski dilde kalıy
 paketini derliyor; Android 14 ve 16 emülatöründe, iPhone ve iPad simülatöründe üç dilde
 açıyor. Karede şehir ve kartlar görünmezse, arka plana geçince yedek yazılmazsa,
 Android'de geri tuşu oyunu kapatırsa ya da ayrılınca bildirim kurulmazsa kırmızı.
+Android 14 emülatörü ilk haliyle arada bir kırmızıydı; üç nedeni de oyunun dışındaydı:
+donan ana ekranın kutusu, veriyi silen komuttan sonraki bir saniyede yeni açılan süreci
+de öldüren sistem ve kendini yenileyen Play Hizmetleri. Betik üçünü de hesaba katıyor:
+on taze emülatörün onu yeşil.
 Birim testleri 1795. Tarayıcı testinde dokuz yeni sahne; üç dilin bütün ekranları 360
 pikselde ve en büyük yazıyla taşmadan sığıyor. İlk açılış 339 KB (sınır 500).
 
 **Kalan.** Gerçek telefonda denenmedi: kare hızı, pil ve titreşimin hissi ölçülmedi.
+Android'de oyun açıkken Play Hizmetleri kendini yenilerse sistem oyunu kapatabiliyor:
+WebView yazı tipi için onlara bağlanıyor, boş bir sayfada da öyle, paketten
+kesilemiyor. Oyun kaydından açılıyor ama son hamleler kaybolabilir; Tur 130'da yedek
+daha yeniyse o kullanılacak.
 Mağaza metni ve görselleri yeni oyununki değil; Tur 130'un işi. Üç küçük eksik: WebGL
 açılamıyorsa sayfa boşa kare sayıyor; telefonun ayarından izin verip dönünce menüdeki
 açıklama menü yeniden açılana kadar eski; yedek yavaş okunursa ilk ekran dört saniyeye
