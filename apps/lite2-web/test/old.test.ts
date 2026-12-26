@@ -54,6 +54,28 @@ describe('eski oyuncunun ilk açılışı', () => {
     assert.deepEqual([meet(phone, store), phone.session.holding.capital], [null, 0]);
   });
 
+  test('kayıt yazılamadı (depo dolu): geçiş bitmiş sayılmıyor, yer açılınca hesabı ve yıldızları yine geliyor', () => {
+    const got = { stars: 37, capital: 870, account: true };
+    const store = new Store();
+    const phone = new Phone(NOW);
+    phone.disk.full = true;
+    assert.deepEqual([meet(phone, store), phone.session.trouble, store.getItem(MET)], [got, 'disk', null]);
+    phone.disk.full = false;
+    phone.open();
+    assert.deepEqual([meet(phone, store), phone.session.holding.capital, phone.session.link?.id, store.getItem(MET)], [got, 870, account.id, '1']);
+  });
+
+  test('yer aynı açılışta açıldıysa sermaye bir daha verilmiyor', () => {
+    const store = new Store();
+    const phone = new Phone(NOW);
+    phone.disk.full = true;
+    meet(phone, store);
+    phone.disk.full = false;
+    phone.session.touch();
+    phone.open();
+    assert.deepEqual([meet(phone, store), phone.session.holding.capital, store.getItem(MET)], [null, 870, '1']);
+  });
+
   test('yeni oyunu önceden denemiş: holdingi ve ayarları duruyor, eski yıldızlar üstüne', () => {
     const phone = new Phone(NOW);
     phone.session.set({ lang: 'de', sound: 3 });

@@ -14886,9 +14886,10 @@ Geçişin sırası `docs/YAYIN.md` §4'te; günü kullanıcı seçiyor.
 varınca dolu holdingin silinmesi, ikinci cihazın ilk hamlelerinin öbürünün yarım şehrini
 ezmesi, bayat cihazın az yıldızının kalıcı olması ve yukarıdaki gizlilik cümlesi. Hepsi
 önce kırmızı testle, sonra düzeltmeyle kapandı. Açılış gününün testi de gerçek isteklerle
-koşuyor: eskisi yanlış geçişi göremiyordu.
+koşuyor: eskisi yanlış geçişi göremiyordu. Codex bir bulgu ekledi: depo doluyken geçiş
+yapılmış sayılıyor, eski holding bir daha gelmiyordu; artık kayıt yazılana kadar deneniyor.
 
-**Sınama.** Birim testleri 1838 (1795 → 1838). Tarayıcı testinde üç yeni sahne: eski
+**Sınama.** Birim testleri 1840 (1795 → 1840). Tarayıcı testinde üç yeni sahne: eski
 Lite'ın çalışanı (sw.js) aynı adreste yerini yeni oyuna bırakıyor ve oyun ağ kopukken
 açılıyor; karşılama ve menü üç dilde en büyük yazıyla sığıyor; üç sayfa dar ve geniş
 ekranda taşmıyor. Aynı geçiş bir kez de gerçek eski yapımla elle yapıldı.

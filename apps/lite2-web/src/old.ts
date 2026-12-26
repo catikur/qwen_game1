@@ -54,15 +54,18 @@ export function meetOld(session: Session, shelf: () => Shelf = () => localStorag
     const own = count(stars);
     const played = own !== null && (own > 0 || (count(goal) ?? 0) >= ENOUGH);
     const found = parse(store.getItem('lite.league.account'));
-    const account = typeof found.id === 'string' && typeof found.token === 'string' && store.getItem(ACCOUNT) === null;
+    // Kaydı yazılamamış önceki denemenin bıraktığı hesap da geliyor.
+    const mine = JSON.stringify(found);
+    const account = typeof found.id === 'string' && typeof found.token === 'string' && [null, mine].includes(store.getItem(ACCOUNT));
     if (!played && !account) return null;
     if (session.untouched) session.set(settings(parse(store.getItem('lite.settings'))));
     if (account) {
-      store.setItem(ACCOUNT, JSON.stringify(found));
+      store.setItem(ACCOUNT, mine);
       session.join(found.id as string);
     }
     const capital = played ? session.inherit(own) : 0;
-    store.setItem(MET, '1');
+    // Kayıt yazılamadıysa (depo dolu) sonraki açılışta yeniden.
+    if (!session.trouble) store.setItem(MET, '1');
     return capital ? { stars: own!, capital, account: account && !!found.name } : null;
   } catch {
     // Depo kapalı: eski oyun da burada saklanmamış.
