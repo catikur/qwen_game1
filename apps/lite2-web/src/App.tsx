@@ -108,7 +108,12 @@ export function App({ session, league, bell, help, old }: { session: Session; le
         return;
       }
       setFaces(made.portraits());
-      setStage(made);
+      // GEÇİCİ yoklama (PR #164)
+      const probe = Number(localStorage.getItem('yoklama') ?? 0);
+      const ready = made;
+      if (probe === 1) requestAnimationFrame(() => requestAnimationFrame(() => setStage(ready)));
+      else setStage(made);
+      if (probe === 2) setTimeout(() => (document.body.style.outline = '1px solid #8fd0ff'), 600);
       // Tarayıcı testi kare sayısını ve çizim yükünü buradan okuyor (tools/lite2-web-e2e.mjs).
       Object.assign(el, { stats: made.stats });
       el.addEventListener('webglcontextlost', lost);
@@ -446,7 +451,7 @@ export function App({ session, league, bell, help, old }: { session: Session; le
   }, [fresh, quiet, hold]);
   return (
     <>
-      <canvas ref={canvas} className="scene" aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === press.current?.id && (press.current = null)} />
+      <canvas ref={canvas} className="scene" style={!view && localStorage.getItem('yoklama') === '3' ? { visibility: 'hidden' } : undefined} aria-hidden="true" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={(e) => e.pointerId === press.current?.id && (press.current = null)} />
       <div ref={layer} className="floats" aria-hidden="true" />
       {view && (
         <div className="play" inert={!!page || menu} data-busy={busy || undefined}>

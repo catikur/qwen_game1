@@ -98,7 +98,7 @@ const draw = (league: Kit | null): void => {
 draw(null);
 if (__LITE2_SHELL__ && shell) {
   // Paketin CI'ı bu satırı bekliyor (apps/lite2-app/ci): perde kalktı, sahne çizildi. WebGL yoksa perde kalkmıyor.
-  const look = (): unknown => requestAnimationFrame(document.querySelector('.splash') || !document.querySelector('.play, .sheet') ? look : () => console.info(`lite2:hazır ${lang()}`));
+  const look = (): unknown => requestAnimationFrame(document.querySelector('.splash') || !document.querySelector('.play, .sheet') ? look : () => console.info(`lite2:hazır ${lang()} v${localStorage.getItem('yoklama') ?? 0}`));
   look();
 }
 // Lig ayrı parça; adres verilmemiş yapımda (Pages, geçişe kadar) hiç yok: sekme de istek de.

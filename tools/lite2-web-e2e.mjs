@@ -1,4 +1,4 @@
-// CapitalForge Lite 2 web sürümü: uçtan uca test ve kareler.
+// CapitalForge Lite web sürümü (apps/lite2-web): uçtan uca test ve kareler.
 //
 // Üç ekran boyunda yalnız dokunarak: ilk şehir baştan sona, satış, ikinci
 // şehrin ilk günü. Her durakta ölçüler denetleniyor (taşma yok, düğmeler
@@ -16,7 +16,8 @@
 // Telefon kabuğu üçüncü bir yapımda (`VITE_LITE2_SHELL`), sahte Capacitor
 // köprüsüyle: geri tuşu, silinen deponun yedeği, bildirimler.
 // Eski Lite'tan geçiş: aynı adreste önce eski sayfa ve çalışanı, sonra yeni oyun;
-// hesap, yıldızlar, karşılama, eski önbellek, haritadaki anı.
+// hesap, yıldızlar, karşılama, eski önbellek, haritadaki anı. Denemenin eski
+// adresinden (`/lite2/`) yenisine taşınma; eski Lite geri konursa ne olduğu.
 // Mağaza görsellerinin kareleri (`magaza-<dil>-<cihaz>`): bütün koşuda yalnız biri,
 // hepsi `--only=magaza` ile.
 // Hiçbirinde konsol hatası ve dış adrese istek yok.
@@ -24,7 +25,7 @@
 // Çalıştırma: node tools/lite2-web-e2e.mjs [--only=<sahne adı öneki>]
 //   DIST=<hazır paket> derlemeyi atlar (LEAGUE_DIST: ligli yapım, SHELL_DIST: kabuk yapımı, STORE_DIST: ligli kabuk), SHOTS=<dizin> karelerin yeri.
 import { execFile, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -55,6 +56,8 @@ const DIST = process.env.DIST || join(temp, 'dist');
 const LEAGUE_DIST = process.env.LEAGUE_DIST || join(temp, 'dist-lig');
 const SHELL_DIST = process.env.SHELL_DIST || join(temp, 'dist-kabuk');
 const STORE_DIST = process.env.STORE_DIST || join(temp, 'dist-magaza');
+/** `/lite2/`'nin yönlendirmesi. */
+const MOVED = join(ROOT, 'apps/lite2-web/moved');
 const KEY = 'cf-lite2';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf' };
 /** Çevrimdışı önbelleğin adı (apps/lite2-web/public/sw.js). */
@@ -85,11 +88,11 @@ function startLeague() {
 /** Oyuncunun haftalık gruptaki satırı; yıldızlarda ve özel liglerde de satırı var. */
 const IN_GROUP = '[data-group] [data-me]';
 
-/** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. `league` verilince `/lig/` o sunucuya gidiyor. Yanıttaki `dist` değişince aynı adreste başka yapım. */
+/** Paketi `/lite2/` altında sunuyor: Pages'teki gibi alt yolda. `league` verilince `/lig/` o sunucuya gidiyor. Yanıttaki `dist` değişince aynı adreste başka yapım; `also` aynı kökenin öbür adresleri. */
 function serve(dist = DIST, league = null, place = '/lite2/') {
   /** Sahnenin sunucuya oynattığı oyun: dosya adı → durum kodu ya da başka içerik. */
   const tricks = new Map();
-  const site = { dist, tricks };
+  const site = { dist, tricks, also: {} };
   const server = createServer(async (request, response) => {
     if (league && request.url.startsWith('/lig/')) {
       // Lig sunucusuna ulaşılamıyor.
@@ -102,13 +105,14 @@ function serve(dist = DIST, league = null, place = '/lite2/') {
       const answer = await fetch(`${league.url}${request.url.slice('/lig'.length)}`, { method: request.method, headers, ...(chunks.length ? { body: Buffer.concat(chunks) } : {}) });
       return response.writeHead(answer.status, { 'content-type': 'application/json' }).end(Buffer.from(await answer.arrayBuffer()));
     }
-    const inside = request.url.startsWith(place);
-    const path = (inside && request.url.split('?')[0].slice(place.length)) || 'index.html';
-    const file = join(site.dist, path);
-    const trick = tricks.get(path);
+    const spots = Object.entries({ [place]: site.dist, ...site.also }).sort(([a], [b]) => b.length - a.length);
+    const [spot, dir] = spots.find(([at]) => request.url.startsWith(at)) ?? [];
+    const path = (spot && request.url.split('?')[0].slice(spot.length)) || 'index.html';
+    const file = join(dir ?? site.dist, path);
+    const trick = spot === place ? tricks.get(path) : undefined;
     if (typeof trick === 'number') return response.writeHead(trick, { 'content-type': 'text/html' }).end('sunucu hatası');
     if (trick) return response.writeHead(200, { 'content-type': TYPES[extname(file)], 'cache-control': 'no-cache' }).end(trick);
-    if (!inside || !existsSync(file)) return response.writeHead(404).end();
+    if (!spot || !existsSync(file)) return response.writeHead(404).end();
     response.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' }).end(readFileSync(file));
   });
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(Object.assign(site, { url: `http://127.0.0.1:${server.address().port}${place}`, stop: () => new Promise((done) => (server.close(done), server.closeAllConnections())) }))));
@@ -1638,6 +1642,94 @@ const SCENES = {
     await page.goto(`${own.url}?tekrar`);
     await opened(page);
     scene.check((await page.locator('.lesson').count()) === 1 && (await page.locator('.sheet').count()) === 0, 'ağ yokken yeni oyun açılıyor, karşılama bir daha gelmiyor');
+    league.stop();
+  },
+
+  /** Yeni oyunu eski adresinde (`/lite2/`) deneyen oyuncu: yarım şehriyle `/lite/`'e gidiyor; eski çalışan kalkıyor, ana oyununki duruyor. */
+  async tasindi(scene) {
+    const league = await startLeague();
+    const own = await serve(DIST, league);
+    scene.base = own.url;
+    const root = new URL('/', own.url).href;
+    const home = new URL('/lite/', own.url).href;
+    const main = join(temp, 'ana');
+    mkdirSync(main, { recursive: true });
+    writeFileSync(join(main, 'index.html'), '<!doctype html><title>Ana oyun</title><script>navigator.serviceWorker.register("sw.js")</script>');
+    writeFileSync(join(main, 'sw.js'), 'self.addEventListener("fetch", () => undefined);');
+    own.also['/'] = main;
+    const context = await scene.context([360, 640], { serviceWorkers: 'allow' });
+    const page = await scene.page(context, { quiet: true });
+    await page.goto(root);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.goto(own.url);
+    await opened(page);
+    await tap(page.locator('.card').first());
+    await tapLot(page, Number(await page.locator('[data-lot][data-mark]').first().getAttribute('data-lot')));
+    const built = (at) => at.evaluate(() => [...document.querySelectorAll('[data-lot]')].map((lot) => lot.getAttribute('aria-label')).join('|'));
+    await tap(page.locator('.panel .main'));
+    await page.waitForFunction((key) => JSON.parse(localStorage.getItem(key)).moves.length > 0, KEY);
+    await settled(page);
+    const before = await built(page);
+    await until(page, async ([name, at]) => !!(await caches.match(at, { cacheName: name })), [CACHE, own.url]);
+    const workers = () => page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).map(({ scope }) => new URL(scope).pathname).sort().join());
+    scene.check((await workers()) === '/,/lite2/', 'başlangıç: ana oyunun ve denemenin çalışanları kurulu');
+
+    own.dist = MOVED;
+    own.also['/lite/'] = LEAGUE_DIST;
+    await page.goto(`${own.url}?a=1#b`);
+    await page.waitForURL(`${home}?a=1#b`);
+    await opened(page);
+    scene.check((await built(page)) === before, 'eski adres yenisine götürüyor, yarım şehir kaldığı yerden');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await until(page, async () => (await navigator.serviceWorker.getRegistrations()).some(({ scope }) => scope.endsWith('/lite/')));
+    scene.check((await workers()) === '/,/lite/', 'eski adresin çalışanı kalktı, ana oyununki duruyor');
+    await page.goto(own.url);
+    await page.waitForURL(home);
+    await opened(page);
+    scene.check((await workers()) === '/,/lite/' && !(await page.evaluate(() => caches.keys())).includes(CACHE), 'ikinci gelişte de; ana oyunun çalışanına dokunulmuyor, eski önbellek yok');
+
+    const odd = await scene.context([360, 640], { serviceWorkers: 'allow' });
+    await odd.addInitScript(() => void (navigator.serviceWorker.getRegistrations = () => Promise.reject(new Error('kapalı'))));
+    const shut = await scene.page(odd, { quiet: true, ready: false });
+    await shut.waitForURL(home);
+    scene.check(true, 'çalışanlara bakmak yasaksa da gidiyor');
+    const plain = await (await scene.context([360, 640], { javaScriptEnabled: false })).newPage();
+    await plain.goto(own.url);
+    await plain.waitForURL(home);
+    scene.check(true, 'betiksiz tarayıcıda da gidiyor');
+    await own.stop();
+    league.stop();
+  },
+
+  /** Geri dönüş (docs/YAYIN.md §4): `/lite/`'te yeni oyunu oynamış tarayıcıya eski Lite geri konuyor, sonra yeni oyun bir daha. */
+  async 'geri-donus'(scene) {
+    const league = await startLeague();
+    const own = await serve(LEAGUE_DIST, league, '/lite/');
+    scene.base = own.url;
+    const { 'lite.league.account': _, ...keys } = OLD;
+    const context = await scene.context([360, 640], { serviceWorkers: 'allow' });
+    await context.addInitScript((all) => localStorage.getItem('cf-lite2') ?? Object.entries(all).forEach(([key, text]) => localStorage.setItem(key, text)), keys);
+    const page = await scene.page(context, { quiet: true });
+    await tap(page.locator('.sheet .main'));
+    await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite2:/lite/' })), own.url);
+    const past = JSON.parse(await saved(page)).holding.past;
+
+    own.dist = join(ROOT, 'tools/fixtures/lite1');
+    await page.goto(own.url);
+    await page.waitForSelector('#eski');
+    // Eski çalışan kuruldu; sayfayı bir sonraki açılışta saklıyor.
+    await until(page, async () => (await caches.keys()).includes('cf-lite-v1'));
+    await page.goto(own.url);
+    await page.waitForSelector('#eski');
+    await until(page, async (home) => !!(await caches.match(home, { cacheName: 'cf-lite-v1' })), own.url);
+    scene.check(await page.evaluate((all) => Object.entries(all).every(([key, text]) => localStorage.getItem(key) === text), keys), 'eski Lite geri konunca hemen açılıyor, kaydı olduğu gibi');
+    scene.check(past === 37 && JSON.parse(await saved(page)).holding.past === 37, 'yeni oyunun kaydı da duruyor');
+
+    own.dist = LEAGUE_DIST;
+    await page.goto(own.url);
+    await opened(page);
+    scene.check((await page.locator('.moved').count()) === 0 && (await page.locator('.lesson').count()) === 1, 'yeni oyun yeniden konunca kaldığı yerden, karşılama bir daha yok');
+    await own.stop();
     league.stop();
   },
 
