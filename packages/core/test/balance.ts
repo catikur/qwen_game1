@@ -8135,8 +8135,13 @@ section('İnşaat müdürü: rutin inşaatın devri', () => {
    * Hepsi büyük yatırımı da kartla yapıyor (Tur 133): müdür onun parasını
    * ayırıyor, hiç yapmayan oyuncuda bu para boşa bekliyor ve fark yarıdan
    * aza iniyor (sekiz şehirde 60 gün yerine 27). Sınırlar ölçülenin üstünde.
+   *
+   * Kuşatma (Tur 136) burada kapalı: dayanan oyuncu savunmasız kalan rakibi
+   * alıyor ve bu en çok kasası boşta duran yavaş oyuncuya yarıyor (on iki
+   * şehirde 84 gün, müdürlüde 18). Onunla müdürün farkı ×0,80'den ×0,90'a
+   * iniyor; bölüm inşaatın devrini ölçüyor, rakibi almayı değil.
    */
-  const run = (plan: LatePlan) => LATE_SEEDS.map((seed) => playLate({ ...plan, works: 'forecast' }, seed));
+  const run = (plan: LatePlan) => LATE_SEEDS.map((seed) => playLate({ ...plan, works: 'forecast', siege: 'off' }, seed));
   const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
   const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day} (${r.builds.length} bina)`).join(' · ');
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
