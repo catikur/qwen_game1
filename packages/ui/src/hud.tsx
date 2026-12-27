@@ -1036,7 +1036,7 @@ export function ActiveEvents(): ReactElement | null {
         chip = (
           <button
             type="button"
-            className={`event-chip raid-chip siege-chip tone-${item.tone} urgency-${item.urgency}`}
+            className={`event-chip raid-chip${item.tone === 'good' ? ' siege-open-chip' : ''} urgency-${item.urgency}`}
             onClick={() => {
               setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
               askSiege(state);

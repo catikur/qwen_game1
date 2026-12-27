@@ -160,7 +160,7 @@ export const commands = {
   'core.agenda.work': '{count} işten birini seç',
   'core.agenda.workCost': '{cost} gerekiyor',
   'core.agenda.manager': 'Kuralını söyle',
-  'core.agenda.siegeWarning': '{name} hisselerine geliyor',
+  'core.agenda.siegeWarning': '{name} seni devralmak istiyor',
   'core.agenda.siegeBuying': '{name} payında %{percent}',
   'core.agenda.siegeOpen': '{name} savunmasız',
   'core.agenda.consortiumWarning': '{leader} ve {count} ortak: alıma',

@@ -14,7 +14,7 @@ function richGame() {
   return { engine, state };
 }
 
-const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], works: [], acquisitions: 0, takeovers: [], managerDay: null, samples: [], ...over });
+const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], works: [], acquisitions: 0, takeovers: [], managerDay: null, siege: null, samples: [], ...over });
 
 describe('menüye uyan oyuncu (Tur 131)', () => {
   test('her açık bölgede en çok bir seçim; menünün o parseldeki en çok kazandıran doğrudan binası, kâra göre sıralı', () => {
@@ -92,9 +92,9 @@ describe('geç oyunun ölçümü (Tur 131)', () => {
     assert.ok(full.managerDay! > 60 && full.managerDay! < 260, String(full.managerDay));
   });
 
-  test('araç bırakan planlar üç aracı kullanana göre ölçülüyor, o plan tabloda (Tur 135)', () => {
+  test('araç bırakan planlar ve kuşatmaya öbür cevaplar üç aracı kullanana göre ölçülüyor, o plan tabloda (Tur 135, 136)', () => {
     assert.equal(PLANS.filter(({ plan }) => plan === FULL).length, 1);
-    for (const { name, plan, against } of PLANS) assert.equal(against === FULL, plan.drop !== undefined, name);
+    for (const { name, plan, against } of PLANS) assert.equal(against === FULL, plan.drop !== undefined || plan.siege !== undefined, name);
   });
 
   test('planlar adındaki sözle süzülüyor; kıyasın iki tabanı hep koşuyor (Tur 135)', () => {
@@ -109,6 +109,18 @@ describe('geç oyunun ölçümü (Tur 131)', () => {
   test('kararlar koşunun üçte birlerine ayrılıyor; sınırdaki gün sonrakinin (Tur 135)', () => {
     const result = run({ day: 300, works: [{ id: 'tower', day: 99 }, { id: 'builder', day: 100 }], takeovers: [150, 200, 299], managerDay: 120 });
     assert.deepEqual(decisionsByThird([result, run({ day: 300 })]), [0.5, 1.5, 1]);
+    const siege = { day: 210, told: null, how: 'held' as const, over: 290 };
+    assert.deepEqual(decisionsByThird([run({ day: 300, siege })]), [0, 0, 1], 'kuşatmaya cevap da bir karar (Tur 136)');
+  });
+
+  test('kuşatma koşuda kayıtlı: günü, kartın söylediği ve nasıl bittiği (Tur 136)', () => {
+    const [none, held, off] = (['none', 'shield', 'off'] as const).map((siege) => play({ ...FULL, siege }, 42));
+    assert.equal(off!.siege, null);
+    assert.ok(off!.won && held!.won && !none!.won);
+    assert.deepEqual([held!.siege!.how, held!.siege!.over], ['held', held!.siege!.day + 80]);
+    assert.equal(held!.siege!.day, none!.siege!.day);
+    assert.deepEqual([none!.siege!.how, none!.siege!.over], ['lost', none!.day]);
+    assert.ok(Math.abs(none!.siege!.day + none!.siege!.told! - none!.day) <= 2, `kart ${none!.siege!.told} gün dedi`);
   });
 
   test('günün içinde devralınan bina oyuncunun kurduğu sayılmıyor', () => {

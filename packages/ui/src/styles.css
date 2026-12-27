@@ -4552,11 +4552,11 @@ button.icon {
 }
 
 /* Dayanan oyuncunun penceresi tehdit değil fırsat (Tur 136). */
-.siege-chip.tone-good {
+.siege-open-chip {
   border-color: var(--good);
 }
 
-.siege-chip.tone-good .agenda-label {
+.siege-open-chip .agenda-label {
   color: var(--good);
 }
 
@@ -4567,7 +4567,7 @@ button.icon {
   border-color: transparent;
 }
 
-.raid-chip.urgency-3 .agenda-label {
+.raid-chip.urgency-3 :is(.agenda-label, .agenda-days) {
   color: #ffffff;
 }
 

@@ -291,7 +291,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.siege.take': 'Rivalen übernehmen',
   'hud.siege.takeNote': 'Die Order kauft jeden Tag bis zum Limit.',
   'hud.siege.takeDays': 'Frühestens in {days|# Tag|# Tagen} dein',
-  'hud.siege.cost': '≈−{amount}',
+  'hud.siege.cost': 'Kostet ≈{amount}',
   'hud.siege.holds': 'Du hältst durch, er endet bei {stake}',
   'hud.siege.fails': 'Reicht nicht: in {days|# Tag|# Tagen} verloren',
   'hud.siege.takes': 'In ≈{days|# Tag|# Tagen} dein',

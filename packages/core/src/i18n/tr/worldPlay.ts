@@ -229,7 +229,7 @@ export const worldPlay = {
   'core.projects.youLeadBody': 'Pencere kapanana kadar önde kalırsan {project} senin adını taşıyacak.',
   'core.projects.rivalLeadTitle': '{name}, {project} katkısında öne geçti',
   'core.projects.rivalLeadBody': 'Pencere kapanana kadar önde kalırsa {project} onun adını taşıyacak ve bölgedeki mağazaları güçlenecek.',
-  'core.siege.declaredTitle': '{name} şirketini almaya geliyor',
+  'core.siege.declaredTitle': '{name} seni devralmaya geliyor',
   'core.siege.declaredBody': '{name} banka kredisiyle hisselerini toplayacak. Alım {days} gün sonra başlıyor ve {length} gün sürüyor; yarıyı geçerse şirket onun. Cevabını kuşatma kartından seç.',
   'core.siege.buyingTitle': '{name} hisselerini toplamaya başladı',
   'core.siege.buyingBody': 'Kredisi {days} gün sonra kapanıyor. O güne kadar hisselerinin yarısını alamazsa çekilecek.',

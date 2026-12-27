@@ -136,7 +136,7 @@ import {
   tradeTerminals,
 } from './proxy';
 import type { PathProxy, SettlePolicy, TradeOptions, WorksPolicy } from './proxy';
-import { SEEDS as LATE_SEEDS, SLOW_FROM, play as playLate } from './lateRun';
+import { FULL as LATE_FULL, SEEDS as LATE_SEEDS, SLOW_FROM, play as playLate } from './lateRun';
 import type { Plan as LatePlan } from './lateRun';
 import { commonWonMeans, median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, rivalsLeftAt, wonMedian } from './claims';
 import { stanceOf, temperamentOf } from '../src/systems/relations';
@@ -325,6 +325,7 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Büyük yatırım: üç işten ikisi': 280,
   // Tur 134: tahmin (yerelde ~90 sn).
   'İnşaat müdürü: rutin inşaatın devri': 200,
+  'Kuşatma: son üçte birin kararı': 60,
 };
 const DEFAULT_SECTION_SECONDS = 60;
 const sectionSeconds = (name: string) => SECTION_SECONDS[name] ?? DEFAULT_SECTION_SECONDS;
@@ -8127,6 +8128,39 @@ section('İnşaat müdürü: rutin inşaatın devri', () => {
   expect('Müdür tutan, beş günde bir kendisi kurandan erken kazanıyor (%3+)', hand <= 0.97, `×${hand.toFixed(3)} (sınır ×0.97)`);
   expect('Her gün kendisi bakan devredince geç kalıyor: devretmek bedava değil', handed > 1, `×${handed.toFixed(3)}`);
   expect('Kasada kalan para gerçek bir karar: net değerin yarısını tutan, onda birini tutandan %5+ geç', saved >= 1.05, `×${saved.toFixed(3)} (sınır ×1.05)`);
+});
+
+section('Kuşatma: son üçte birin kararı', () => {
+  /*
+   * Tur 136. Dört söz: kuşatma her şehirde son yarıda geliyor ve cevapsız
+   * bırakan şirketi kaybediyor; kalkan kaybettirmiyor ve dayanan
+   * kuşatılmayandan geç kalmıyor; kartın hesabına bakan (saldırı sığıyorsa
+   * saldırıyor) kalkandan erken kazanıyor; kartın dediği kayıp günü tutuyor.
+   */
+  const run = (siege: LatePlan['siege']) => LATE_SEEDS.map((seed) => playLate({ ...LATE_FULL, siege }, seed));
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day}${r.siege ? ` (${r.siege.day}: ${r.siege.how ?? '-'})` : ''}`).join(' · ');
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const runs = { off: run('off'), none: run('none'), shield: run('shield'), card: run('card') };
+  const names = { off: 'kuşatma yok', none: 'cevap yok', shield: 'kalkan', card: 'kartın hesabı' };
+  for (const key of Object.keys(runs) as (keyof typeof runs)[]) console.log(`  ${names[key].padEnd(14)} ${list(runs[key])}`);
+  expect(
+    'Kuşatma her şehirde son yarıda geliyor; cevapsız bırakan şirketi kaybediyor',
+    runs.none.every((r, i) => r.siege?.how === 'lost' && r.siege.day >= runs.off[i]!.day / 2),
+    list(runs.none),
+  );
+  expect(
+    'Kartın dediği kayıp günü tutuyor (±2 gün)',
+    runs.none.every((r) => r.siege?.told != null && Math.abs(r.siege.day + r.siege.told - r.day) <= 2),
+    runs.none.map((r) => `${(r.siege?.day ?? 0) + (r.siege?.told ?? 0)}/${r.day}`).join(' · '),
+  );
+  const [shield, card] = [mean(pairedWonRatios(days(runs.shield), days(runs.off))), mean(pairedWonRatios(days(runs.card), days(runs.shield)))];
+  expect(
+    'Kalkanı açan kaybetmiyor ve kuşatılmayandan geç kazanmıyor',
+    runs.shield.every((r) => r.won && r.siege?.how === 'held') && shield <= 1,
+    `×${shield.toFixed(3)}`,
+  );
+  expect('Kartın hesabına bakan kaybetmiyor ve kalkandan geç kazanmıyor', runs.card.every((r) => r.won) && card <= 1, `×${card.toFixed(3)}`);
 });
 
 // Paylaşımda toplanan bölümler: ağırdan hafife (MAKİNELERE PAYLAŞIM).
