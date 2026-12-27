@@ -869,6 +869,12 @@ export function hireManager(engine: GameEngine, rule: ManagerRule): boolean {
   return manager.on || engine.dispatch({ type: 'SET_MANAGER', on: true, ...rule }).ok;
 }
 
+/** Müdür işbaşındaysa bırakıyor (Tur 135); kuralı duruyor. */
+export function dismissManager(engine: GameEngine): void {
+  const manager = getPlayer(engine.getState()).manager;
+  if (manager?.on) engine.dispatch({ type: 'SET_MANAGER', on: false, payback: manager.payback, keep: manager.keep });
+}
+
 /**
  * Otelci vekil (Tur 92): haftada bir oda fiyatını bugünkü talebe göre bir
  * adım oynatıyor (gelirin en yükseği), açık bölgelerin en ucuz dört boş

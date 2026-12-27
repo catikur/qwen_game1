@@ -1,23 +1,27 @@
 /**
- * Geç oyunun ölçümü (Tur 131): `pnpm late [tohum…]`. Hesap `lateRun.ts`'te
- * (testi var). Koşular birbirinden bağımsız: makinenin çekirdekleri kadar
- * (en çok dört) kopya aynı işi paylaşıyor; üç şehirle bir buçuk dakika.
+ * Geç oyunun ölçümü (Tur 131): `pnpm late [tohum…] [plan adından söz…]`.
+ * Hesap `lateRun.ts`'te (testi var). Koşular birbirinden bağımsız: makinenin
+ * çekirdekleri kadar (en çok dört) kopya aynı işi paylaşıyor. Bütün planlar
+ * üç şehirle üç dakika; bir söz verilince (`pnpm late müdür`) yalnız adında o
+ * geçen planlar ve iki taban koşuyor.
  */
 import { availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort } from 'node:worker_threads';
-import { PLANS, SEEDS, play, report, type LateRun } from './lateRun';
+import { PLANS, SEEDS, play, report, selectPlans, type LateRun } from './lateRun';
 
 declare const process: { exit(code: number): never; argv: string[] };
 
 if (isMainThread) {
-  const given = process.argv.slice(2).map(Number);
-  if (given.some((seed) => !Number.isInteger(seed) || seed < 1)) {
-    console.error('Kullanım: pnpm late [tohum…] (pozitif tam sayılar)');
+  const args = process.argv.slice(2);
+  const given = args.filter((arg) => /^-?[\d.]+$/.test(arg)).map(Number);
+  const chosen = selectPlans(args.filter((arg) => !/^-?[\d.]+$/.test(arg)));
+  if (!chosen || given.some((seed) => !Number.isInteger(seed) || seed < 1)) {
+    console.error('Kullanım: pnpm late [tohum…] [plan adından söz…] (tohum pozitif tam sayı)');
     process.exit(2);
   }
   const seeds = given.length ? given : SEEDS;
   const started = Date.now();
-  const jobs = PLANS.flatMap((_, plan) => seeds.map((seed, slot) => ({ plan, slot, seed })));
+  const jobs = chosen.flatMap((plan) => seeds.map((seed, slot) => ({ plan, slot, seed })));
   const results: LateRun[][] = PLANS.map(() => []);
   const workers = Math.min(4, availableParallelism(), jobs.length);
   await Promise.all(

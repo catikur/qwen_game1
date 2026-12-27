@@ -1136,8 +1136,18 @@ az ama ağırlığı olan kararlar.
 - **Tur 134 · Rutin inşaatın devri.** Otuz binadan sonra inşaat müdürü oyuncunun kuralıyla kuruyor:
   kasada kalacak pay ve en geç geri dönüş. İnşaatı ona bırakan, ayda bir bina kurandan %17–20 erken
   kazanıyor; her gün kendisi bakan yine önde.
-- Sonrası taslak, sırası kullanıcının:
-  - **Değerlendirme.** Aynı tablo yeniden: son üçte birin kararı kaç gün ediyor?
+- **Tur 135 · Değerlendirme ve Faz 17 raporu.** Üç aracı kullanan oyuncu 570 yerine 448. günde
+  kazanıyor. Koşu başına 5,5 büyük kararın hepsi ilk 320 günde; son üçte birde karar yok.
+
+## Faz 18: sıradaki
+
+Kullanıcının seçimi. Gerekçeler `docs/DURUM.md`'de, Tur 135'in sonunda.
+
+- **A · Son perde** (öneri): en güçlü rakibin karşı hamlesi, sona karar ve risk.
+- **B · Erken kapanış:** açık ara öndeyken şehri bitirme hakkı.
+- **C · Lite'ın ilk ayı:** 4 Ocak'taki geçişten sonra.
+- **D · Yayın günü:** Steam ve mağaza hesapları gelince.
+- **E · Teknik sağlık:** ana parçanın bütçesi, tarayıcı testinin süresi.
 
 ## Her fazda sürecek işler
 

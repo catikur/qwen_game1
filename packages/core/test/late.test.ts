@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { BUILDING_BY_ID } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer, isDistrictOpen, rankedBuildOptions } from '../src/index';
-import { compare, effectiveTypes, play, type LateRun } from './lateRun';
+import { FULL, PLANS, compare, decisionsByThird, effectiveTypes, play, selectPlans, type LateRun, type Plan } from './lateRun';
 import { menuPicks } from './proxy';
 
 function richGame() {
@@ -14,7 +14,7 @@ function richGame() {
   return { engine, state };
 }
 
-const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], works: [], acquisitions: 0, samples: [], ...over });
+const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], works: [], acquisitions: 0, takeovers: [], managerDay: null, samples: [], ...over });
 
 describe('menüye uyan oyuncu (Tur 131)', () => {
   test('her açık bölgede en çok bir seçim; menünün o parseldeki en çok kazandıran doğrudan binası, kâra göre sıralı', () => {
@@ -56,6 +56,59 @@ describe('geç oyunun ölçümü (Tur 131)', () => {
     assert.ok(days.some((day) => day < 20), 'aradan önce bina yok');
     assert.ok(days.some((day) => day >= 40), 'aradan sonra bina yok');
     assert.deepEqual(days.filter((day) => day >= 20 && day < 40), []);
+  });
+
+  test('araçlar `toolsFrom`dan önce yok: o güne kadar aynı oyun, sonra müdür kuruyor ve büyük iş başlıyor (Tur 135)', () => {
+        const plain = play({ id: 'build' }, 1, 330);
+    const late = play({ ...FULL, toolsFrom: 300 }, 1, 330);
+    const before = (result: LateRun) => result.builds.filter((build) => build.day < 300);
+    assert.deepEqual(before(late), before(plain));
+    assert.ok(late.works.length > 0 && late.works.every((work) => work.day >= 300), JSON.stringify(late.works));
+    assert.ok(late.builds.filter((build) => build.day >= 300).length > plain.builds.filter((build) => build.day >= 300).length + 5);
+  });
+
+  test('bırakılan araç `from`dan sonra yok, öbürleri sürüyor (Tur 135)', () => {
+    const full: Plan = { ...FULL, from: 200 };
+    const all = play(full, 1, 260);
+    assert.ok(all.builds.some((build) => build.day >= 200) && all.works.some((work) => work.day >= 200), 'kıyas boş');
+    const idle = play({ ...full, drop: ['build'] }, 1, 260);
+    // Müdür günün içinde kuruyor: 199. günün kararı 200. güne yazılıyor.
+    assert.deepEqual(idle.builds.filter((build) => build.day > 200), [], 'müdür de kurmuyor');
+    assert.ok(idle.works.some((work) => work.day >= 200));
+    const noWorks = play({ ...full, drop: ['works'] }, 1, 260);
+    assert.ok(noWorks.works.every((work) => work.day < 200));
+    assert.ok(noWorks.builds.some((build) => build.day >= 200));
+    const byHand = play({ ...full, drop: ['manager'] }, 1, 260);
+    const days = byHand.builds.filter((build) => build.day > 200).map((build) => build.day);
+    assert.ok(days.length > 0 && days.every((day) => day % 5 === 0), `elle değil: ${days}`);
+  });
+
+  test('koşu kararların gününü de yazıyor: büyük iş, devralma, müdürün başladığı gün (Tur 135)', () => {
+    const plain = play({ id: 'build' }, 5, 60);
+    assert.deepEqual([plain.takeovers, plain.managerDay], [[], null]);
+    const full = play(FULL, 5, 260);
+    assert.equal(full.takeovers.length, full.acquisitions);
+    assert.ok(full.takeovers.length > 0 && full.takeovers.every((day) => day > 0 && day <= 260), JSON.stringify(full.takeovers));
+    assert.ok(full.managerDay! > 60 && full.managerDay! < 260, String(full.managerDay));
+  });
+
+  test('araç bırakan planlar üç aracı kullanana göre ölçülüyor, o plan tabloda (Tur 135)', () => {
+    assert.equal(PLANS.filter(({ plan }) => plan === FULL).length, 1);
+    for (const { name, plan, against } of PLANS) assert.equal(against === FULL, plan.drop !== undefined, name);
+  });
+
+  test('planlar adındaki sözle süzülüyor; kıyasın iki tabanı hep koşuyor (Tur 135)', () => {
+    const full = PLANS.findIndex(({ plan }) => plan === FULL);
+    assert.deepEqual(selectPlans([]), PLANS.map((_, index) => index));
+    const picked = selectPlans(['İNŞAAT müdürü'])!;
+    assert.ok(picked.includes(0) && picked.includes(full) && picked.length > 2 && picked.length < 8, String(picked));
+    for (const index of picked) if (index !== 0 && index !== full) assert.match(PLANS[index]!.name, /inşaat müdürü/);
+    assert.equal(selectPlans(['böyle bir plan yok']), null);
+  });
+
+  test('kararlar koşunun üçte birlerine ayrılıyor; sınırdaki gün sonrakinin (Tur 135)', () => {
+    const result = run({ day: 300, works: [{ id: 'tower', day: 99 }, { id: 'builder', day: 100 }], takeovers: [150, 200, 299], managerDay: 120 });
+    assert.deepEqual(decisionsByThird([result, run({ day: 300 })]), [0.5, 1.5, 1]);
   });
 
   test('günün içinde devralınan bina oyuncunun kurduğu sayılmıyor', () => {
