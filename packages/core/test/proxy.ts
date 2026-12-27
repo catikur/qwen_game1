@@ -13,6 +13,7 @@
  * yalnızca seçeneklerle (tavan, günlük) ayrışıyor.
  */
 import { BUILDINGS, BUILDING_BY_ID, CRISIS_BY_ID, ENERGY, GOOD_BY_ID, NPC_PROFILES, REAL_ESTATE, TAKEOVER } from '@capital/content';
+import type { WorkId } from '@capital/content';
 import {
   GameEngine,
   buildOptions,
@@ -61,6 +62,8 @@ import {
   takeoverUnits,
 } from '../src/index';
 import type { ChainMove, RankedBuildOption } from '../src/index';
+import { worksStatus } from '../src/systems/works';
+import { worksForecast } from '../src/systems/worksForecast';
 import type { GameState } from '../src/types';
 
 /*
@@ -838,6 +841,19 @@ export function settleUnits(engine: GameEngine, policy: SettlePolicy): void {
     if (choice === 'merge' && !merge.affordable) continue;
     engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: unit.id, choice });
   }
+}
+
+/** Büyük iş (Tur 133): bu sırayla (liste bitince yenisi yok) ya da kartın getirisi en yükseği. */
+export type WorksPolicy = readonly WorkId[] | 'forecast';
+
+/** Hak açık ve para yetiyorsa büyük işe başlıyor. */
+export function investInWorks(engine: GameEngine, policy: WorksPolicy): void {
+  const state = engine.getState();
+  const { open, affordable, left, works } = worksStatus(state);
+  if (!open || !affordable) return;
+  const pick =
+    policy === 'forecast' ? worksForecast(state).options.sort((a, b) => b.horizon - a.horizon)[0]!.id : policy[works.length];
+  if (pick && left.includes(pick)) engine.dispatch({ type: 'START_WORK', workId: pick });
 }
 
 /**

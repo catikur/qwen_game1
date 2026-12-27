@@ -7,11 +7,16 @@ import assert from 'node:assert/strict';
 import { BUILDING_BY_ID, WORKS, WORKS_RULES } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { buildCost } from '../src/actions';
+import { agenda } from '../src/agenda';
 import { GameEngine } from '../src/engine';
+import { formatMoney } from '../src/format';
+import { ghostMoves } from '../src/ghost';
+import { simFingerprintParts } from '../src/league';
 import { BUILDING_BOOK_RATIO, netWorthNow } from '../src/systems/city';
 import { overheadRate } from '../src/systems/economy';
 import { bookValue } from '../src/systems/equity';
 import { victoryNetWorth } from '../src/systems/goals';
+import { isLoggable } from '../src/systems/league';
 import { estimateInvestment } from '../src/systems/market';
 import { workDone, worksStatus } from '../src/systems/works';
 import { worksForecast } from '../src/systems/worksForecast';
@@ -324,5 +329,41 @@ describe('kartın rakamları (Tur 133)', () => {
     assert.notEqual(horizon(w.state).stores, before.stores);
     start(w, 'stores');
     assert.deepEqual(worksForecast(w.state).options.map((option) => option.id), ['tower', 'builder']);
+  });
+});
+
+describe('büyük iş gündemde ve günlükte (Tur 133)', () => {
+  const item = (state: GameState) => agenda(state).find((entry) => entry.kind === 'work');
+
+  test('Gündem açık hakkı söylüyor: para yetiyorsa seçim, yetmiyorsa bedel ve ne kadarı hazır', () => {
+    const w = world();
+    assert.equal(item(w.state), undefined);
+    grow(w, FIRST!.at * 1.05);
+    const ready = item(w.state)!;
+    assert.deepEqual([ready.urgency, ready.daysLeft, ready.progress], [2, null, undefined]);
+    const { cost } = worksStatus(w.state);
+    w.me.cash = cost! / 2;
+    const short = item(w.state)!;
+    assert.equal(short.urgency, 1);
+    assert.ok(near(short.progress!, 0.5));
+    assert.ok(short.label.includes(formatMoney(cost!)), short.label);
+    assert.equal(short.key, ready.key, 'aynı çip');
+    w.me.cash = cost!;
+    start(w, 'builder');
+    assert.equal(item(w.state), undefined);
+  });
+
+  test('lig günlüğüne giriyor ve liderin hamlelerinde görünüyor', () => {
+    const command = { type: 'START_WORK', workId: 'tower' } as const;
+    assert.ok(isLoggable(command));
+    assert.deepEqual(ghostMoves([[200, command]], 190, 210), [{ kind: 'work', day: 200, lastDay: 200, count: 1 }]);
+  });
+
+  test('ligin izi üç işi de ölçüyor, üçü de tabandan farklı', () => {
+    const parts = simFingerprintParts().filter((part) => part.startsWith('probe-works'));
+    assert.deepEqual(parts.map((part) => part.split(':')[1]), ['none', 'tower', 'builder', 'stores'], parts.join('\n'));
+    for (const part of parts) assert.ok(!part.includes('NaN') && !part.includes('false'), part);
+    const effects = parts.map((part) => part.split(':').slice(-1)[0]);
+    assert.equal(new Set(effects).size, 4, parts.join('\n'));
   });
 });

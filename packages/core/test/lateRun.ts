@@ -12,26 +12,32 @@
  *   - `shares`: bir günden sonra bina yerine rakip hissesi;
  *   - `advice` (Tur 132): kuruyor, Gündem'in önerdiği rakibi de alıyor;
  *     devraldığını hep yaşatıyor, katıyor, satıyor ya da tahmine bakıyor;
+ *   - `slow` (Tur 133): bir günden sonra ayda bir bina;
  *   - `shop`: sayımın eski perakende vekili (hastane, otel ve proje yok).
  *
  * Kaybedilen koşu (baskınla devralınan şirket) zafer günü sayılmıyor:
  * gecikme yalnız iki planın da kazandığı şehirlerden, kayıplar ayrı.
  */
 import { BUILDING_BY_ID } from '@capital/content';
+import type { WorkId } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer } from '../src/index';
-import { chaseLeader, defendAgainstRaids, followTakeoverAdvice, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
-import type { SettlePolicy } from './proxy';
+import { chaseLeader, defendAgainstRaids, followTakeoverAdvice, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
+import type { SettlePolicy, WorksPolicy } from './proxy';
 
 export const SEEDS = [1, 7, 42];
 export const MAX_DAYS = 1400;
 /** Beş günde bir hamle; son üçte birin başı (zafer ortalama 580. gün). */
 const EVERY = 5;
 export const LATE_FROM = 385;
+/** Yavaşlayan oyuncu (`slow`) `from`dan sonra ayda bir bina kuruyor. */
+const SLOW_EVERY = 30;
 
 export interface Plan {
-  id: 'build' | 'many' | 'pause' | 'shares' | 'advice' | 'shop';
+  id: 'build' | 'many' | 'pause' | 'slow' | 'shares' | 'advice' | 'shop';
   /** `advice`: devralınan şirkete ne yapıyor (Tur 132). */
   settle?: SettlePolicy;
+  /** Büyük işler (Tur 133); yoksa hiç yapmıyor. */
+  works?: WorksPolicy;
   from?: number;
   to?: number;
 }
@@ -70,6 +76,8 @@ export interface LateRun {
   day: number;
   won: boolean;
   builds: Array<{ day: number; defId: string }>;
+  /** Yaptığı büyük işler ve başladığı günler. */
+  works: Array<{ id: WorkId; day: number }>;
   /** Devraldığı rakip sayısı. */
   acquisitions: number;
   samples: Sample[];
@@ -82,9 +90,10 @@ function act(engine: GameEngine, plan: Plan): void {
   if (plan.id === 'shop') return pathStrategy(engine, 'retail');
   const away = day >= (plan.from ?? Infinity) && day < (plan.to ?? Infinity);
   if (day % EVERY === 0) {
-    if (!away) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
+    if (!away || (plan.id === 'slow' && day % SLOW_EVERY === 0)) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
     else if (plan.id === 'shares') takeoverStrategy(engine);
   }
+  if (plan.works) investInWorks(engine, plan.works);
   if (plan.id === 'advice') {
     settleUnits(engine, plan.settle ?? 'keep');
     followTakeoverAdvice(engine);
@@ -127,7 +136,7 @@ export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
     engine.runDay();
     for (const id of Object.keys(state.buildings)) known.add(id);
   }
-  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, acquisitions: me.acquisitions ?? 0, samples };
+  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, samples };
 }
 
 /** Etkin tür sayısı (Shannon): kurulanlar eşit dağılsaydı aynı çeşidi kaç tür verirdi. */

@@ -95,6 +95,7 @@ export const app = {
   'app.league.move.trade': 'Borsada hisse alıp sattı',
   'app.league.move.takeover': 'Devralma emri verdi',
   'app.league.move.settle': 'Devraldığı şirketin geleceğine karar verdi',
+  'app.league.move.work': 'Büyük bir yatırıma başladı',
   'app.league.move.city': 'Yeni şehre açıldı',
   'app.league.move.project': 'Şehir projesine katkı verdi',
   'app.league.move.bid': 'İhaleye teklif verdi',

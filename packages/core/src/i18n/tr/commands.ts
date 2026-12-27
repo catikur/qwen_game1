@@ -157,6 +157,8 @@ export const commands = {
   'core.agenda.chase': '{name} {gap} önde',
   'core.agenda.unit': '{name}: ne yapacaksın?',
   'core.agenda.target': '{name} · {cost}',
+  'core.agenda.work': '{count} işten birini seç',
+  'core.agenda.workCost': '{cost} gerekiyor',
   'core.agenda.consortiumWarning': '{leader} ve {count} ortak: alıma',
   'core.agenda.consortiumBuying': '{leader} konsorsiyumu payında %{percent}',
   'core.agenda.order': '{name} %{percent}',

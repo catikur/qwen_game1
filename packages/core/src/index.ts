@@ -133,6 +133,10 @@ export { discountLabel, purchaseMultiplier, takeoverUnits } from './systems/take
 export { takeoverOptions } from './systems/takeoverOptions';
 export type { TakeoverOptions } from './systems/takeoverOptions';
 export type { TakeoverUnit } from './systems/takeover';
+export { workDone, worksStatus } from './systems/works';
+export type { WorksStatus } from './systems/works';
+export { worksForecast } from './systems/worksForecast';
+export type { WorkOption, WorksForecast } from './systems/worksForecast';
 export { indirectEstimate } from './systems/indirect';
 export { PROJECTION_DAYS, projectBuilding } from './projection';
 export type { Projection } from './projection';
