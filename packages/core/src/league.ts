@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND, WORKS } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MANAGER_RULES, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND, WORKS } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
@@ -8,6 +8,7 @@ import { isDistrictOpen, isPurchasable, recomputeNetWorth } from './systems/city
 import { bookValue, buyShares, runTakeoverTick, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
 import { settleTakeover, takeoverTerms, takeoverUnits } from './systems/takeover';
 import { runWorkRightsTick, startWork, worksStatus } from './systems/works';
+import { managerStatus, runManagerTick, setManager } from './systems/manager';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
@@ -417,6 +418,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...treasuryProbe(clone()));
   parts.push(...takeoverProbe(clone));
   parts.push(...worksProbe(clone));
+  parts.push(...managerProbe(clone));
   parts.push(...premiumProbe(state));
 
   const seed = state.meta.seed;
@@ -958,6 +960,37 @@ function takeoverProbe(clone: () => GameState): string[] {
     const lots = copy.map.tiles.filter((tile) => tile.structureId && !tile.buildingId && world.map.tiles[tile.id]!.buildingId);
     const day = [mine.today.revenue, mine.today.cogs, mine.today.upkeep, mine.today.wages];
     parts.push(`probe-takeover:${choice}:${ok}:${cash.toFixed(2)}:${(mine.purchaseDiscount ?? 0).toFixed(6)}:${count(me.id, copy)}:${lots.map((tile) => `${tile.structureId}@${tile.id}/${tile.structureHeight.toFixed(4)}`).join(',')}:${day.map((value) => value.toFixed(4)).join('/')}`);
+  }
+  return parts;
+}
+
+/**
+ * İnşaat müdürü yoklaması (Tur 134): izin 60 gününde kimse otuz binaya
+ * varmıyor. Kopyada oyuncunun otuzdan çok binası var; teklif, reddedilen
+ * kurallar ve her kuralla müdürün on iki günü.
+ */
+function managerProbe(clone: () => GameState): string[] {
+  const world = clone();
+  const me = world.companies[world.playerCompanyId]!;
+  for (const id of Object.keys(world.buildings).sort()) world.buildings[id]!.companyId = me.id;
+  me.cash += 15_000_000;
+  recomputeNetWorth(world);
+  const early = setManager(world, me.id, { on: true, ...MANAGER_RULES.start }).ok;
+  runManagerTick(world);
+  const parts = [`probe-manager:offer:${early}:${me.manager?.on}:${me.manager?.sinceDay}:${setManager(world, me.id, { on: true, payback: 1, keep: 0 }).ok}`];
+  for (const payback of MANAGER_RULES.paybacks) {
+    for (const keep of MANAGER_RULES.keeps) {
+      const copy = JSON.parse(JSON.stringify(world)) as GameState;
+      const mine = copy.companies[me.id]!;
+      const ok = setManager(copy, me.id, { on: true, payback, keep }).ok;
+      const { reserve } = managerStatus(copy);
+      for (let day = 0; day < 12; day++) {
+        copy.time.day += 1;
+        runManagerTick(copy);
+      }
+      const { built, spent, recent } = mine.manager!;
+      parts.push(`probe-manager:${payback}/${keep}:${ok}:${reserve.toFixed(2)}:${mine.cash.toFixed(2)}:${built}/${spent.toFixed(2)}:${recent.map((row) => `${row.day}.${row.defId}@${row.tileId}/${row.cost.toFixed(2)}`).join(',')}`);
+    }
   }
   return parts;
 }

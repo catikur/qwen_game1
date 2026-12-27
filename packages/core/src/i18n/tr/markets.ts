@@ -170,4 +170,11 @@ export const markets = {
   'core.works.startedTitle': '{name} başladı',
   'core.works.startedBody': '{cost} ödendi. {days} gün sonra hazır.',
   'core.works.readyTitle': '{name} hazır',
+  'core.manager.offerTitle': 'İnşaat müdürü tutabilirsin',
+  'core.manager.offerBody': 'Şirketin {count} binaya vardı. Şirket panelinde kuralını söyle; müdür her gün bir bölgeye bakıp kurar.',
+  'core.manager.digestTitle': 'Geçen ay müdürün {count} bina kurdu',
+  'core.manager.digestBody': 'Arsa, yapı ve müdürün ücreti {cost} tuttu.',
+  'core.manager.tooSoon': 'İnşaat müdürü için şirketin {count} binaya varmalı.',
+  'core.manager.scenario': 'Senaryo sürerken inşaat müdürü yok.',
+  'core.manager.badRule': 'Bu kural listede yok.',
 } as const;

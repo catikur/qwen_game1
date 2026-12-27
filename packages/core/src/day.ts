@@ -11,6 +11,7 @@ import { runBubbleTick } from './systems/opportunities';
 import { runLivingTick } from './systems/living';
 import { runProjectTick } from './systems/projects';
 import { runWorksTick } from './systems/works';
+import { runManagerTick } from './systems/manager';
 import { runEntrantTick } from './systems/entrants';
 import { runCouncilTick } from './systems/council';
 import { runLaborTick } from './systems/labor';
@@ -119,6 +120,9 @@ export function simulateCityDay(state: GameState): void {
   runEntrantTick(state);
   // Banka: taksit, kredili hesap, not, haciz.
   runCreditTick(state);
+  // İnşaat müdürü (Tur 134) bankadan SONRA: taksit ve emirler paralarını almış
+  // olsun, müdür kasada kalandan kursun.
+  runManagerTick(state);
   // Fırsat balonu (Tur 37c) günün SONUNDA: tutarı bugünkü cirodan. Görev
   // panosu burada değil: net değerin günlük hesabından SONRA çalışıyor
   // (`runQuestTick`'e bakın).

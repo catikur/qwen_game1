@@ -15,6 +15,7 @@ import { forgetDayAfter } from './systems/dayAfter';
 import { claimBubble, claimQuest, evaluateCommandQuests, runQuestTick } from './systems/opportunities';
 import { contributeToProject } from './systems/projects';
 import { runWorkRightsTick, startWork } from './systems/works';
+import { setManager } from './systems/manager';
 import { QUOTE_COOLDOWN_DAYS, rivalQuote, withQuote } from './systems/rivalry';
 import { repayLoan, takeLoan } from './systems/credit';
 import { issueShares } from './systems/issuance';
@@ -404,6 +405,9 @@ export class GameEngine {
 
       case 'START_WORK':
         return startWork(state, playerId, command.workId);
+
+      case 'SET_MANAGER':
+        return setManager(state, playerId, command);
 
       case 'CLAIM_BUBBLE':
         return claimBubble(state);

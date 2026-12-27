@@ -8,21 +8,24 @@
  *
  *   - `build`: baştan sona kuruyor (kıyasın tabanı);
  *   - `many`: aynı günlerde her bölgede bir bina;
+ *   - `daily` (Tur 134): her gün bütün bölgelere bakıp en iyi binayı kuruyor;
  *   - `pause`: iki gün arasında bina yok (60 günlük aralar ve son üçte bir);
  *   - `shares`: bir günden sonra bina yerine rakip hissesi;
  *   - `advice` (Tur 132): kuruyor, Gündem'in önerdiği rakibi de alıyor;
  *     devraldığını hep yaşatıyor, katıyor, satıyor ya da tahmine bakıyor;
  *   - `slow` (Tur 133): bir günden sonra ayda bir bina;
+ *   - `manager` (Tur 134): teklif gelince inşaatı müdüre bırakıyor, zincir
+ *     kartına kendisi uyuyor;
  *   - `shop`: sayımın eski perakende vekili (hastane, otel ve proje yok).
  *
  * Kaybedilen koşu (baskınla devralınan şirket) zafer günü sayılmıyor:
  * gecikme yalnız iki planın da kazandığı şehirlerden, kayıplar ayrı.
  */
-import { BUILDING_BY_ID } from '@capital/content';
+import { BUILDING_BY_ID, MANAGER_RULES } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer } from '../src/index';
-import { chaseLeader, defendAgainstRaids, followTakeoverAdvice, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
-import type { SettlePolicy, WorksPolicy } from './proxy';
+import { chaseLeader, defendAgainstRaids, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
+import type { ManagerRule, SettlePolicy, WorksPolicy } from './proxy';
 
 export const SEEDS = [1, 7, 42];
 export const MAX_DAYS = 1400;
@@ -34,11 +37,13 @@ const SLOW_EVERY = 30;
 export const SLOW_FROM = 200;
 
 export interface Plan {
-  id: 'build' | 'many' | 'pause' | 'slow' | 'shares' | 'advice' | 'shop';
+  id: 'build' | 'many' | 'daily' | 'pause' | 'slow' | 'shares' | 'advice' | 'shop';
   /** `advice`: devralınan şirkete ne yapıyor (Tur 132). */
   settle?: SettlePolicy;
   /** Büyük işler (Tur 133); yoksa hiç yapmıyor. */
   works?: WorksPolicy;
+  /** İnşaat müdürü (Tur 134); yoksa hep elle. */
+  manager?: ManagerRule;
   from?: number;
   to?: number;
 }
@@ -46,6 +51,7 @@ export interface Plan {
 export const PLANS: Array<{ name: string; plan: Plan }> = [
   { name: 'menüye uyuyor, beş günde bir bina', plan: { id: 'build' } },
   { name: 'aynı günlerde her bölgede bir bina', plan: { id: 'many' } },
+  { name: 'her gün bir bina', plan: { id: 'daily' } },
   { name: '60–120. günlerde bina yok', plan: { id: 'pause', from: 60, to: 120 } },
   { name: '180–240. günlerde bina yok', plan: { id: 'pause', from: 180, to: 240 } },
   { name: '300–360. günlerde bina yok', plan: { id: 'pause', from: 300, to: 360 } },
@@ -62,6 +68,9 @@ export const PLANS: Array<{ name: string; plan: Plan }> = [
   { name: `${SLOW_FROM}. günden sonra ayda bir bina`, plan: { id: 'slow', from: SLOW_FROM } },
   { name: `${SLOW_FROM}. günden sonra ayda bir bina, büyük işler kartla`, plan: { id: 'slow', from: SLOW_FROM, works: 'forecast' } },
   { name: `${SLOW_FROM}. günden sonra ayda bir bina, mağaza yenileme ve kule`, plan: { id: 'slow', from: SLOW_FROM, works: ['stores', 'tower'] } },
+  { name: 'otuz binadan sonra inşaat müdürü', plan: { id: 'build', manager: MANAGER_RULES.start } },
+  { name: 'inşaat müdürü, büyük işler kartla', plan: { id: 'build', works: 'forecast', manager: MANAGER_RULES.start } },
+  { name: `inşaat müdürü, net değerin %${MANAGER_RULES.keeps.at(-1)! * 100}'si kasada`, plan: { id: 'build', manager: { ...MANAGER_RULES.start, keep: MANAGER_RULES.keeps.at(-1)! } } },
   { name: 'sayımın eski perakende vekili', plan: { id: 'shop' } },
 ];
 
@@ -96,7 +105,9 @@ function act(engine: GameEngine, plan: Plan): void {
   const day = engine.getState().time.day;
   if (plan.id === 'shop') return pathStrategy(engine, 'retail');
   const away = day >= (plan.from ?? Infinity) && day < (plan.to ?? Infinity);
-  if (day % EVERY === 0) {
+  if (plan.manager && hireManager(engine, plan.manager)) {
+    if (day % EVERY === 0) followChainAdvice(engine);
+  } else if (day % (plan.id === 'daily' ? 1 : EVERY) === 0) {
     if (!away || (plan.id === 'slow' && day % SLOW_EVERY === 0)) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
     else if (plan.id === 'shares') takeoverStrategy(engine);
   }
@@ -141,6 +152,9 @@ export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
       if (building.companyId === me.id) builds.push({ day, defId: building.defId });
     }
     engine.runDay();
+    // Müdür (Tur 134) günün içinde kuruyor.
+    const built = me.manager?.recent[0];
+    if (built?.day === state.time.day) builds.push({ day: built.day, defId: built.defId });
     for (const id of Object.keys(state.buildings)) known.add(id);
   }
   return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, samples };

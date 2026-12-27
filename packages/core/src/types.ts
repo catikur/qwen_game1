@@ -320,6 +320,8 @@ export interface CompanyState {
   works?: CompanyWork[];
   /** Oyuncu (Tur 133): şimdiye kadar açılan büyük iş hakkı. Değer gerileyince geri alınmıyor. */
   workRights?: number;
+  /** Oyuncu (Tur 134): inşaat müdürü ve kuralı; şirket ilk kez otuz binaya varınca teklif ediliyor. */
+  manager?: BuildManager;
   /** Kurucu kilidi: bu güne kadar hisseleri başkası alamaz (yeni gelen). */
   lockedUntilDay?: number;
   /**
@@ -386,6 +388,36 @@ export interface CompanyWork {
   readyDay: number;
   /** Ödenen bedel; `BUILDING_BOOK_RATIO` kadarı defterde. */
   cost: number;
+}
+
+/** Müdürün kurduğu bina (Tur 134). */
+export interface ManagerBuild {
+  day: number;
+  defId: string;
+  districtId: number;
+  tileId: number;
+  /** Arsa, yapı ve müdürün ücreti. */
+  cost: number;
+}
+
+/** İnşaat müdürü (Tur 134): oyuncunun kuralı ve müdürün defteri. */
+export interface BuildManager {
+  /** Teklifin geldiği gün. */
+  sinceDay: number;
+  /** Oyuncu bir kural seçti mi; seçince teklif gündemden kalkıyor. */
+  seen?: true;
+  on: boolean;
+  /** Bina en geç bu kadar günde kendini ödesin. */
+  payback: number;
+  /** Kasada kalacak para, şirketin net değerinin payı. */
+  keep: number;
+  /** Bugüne kadar kurduğu bina ve harcadığı. */
+  built: number;
+  spent: number;
+  /** Bu ay; ay başındaki özet haber okuyup sıfırlıyor. */
+  month: { built: number; spent: number };
+  /** Son kurdukları, en yenisi başta. */
+  recent: ManagerBuild[];
 }
 
 /** Devralınıp kendi adıyla süren şirketin künyesi (Tur 132). */
@@ -1556,6 +1588,8 @@ export type GameCommand =
   | { type: 'SETTLE_TAKEOVER'; unitId: string; choice: 'keep' | 'merge' | 'sell' }
   /** Büyük işlerden birine başla (Tur 133). */
   | { type: 'START_WORK'; workId: WorkId }
+  /** İnşaat müdürünün kuralı (Tur 134); `keep` net değerin payı. */
+  | { type: 'SET_MANAGER'; on: boolean; payback: number; keep: number }
   /** Şehrin üstündeki fırsat balonunu yakala (Tur 37c). */
   | { type: 'CLAIM_BUBBLE' }
   /** Panodaki tamamlanmış görevin ödülünü al (Tur 37c). */

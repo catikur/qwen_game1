@@ -8510,6 +8510,64 @@ button.small {
   border: 0;
 }
 
+/* Şirket paneli: inşaat müdürü (Tur 134). */
+.manager-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.manager-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.manager-section p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.manager-on {
+  color: var(--good);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 800;
+}
+
+.manager-label {
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+.manager-keep {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.manager-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.manager-recent button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  text-align: left;
+}
+
+.manager-cost {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 /* Şirket paneli: büyük işler (Tur 133). */
 .work-list {
   margin: 0 0 8px;

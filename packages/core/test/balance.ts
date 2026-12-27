@@ -104,7 +104,7 @@ import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/syst
 import { cityTrend, foundCity, holdingNetWorth, raidStatus } from '../src/holding';
 import { createScenarioGame } from '../src/scenario';
 import { CAMPAIGN_MAX_STARS, campaignLegacyFor, campaignOrder } from '../src/campaign';
-import { ACHIEVEMENT_BY_ID, CAMPAIGN_LEGACY, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
+import { ACHIEVEMENT_BY_ID, CAMPAIGN_LEGACY, MANAGER_RULES, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
 
 /** Senaryolar VI (Tur 94): odanın en ucuz fiyatı ve rozetlerin eşiği. */
 const REAL_ESTATE_RENT_MIN = REAL_ESTATE.rent.min;
@@ -323,6 +323,8 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Devralma: yaşat, kat ya da sat': 205,
   // Tur 133: tahmin (yerelde 129 sn).
   'Büyük yatırım: üç işten ikisi': 280,
+  // Tur 134: tahmin (yerelde ~90 sn).
+  'İnşaat müdürü: rutin inşaatın devri': 200,
 };
 const DEFAULT_SECTION_SECONDS = 60;
 const sectionSeconds = (name: string) => SECTION_SECONDS[name] ?? DEFAULT_SECTION_SECONDS;
@@ -8090,6 +8092,37 @@ section('Büyük yatırım: üç işten ikisi', () => {
   expect('Çok kuran oyuncuda ilk iş kule: mağaza yenilemeden erken', busy.tower < busy.stores, busy.detail);
   const calm = first('200. günden sonra ayda bir');
   expect('Kurmayı bırakan oyuncuda ilk iş mağaza yenileme: kuleden erken', calm.stores < calm.tower, calm.detail);
+});
+
+section('İnşaat müdürü: rutin inşaatın devri', () => {
+  /*
+   * Tur 134. Dört söz: inşaatı bırakıp müdüre veren, bırakıp vermeyenden de
+   * beş günde bir kendisi kurandan da erken kazanıyor; her gün bütün
+   * bölgelere bakan yine de müdürden iyi (devretmek bedava değil); kasada ne
+   * kadar para kalacağı gerçek bir karar.
+   *
+   * Sınırlar ölçülenin üstünde. Beş günde bir kurana göre fark şehre çok
+   * bağlı: sekiz şehirde ortalama 42 gün, bu üçünde 13 (tohum 1'de her gün
+   * elle kuran da geç kazanıyor).
+   */
+  const run = (plan: LatePlan) => LATE_SEEDS.map((seed) => playLate(plan, seed));
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day} (${r.builds.length} bina)`).join(' · ');
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const cautious = MANAGER_RULES.keeps.at(-1)!;
+  const hand = run({ id: 'build' });
+  const manager = run({ id: 'build', manager: MANAGER_RULES.start });
+  const daily = run({ id: 'daily' });
+  const saver = run({ id: 'build', manager: { ...MANAGER_RULES.start, keep: cautious } });
+  const idle = run({ id: 'slow', from: SLOW_FROM });
+  console.log(`  ${'beş günde bir elle'.padEnd(22)} ${list(hand)}\n  ${'müdür'.padEnd(22)} ${list(manager)}\n  ${'her gün elle'.padEnd(22)} ${list(daily)}\n  ${`müdür, kasada %${cautious * 100}`.padEnd(22)} ${list(saver)}\n  ${'ayda bir elle'.padEnd(22)} ${list(idle)}`);
+  const ratio = (runs: ReturnType<typeof run>) => mean(pairedWonRatios(days(runs), days(hand)));
+  const [managed, watched, saved] = [manager, daily, saver].map(ratio) as [number, number, number];
+  const handed = mean(pairedWonRatios(days(manager), days(idle)));
+  expect('İnşaatı müdüre bırakan, ayda bir bina kurandan erken kazanıyor (%6+)', manager.every((r) => r.won) && handed <= 0.94, `×${handed.toFixed(3)} (sınır ×0.94)`);
+  expect('Müdür tutan, beş günde bir kendisi kurandan geç kalmıyor', managed <= 0.995, `×${managed.toFixed(3)} (sınır ×0.995)`);
+  expect('Her gün kendisi bakan müdürden erken kazanıyor: devretmek bedava değil', watched < managed, `elle ×${watched.toFixed(3)} · müdür ×${managed.toFixed(3)}`);
+  expect('Kasada kalan para gerçek bir karar: net değerin yarısını tutan, onda birini tutandan %5+ geç', saved >= managed * 1.05, `yarısı ×${saved.toFixed(3)} · onda biri ×${managed.toFixed(3)}`);
 });
 
 // Paylaşımda toplanan bölümler: ağırdan hafife (MAKİNELERE PAYLAŞIM).

@@ -136,6 +136,8 @@ export type { TakeoverUnit } from './systems/takeover';
 export { workDone, worksStatus } from './systems/works';
 export type { WorksStatus } from './systems/works';
 export { worksForecast } from './systems/worksForecast';
+export { managerPreview, managerStatus } from './systems/manager';
+export type { ManagerPick, ManagerPreview, ManagerRule, ManagerStatus } from './systems/manager';
 export type { WorkOption, WorksForecast } from './systems/worksForecast';
 export { indirectEstimate } from './systems/indirect';
 export { PROJECTION_DAYS, projectBuilding } from './projection';

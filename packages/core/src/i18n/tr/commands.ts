@@ -159,6 +159,7 @@ export const commands = {
   'core.agenda.target': '{name} · {cost}',
   'core.agenda.work': '{count} işten birini seç',
   'core.agenda.workCost': '{cost} gerekiyor',
+  'core.agenda.manager': 'Kuralını söyle',
   'core.agenda.consortiumWarning': '{leader} ve {count} ortak: alıma',
   'core.agenda.consortiumBuying': '{leader} konsorsiyumu payında %{percent}',
   'core.agenda.order': '{name} %{percent}',
