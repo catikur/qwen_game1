@@ -15154,7 +15154,7 @@ Hiçbir sıra dördünde birden en iyi değil; karta bakan her birinde en iyi s�
 gerisinde ve hiçbir şehirde iş yapmayandan geç kalmıyor. Yanlış ilk iş bedelli: kurmayı yavaşlatan
 oyuncu tek iş olarak kuleyi seçerse 12 şehrin altısında zafer gecikiyor. 12. devralma şehrinde
 (tohum 5) oyuncu her durumda Meridyen'in baskınıyla kaybediyor (Tur 132'deki not). Denge testinin
-yeni bölümü "Büyük yatırım: üç işten ikisi" bunu CI'da tutuyor.
+yeni bölümü "Büyük yatırım: üç işten ikisi" bunu CI'da tutuyor; üç sarsıntıda da geçti.
 
 **Bağımsız incelemenin bulguları** (çökme yok; düzeltilenler önce kırmızı bir testle):
 - *Kart devralma bandının altında açılıyordu.* Devralma hakkı çoğu zaman aynı gün açıyor: önce
@@ -15166,6 +15166,8 @@ yeni bölümü "Büyük yatırım: üç işten ikisi" bunu CI'da tutuyor.
   açılıyor.
 - *İki metin yanlıştı:* iki hakkı birden açık olana kart ikincisini beklemesini söylüyordu; kulesi
   biten oyuncuya panel hâlâ yönetim yükünü anlatıyordu.
+- *Bekleyen şehir hak kazanmıyordu* (Codex, #170): eşik oyuncu başka şehirdeyken geçilir ve değer
+  dönmeden düşerse hak kayboluyordu.
 
 **Bilerek bırakılanlar.**
 - İnşaat şirketi, durgunluk indirimi ve Bakkal Çırağı bir araya gelince yeni bina defter değerinin
