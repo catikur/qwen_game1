@@ -17,6 +17,7 @@ import { DISTRIBUTION_RELIEF, scopedDepots } from './buildingIndex';
 import { estimateBaselineDemand, goodShares } from './demand';
 import { energyPrice, gridUpkeep, powerGrid, servedUpkeep, settlePlants } from './energy';
 import { underConstruction } from './realestate';
+import { outletCapacity } from './works';
 import { cityRule, cityUpkeepScale, referencePrice } from './cityType';
 import type { BuildingDef } from '@capital/content';
 import type { BuildingInstance, DistrictState, FreightDeal, GameState, Shipment, TradeLoad } from '../types';
@@ -247,10 +248,10 @@ export function distributionRelief(state: GameState, outlet: BuildingInstance): 
  * yüzden dünkü satış kullanılıyor. Gecikme bir kusur değil, tasarımın
  * parçası: fazla/eksik üretim salınımı "darboğaz" durumunu anlamlı kılar.
  */
-function expectedDraw(outlet: BuildingInstance): number {
+function expectedDraw(state: GameState, outlet: BuildingInstance): number {
   const def = BUILDING_BY_ID[outlet.defId];
   if (!def) return 0;
-  return outlet.last.unitsSold > 0 ? outlet.last.unitsSold : def.capacity;
+  return outlet.last.unitsSold > 0 ? outlet.last.unitsSold : outletCapacity(state, outlet.companyId, def);
 }
 
 /** Günlük defterleri sıfırlar. Üretim ve pazar adımlarından ÖNCE koşar. */
@@ -340,7 +341,7 @@ function addDemand(state: GameState, building: BuildingInstance, def: BuildingDe
      * Pazar adımı artık ürün başına satışı `soldByGood`'a yazıyor;
      * alanı olmayan (eski kayıt, yeni mağaza) eski kurala düşer.
      */
-    const draw = expectedDraw(building);
+    const draw = expectedDraw(state, building);
     const shelf = building.stocked.length > 0 ? building.stocked : [];
     for (const goodId of shelf) {
       const input = GOOD_BY_ID[goodId]?.inputGoodId;

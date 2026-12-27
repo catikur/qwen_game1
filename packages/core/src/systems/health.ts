@@ -1,6 +1,7 @@
 import { BUILDING_BY_ID } from '@capital/content';
 import type { GameState } from '../types';
 import { activeCrisis, untreatedShare } from './economy';
+import { outletCapacity } from './works';
 
 /**
  * Sağlığın günü (Tur 103): bir şirketin klinik ve hastanelerinin bugünkü
@@ -27,7 +28,7 @@ export function healthToday(state: GameState, companyId: string = state.playerCo
     if (def?.role !== 'outlet' || def.category !== 'health') continue;
     if (!def.goods || def.goods.includes('treatment')) today.hospitals++;
     else today.clinics++;
-    today.beds += def.capacity;
+    today.beds += outletCapacity(state, companyId, def);
     today.patients += building.last.unitsSold;
   }
   return today;

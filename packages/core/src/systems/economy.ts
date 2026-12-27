@@ -7,6 +7,7 @@ import { ownerFraction } from './equity';
 import { noteEpidemicEnd, noteFeat } from './feats';
 import { rivalCrisisReaction } from './rivalry';
 import { hasRule, ruleValues } from './rules';
+import { workDone } from './works';
 
 /**
  * Geç oyun giderleri ve krizler (Tur 37a) — gerekçe ve ölçüm
@@ -63,6 +64,8 @@ export function overheadFor(state: GameState, buildings: number): number {
 
 /** Yönetim yükünün oranı: 0 (küçük şirket) … `overheadCap`. */
 export function overheadRate(state: GameState, companyId: string): number {
+  // Genel merkez kulesi (Tur 133) yükü kaldırıyor.
+  if (workDone(state, companyId, 'tower')) return 0;
   return overheadFor(state, buildingCounts(state).get(companyId) ?? 0);
 }
 

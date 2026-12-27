@@ -13,6 +13,7 @@ import { investmentCost as effectiveCost } from '../actions';
 import { dailyWealthTax, overheadMultiplier } from './economy';
 import { boostMultiplier } from './cards';
 import { purchaseMultiplier } from './takeover';
+import { outletCapacity } from './works';
 import { campaignPriceFactor } from './rivalry';
 import { settleInterest } from './credit';
 import type { BuildingDef, CategoryId, DistrictArchetypeId } from '@capital/content';
@@ -336,7 +337,7 @@ function companyFlow(
       if (GOOD_BY_ID[def.outputGoodId]?.inputGoodId === goodId) consumed += def.capacity;
     }
     if (def.role === 'outlet') {
-      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : def.capacity;
+      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : outletCapacity(state, companyId, def);
       const { stocked } = building;
       for (const stockedId of stocked) {
         if (GOOD_BY_ID[stockedId]?.inputGoodId !== goodId) continue;
@@ -707,12 +708,13 @@ export function estimateInvestment(
   const first = capture(autoPriceMultiplier(unmetNow, outletsNow, qualityNow, premiumNow));
   // Kendi bölgesine ayrılan kapasite: boşluğu olan bölgede rakipler dolu,
   // mağaza oradaki payını boşluktan dolduruyor (pazar adımının ikinci geçişi).
-  const homeBudget = first.pull > 0 ? (def.capacity * first.homePull) / first.pull : 0;
+  const dailyCapacity = outletCapacity(state, companyId, def);
+  const homeBudget = first.pull > 0 ? (dailyCapacity * first.homePull) / first.pull : 0;
   const unmetAfter = first.homeDemand > 0 ? Math.max(0, unmetNow - homeBudget / first.homeDemand) : unmetNow;
   const priceMultiplier = autoPriceMultiplier(unmetAfter, outletsNow + 1, qualityNow, premiumNow);
   const { reachable, parts } = capture(priceMultiplier);
   const salePrice = category.basePrice * priceMultiplier;
-  const expectedUnits = Math.min(def.capacity, reachable);
+  const expectedUnits = Math.min(dailyCapacity, reachable);
   // Kapasite yetmiyorsa yeni şube her bölgeden orantılı olarak az alır.
   const capacityScale = reachable > 0 ? expectedUnits / reachable : 0;
   /*
@@ -804,7 +806,7 @@ export function estimateInvestment(
   return {
     direct: true,
     expectedUnits,
-    utilisation: def.capacity > 0 ? expectedUnits / def.capacity : 0,
+    utilisation: dailyCapacity > 0 ? expectedUnits / dailyCapacity : 0,
     revenue,
     cogs,
     fixedCosts,
@@ -956,6 +958,8 @@ interface OutletDay {
   cogsBoost: number;
   /** Ürün başına birim maliyet, ilk satışta. */
   unitCogs: Map<string, number>;
+  /** Bugün satabileceği en çok birim; grev düşülmeden. */
+  capacity: number;
   /** Bölge başına kalan kapasite; bölge kimliği dizinin indisi. */
   budget: Float64Array;
   soldGoods: Record<string, number>;
@@ -1017,6 +1021,7 @@ function outletDay(
     project: 1,
     cogsBoost: 1,
     unitCogs: new Map(),
+    capacity: outletCapacity(state, building.companyId, def),
     budget: new Float64Array(state.districts.length),
     reaches: new Uint8Array(state.districts.length),
     soldGoods: {},
@@ -1201,7 +1206,7 @@ function marketStep(state: GameState): void {
       }
 
       // Grevde mağaza kapasitesinin yalnızca çalışan kısmı satabilir.
-      const capacity = def.capacity * buildingStrikeFactor(state, building.companyId, def);
+      const capacity = outlet.capacity * buildingStrikeFactor(state, building.companyId, def);
       for (const { district } of reachable) {
         const pull = budget[district.id]!;
         if (pull > 0) budget[district.id] = capacity * (pull / total);
@@ -1357,7 +1362,7 @@ function marketStep(state: GameState): void {
           building.last.cogs += cogs;
           building.last.profit += revenue - cogs;
           building.last.capacityUsed =
-            def.capacity > 0 ? building.last.unitsSold / def.capacity : 0;
+            outlet.capacity > 0 ? building.last.unitsSold / outlet.capacity : 0;
 
           // Pay yalnızca outlet'in KENDİ bölgesindeki kategori satışından
           // hesaplanır. Eskiden her (bölge, ürün) turunda bir kesir

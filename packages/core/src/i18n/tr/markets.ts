@@ -162,4 +162,12 @@ export const markets = {
   'core.takeover.mergedFlat': '{buildings} bina şirketinin adını taşıyor. Toplu alım indirimin aynı kaldı.',
   'core.takeover.soldTitle': '{name} parça parça satıldı',
   'core.takeover.soldBody': '{buildings} bina ve arsaları {amount} getirdi. Yeni sahipleri şehrin esnafı.',
+  'core.works.unknown': 'Böyle bir büyük iş yok.',
+  'core.works.none': 'Büyük iş hakkın kalmadı.',
+  'core.works.tooSoon': 'Sıradaki büyük iş için şehirde yarattığın değer {value} olmalı.',
+  'core.works.taken': '{name} zaten senin.',
+  'core.works.noCash': '{name} {cost} tutuyor; nakit yetersiz.',
+  'core.works.startedTitle': '{name} başladı',
+  'core.works.startedBody': '{cost} ödendi. {days} gün sonra hazır.',
+  'core.works.readyTitle': '{name} hazır',
 } as const;

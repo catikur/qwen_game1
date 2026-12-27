@@ -32,6 +32,7 @@ export * from './rivals';
 export * from './opportunities';
 export * from './living';
 export * from './projects';
+export * from './works';
 export * from './consortium';
 export * from './scenarios';
 export * from './campaign';

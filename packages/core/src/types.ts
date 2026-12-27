@@ -1,4 +1,4 @@
-import type { BubbleKind, CardBoostTarget, CategoryId, CitySizeId, CityTypeId, CreditRating, DifficultyId, DistrictArchetypeId, LoanKind, ModifierId, MotionKind, NpcProfileDef, Pack, PathId, PathSource, ProjectId, QuestKind, RelationEventKind, RuleOverrides, UnionResponse, WagePolicy } from '@capital/content';
+import type { BubbleKind, CardBoostTarget, CategoryId, CitySizeId, CityTypeId, CreditRating, DifficultyId, DistrictArchetypeId, LoanKind, ModifierId, MotionKind, NpcProfileDef, Pack, PathId, PathSource, ProjectId, QuestKind, RelationEventKind, RuleOverrides, UnionResponse, WagePolicy, WorkId } from '@capital/content';
 import type { RngState } from './rng';
 
 /**
@@ -314,6 +314,10 @@ export interface CompanyState {
   units?: Record<string, CompanyUnit>;
   /** Oyuncu (Tur 132): katılan şirketlerden gelen kalıcı alış indirimi, 0..`TAKEOVER.discountCap`. */
   purchaseDiscount?: number;
+  /** Oyuncu (Tur 133): başlanan büyük işler, sırasıyla. */
+  works?: CompanyWork[];
+  /** Oyuncu (Tur 133): şimdiye kadar açılan büyük iş hakkı. Değer gerileyince geri alınmıyor. */
+  workRights?: number;
   /** Kurucu kilidi: bu güne kadar hisseleri başkası alamaz (yeni gelen). */
   lockedUntilDay?: number;
   /**
@@ -370,6 +374,16 @@ export interface CompanyState {
   orders?: TakeoverOrder[];
   /** Rakibin oyuncuya karşı geri alıma başladığını en son haber yaptığı gün. */
   defenseNewsDay?: number;
+}
+
+/** Şirketin yaptığı büyük iş (Tur 133). */
+export interface CompanyWork {
+  id: WorkId;
+  startedDay: number;
+  /** Etkinin başladığı gün. */
+  readyDay: number;
+  /** Ödenen bedel; `BUILDING_BOOK_RATIO` kadarı defterde. */
+  cost: number;
 }
 
 /** Devralınıp kendi adıyla süren şirketin künyesi (Tur 132). */
@@ -1538,6 +1552,8 @@ export type GameCommand =
   | { type: 'CHOOSE_CARD'; choiceId: string }
   /** Devralınan şirket ne olacak (Tur 132): kendi adıyla sürsün, katılsın ya da parça parça satılsın. */
   | { type: 'SETTLE_TAKEOVER'; unitId: string; choice: 'keep' | 'merge' | 'sell' }
+  /** Büyük işlerden birine başla (Tur 133). */
+  | { type: 'START_WORK'; workId: WorkId }
   /** Şehrin üstündeki fırsat balonunu yakala (Tur 37c). */
   | { type: 'CLAIM_BUBBLE' }
   /** Panodaki tamamlanmış görevin ödülünü al (Tur 37c). */

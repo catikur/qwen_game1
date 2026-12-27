@@ -4,6 +4,7 @@ import { scopedAssets } from './buildingIndex';
 import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { noteRelation, sharePercent } from './relations';
+import { worksBook } from './works';
 import type { CompanyState, GameState } from '../types';
 
 /**
@@ -89,7 +90,7 @@ export function bookValue(state: GameState, companyId: string): number {
 
   // Bina indeksi açıksa (net değer adımı, ihale turu) tek tarama paylaşılır.
   const scoped = scopedAssets(state, companyId, BUILDING_BOOK_RATIO);
-  if (scoped !== null) return company.cash + scoped - company.debt + treasuryBook(company);
+  if (scoped !== null) return company.cash + scoped - company.debt + treasuryBook(company) + worksBook(company);
 
   let assets = 0;
   for (const tile of state.map.tiles) {
@@ -101,7 +102,7 @@ export function bookValue(state: GameState, companyId: string): number {
     if (def) assets += def.cost * BUILDING_BOOK_RATIO;
   }
 
-  return company.cash + assets - company.debt + treasuryBook(company);
+  return company.cash + assets - company.debt + treasuryBook(company) + worksBook(company);
 }
 
 /**

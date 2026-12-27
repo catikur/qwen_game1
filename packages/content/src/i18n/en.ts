@@ -1155,4 +1155,10 @@ export const contentEn: Record<string, string> = {
   'content.relationLine.proud.counterLobby.1': 'Your motion is our test.',
   'content.relationLine.proud.allyLobby.0': 'We join forces on this motion.',
   'content.relationLine.proud.allyLobby.1': 'We\'re with you; let\'s be the winning side.',
+  'content.work.tower.name': 'Headquarters Tower',
+  'content.work.tower.effect': 'Overhead is gone: however many buildings you own in this city, upkeep and wages no longer rise.',
+  'content.work.builder.name': 'Construction Company',
+  'content.work.builder.effect': 'You build with your own crews: every new building in this city costs 20% less.',
+  'content.work.stores.name': 'Store Renovation',
+  'content.work.stores.effect': 'All your shops in this city can serve 15% more customers, restaurants, clinics and hospitals included.',
 };

@@ -166,4 +166,12 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.takeover.mergedFlat': "{buildings|# building now carries|# buildings now carry} your company's name. Your bulk discount stays the same.",
   'core.takeover.soldTitle': '{name} sold off in parts',
   'core.takeover.soldBody': '{buildings|# building and its plot|# buildings and their plots} brought in {amount}. The new owners are local traders.',
+  'core.works.unknown': 'There is no such major project.',
+  'core.works.none': 'You have no major projects left to choose.',
+  'core.works.tooSoon': 'For the next major project, the value you have created in this city must reach {value}.',
+  'core.works.taken': 'You already have the {name}.',
+  'core.works.noCash': 'The {name} costs {cost}; not enough cash.',
+  'core.works.startedTitle': '{name}: work has begun',
+  'core.works.startedBody': 'You paid {cost}. It will be ready in {days|# day|# days}.',
+  'core.works.readyTitle': '{name}: ready',
 };
