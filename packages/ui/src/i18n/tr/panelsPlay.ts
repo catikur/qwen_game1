@@ -102,6 +102,7 @@ export const panelsPlay = {
 
   // bina detayı (BuildingDetail)
   'panels.building.operatedBy': '{owner} işletiyor',
+  'panels.building.unit': 'Senin: {name} adıyla çalışıyor',
   'panels.building.ledger.upkeep': 'İşletme gideri',
   'panels.building.ledger.wages': 'Personel',
   'panels.building.ledger.dailyCost': 'Günlük gider',
@@ -253,7 +254,9 @@ export const panelsPlay = {
   'panels.company.stat.netWorth': 'Şirket değeri',
   'panels.company.stat.dailyProfit': 'Günlük kâr',
   'panels.company.stat.overhead': 'Yönetim yükü',
-  'panels.company.stat.overheadTitle': '30 binadan sonra her bina bakım ve ücreti %0,4 artırıyor (en çok %60). Büyük şirket pahalı yönetilir.',
+  'panels.company.stat.overheadTitle': '30 binadan sonra her bina bakım ve ücreti %0,4 artırıyor (en çok %60). Büyük şirket pahalı yönetilir. Devraldığın şirketlerin binaları da sayılıyor.',
+  'panels.company.stat.discount': 'Toplu alım indirimi',
+  'panels.company.stat.discountTitle': 'Şirketine kattığın devralmalar bu şehirdeki bütün mağazalarında malı kalıcı olarak ucuzlattı (en çok %9).',
   'panels.company.stat.wealthTax': 'Servet vergisi/gün',
   'panels.company.stat.wealthTaxTitle': 'Kademeli, yıllık: 25 M ₺ üstü %1, 100 M ₺ üstü %2, 300 M ₺ üstü %3. Kasada yatan para erir.',
   'panels.company.breakdownTitle': 'Sektör kırılımı',
@@ -350,7 +353,7 @@ export const panelsPlay = {
     ' Yeni hisse nakit getirir ve baskıncının payını sulandırır; bedeli, şirketin büyümesinden yatırımcılara giden kalıcı pay. Borsa panelinden.',
   'panels.help.step.takeover.title': 'Devralma bir emir, tek tık değil.',
   'panels.help.step.takeover.body':
-    " Rakip hissesinden günde en fazla {cap} alabilirsin, rakipler de seninkinden öyle. Emir her gün alır; hedef %30'u görünce hisselerini toplamaya başlar ve dolaşım yetmezse emir düşer.",
+    " Rakip hissesinden günde en fazla {cap} alabilirsin, rakipler de seninkinden öyle. Emir her gün alır; hedef %30'u görünce hisselerini toplamaya başlar ve dolaşım yetmezse emir düşer. Aldığın şirket kendi adıyla sürer: öyle kalması, şirketine katılması ya da parça parça satılması senin kararın.",
   'panels.help.step.holding.title': 'Zafer bir dönemeç: holding.',
   'panels.help.step.holding.body':
     " Bir şehirde zafere ulaşınca yeni bir şehre açılabilirsin: sermaye ve marka bilinirliğinin yarısı seninle gelir, rakipler farklıdır. Yeni şehrin türünü sen seçersin (liman kenti, sanayi kenti, başkent ya da dengeli): talebi, hammaddesi ve bir kuralı türünden gelir. Aynı anda bir şehir oynanır; öbürleri de yaşamaya devam eder. Şehirler panelinden uzaktaki her şehrin yerel müdürüne talimat verirsin: kârın ne kadarı holding kasasına aksın (hepsini çekersen şehir nakitsiz kalır ve ucuzlar) ve baskına karşı geri alım yapsın mı. Kasadan her şehre para gönderebilirsin. Hedef üç şehirde zafer; zafer her şehirde orada yarattığın değerle ölçülür.",

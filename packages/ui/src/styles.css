@@ -3219,6 +3219,21 @@ button.icon {
   gap: 8px;
 }
 
+.bourse-unit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.bourse-unit-facts {
+  flex: 1;
+  min-width: 150px;
+  font-size: calc(12.5px * var(--text-scale));
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .bourse-head {
   display: flex;
   align-items: baseline;
@@ -3636,6 +3651,14 @@ button.icon {
   border-radius: 12px;
 }
 
+.takeover-swatch {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+}
+
 .card-heading {
   flex: 1;
   min-width: 0;
@@ -3704,6 +3727,12 @@ button.icon {
 .card-choice:hover {
   background: var(--tile-hover);
   border-color: var(--select-ring);
+}
+
+/* Dönüşü olmayan seçenek ikinci dokunuşu bekliyor (Tur 132). */
+.card-choice.armed,
+.card-choice.armed:hover {
+  border-color: var(--warn);
 }
 
 .card-choice-label {

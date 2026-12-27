@@ -6,6 +6,7 @@ import { cardParams, formatMoney, rivalProfile } from '@capital/core';
 import type { CardBoost, CardState, GameState } from '@capital/core';
 import { CeoPortrait } from './CeoPortrait';
 import { useGame, useGameState } from './useGame';
+import type { ViewState } from './useGame';
 import { t } from './i18n';
 import type { MessageKey } from './i18n';
 import './i18n/playTr';
@@ -48,6 +49,11 @@ export function reopenDecisionCard(): void {
   setClosed(null);
 }
 
+/** Masadaki kartı küçült: oyuncu başka bir şirketin sorusunu açtı (Tur 132). */
+export function minimizeDecisionCard(state: GameState): void {
+  if (state.card) setClosed(keyOf(state, state.card));
+}
+
 function subscribe(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -55,9 +61,31 @@ function subscribe(listener: () => void): () => void {
 
 const readClosed = (): string | null => closedKey;
 
+/**
+ * Masadaki kart ve şu an ekranda mı. Oyuncu başka bir işin ortasındayken
+ * çekiliyor (`deskBusy`); devralma kartı (Tur 132) da bu kart varken bekliyor.
+ */
+export function useDecisionCardOpen(): boolean {
+  const state = useGameState();
+  const { view } = useGame();
+  const closed = useSyncExternalStore(subscribe, readClosed, readClosed);
+  const { card } = state;
+  return !!card && !!CARD_BY_ID[card.defId] && !state.gameOver && closed !== keyOf(state, card) && !deskBusy(view);
+}
+
+/*
+ * Oyuncu başka bir işin ortasındayken kart çekiliyor: panel açıkken,
+ * arsa seçiliyken (telefonda alttaki "Satın al" düğmesini örterdi) ya
+ * da yerleştirme modunda. Gündem çipi geri sayımı taşımaya devam ediyor;
+ * iş bitince kart kendiliğinden geri geliyor.
+ */
+export function deskBusy(view: ViewState): boolean {
+  return view.openPanel !== 'none' || view.selectedTileId !== null || view.ghostDefId !== null;
+}
+
 // ------------------------------------------------------------ etki dili
 
-interface Chip {
+export interface Chip {
   text: string;
   tone: 'good' | 'bad' | 'neutral';
 }
@@ -101,7 +129,7 @@ export function effectChips(card: CardState, effects: readonly CardEffect[]): Ch
   return chips;
 }
 
-function Chips({ chips }: { chips: Chip[] }): ReactElement {
+export function Chips({ chips }: { chips: Chip[] }): ReactElement {
   return (
     <span className="card-effects">
       {chips.map((chip, index) => (
@@ -145,19 +173,11 @@ function ChoiceButton({
 
 export function DecisionCard(): ReactElement | null {
   const state = useGameState();
-  const { run, view } = useGame();
-  const closed = useSyncExternalStore(subscribe, readClosed, readClosed);
+  const { run } = useGame();
+  const open = useDecisionCardOpen();
   const card = state.card;
   const def = card ? CARD_BY_ID[card.defId] : undefined;
-  if (!card || !def || state.gameOver) return null;
-  if (closed === keyOf(state, card)) return null;
-  /*
-   * Oyuncu başka bir işin ortasındayken kart çekiliyor: panel açıkken,
-   * arsa seçiliyken (telefonda alttaki "Satın al" düğmesini örterdi) ya
-   * da yerleştirme modunda. Gündem çipi geri sayımı taşımaya devam ediyor;
-   * iş bitince kart kendiliğinden geri geliyor.
-   */
-  if (view.openPanel !== 'none' || view.selectedTileId !== null || view.ghostDefId !== null) return null;
+  if (!open || !card || !def) return null;
 
   const params = cardParams(state, card);
   const left = Math.max(0, card.deadlineDay - state.time.day);

@@ -95,6 +95,7 @@ export const app: Record<keyof typeof trApp, string> = {
   'app.league.move.issue': 'Aktien ausgegeben',
   'app.league.move.trade': 'Mit Aktien gehandelt',
   'app.league.move.takeover': 'Übernahmeauftrag erteilt',
+  'app.league.move.settle': 'Über ein übernommenes Unternehmen entschieden',
   'app.league.move.city': 'Neue Stadt erschlossen',
   'app.league.move.project': 'Ins Stadtprojekt investiert',
   'app.league.move.bid': 'Bei der Auktion geboten',

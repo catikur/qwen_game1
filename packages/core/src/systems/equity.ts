@@ -142,8 +142,11 @@ export function confidence(state: GameState, companyId: string): number {
   const company = state.companies[companyId];
   if (!company) return 1;
 
-  const base = Math.max(1, bookValue(state, companyId));
-  const yieldRate = company.today.profit / base;
+  return confidenceFor(company.today.profit / Math.max(1, bookValue(state, companyId)));
+}
+
+/** Günlük getiriden (kâr / defter) güven çarpanı. Parça satışın fiyatı da bununla (Tur 132). */
+export function confidenceFor(yieldRate: number): number {
   const raw = 1 + (yieldRate / CONFIDENCE_REFERENCE) * CONFIDENCE_SLOPE;
   return Math.max(CONFIDENCE_FLOOR, Math.min(CONFIDENCE_CEILING, raw));
 }
@@ -407,9 +410,15 @@ function absorb(state: GameState, acquirerId: string, targetId: string): void {
     // Dönüşüm hakkı (Tur 58) el değiştiren parselde düşüyor (Codex #88).
     delete tile.renewal;
   }
+  let moved = 0;
   for (const building of Object.values(state.buildings)) {
-    if (building.companyId === targetId) building.companyId = acquirerId;
+    if (building.companyId !== targetId) continue;
+    building.companyId = acquirerId;
+    // Oyuncunun devraldığı şirket kendi adıyla sürüyor; ne olacağına oyuncu karar veriyor (Tur 132).
+    if (acquirer.isPlayer) building.unit = targetId;
+    moved++;
   }
+  if (acquirer.isPlayer && moved > 0) (acquirer.units ??= {})[targetId] = { name: target.name, color: target.color, day: state.time.day };
   acquirer.cash += target.cash;
   acquirer.debt += target.debt;
   // İhraçla gelen yatırımcılar da nakde çevrilir — bedelini devralan öder

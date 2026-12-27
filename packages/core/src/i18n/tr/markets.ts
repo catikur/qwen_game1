@@ -152,4 +152,14 @@ export const markets = {
   'core.equity.takeoverTitle': '{acquirer}, {target} şirketini devraldı',
   'core.equity.takeoverBody':
     '{target} hisselerinin yarısından fazlası el değiştirdi. {buildings} bina ve tüm parseller {acquirer} bünyesine geçti; azınlık hissedarlar payları nakde çevrildi.',
+
+  // takeover.ts — devralınan şirketin kararı (Tur 132)
+  'core.takeover.unitMissing': 'Devralınan şirket bulunamadı.',
+  'core.takeover.unknownChoice': 'Bilinmeyen seçim.',
+  'core.takeover.mergeNoCash': '{name} şirketini katmak {cost} tutuyor; nakit yetersiz.',
+  'core.takeover.mergedTitle': '{name} artık {player}',
+  'core.takeover.mergedBody': '{buildings} bina şirketinin adını taşıyor. Toplu alım bütün mağazalarında malı kalıcı olarak {discount} ucuzlatıyor.',
+  'core.takeover.mergedFlat': '{buildings} bina şirketinin adını taşıyor. Toplu alım indirimin aynı kaldı.',
+  'core.takeover.soldTitle': '{name} parça parça satıldı',
+  'core.takeover.soldBody': '{buildings} bina ve arsaları {amount} getirdi. Yeni sahipleri şehrin esnafı.',
 } as const;

@@ -28,6 +28,7 @@ import {
   ScenarioResultScreen,
   scenarioToLaunch,
   isCampaignRun,
+  TakeoverCard,
   Toasts,
   TopBar,
   getSettings,
@@ -716,6 +717,7 @@ export function GameRoot({
         <OpportunityBubble />
         <ModalHost />
         <DecisionCard />
+        <TakeoverCard />
         <Coach />
         <Toasts />
         <MomentBanner />

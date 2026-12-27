@@ -974,6 +974,49 @@ async function finish(browser, consoleErrors) {
   await page.waitForTimeout(150);
   check('Durum geçince gündem susuyor', (await page.locator('.agenda [data-agenda="chase"]').count()) === 0);
 
+  // Parasının yettiği rakip (Tur 132): zafer eşiğinden önce de gündemde, yolu aynı satır.
+  // Nakit ve kurucu kilitleri elle kuruluyor, sonunda geri alınıyor.
+  await page.evaluate(() => {
+    const api = window.__capital;
+    const s = api.getState();
+    const me = s.companies[s.playerCompanyId];
+    const rivals = Object.values(s.companies).filter((c) => !c.isPlayer);
+    api.targetProbe = { cash: me.cash, locks: rivals.map((c) => ({ id: c.id, lock: c.lockedUntilDay, playerLock: c.playerLockedUntilDay })) };
+    me.cash = 60_000_000;
+    for (const rival of rivals) {
+      delete rival.lockedUntilDay;
+      delete rival.playerLockedUntilDay;
+    }
+    api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  const affordChip = page.locator('.agenda [data-agenda="target"] button');
+  await affordChip.waitFor({ timeout: 5000 }).catch(() => {});
+  const affordText = ((await affordChip.textContent().catch(() => '')) ?? '').trim();
+  await page.evaluate(() => document.querySelector('.agenda [data-agenda="target"] button')?.click());
+  await page.waitForTimeout(300);
+  const affordRow = await page.evaluate(() => {
+    const row = document.querySelector('[data-target-row]')?.closest('.bourse-row');
+    if (!row) return { marked: false };
+    const box = row.getBoundingClientRect();
+    const mid = box.top + box.height / 2;
+    return { marked: true, name: window.__capital.getState().companies[row.dataset.company]?.name ?? '', visible: mid > 0 && mid < innerHeight };
+  });
+  check("Paran bir rakibi almaya yetince gündem adını ve bedelini söylüyor, Borsa'da satırına götürüyor",
+    affordRow.marked && affordRow.visible && affordText.includes(affordRow.name) && affordText.includes('₺'), `${affordText || 'çip yok'} · ${JSON.stringify(affordRow)}`);
+  await page.screenshot({ path: `${OUT}/target-bourse.png` });
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const api = window.__capital;
+    const s = api.getState();
+    s.companies[s.playerCompanyId].cash = api.targetProbe.cash;
+    for (const { id, lock, playerLock } of api.targetProbe.locks) {
+      if (lock !== undefined) s.companies[id].lockedUntilDay = lock;
+      if (playerLock !== undefined) s.companies[id].playerLockedUntilDay = playerLock;
+    }
+    api.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  await page.waitForTimeout(150);
+
   // Olay yerine git: yeri olan haber bir dokunuşla oraya götürür.
   const newsProbe = await page.evaluate(() => {
     const s = window.__capital.getState();
@@ -2450,7 +2493,7 @@ async function finish(browser, consoleErrors) {
   await page.waitForTimeout(400);
   check('Borsa paneli açılıyor', (await page.locator('.bourse').count()) === 1);
 
-  const listings = await page.locator('.bourse-row').count();
+  const listings = await page.locator('.bourse-row[data-company]').count();
   check('Rakipler listeleniyor', listings >= 3, `${listings} şirket`);
 
   const trust = await page.locator('.bourse-trust').first().textContent();
@@ -2587,13 +2630,81 @@ async function finish(browser, consoleErrors) {
     `${takeover.mine} → ${takeover.after} (en az +${takeover.theirs}) · sahipsiz kalan ${takeover.orphans}`);
 
   await page.waitForTimeout(400);
-  const remaining = await page.locator('.bourse-row').count();
+  const remaining = await page.locator('.bourse-row[data-company]').count();
   check('Devralınan şirket listeden düşüyor', remaining === listings - 1,
     `${listings} → ${remaining}`);
 
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(200);
-  await page.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 1 }));
+  // Devralma bir karar (Tur 132): şirket kendi adıyla sürüyor, kart ne olacağını soruyor.
+  // "Sonra" gündeme indiriyor, Borsa kararı sonra da değiştirtiyor; katmanın dönüşü yok, iki dokunuş.
+  const unitRow = await page.locator(`[data-units] [data-unit="${targetId}"]`).textContent().catch(() => '');
+  check("Borsa'da \"Şirketlerin\": devralınan şirket, binaları ve günlük kârı", (unitRow ?? '').includes(takeover.name) && /\d+ bina · günde/.test(unitRow ?? ''), unitRow || 'satır yok');
+  // Kart iş ortasında araya girmiyor: panel açıkken ya da parsel seçiliyken bekliyor; Escape sırayla paneli, odağı, parseli bırakıyor.
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(120);
+  }
+  // Masada başka bir karar kartı kaldıysa devralma kartı onu bekliyor.
+  await page.evaluate(() => {
+    delete window.__capital.getState().card;
+    window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  const unitCard = page.locator(`[data-takeover="${targetId}"]`);
+  await unitCard.waitFor({ timeout: 15000 }).catch(() => {});
+  const asked = await page.evaluate(() => ({
+    title: document.querySelector('[data-takeover] .card-title')?.textContent ?? '',
+    choices: [...document.querySelectorAll('[data-takeover-choice]')].map((el) => `${el.dataset.takeoverChoice}: ${[...el.querySelectorAll('.card-effect')].map((chip) => chip.textContent).join(' ')}`),
+  }));
+  check('Devralınca kart soruyor: üç yol, günlük kârı, gideri ve satış parasıyla',
+    asked.title.includes(takeover.name) && asked.choices.length === 3 && /^keep: .*\/gün/.test(asked.choices[0]) && /^merge: .*\/gün.*−.*₺.*günde çıkar/.test(asked.choices[1]) && /^sell: \+.*₺/.test(asked.choices[2]),
+    `${asked.title} · ${asked.choices.join(' | ')}`);
+  await page.screenshot({ path: `${OUT}/takeover-card.png` });
+  await unitCard.locator('.card-later').click();
+  await page.waitForTimeout(250);
+  const minimized = (await unitCard.count()) === 0;
+  await page.locator(`[data-agenda-unit="${targetId}"]`).click();
+  await page.waitForTimeout(250);
+  check('"Sonra" kartı gündeme indiriyor, çip yeniden açıyor', minimized && (await unitCard.count()) === 1);
+  await unitCard.locator('[data-takeover-choice="keep"]').click();
+  await page.waitForTimeout(250);
+  const kept = await page.evaluate((id) => {
+    const s = window.__capital.getState();
+    return { decided: s.companies[s.playerCompanyId].units?.[id]?.decided === true, chip: document.querySelector(`[data-agenda-unit="${id}"]`) !== null };
+  }, targetId);
+  check('Kendi adıyla sürsün: soru kapanıyor, şirket sürüyor', kept.decided && !kept.chip && (await unitCard.count()) === 0, JSON.stringify(kept));
+  // Masada bir karar kartı dururken: oyuncunun istediği kart öne geçiyor, öbürü çipine iniyor.
+  await page.evaluate(() => {
+    const s = window.__capital.getState();
+    s.card = { defId: 'inspection', offeredDay: s.time.day, deadlineDay: s.time.day + 12, amount: 100000, category: 'dining' };
+    window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  await page.locator('.decision-card:not([data-takeover])').waitFor({ timeout: 5000 }).catch(() => {});
+  const deskCard = await page.locator('.decision-card:not([data-takeover])').count();
+  await page.locator('.topbar-actions [data-panel="bourse"]').click();
+  await page.locator(`[data-unit-open="${targetId}"]`).click();
+  await page.waitForTimeout(250);
+  check('"Değiştir" masadaki karar kartının önüne geçiyor; o kart gündem çipinde',
+    deskCard === 1 && (await unitCard.count()) === 1 && (await page.locator('.decision-card:not([data-takeover])').count()) === 0 && (await page.locator('[data-agenda="card"] .card-chip').count()) === 1);
+  // Çift dokunuş onay sayılmıyor.
+  await unitCard.locator('[data-takeover-choice="merge"]').dblclick();
+  await page.waitForTimeout(400);
+  const armed = await page.evaluate((id) => {
+    const s = window.__capital.getState();
+    const button = document.querySelector('[data-takeover-choice="merge"]');
+    return { unit: s.companies[s.playerCompanyId].units?.[id] !== undefined, text: button?.textContent ?? '', armed: button?.dataset.armed !== undefined };
+  }, targetId);
+  check("Katma ilk dokunuşta onay istiyor; çift dokunuş onay sayılmıyor", armed.unit && armed.armed && armed.text.includes('Geri dönüşü yok'), armed.text.slice(-60));
+  await unitCard.locator('[data-takeover-choice="merge"]').click();
+  await page.waitForTimeout(300);
+  const merged = await page.evaluate((id) => {
+    const s = window.__capital.getState();
+    const me = s.companies[s.playerCompanyId];
+    return { unit: me.units?.[id] !== undefined, marked: Object.values(s.buildings).filter((b) => b.unit === id).length, discount: me.purchaseDiscount ?? 0 };
+  }, targetId);
+  check('İkinci dokunuşta şirkete katılıyor: birim yok, alış indirimi var', !merged.unit && merged.marked === 0 && merged.discount > 0 && merged.discount <= 0.09, JSON.stringify(merged));
+  await page.evaluate(() => {
+    delete window.__capital.getState().card;
+    window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 1 });
+  });
 
   // ---------- Kayıt ----------
   section('Kayıt sistemi');
@@ -7822,14 +7933,18 @@ async function finish(browser, consoleErrors) {
       const target = Object.values(s.companies).filter((co) => !co.isPlayer).sort((a, b) => counts(b.id) - counts(a.id))[0];
       if (!target || counts(target.id) === 0) return null;
       const ids = Object.values(s.buildings).filter((b) => b.companyId === target.id).map((b) => b.id);
-      for (const id of ids) s.buildings[id].companyId = player.id;
+      for (const id of ids) {
+        s.buildings[id].companyId = player.id;
+        s.buildings[id].unit = target.id;
+      }
+      (player.units ??= {})[target.id] = { name: target.name, color: target.color, day: s.time.day };
       for (const tile of s.map.tiles) if (tile.ownerId === target.id) tile.ownerId = player.id;
       delete s.companies[target.id];
       player.acquisitions = (player.acquisitions ?? 0) + 1;
       const at = s.map.tiles[s.buildings[ids[0]].tileId];
       c.setView({ x: at.x, z: at.y, distance: 34 });
       c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-      return { name: target.name, ids };
+      return { id: target.id, name: target.name, color: target.color, ids };
     });
     // Zaferi ilan eden ve bandın, ekranın ne zaman geldiğini sayfanın içinden ölçen işlev.
     // Ölçüm DOM değişikliğinde (gözlemci), kareye bağlı değil: yavaş makinede bir kare bir
@@ -7878,18 +7993,31 @@ async function finish(browser, consoleErrors) {
       const el = document.querySelector('.moment-banner[data-moment="takeover"]');
       if (!el) return null;
       const swatches = [...el.querySelectorAll('.moment-swatch')].map((sw) => getComputedStyle(sw).backgroundColor);
-      const hex = window.__capital.buildingAccent(ids[0])?.target ?? '';
-      const n = parseInt(hex.slice(1), 16);
-      const roof = `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
-      return { text: el.textContent ?? '', role: el.getAttribute('role'), swatch: swatches[1] ?? '', roof };
-    }, taken?.ids ?? []);
+      const rgb = (id) => {
+        const n = parseInt((window.__capital.buildingAccent(id)?.target ?? '').slice(1), 16);
+        return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+      };
+      return { text: el.textContent ?? '', role: el.getAttribute('role'), old: swatches[0] ?? '', swatch: swatches[1] ?? '', roof: rgb(ids[0]), own: rgb(ids.at(-1)) };
+    }, [...(taken?.ids ?? []), owned[0]]);
+    const cardUnderBanner = await mp.evaluate(() => document.querySelector('[data-takeover]') !== null);
+    // Şirkete katılıyor (Tur 132): çatılar bu an oyuncunun rengine dönüyor.
+    const joined = await mp.evaluate((id) => {
+      const c = window.__capital;
+      const s = c.getState();
+      s.companies[s.playerCompanyId].cash += 1e9;
+      return c.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' }).ok;
+    }, taken?.id ?? '');
+    await mp.waitForTimeout(200);
+    const mergeWave = await moments();
     await mp.waitForTimeout(500);
     await mp.screenshot({ path: `${OUT}/moment-takeover.png` });
-    check('Devralma: çatılar dalga hâlinde oyuncunun rengine dönüyor, her binada yerde halka',
-      taken !== null && wave.shifting >= 1 && wave.rings >= Math.min(taken.ids.length, 24) - 1, `${taken?.ids.length} bina · ${JSON.stringify(wave)}`);
-    check('Devralma bandı: "… artık senin", kaç binanın döndüğü; bandın rengi çatıların döndüğü renk (Codex #93)',
-      banner !== null && banner.text.includes(`${taken?.name} artık senin`) && banner.text.includes(`${taken?.ids.length} bina`) && banner.role === 'status' && banner.swatch === banner.roof,
-      banner ? `${banner.text} · bant ${banner.swatch} · çatı ${banner.roof}` : 'bant yok');
+    check('Devralma: her binada yerde halka; çatılar şirketin kendi renginde kalıyor (Tur 132)',
+      taken !== null && wave.shifting === 0 && wave.rings >= Math.min(taken.ids.length, 24) - 1 && banner?.roof === banner?.old, `${taken?.ids.length} bina · ${JSON.stringify(wave)} · çatı ${banner?.roof}`);
+    check('Devralma bandı: "… artık senin", kaç bina; ikinci rengi oyuncunun çatılarınınki (Codex #93); kart bandı bekliyor',
+      banner !== null && banner.text.includes(`${taken?.name} artık senin`) && banner.text.includes(`${taken?.ids.length} bina`) && banner.role === 'status' && banner.swatch === banner.own && !cardUnderBanner,
+      banner ? `${banner.text} · bant ${banner.swatch} · oyuncu ${banner.own} · kart ${cardUnderBanner}` : 'bant yok');
+    check('Şirkete katılınca çatılar dalga hâlinde oyuncunun rengine dönüyor, her binada yerde halka',
+      joined && mergeWave.shifting >= 1 && mergeWave.rings >= Math.min(taken?.ids.length ?? 0, 24) - 1, `${joined} · ${JSON.stringify(mergeWave)}`);
 
     // Zafer: havai fişek ve bant önce, zafer ekranı sonra.
     await mp.evaluate(() => {

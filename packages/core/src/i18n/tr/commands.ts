@@ -155,6 +155,8 @@ export const commands = {
   // agenda.ts — gündem etiketleri
   'core.agenda.raid': '{name} payında %{percent}',
   'core.agenda.chase': '{name} {gap} önde',
+  'core.agenda.unit': '{name}: ne yapacaksın?',
+  'core.agenda.target': '{name} · {cost}',
   'core.agenda.consortiumWarning': '{leader} ve {count} ortak: alıma',
   'core.agenda.consortiumBuying': '{leader} konsorsiyumu payında %{percent}',
   'core.agenda.order': '{name} %{percent}',

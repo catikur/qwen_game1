@@ -45,12 +45,25 @@ function buildingCounts(state: GameState): Map<string, number> {
   return byCompany;
 }
 
-/** Yönetim yükünün oranı: 0 (küçük şirket) … `overheadCap`. */
-export function overheadRate(state: GameState, companyId: string): number {
+/**
+ * Bugünkü sayımı bırak: devralınan şirketi satmak (Tur 132) onlarca binayı bir
+ * komutla götürüyor, panel ve sıradaki kart yeni yükü hemen göstermeli.
+ * Simülasyon sayımı yalnız gün başında okuyor, sonucu değişmiyor.
+ */
+export function recountBuildings(state: GameState): void {
+  counts.delete(state);
+}
+
+/** `buildings` binalı bir şirketin yönetim yükü: 0 … `overheadCap`. */
+export function overheadFor(state: GameState, buildings: number): number {
   if (!lateCostsEnabled(state)) return 0;
-  const buildings = buildingCounts(state).get(companyId) ?? 0;
   const over = Math.max(0, buildings - LATE_COSTS.overheadFreeBuildings);
   return Math.min(LATE_COSTS.overheadCap, over * LATE_COSTS.overheadPerBuilding);
+}
+
+/** Yönetim yükünün oranı: 0 (küçük şirket) … `overheadCap`. */
+export function overheadRate(state: GameState, companyId: string): number {
+  return overheadFor(state, buildingCounts(state).get(companyId) ?? 0);
 }
 
 /** Bakım ve ücrete uygulanan çarpan: 1 + yönetim yükü. */

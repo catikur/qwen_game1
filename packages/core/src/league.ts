@@ -5,7 +5,8 @@ import { formatMoney } from './selectors';
 import { LEAGUE_DAILY_DAYS, LEAGUE_RULES_FROM, LEAGUE_RULE_ROTATION, LEAGUE_SAMPLE_DAYS, leagueBoardKind, leagueLength } from './systems/league';
 import { build, buyTile } from './actions';
 import { isDistrictOpen, isPurchasable, recomputeNetWorth } from './systems/city';
-import { bookValue, buyShares, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
+import { bookValue, buyShares, runTakeoverTick, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
+import { settleTakeover, takeoverTerms, takeoverUnits } from './systems/takeover';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
@@ -24,7 +25,7 @@ import { collectEventModifiers } from './systems/events';
 import { runAuctionTick } from './systems/auction';
 import { rivalProfiles } from './profiles';
 import { DISTRIBUTION_RELIEF } from './systems/buildingIndex';
-import { FREIGHT_SHARE, resetDailyLedgers } from './systems/supply';
+import { FREIGHT_SHARE, resetDailyLedgers, runProductionTick } from './systems/supply';
 import { contributeToProject, projectAttraction, projectDistrictDemand, projectSite, projectUpkeep, runProjectTick } from './systems/projects';
 import { createNewGame } from './worldgen';
 import type { GameCommand, GameState, LoggedCommand, ProjectState } from './types';
@@ -114,6 +115,7 @@ const LOGGABLE: ReadonlySet<string> = new Set<GameCommand['type']>([
   'SET_PRICE_MULTIPLIER',
   'SET_RENT',
   'SET_STOCK',
+  'SETTLE_TAKEOVER',
   'SET_WAGE_POLICY',
   'SWITCH_CITY',
   'TAKE_LOAN',
@@ -411,6 +413,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...healthProbe(clone()));
   parts.push(...relationsProbe(clone()));
   parts.push(...treasuryProbe(clone()));
+  parts.push(...takeoverProbe(clone));
   parts.push(...premiumProbe(state));
 
   const seed = state.meta.seed;
@@ -915,6 +918,45 @@ function treasuryProbe(world: GameState): string[] {
   const sold = sellShares(world, me.id, me.id, Math.floor(count / 2)).ok;
   recomputeNetWorth(world);
   return [`probe-treasury:${bought}:${before}:${after}:${rivalBought}:${line(rival)}`, `probe-treasury-sold:${sold}:${line(me.id)}`];
+}
+
+/**
+ * Devralma yoklaması (Tur 132): izin 60 gününde kimse şirket devralmıyor.
+ * Kopyada oyuncu en çok binası olan rakibi devralıyor; sonra üç ayrı kopyada
+ * birim kendi adıyla sürüyor, katılıyor, satılıyor. Her birinde bir günün
+ * üretimi ve pazarı: kasa, indirim, bina sayısı, bakım, ücret, malın maliyeti.
+ */
+function takeoverProbe(clone: () => GameState): string[] {
+  const world = clone();
+  const me = world.companies[world.playerCompanyId]!;
+  const count = (id: string, at = world): number => Object.values(at.buildings).filter((b) => b.companyId === id).length;
+  const target = Object.keys(world.companies)
+    .filter((id) => id !== me.id)
+    .sort((a, b) => count(b) - count(a) || (a < b ? -1 : 1))[0];
+  if (!target || count(target) === 0) return ['probe-takeover:-'];
+  me.cash += 50_000_000;
+  me.shares[target] = sharesOutstanding(world, target);
+  runTakeoverTick(world, () => {});
+  const unit = takeoverUnits(world)[0];
+  const terms = takeoverTerms(world, target);
+  if (!unit || !terms) return [`probe-takeover:${target}:-`];
+  const told = [terms.merge.cost, terms.merge.discount, terms.sell.cash, terms.sell.loans];
+  const parts = [`probe-takeover:unit:${target}:${unit.buildings}:${unit.day}:${told.map((value) => value.toFixed(4)).join('/')}`];
+  for (const choice of ['keep', 'merge', 'sell'] as const) {
+    const copy = JSON.parse(JSON.stringify(world)) as GameState;
+    const { ok } = settleTakeover(copy, me.id, target, choice);
+    const mine = copy.companies[me.id]!;
+    // Kasa kararın hemen ardından: bir günün defteri indirimi ve yükü gösteriyor.
+    const cash = mine.cash;
+    copy.time.day += 1;
+    resetDailyLedgers(copy);
+    runProductionTick(copy);
+    runMarketTick(copy);
+    const lots = copy.map.tiles.filter((tile) => tile.structureId && !tile.buildingId && world.map.tiles[tile.id]!.buildingId);
+    const day = [mine.today.revenue, mine.today.cogs, mine.today.upkeep, mine.today.wages];
+    parts.push(`probe-takeover:${choice}:${ok}:${cash.toFixed(2)}:${(mine.purchaseDiscount ?? 0).toFixed(6)}:${count(me.id, copy)}:${lots.map((tile) => `${tile.structureId}@${tile.id}/${tile.structureHeight.toFixed(4)}`).join(',')}:${day.map((value) => value.toFixed(4)).join('/')}`);
+  }
+  return parts;
 }
 
 /**

@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.24.0',
+    date: '2026-12-26',
+    notes: {
+      tr: [
+        'Devralma artık bir karar. Aldığın şirket kendi adı ve rengiyle çalışmaya devam ediyor, sen de seçiyorsun: kendi adıyla sürsün, şirketine katılsın ya da parça parça satılsın. Kart her yolun günlük kârını ve parasını yazıyor.',
+        'Kendi adıyla sürmesinin bedeli yok. Katmak bugün para istiyor, karşılığında o şehirdeki bütün mağazalarında mal kalıcı ucuzluyor; kart kaç günde çıkacağını yazıyor. Satılan şirketin parası aynı gün kasada, yönetim yükün de hafifliyor. Acelesi yok: kendi adıyla süren şirketi Borsa\'daki "Şirketlerin" bölümünden sonra da katabilir ya da satabilirsin.',
+        'Paran bir rakibi almaya yettiğinde Gündem adını ve bedelini yazıyor. Eskiden bu yolu ancak zafer eşiğini geçince söylüyordu.',
+        'Devraldığın rakibin yerine gelecek şirket, koltuğun boşaldığı günden sayılıyor. Erken boşalan ilk yer artık 200. günde doluyor; eskiden 245. günü bekliyordu.',
+      ],
+      en: [
+        'A takeover is now a decision. The company you buy keeps running under its own name and color, and you choose: let it run, merge it into yours, or sell it off piece by piece. The card shows the daily profit and the cash of each path.',
+        'Letting it keep its name costs nothing. Merging costs cash today and makes goods cheaper for good in all your stores in that city; the card tells you how many days it takes to pay back. A company you sell off pays you the same day and lowers your overhead. No rush: a company running under its own name can still be merged or sold later, from "Your companies" in the stock market.',
+        'When you can afford to take over a rival, the agenda shows the name and the price. It used to mention this only after you passed the victory threshold.',
+        'The company that replaces a rival you took over is now counted from the day the seat opens. The first seat emptied early now fills on day 200; it used to wait until day 245.',
+      ],
+      de: [
+        'Eine Übernahme ist jetzt eine Entscheidung. Das gekaufte Unternehmen läuft unter eigenem Namen und in eigener Farbe weiter, und du wählst: weiterführen, eingliedern oder in Teilen verkaufen. Die Karte zeigt für jeden Weg den Tagesgewinn und das Geld.',
+        'Unter eigenem Namen weiterführen kostet nichts. Eingliedern kostet heute Geld und macht Waren in allen deinen Läden dieser Stadt dauerhaft billiger; die Karte zeigt, nach wie vielen Tagen es sich amortisiert. Beim Verkauf in Teilen ist das Geld noch am selben Tag da, und deine Gemeinkosten sinken. Es eilt nicht: Ein weitergeführtes Unternehmen kannst du auch später noch in der Börse unter „Deine Unternehmen“ eingliedern oder verkaufen.',
+        'Sobald dein Geld für die Übernahme eines Rivalen reicht, nennt die Agenda Namen und Preis. Bisher tat sie das erst, wenn du die Siegschwelle überschritten hattest.',
+        'Das Unternehmen, das einen übernommenen Rivalen ersetzt, zählt jetzt ab dem Tag, an dem der Platz frei wird. Der erste früh frei gewordene Platz füllt sich an Tag 200, bisher erst an Tag 245.',
+      ],
+    },
+  },
+  {
     version: '1.23.0',
     date: '2026-12-22',
     notes: {
