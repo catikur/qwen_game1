@@ -23,6 +23,7 @@ export type GhostMoveKind =
   | 'settle'
   | 'work'
   | 'manager'
+  | 'shield'
   | 'city'
   | 'project'
   | 'bid'
@@ -53,6 +54,7 @@ const KIND: Partial<Record<GameCommand['type'], GhostMoveKind>> = {
   SETTLE_TAKEOVER: 'settle',
   START_WORK: 'work',
   SET_MANAGER: 'manager',
+  SET_SHIELD: 'shield',
   OPEN_CITY: 'city',
   CONTRIBUTE_PROJECT: 'project',
   PLACE_BID: 'bid',
@@ -114,6 +116,8 @@ export function ghostMoves(log: readonly LoggedCommand[], from: number, to: numb
       manager = command.on === true;
       if (had || !manager) continue;
     }
+    // Kalkanı kapatmak da hamle değil (Tur 136).
+    if (command.type === 'SET_SHIELD' && command.on !== true) continue;
     if (day < from) continue;
     const kind = KIND[command.type];
     if (!kind) continue;

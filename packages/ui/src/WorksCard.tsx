@@ -4,12 +4,14 @@ import { WORKS_RULES, WORK_BY_ID } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { formatMoney, worksForecast, worksStatus } from '@capital/core';
 import type { CompanyWork, GameState, WorkOption } from '@capital/core';
-import { Chips, deskBusy, minimizeDecisionCard, useDecisionCardOpen } from './DecisionCard';
+import { Chips, minimizeDecisionCard, useDecisionCardOpen } from './DecisionCard';
 import type { Chip } from './DecisionCard';
 import { minimizeTakeoverCard, useTakeoverCardOpen } from './TakeoverCard';
+import { deskBusy } from './cardDesk';
 import { confirmTap } from './confirmTap';
 import type { Armed } from './confirmTap';
 import { t } from './i18n';
+import { minimizeSiegeCard, useSiegeCardOpen } from './siegeDesk';
 import { useGame, useGameState } from './useGame';
 import './i18n/playTr';
 
@@ -18,7 +20,7 @@ import './i18n/playTr';
  *
  * Karar kartıyla aynı yerde ve aynı kurallarla: oyunu durdurmuyor, "Sonra" ile
  * gündem çipine iniyor, süresi yok. Hak açılıp para yetince kendiliğinden
- * geliyor; öbür iki kart masadayken bekliyor.
+ * geliyor; öbür kartlar masadayken bekliyor.
  */
 
 // ------------------------------------------------------------ açık/kapalı
@@ -45,6 +47,7 @@ function keyOf(state: GameState): string {
 
 /** Kartı aç (gündem çipi, şirket paneli); masada başka kart varsa o çipine iniyor. */
 export function askWorks(state: GameState): void {
+  minimizeSiegeCard(state);
   minimizeDecisionCard(state);
   minimizeTakeoverCard(state);
   setDesk({ ...desk, asked: keyOf(state) });
@@ -79,12 +82,15 @@ export function WorkChoices({
   options,
   cost,
   affordable,
+  shielded = false,
   armed,
   onChoose,
 }: {
   options: readonly WorkOption[];
   cost: number;
   affordable: boolean;
+  /** Kasada para var ama açık kalkana (Tur 136) ayrılı. */
+  shielded?: boolean;
   armed: WorkId | null;
   onChoose: (id: WorkId) => void;
 }): ReactElement {
@@ -106,7 +112,7 @@ export function WorkChoices({
             <span className="card-choice-label">{name}</span>
             <span className="card-choice-flavor">{effect}</span>
             <Chips chips={chipsOf(option, cost)} />
-            {!affordable && <span className="card-odds">{t('hud.takeover.noCash')}</span>}
+            {!affordable && <span className="card-odds">{t(shielded ? 'hud.works.shielded' : 'hud.takeover.noCash')}</span>}
             {armed === option.id && <span className="card-odds">{t('hud.takeover.confirm')}</span>}
           </button>
         );
@@ -121,10 +127,11 @@ export function WorksCard(): ReactElement | null {
   const { closed, asked } = useSyncExternalStore(subscribe, readDesk, readDesk);
   const [armed, setArmed] = useState<Armed<WorkId> | null>(null);
   const decision = useDecisionCardOpen();
+  const siege = useSiegeCardOpen();
   const takeover = useTakeoverCardOpen();
   const { open, cost, affordable, works } = worksStatus(state);
   const key = keyOf(state);
-  const hidden = !open || decision || takeover || deskBusy(view) || (asked !== key && (!affordable || closed.has(key)));
+  const hidden = !open || siege || decision || takeover || deskBusy(view) || (asked !== key && (!affordable || closed.has(key)));
   // Kart çekilince yarım kalan onay da düşüyor.
   useEffect(() => {
     if (hidden) setArmed(null);
@@ -132,7 +139,8 @@ export function WorksCard(): ReactElement | null {
   if (hidden || cost === null) return null;
 
   const { builds, options } = worksForecast(state);
-  const both = (state.companies[state.playerCompanyId]?.workRights ?? 0) > 1;
+  const player = state.companies[state.playerCompanyId]!;
+  const both = (player.workRights ?? 0) > 1;
   const later = (): void => {
     setArmed(null);
     setDesk({ closed: new Set([...closed, key]), asked: null });
@@ -161,7 +169,7 @@ export function WorksCard(): ReactElement | null {
         {t(works.length > 0 ? 'hud.works.bodyLast' : both ? 'hud.works.bodyBoth' : 'hud.works.bodyFirst')}{' '}
         {t('hud.works.pace', { builds, days: WORKS_RULES.paceDays })}
       </p>
-      <WorkChoices options={options} cost={cost} affordable={affordable} armed={armed?.key === key ? armed.choice : null} onChoose={choose} />
+      <WorkChoices options={options} cost={cost} affordable={affordable} shielded={!affordable && player.cash >= cost} armed={armed?.key === key ? armed.choice : null} onChoose={choose} />
     </section>
   );
 }

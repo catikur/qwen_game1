@@ -1,13 +1,18 @@
-import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MANAGER_RULES, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND, WORKS } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MANAGER_RULES, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, SIEGE, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND, WORKS } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
 import { LEAGUE_DAILY_DAYS, LEAGUE_RULES_FROM, LEAGUE_RULE_ROTATION, LEAGUE_SAMPLE_DAYS, leagueBoardKind, leagueLength } from './systems/league';
 import { build, buyTile, investmentCost } from './actions';
 import { isDistrictOpen, isPurchasable, recomputeNetWorth } from './systems/city';
-import { bookValue, buyShares, runTakeoverTick, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
+import { bookValue, buyShares, runTakeoverTick, sellShares, sharePrice, sharesHeld, sharesOutstanding } from './systems/equity';
 import { settleTakeover, takeoverTerms, takeoverUnits } from './systems/takeover';
 import { runWorkRightsTick, startWork, worksStatus } from './systems/works';
+import { createdValue, victoryNetWorth } from './systems/goals';
+import { placeTakeoverOrder, runOrderTick } from './systems/orders';
+import { issueQuote, issueShares } from './systems/issuance';
+import { runSiegeTick, setShield } from './systems/siegeDay';
+import { siegeOutlook } from './systems/siegeOutlook';
 import { managerStatus, runManagerOffer, runManagerTick, setManager } from './systems/manager';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
@@ -121,6 +126,7 @@ const LOG_COMMANDS: Record<GameCommand['type'], boolean> = {
   SET_MANAGER: true,
   SET_PRICE_MULTIPLIER: true,
   SET_RENT: true,
+  SET_SHIELD: true,
   SET_STOCK: true,
   SET_WAGE_POLICY: true,
   START_WORK: true,
@@ -437,6 +443,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...takeoverProbe(clone));
   parts.push(...worksProbe(clone));
   parts.push(...managerProbe(clone));
+  parts.push(...siegeProbe(state));
   parts.push(...premiumProbe(state));
 
   const seed = state.meta.seed;
@@ -1053,6 +1060,46 @@ function worksProbe(clone: () => GameState): string[] {
     const day = [mine.today.revenue, mine.today.cogs, mine.today.upkeep, mine.today.wages, investmentCost(copy, me.id, 'cafe')];
     return `probe-works:${id}:${ok}:${at?.toFixed(2)}/${cost?.toFixed(2)}/${second?.toFixed(2)}:${mine.workRights}:${paid.toFixed(2)}:${days}:${worth.toFixed(2)}:${day.map((value) => value.toFixed(4)).join('/')}`;
   });
+}
+
+/**
+ * Kuşatma yoklaması (Tur 136): izin 60 gününde kimse zaferin üçte birine
+ * varmıyor. Kopyada oyuncu eşikte, en güçlü rakip onun %40'ında; kuşatma
+ * cevapsız, kalkanla, karşı saldırıyla ve halka arzla sonuna kadar gidiyor.
+ * Lig hep Dengeli: öbür zorlukların temposu ayarlarda.
+ */
+export function siegeProbe(state: GameState): string[] {
+  const world = JSON.parse(JSON.stringify(state)) as GameState;
+  const me = world.companies[world.playerCompanyId]!;
+  for (const company of Object.values(world.companies)) world.time.day = Math.max(world.time.day, company.lockedUntilDay ?? 0);
+  me.cash += SIEGE.at * victoryNetWorth(world) - createdValue(world) + 1_000_000;
+  recomputeNetWorth(world);
+  const rival = Object.values(world.companies).filter((company) => !company.isPlayer).sort((a, b) => b.netWorth - a.netWorth || (a.id < b.id ? -1 : 1))[0];
+  if (!rival) return ['probe-siege:-'];
+  rival.cash += 0.4 * me.netWorth - rival.netWorth;
+  recomputeNetWorth(world);
+  runSiegeTick(world);
+  const parts = [`siege-settings:${JSON.stringify(SIEGE)}`];
+  for (const answer of ['none', 'shield', 'attack', 'issue'] as const) {
+    const copy = JSON.parse(JSON.stringify(world)) as GameState;
+    const mine = copy.companies[me.id]!;
+    if (answer === 'shield') setShield(copy, true);
+    if (answer === 'attack') placeTakeoverOrder(copy, me.id, rival.id);
+    if (answer === 'issue') issueShares(copy, me.id, issueQuote(copy, me.id).maxShares);
+    const told = siegeOutlook(copy)?.now;
+    while (copy.siege && !copy.siege.over && !copy.gameOver) {
+      copy.time.day += 1;
+      runOrderTick(copy);
+      runTakeoverTick(copy, () => {});
+      runSiegeTick(copy);
+      recomputeNetWorth(copy);
+    }
+    const left = copy.companies[rival.id];
+    const line = [mine.cash, mine.netWorth, left?.cash ?? 0, left?.debt ?? 0].map((value) => value.toFixed(2)).join('/');
+    const shares = [sharesHeld(copy, me.id, me.id), left ? sharesHeld(copy, rival.id, me.id) : 0, sharesHeld(copy, me.id, rival.id), sharesOutstanding(copy, me.id)].join('/');
+    parts.push(`probe-siege:${answer}:${copy.gameOver ? 'lost' : (copy.siege?.over?.how ?? '-')}:${copy.time.day - world.time.day}:${copy.siege?.openUntil ?? '-'}:${told?.lostIn ?? '-'}/${told?.takenIn ?? '-'}:${line}:${shares}`);
+  }
+  return parts;
 }
 
 /**

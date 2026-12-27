@@ -6,6 +6,7 @@ import { pushNews } from '../news';
 import { rivalProfile } from '../profiles';
 import { formatMoney } from '../selectors';
 import { bookValue, confidence, ownerFraction, sharePrice, sharesHeld, sharesOutstanding } from './equity';
+import { besieges } from './siege';
 import { grossAssets } from './credit';
 import type { CommandResult, GameState } from '../types';
 
@@ -175,7 +176,7 @@ export function npcIssue(state: GameState, profile: NpcProfileDef): void {
   const doctrine = NPC_ISSUANCE[profile.trait].growth;
   if (!doctrine) return;
   const company = state.companies[profile.id];
-  if (!company) return;
+  if (!company || besieges(state, company.id)) return;
   if (confidence(state, company.id) < doctrine.minConfidence) return;
   if (company.cash >= doctrine.cashTight * grossAssets(company)) return;
   for (const other of Object.values(state.companies)) {
@@ -199,6 +200,7 @@ export function defendsByIssue(state: GameState, companyId: string): boolean {
   const profile = rivalProfile(state, state.companies[companyId]?.profileId);
   return (
     issuanceEnabled(state) &&
+    !besieges(state, companyId) &&
     profile !== undefined &&
     NPC_ISSUANCE[profile.trait].defenseAt !== null &&
     bookValue(state, companyId) >= ISSUANCE.minBook &&
@@ -216,7 +218,7 @@ export function npcDefensiveIssue(state: GameState, profile: NpcProfileDef): voi
   const threshold = NPC_ISSUANCE[profile.trait].defenseAt;
   if (threshold === null) return;
   const company = state.companies[profile.id];
-  if (!company) return;
+  if (!company || besieges(state, company.id)) return;
   const outstanding = sharesOutstanding(state, company.id);
   let threat = 0;
   for (const other of Object.values(state.companies)) {

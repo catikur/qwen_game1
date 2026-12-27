@@ -404,6 +404,9 @@ export const panelsPlay = {
   'panels.help.step.consortium.title': 'Öndeyken de durma.',
   'panels.help.step.consortium.body':
     ' Çok öndeyken bina kurmayı bırakıp parayı kasada bekletirsen en büyük rakipler konsorsiyum kurar: 30 gün sonra hisseni birlikte toplamaya başlarlar ve yarıyı geçerlerse şirket onların. Gündemde "Konsorsiyum" çıkınca yatırıma dön (üç yeni bina), hisse geri al ya da halka arzla yatırımcı getir.',
+  'panels.help.step.siege.title': 'Zirveye yaklaşınca kuşatma gelir.',
+  'panels.help.step.siege.body':
+    ' Şirketin zafer hedefinin üçte birine varınca en güçlü rakip banka kredisiyle hisselerini toplamaya hazırlanır. Yirmi günün var; sonra altmış gün boyunca her gün alır ve yarıyı geçerse şirket onun. Kalkanı aç, onu sen devral ya da halka arzla yatırımcı getir: kartta her yolun bedeli ve sonucu yazar. Dayanırsan kredisini zararla kapatır ve bir süre savunmasız kalır. Rahat zorlukta kuşatma yok.',
   'panels.help.step.auction.title': 'Bazı arsalar açık artırmada.',
   'panels.help.step.auction.body':
     " Belediye ara sıra bir parseli ihaleye çıkarır; o parsel normal yoldan satılmaz. Gündemdeki çipten teklif verirsin, rakipler de artırır; üç günün sonunda en yüksek teklif parseli alır. Kentsel dönüşüm ihalesinde parselde şehir yapısı vardır: kazanan onu yıktırıp parseli boş alır.",

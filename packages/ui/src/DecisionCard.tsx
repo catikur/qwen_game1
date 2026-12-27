@@ -5,8 +5,9 @@ import type { CardChoiceDef, CardEffect } from '@capital/content';
 import { cardParams, formatMoney, rivalProfile } from '@capital/core';
 import type { CardBoost, CardState, GameState } from '@capital/core';
 import { CeoPortrait } from './CeoPortrait';
+import { deskBusy } from './cardDesk';
+import { minimizeSiegeCard, useSiegeCardOpen } from './siegeDesk';
 import { useGame, useGameState } from './useGame';
-import type { ViewState } from './useGame';
 import { t } from './i18n';
 import type { MessageKey } from './i18n';
 import './i18n/playTr';
@@ -44,8 +45,9 @@ function setClosed(key: string | null): void {
   for (const listener of listeners) listener();
 }
 
-/** Gündem çipi: küçültülmüş kartı yeniden aç. */
-export function reopenDecisionCard(): void {
+/** Gündem çipi: küçültülmüş kartı yeniden aç; kuşatma kartı (Tur 136) masadaysa çipine iniyor. */
+export function reopenDecisionCard(state: GameState): void {
+  minimizeSiegeCard(state);
   setClosed(null);
 }
 
@@ -63,24 +65,16 @@ const readClosed = (): string | null => closedKey;
 
 /**
  * Masadaki kart ve şu an ekranda mı. Oyuncu başka bir işin ortasındayken
- * çekiliyor (`deskBusy`); devralma kartı (Tur 132) da bu kart varken bekliyor.
+ * çekiliyor (`deskBusy`) ve kuşatma kartını (Tur 136) bekliyor; devralma kartı
+ * (Tur 132) da bu kart varken bekliyor.
  */
 export function useDecisionCardOpen(): boolean {
   const state = useGameState();
   const { view } = useGame();
   const closed = useSyncExternalStore(subscribe, readClosed, readClosed);
+  const siege = useSiegeCardOpen();
   const { card } = state;
-  return !!card && !!CARD_BY_ID[card.defId] && !state.gameOver && closed !== keyOf(state, card) && !deskBusy(view);
-}
-
-/*
- * Oyuncu başka bir işin ortasındayken kart çekiliyor: panel açıkken,
- * arsa seçiliyken (telefonda alttaki "Satın al" düğmesini örterdi) ya
- * da yerleştirme modunda. Gündem çipi geri sayımı taşımaya devam ediyor;
- * iş bitince kart kendiliğinden geri geliyor.
- */
-export function deskBusy(view: ViewState): boolean {
-  return view.openPanel !== 'none' || view.selectedTileId !== null || view.ghostDefId !== null;
+  return !siege && !!card && !!CARD_BY_ID[card.defId] && !state.gameOver && closed !== keyOf(state, card) && !deskBusy(view);
 }
 
 // ------------------------------------------------------------ etki dili

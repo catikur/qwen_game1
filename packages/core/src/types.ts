@@ -746,6 +746,11 @@ export interface FeatureFlags {
    * çalışmıyor.
    */
   consortium?: boolean;
+  /**
+   * Son perde: en güçlü rakibin kuşatması (Tur 136). Yokluğu AÇIK;
+   * baskınlar ya da rakipler kapalıyken, laboratuvarda da başlamıyor.
+   */
+  siege?: boolean;
 }
 
 /** Masadaki karar kartı (Tur 37b). */
@@ -871,6 +876,31 @@ export interface CompletedProject {
   doneDay: number;
   sponsorId?: string;
   sponsorName?: string;
+}
+
+/** En güçlü rakibin kuşatması (Tur 136). Şehir başına bir kez; bitince kayıtta kalıyor. */
+export interface SiegeState {
+  rivalId: string;
+  /** Rakip oyundan çıksa da haber ve kart okunur kalsın. */
+  name: string;
+  formedDay: number;
+  /** İlk alımın günü. */
+  startsDay: number;
+  /** Kredinin günü: rakip buraya kadar kontrolü alamazsa çekiliyor. */
+  endsDay: number;
+  /** Bankanın rehinindeki hisseler; rakibin `shares` tablosunda da sayılı. */
+  shares: number;
+  /** Alımlara giden kredi (₺). */
+  loan: number;
+  /** Kalkan talimatı: her gün gereken kadar geri alım. */
+  shield?: true;
+  /** %40 uyarısında oyun durdu. */
+  warned?: true;
+  /** Oyuncu başka şehirde, bu şehir bugününü yaşıyor: kuşatanla alışveriş duruyor. */
+  away?: true;
+  /** Dayanan oyuncuya rakibin savunmasız kaldığı son gün (hariç). */
+  openUntil?: number;
+  over?: { day: number; how: 'held' | 'gone' | 'victory' };
 }
 
 /** Rakip kampanyası (Tur 37b): bir rakibin oyuncunun kategorisine süreli saldırısı. */
@@ -1036,6 +1066,8 @@ export interface GameState {
   cityProjects?: CompletedProject[];
   /** Oyuncuya karşı kurulan rakip konsorsiyumu (Tur 37d-3). */
   consortium?: ConsortiumState;
+  /** En güçlü rakibin kuşatması (Tur 136). */
+  siege?: SiegeState;
   /** Dağılan konsorsiyumdan sonra yenisinin en erken günü. */
   nextConsortiumDay?: number;
   /**
@@ -1590,6 +1622,8 @@ export type GameCommand =
   | { type: 'START_WORK'; workId: WorkId }
   /** İnşaat müdürünün kuralı (Tur 134); `keep` net değerin payı. */
   | { type: 'SET_MANAGER'; on: boolean; payback: number; keep: number }
+  /** Kuşatmada kalkan talimatı (Tur 136): açıkken her gün gereken kadar geri alım. */
+  | { type: 'SET_SHIELD'; on: boolean }
   /** Şehrin üstündeki fırsat balonunu yakala (Tur 37c). */
   | { type: 'CLAIM_BUBBLE' }
   /** Panodaki tamamlanmış görevin ödülünü al (Tur 37c). */

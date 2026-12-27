@@ -20,6 +20,7 @@ import { AuctionChip } from './AuctionPanel';
 import { ghostValueAt, useGhost } from './LeaguePanel';
 import { useCollapsible } from './collapse';
 import { reopenDecisionCard } from './DecisionCard';
+import { askSiege } from './siegeDesk';
 import { askTakeover } from './TakeoverCard';
 import { askWorks } from './WorksCard';
 import { useGame, useGameState } from './useGame';
@@ -1030,6 +1031,30 @@ export function ActiveEvents(): ReactElement | null {
           </button>
         );
         break;
+      case 'siege':
+        // Kuşatma (Tur 136): küçültülmüş kartı yeniden açıyor; çubuk rakibin payı, dolunca şirket onun.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip raid-chip${item.tone === 'good' ? ' siege-open-chip' : ''} urgency-${item.urgency}`}
+            onClick={() => {
+              setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+              askSiege(state);
+            }}
+            title={t('hud.agenda.siegeTitle')}
+            data-agenda-siege
+          >
+            <span className="agenda-label">{t('hud.agenda.siege')}</span>
+            {item.label}
+            {days}
+            {item.progress !== undefined && (
+              <span className="goal-chip-bar" aria-hidden="true">
+                <span style={{ width: `${Math.round(item.progress * 100)}%` }} />
+              </span>
+            )}
+          </button>
+        );
+        break;
       case 'chase':
         // Zaferin tek eksiği birincilik (Tur 118): Borsa önündeki rakibin satırında açılıyor.
         chip = (
@@ -1145,7 +1170,7 @@ export function ActiveEvents(): ReactElement | null {
             onClick={() => {
               // Kartı gizleyen işi bırak (seçili arsa, yerleştirme, açık panel), sonra aç.
               setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
-              reopenDecisionCard();
+              reopenDecisionCard(state);
             }}
             title={t('hud.agenda.cardTitle')}
           >

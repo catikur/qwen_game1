@@ -13,6 +13,8 @@ import { respondUnion } from './systems/labor';
 import { settleCardAway } from './systems/cards';
 import { runQuestTick, settleBubbleAway } from './systems/opportunities';
 import { settleConsortiumAway } from './systems/consortium';
+import { underSiege } from './systems/siege';
+import { holdSiegeAway, pauseSiegeAway } from './systems/siegeDay';
 import { addTally, cityTally, noteRaidStage } from './systems/feats';
 import { capRemaining, playerBuy } from './systems/orders';
 import { createNewGame } from './worldgen';
@@ -443,6 +445,7 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   const name = s.cityName ?? '';
   const wonBefore = Boolean(s.victory);
 
+  pauseSiegeAway(s);
   simulateCityDay(s);
 
   const player = s.companies[s.playerCompanyId];
@@ -455,6 +458,8 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   settleBubbleAway(s);
   // Konsorsiyum oynanan şehrin tehdidi: uzaktaki şehir zaten pasif (Tur 37d-3).
   settleConsortiumAway(s);
+  // Kuşatmanın saati oyuncuyu bekliyor (Tur 136).
+  holdSiegeAway(s);
 
   // Savunma talimatı (Tur 32): kâr payından önce — şehrin korunması önce geliyor.
   city.lastDefense = player && !s.gameOver && cityDirective(s).defend ? localDefense(s) : undefined;
@@ -512,7 +517,10 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
  */
 function localDefense(s: GameState): { shares: number; cost: number } | undefined {
   const player = s.companies[s.playerCompanyId]!;
-  if (raidStatus(s).fraction < HOLDING.defendAt) return undefined;
+  const { fraction, holderId } = raidStatus(s);
+  if (fraction < HOLDING.defendAt) return undefined;
+  // Süren kuşatma oyuncuyu bekliyor (Tur 136): cevabı kuşatma kartında, bedava kilit değil.
+  if (underSiege(s) && holderId === s.siege!.rivalId) return undefined;
   const need = buybackToLock(s, player.id);
   if (need === 0) return undefined;
   const price = sharePrice(s, player.id);

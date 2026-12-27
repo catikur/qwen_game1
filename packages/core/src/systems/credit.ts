@@ -8,6 +8,7 @@ import { LAND_SELL_RATIO } from './city';
 import { companyValue, sellShares, sharePrice } from './equity';
 import { macroRateDelta } from './economy';
 import { hasRule, ruleValues } from './rules';
+import { pledgedShares } from './siege';
 import type { CommandResult, CompanyState, CreditState, GameState, LoanState } from '../types';
 
 /**
@@ -327,7 +328,7 @@ function seize(state: GameState, company: CompanyState, credit: CreditState): { 
   for (const issuerId of Object.keys(company.shares).sort()) {
     if (enough()) break;
     if (issuerId === company.id) continue;
-    const held = company.shares[issuerId] ?? 0;
+    const held = (company.shares[issuerId] ?? 0) - pledgedShares(state, company.id, issuerId);
     const price = sharePrice(state, issuerId);
     if (held <= 0 || price <= 0) continue;
     const count = Math.min(held, Math.ceil((overdraftOf(company) - target) / price));
@@ -409,6 +410,13 @@ function seize(state: GameState, company: CompanyState, credit: CreditState): { 
 
 // ------------------------------------------------------------ gün
 
+/** Bu kredinin o gün kasadan çıkan anaparası; faiz pazar adımında yazılıyor. */
+export function principalDue(loan: LoanState, day: number): number {
+  if (day >= loan.startDay + loan.termDays) return loan.balance;
+  if (loan.kind === 'bond') return 0;
+  return Math.min(loan.balance, Math.max(0, loan.payment - (loan.balance * loan.rate) / 365));
+}
+
 /** Günlük banka adımı. Motorun eski `settleCredit`inin yerinde koşar. */
 export function runCreditTick(state: GameState): void {
   const enabled = creditEnabled(state);
@@ -419,14 +427,9 @@ export function runCreditTick(state: GameState): void {
     const credit = company.credit;
     if (credit && credit.loans.length > 0) {
       for (const loan of credit.loans) {
-        const interest = (loan.balance * loan.rate) / 365;
         const maturity = loan.startDay + loan.termDays;
         const due = day >= maturity;
-        const principal = due
-          ? loan.balance
-          : loan.kind === 'bond'
-            ? 0
-            : Math.min(loan.balance, Math.max(0, loan.payment - interest));
+        const principal = principalDue(loan, day);
         if (loan.kind === 'bond' && company.isPlayer) {
           if (due) {
             pushNews(

@@ -20,7 +20,8 @@
  *
  * Faz 17'nin üç aracını birden kullanan oyuncu `FULL` (Tur 135). Araçlara
  * 385. günde başlayan planlar `build`e, son üçte birde birini bırakanlar
- * `FULL`a göre ölçülüyor.
+ * `FULL`a göre ölçülüyor. Kuşatmada (Tur 136) hepsi kalkanı açıyor; öbür
+ * cevaplar yine `FULL`a göre.
  *
  * Kaybedilen koşu (baskınla devralınan şirket) zafer günü sayılmıyor:
  * gecikme yalnız iki planın da kazandığı şehirlerden, kayıplar ayrı.
@@ -28,8 +29,11 @@
 import { BUILDING_BY_ID, MANAGER_RULES } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer } from '../src/index';
-import { chaseLeader, defendAgainstRaids, dismissManager, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
-import type { ManagerRule, SettlePolicy, WorksPolicy } from './proxy';
+import type { GameState } from '../src/types';
+import { underSiege } from '../src/systems/siege';
+import { siegeOutlook } from '../src/systems/siegeOutlook';
+import { answerSiege, chaseLeader, defendAgainstRaids, dismissManager, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
+import type { ManagerRule, SettlePolicy, SiegeAnswer, WorksPolicy } from './proxy';
 
 export const SEEDS = [1, 7, 42];
 export const MAX_DAYS = 1400;
@@ -53,6 +57,8 @@ export interface Plan {
   works?: WorksPolicy;
   /** İnşaat müdürü (Tur 134); yoksa hep elle. */
   manager?: ManagerRule;
+  /** Kuşatmaya cevabı (Tur 136); yoksa kalkan. `off`: şehirde kuşatma yok. */
+  siege?: SiegeAnswer | 'off';
   from?: number;
   to?: number;
   /** Devralma, büyük iş ve müdür bu günden önce yok (Tur 135). */
@@ -95,6 +101,11 @@ export const PLANS: Array<{ name: string; plan: Plan; against?: Plan }> = [
   { name: `${FULL_FROM}. günden sonra devralma yok`, plan: { ...FULL, drop: ['takeover'], from: FULL_FROM }, against: FULL },
   { name: `${FULL_FROM}. günden sonra büyük iş yok`, plan: { ...FULL, drop: ['works'], from: FULL_FROM }, against: FULL },
   { name: `${FULL_FROM}. günden sonra hiçbiri`, plan: { ...FULL, drop: ['build', 'takeover', 'works'], from: FULL_FROM }, against: FULL },
+  { name: 'kuşatma yok', plan: { ...FULL, siege: 'off' }, against: FULL },
+  { name: 'kuşatmada karşı saldırı', plan: { ...FULL, siege: 'attack' }, against: FULL },
+  { name: 'kuşatmada halka arz', plan: { ...FULL, siege: 'issue' }, against: FULL },
+  { name: 'kuşatmada kartın hesabına bakıyor', plan: { ...FULL, siege: 'card' }, against: FULL },
+  { name: 'kuşatmaya cevap yok', plan: { ...FULL, siege: 'none' }, against: FULL },
   { name: 'sayımın eski perakende vekili', plan: { id: 'shop' } },
 ];
 
@@ -131,23 +142,28 @@ export interface LateRun {
   takeovers: number[];
   /** İnşaatı müdüre bıraktığı ilk gün (Tur 135). */
   managerDay: number | null;
+  /** Kuşatma (Tur 136): ilan günü, cevapsız kalırsa kaç günde kayıp dendiği, nasıl ve hangi gün bittiği. */
+  siege: { day: number; told: number | null; how: 'held' | 'gone' | 'victory' | 'lost' | null; over: number | null } | null;
   samples: Sample[];
 }
 
 const isDining = (defId: string): boolean => BUILDING_BY_ID[defId]?.role === 'outlet' && BUILDING_BY_ID[defId]?.category === 'dining';
 
-function act(engine: GameEngine, plan: Plan): void {
+export function act(engine: GameEngine, plan: Plan): void {
   const day = engine.getState().time.day;
   if (plan.id === 'shop') return pathStrategy(engine, 'retail');
   const away = day >= (plan.from ?? Infinity) && day < (plan.to ?? Infinity);
   const has = (tool: Tool): boolean => (tool === 'build' || day >= (plan.toolsFrom ?? 0)) && !(away && plan.drop?.includes(tool));
+  // Kuşatmada para hisseye ayrıldıysa o gün bina yok (Tur 136).
+  const answer = plan.siege ?? 'shield';
+  const saving = answer !== 'off' && answerSiege(engine, answer);
   const managed = plan.manager && has('manager') && has('build');
   if (plan.manager && !managed) dismissManager(engine);
   // `drop` yalnız sayılan aracı bıraktırıyor; öbür planların arası inşaatın kendisi.
   const idle = plan.drop ? !has('build') : away;
   if (managed && hireManager(engine, plan.manager!)) {
     if (day % EVERY === 0) followChainAdvice(engine);
-  } else if (day % (plan.id === 'daily' ? 1 : EVERY) === 0) {
+  } else if (!saving && day % (plan.id === 'daily' ? 1 : EVERY) === 0) {
     if (!idle || (plan.id === 'slow' && day % SLOW_EVERY === 0)) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
     else if (plan.id === 'shares') takeoverStrategy(engine);
   }
@@ -156,14 +172,22 @@ function act(engine: GameEngine, plan: Plan): void {
     settleUnits(engine, plan.settle ?? 'keep');
     if (has('takeover')) followTakeoverAdvice(engine);
   }
-  if (day % 3 === 0) defendAgainstRaids(engine);
+  if (day % 3 === 0 && !underSiege(engine.getState())) defendAgainstRaids(engine);
   if (day % EVERY === 0) chaseLeader(engine);
+}
+
+/** Kuşatmanın sonu; sürüyorsa boş. Kaybedende kontrol kuşatanda. */
+function siegeEnd(state: GameState): Pick<NonNullable<LateRun['siege']>, 'how' | 'over'> {
+  if (state.siege?.over) return { how: state.siege.over.how, over: state.siege.over.day };
+  return state.gameOver?.byCompanyId === state.siege?.rivalId && state.gameOver ? { how: 'lost', over: state.gameOver.day } : { how: null, over: null };
 }
 
 export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
   const engine = new GameEngine(createNewGame({ seed, companyName: 'Geç Oyun AŞ' }));
   const state = engine.getState();
   const me = getPlayer(state);
+  if (plan.siege === 'off') state.flags.siege = false;
+  let siege: LateRun['siege'] = null;
   const builds: LateRun['builds'] = [];
   const samples: Sample[] = [];
   const takeovers: number[] = [];
@@ -185,6 +209,7 @@ export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
         });
       }
     }
+    if (state.siege && !siege) siege = { day, told: siegeOutlook(state)?.now.lostIn ?? null, how: null, over: null };
     act(engine, plan);
     // Oyuncunun kurdukları komutlardan sonra, günden önce: günün içinde
     // gelen (rakibin kurduğu, devralınan) bina oyuncunun kurduğu değil.
@@ -195,20 +220,21 @@ export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
     }
     if (me.manager?.on) managerDay ??= day;
     engine.runDay();
+    if (siege) siege = { ...siege, ...siegeEnd(state) };
     while (takeovers.length < (me.acquisitions ?? 0)) takeovers.push(state.time.day);
     // Müdür (Tur 134) günün içinde kuruyor.
     const built = me.manager?.recent[0];
     if (built?.day === state.time.day) builds.push({ day: built.day, defId: built.defId });
     for (const id of Object.keys(state.buildings)) known.add(id);
   }
-  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, takeovers, managerDay, samples };
+  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, takeovers, managerDay, siege, samples };
 }
 
-/** Koşu başına kaç büyük karar (büyük iş, devralma, müdür) koşunun hangi üçte birinde (Tur 135). */
+/** Koşu başına kaç büyük karar (büyük iş, devralma, müdür, kuşatmaya cevap) koşunun hangi üçte birinde (Tur 135). */
 export function decisionsByThird(runs: readonly LateRun[]): number[] {
   const thirds = [0, 0, 0];
   for (const run of runs) {
-    const days = [...run.works.map((work) => work.day), ...run.takeovers, ...(run.managerDay === null ? [] : [run.managerDay])];
+    const days = [...run.works.map((work) => work.day), ...run.takeovers, ...(run.managerDay === null ? [] : [run.managerDay]), ...(run.siege ? [run.siege.day] : [])];
     for (const day of days) thirds[Math.min(2, Math.floor((day * 3) / run.day))]! += 1 / runs.length;
   }
   return thirds;

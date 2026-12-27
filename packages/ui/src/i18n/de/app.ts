@@ -99,6 +99,7 @@ export const app: Record<keyof typeof trApp, string> = {
   'app.league.move.settle': 'Über ein übernommenes Unternehmen entschieden',
   'app.league.move.work': 'Ein Großprojekt begonnen',
   'app.league.move.manager': 'Bauleitung eingestellt',
+  'app.league.move.shield': 'Schutzschild in der Belagerung',
   'app.league.move.city': 'Neue Stadt erschlossen',
   'app.league.move.project': 'Ins Stadtprojekt investiert',
   'app.league.move.bid': 'Bei der Auktion geboten',

@@ -171,6 +171,7 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.works.tooSoon': 'For the next major project, the value you have created in this city must reach {value}.',
   'core.works.taken': 'You already have the {name}.',
   'core.works.noCash': 'The {name} costs {cost}; not enough cash.',
+  'core.works.shielded': 'The {name} costs {cost}; {claim} of your cash is set aside for the shield.',
   'core.works.startedTitle': '{name}: work has begun',
   'core.works.startedBody': 'You paid {cost}. It will be ready in {days|# day|# days}.',
   'core.works.readyTitle': '{name}: ready',

@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.27.0',
+    date: '2026-12-27',
+    notes: {
+      tr: [
+        'Kuşatma: şirketin zafer hedefinin üçte birine varınca en güçlü rakip banka kredisiyle hisselerini topluyor. Yirmi gün hazırlığın, sonra altmış gün dayanman var; yarıyı geçerse şirket onun.',
+        'Üç yolun var. Kalkan her gün gerektiği kadar hisse geri alıyor. Karşı saldırı rakibi önce sana alıyor; kuşatma sürerken hissesi %75 pahalı. Halka arzla yatırımcı getirirsen rakibin toplaması gereken hisse artıyor.',
+        'Kart her yolun bedelini ve bugünkü gidişle nasıl biteceğini yazıyor. Kalkanın parasını büyük yatırım, inşaat müdürü ve devralma önerisi de ayrı tutuyor.',
+        'Dayanırsan rakip kredisini zararla kapatıyor ve 45 gün savunmasız kalıyor: onu bildik fiyattan alabilirsin. Kuşatma şehir başına bir kez geliyor; senaryolarda ve Rahat zorlukta yok.',
+      ],
+      en: [
+        'Siege: when your company reaches a third of the victory target, the strongest rival buys up your shares with a bank loan. You have twenty days to prepare, then sixty days to hold out; if it passes half, the company is theirs.',
+        'You have three ways out. The shield buys back as many shares as needed each day. The counterattack takes the rival over first; during the siege its shares cost 75% more. A share issue brings in investors, so the rival has to collect more shares.',
+        'The card shows what each way costs and how it ends at your current pace. Major projects, the construction manager and takeover advice also leave the shield\'s money alone.',
+        'If you hold out, the rival closes its loan at a loss and is left without defenses for 45 days: you can buy it at the usual price. A siege comes once per city; there is none in scenarios or on Relaxed difficulty.',
+      ],
+      de: [
+        'Belagerung: Erreicht deine Firma ein Drittel des Siegziels, kauft der stärkste Rivale mit einem Bankkredit deine Aktien auf. Du hast zwanzig Tage zur Vorbereitung und musst dann sechzig Tage durchhalten; kommt er über die Hälfte, gehört die Firma ihm.',
+        'Du hast drei Wege. Der Schutzschild kauft jeden Tag so viele Aktien zurück wie nötig. Der Gegenangriff übernimmt den Rivalen zuerst; während der Belagerung kosten seine Aktien 75 % mehr. Eine Aktienausgabe holt Investoren dazu, der Rivale muss dann mehr Aktien sammeln.',
+        'Die Karte zeigt, was jeder Weg kostet und wie er beim heutigen Tempo endet. Auch Großprojekte, die Bauleitung und Übernahmevorschläge lassen das Geld für den Schutzschild unangetastet.',
+        'Hältst du durch, löst der Rivale seinen Kredit mit Verlust ab und steht 45 Tage ohne Verteidigung da: Du kannst ihn zum üblichen Preis kaufen. Eine Belagerung kommt einmal pro Stadt; in Szenarien und auf „Entspannt“ gibt es keine.',
+      ],
+    },
+  },
+  {
     version: '1.26.0',
     date: '2026-12-27',
     notes: {

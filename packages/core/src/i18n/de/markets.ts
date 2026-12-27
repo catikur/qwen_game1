@@ -179,6 +179,7 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.works.tooSoon': 'Für das nächste Großprojekt muss der Wert, den du in dieser Stadt geschaffen hast, {value} erreichen.',
   'core.works.taken': '{name}: hast du schon.',
   'core.works.noCash': '{name} kostet {cost}; nicht genug Bargeld.',
+  'core.works.shielded': '{name} kostet {cost}; {claim} deines Bargelds sind für den Schutzschild reserviert.',
   'core.works.startedTitle': '{name}: Baubeginn',
   'core.works.startedBody': 'Du hast {cost} bezahlt. In {days|# Tag|# Tagen} ist alles fertig.',
   'core.works.readyTitle': '{name}: fertig',

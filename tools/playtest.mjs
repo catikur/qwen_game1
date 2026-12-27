@@ -7230,6 +7230,112 @@ async function finish(browser, consoleErrors) {
     check('Müdür akışında konsol temiz', iErrors.length === 0, iErrors.slice(0, 2).join(' | '));
     await iContext.close();
   }
+  // ---------- Kuşatma (Tur 136) ----------
+  section('Kuşatma: en güçlü rakibin karşı hamlesi');
+  {
+    const kContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await kContext.addInitScript(veteran, TUTORIAL_KEY);
+    const kp = await kContext.newPage();
+    const kErrors = [];
+    kp.on('pageerror', (e) => kErrors.push(e.message));
+    kp.on('console', (m) => { if (m.type() === 'error') kErrors.push(m.text()); });
+    await kp.goto('http://127.0.0.1:8811/');
+    await kp.waitForSelector('.newgame', { timeout: 20000 });
+    await kp.fill('.newgame-field input[type="text"]', 'Kuşatılan AŞ');
+    await kp.locator('button:has-text("Şirketi kur")').click();
+    await kp.waitForSelector('.topbar', { timeout: 30000 });
+
+    // Baskınların başladığı güne kadar sakin şehir; sonra oyuncu zaferin üçte birinde, en güçlü rakip onun %40'ında.
+    const declared = await kp.evaluate(() => {
+      const { engine, getState } = window.__capital;
+      const s = getState();
+      const me = s.companies[s.playerCompanyId];
+      s.flags.raids = false;
+      while (s.time.day < Math.max(...Object.values(s.companies).map((c) => c.lockedUntilDay ?? 0))) engine.runDay();
+      s.flags.raids = true;
+      me.cash += 34_500_000 - me.netWorth;
+      const rival = Object.values(s.companies).filter((c) => !c.isPlayer).sort((a, b) => b.netWorth - a.netWorth)[0];
+      rival.cash += 13_800_000 - rival.netWorth;
+      engine.dispatch({ type: 'SET_SPEED', speed: 2 });
+      engine.runDay();
+      delete s.card;
+      return { rival: rival.id, name: rival.name, siege: s.siege?.rivalId, speed: s.time.speed };
+    });
+    check('Zaferin üçte birinde en güçlü rakip kuşatıyor ve oyun duruyor', declared.siege === declared.rival && declared.speed === 0, JSON.stringify(declared));
+    const siegeCard = kp.locator('[data-siege]');
+    await siegeCard.waitFor({ timeout: 5000 }).catch(() => {});
+    const siegeNow = () => kp.evaluate(() => {
+      const s = window.__capital.getState();
+      const me = s.companies[s.playerCompanyId];
+      const card = document.querySelector('.siege-card');
+      const box = card?.getBoundingClientRect();
+      return {
+        phase: card?.dataset.siege ?? null,
+        now: card?.querySelector('[data-siege-now]')?.dataset.siegeNow ?? null,
+        text: card?.querySelector('.siege-gauge-text')?.textContent ?? '',
+        choices: [...(card?.querySelectorAll('[data-siege-choice]') ?? [])].map((el) => `${el.dataset.siegeChoice}: ${[...el.querySelectorAll('.card-effect')].map((chip) => chip.textContent).join(' ')}`),
+        armed: card?.querySelector('[data-armed]')?.dataset.siegeChoice ?? null,
+        fits: card ? card.scrollWidth <= card.clientWidth + 1 && box.top >= 0 && box.bottom <= innerHeight && box.left >= 0 && box.right <= innerWidth : false,
+        shield: s.siege?.shield === true,
+        order: (me.orders ?? []).some((o) => o.issuerId === s.siege?.rivalId),
+        cash: me.cash,
+        over: s.siege?.over?.how ?? null,
+      };
+    });
+    const first = await siegeNow();
+    check('Kuşatma kartı kendiliğinden geliyor, telefona sığıyor: bu gidişin sonu ve üç cevabın bedeli',
+      first.phase === 'warning' && first.now === 'lost' && first.fits && /gün sonra şirket onun/.test(first.text) && first.choices.length === 3 &&
+        /^shield: .*₺.*Dayanıyorsun/.test(first.choices[0]) && /^attack: .*₺/.test(first.choices[1]) && /^issue: \+.*₺.*Kurucu payın/.test(first.choices[2]),
+      `${first.text} · ${first.choices.join(' | ')} · sığıyor ${first.fits}`);
+    await kp.screenshot({ path: `${OUT}/siege-phone.png` });
+    await siegeCard.locator('.card-later').click();
+    await kp.waitForTimeout(250);
+    const siegeHidden = (await siegeCard.count()) === 0;
+    await kp.locator('[data-agenda-siege]').click();
+    await kp.waitForTimeout(250);
+    check('Kuşatma: "Sonra" gündeme indiriyor, çip yeniden açıyor', siegeHidden && (await siegeCard.count()) === 1);
+    await siegeCard.locator('[data-siege-choice="attack"]').dblclick();
+    await kp.waitForTimeout(400);
+    const askedAttack = await siegeNow();
+    await siegeCard.locator('[data-siege-choice="attack"]').click();
+    await kp.waitForTimeout(250);
+    const attacking = await siegeNow();
+    check('Karşı saldırı onay istiyor, çift dokunuş onay sayılmıyor; sonra emir veriliyor ve ilk hisseler alınıyor',
+      askedAttack.armed === 'attack' && !askedAttack.order && attacking.order && attacking.cash < askedAttack.cash, JSON.stringify({ armed: askedAttack.armed, paid: Math.round(askedAttack.cash - attacking.cash) }));
+    await siegeCard.locator('[data-siege-choice="attack"]').click();
+    await siegeCard.locator('[data-siege-choice="shield"]').click();
+    await kp.waitForTimeout(250);
+    const shielded = await siegeNow();
+    check('Emir karttan iptal ediliyor; kalkan tek dokunuşla açılıyor ve gidişin sonu değişiyor',
+      !shielded.order && shielded.shield && shielded.now === 'holds' && (await siegeCard.locator('[data-siege-choice="shield"][aria-pressed="true"]').count()) === 1, shielded.text);
+    await siegeCard.locator('.card-later').click();
+    await kp.locator('[data-panel="bourse"]:visible').first().click();
+    await kp.waitForTimeout(300);
+    const note = await kp.locator(`.bourse-row[data-company="${declared.rival}"] [data-siege-price]`).textContent().catch(() => '');
+    await kp.locator('[data-siege-open]').click();
+    await kp.waitForTimeout(250);
+    check("Borsa kuşatanın hissesinin primini yazıyor, savunma bölümü kartı açıyor", /%75 pahalı/.test(note ?? '') && (await siegeCard.count()) === 1, note || 'not yok');
+    await siegeCard.locator('.card-later').click();
+    // Kalkan açık: 80 gün, sonra rakip çekiliyor ve pencere açılıyor.
+    await kp.evaluate(() => {
+      const { engine, getState } = window.__capital;
+      const s = getState();
+      for (let i = 0; i < 90 && s.siege && !s.siege.over; i++) engine.runDay();
+      delete s.card;
+      engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await siegeCard.waitFor({ timeout: 5000 }).catch(() => {});
+    const held = await siegeNow();
+    await kp.screenshot({ path: `${OUT}/siege-open-phone.png` });
+    check('Kalkan 60 gün dayanıyor: rakip çekiliyor, kart savunmasız rakibi eski fiyatından öneriyor',
+      held.over === 'held' && held.phase === 'open' && held.choices.length === 1 && /^attack: .*₺.*günde senin/.test(held.choices[0]) && held.fits, JSON.stringify(held));
+    await siegeCard.locator('.card-later').click();
+    await kp.locator('[data-panel="bourse"]:visible').first().click();
+    await kp.waitForTimeout(300);
+    check('Pencerede prim yok', (await kp.locator('[data-siege-price]').count()) === 0);
+    check('Kuşatma akışında konsol temiz', kErrors.length === 0, kErrors.slice(0, 2).join(' | '));
+    await kContext.close();
+  }
 
   section('Rakipler 2.0: husumet, ittifak ve tepkiler');
   {

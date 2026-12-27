@@ -22,6 +22,7 @@ import { issueShares } from './systems/issuance';
 import { cancelTakeoverOrder, placeTakeoverOrder, playerBuy } from './systems/orders';
 import { recomputeNetWorth } from './systems/city';
 import { runConsortiumTick } from './systems/consortium';
+import { runSiegeTick, setShield } from './systems/siegeDay';
 import { acceptContract, declineContract } from './systems/contracts';
 import { acceptFreight, cancelFreight, declineFreight } from './systems/freight';
 import { lockFuel } from './systems/energy';
@@ -409,6 +410,9 @@ export class GameEngine {
       case 'SET_MANAGER':
         return setManager(state, playerId, command);
 
+      case 'SET_SHIELD':
+        return setShield(state, command.on);
+
       case 'CLAIM_BUBBLE':
         return claimBubble(state);
 
@@ -540,6 +544,9 @@ export class GameEngine {
     runConsortiumTick(state);
     this.checkMilestones();
     runGoalTick(state);
+    // En güçlü rakibin kuşatması (Tur 136): o da oynanan şehirde. Hedeften SONRA:
+    // zafer günü kuşatma o gün bitsin, rakip son bir alımla şirketi kapmasın.
+    runSiegeTick(state);
     // Holding hedeflerinin son basamağı: üç şehirde zafer (Tur 32).
     checkHoldingComplete(state);
     this.checkOvertaking();

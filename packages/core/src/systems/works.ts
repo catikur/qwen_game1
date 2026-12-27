@@ -8,6 +8,7 @@ import type { CommandResult, CompanyState, CompanyWork, GameState } from '../typ
 import { BUILDING_BOOK_RATIO } from './city';
 import { createdValue, victoryNetWorth } from './goals';
 import { scenarioActive } from './scenario';
+import { shieldClaim } from './siege';
 
 /**
  * Büyük yatırım (Tur 133): büyüyen şirket üç büyük işten ikisini yapıyor.
@@ -64,7 +65,7 @@ export function worksStatus(state: GameState): WorksStatus {
     return { open: false, cost: null, nextAt: right.at * line, affordable: false, left, works };
   }
   const cost = right.cost * line;
-  return { open: true, cost, nextAt: null, affordable: player.cash >= cost, left, works };
+  return { open: true, cost, nextAt: null, affordable: player.cash - shieldClaim(state) >= cost, left, works };
 }
 
 /**
@@ -99,7 +100,11 @@ export function startWork(state: GameState, companyId: string, workId: string): 
     return { ok: false, reason: nextAt === null ? tc('core.works.none') : tc('core.works.tooSoon', { value: formatMoney(nextAt) }) };
   }
   if (!left.includes(def.id)) return { ok: false, reason: tc('core.works.taken', { name: def.name }) };
-  if (!affordable) return { ok: false, reason: tc('core.works.noCash', { name: def.name, cost: formatMoney(cost) }) };
+  if (!affordable) {
+    // Kasada para var ama açık kalkana (Tur 136) ayrılı.
+    const key = player.cash >= cost ? 'core.works.shielded' : 'core.works.noCash';
+    return { ok: false, reason: tc(key, { name: def.name, cost: formatMoney(cost), claim: formatMoney(shieldClaim(state)) }) };
+  }
 
   player.cash -= cost;
   player.works = [...(player.works ?? []), { id: def.id, startedDay: state.time.day, readyDay: state.time.day + WORKS_RULES.buildDays, cost }];
