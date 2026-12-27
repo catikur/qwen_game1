@@ -15,6 +15,7 @@ import { MARKETING_CAP, RESEARCH_CAP, marketingLeverage, researchCeiling } from 
 import { tilePrice } from './systems/city';
 import { effectivePriceMultiplier } from './systems/rivalry';
 import { shelfUnmet } from './systems/market';
+import { outletCapacity } from './systems/works';
 import { tc } from './i18n';
 import './i18n/gameTr';
 import type { GameState } from './types';
@@ -195,7 +196,7 @@ function allProfiles(state: GameState): Map<string, Profile> {
     // Kampanyadaki rakibin fiyatı indirimli (Tur 37b): panel gerçek fiyatı göstersin.
     sum.price += effectivePriceMultiplier(state, building);
     sum.sold += building.last.unitsSold;
-    sum.capacity += def.capacity;
+    sum.capacity += outletCapacity(state, building.companyId, def);
     let defs = sum.districts.get(building.districtId);
     if (!defs) sum.districts.set(building.districtId, (defs = new Set<string>()));
     defs.add(def.id);

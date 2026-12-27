@@ -1,6 +1,7 @@
 import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
 import { nextGoal, takeoverTarget, victoryChase } from './systems/goals';
 import { takeoverUnits } from './systems/takeover';
+import { worksStatus } from './systems/works';
 import { leagueBoardKind } from './systems/leagueWeek';
 import { OFFER_LIFETIME_DAYS, contractProgress } from './systems/contracts';
 import { FREIGHT, freightStanding } from './systems/freight';
@@ -67,6 +68,7 @@ export type AgendaKind =
   | 'chase'
   | 'unit'
   | 'target'
+  | 'work'
   | 'goal';
 
 export interface AgendaItem {
@@ -617,6 +619,21 @@ export function agenda(state: GameState): AgendaItem[] {
         companyId: unit.id,
       });
     }
+  }
+
+  // Büyük yatırımın hakkı (Tur 133): süresi yok. Para yetmiyorsa bedelin ne kadarı hazır.
+  const work = worksStatus(state);
+  if (work.open && work.cost !== null) {
+    const cash = Math.max(0, state.companies[state.playerCompanyId]!.cash);
+    items.push({
+      kind: 'work',
+      key: `work:${work.works.length}`,
+      urgency: work.affordable ? 2 : 1,
+      daysLeft: null,
+      label: work.affordable ? tc('core.agenda.work', { count: work.left.length }) : tc('core.agenda.workCost', { cost: formatMoney(work.cost) }),
+      tone: 'good',
+      ...(work.affordable ? {} : { progress: cash / work.cost }),
+    });
   }
 
   // Boştaki nakitle alınabilecek rakip (Tur 132), zafer eşiğinden önce.

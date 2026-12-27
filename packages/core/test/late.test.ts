@@ -14,7 +14,7 @@ function richGame() {
   return { engine, state };
 }
 
-const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], acquisitions: 0, samples: [], ...over });
+const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], works: [], acquisitions: 0, samples: [], ...over });
 
 describe('menüye uyan oyuncu (Tur 131)', () => {
   test('her açık bölgede en çok bir seçim; menünün o parseldeki en çok kazandıran doğrudan binası, kâra göre sıralı', () => {

@@ -19,6 +19,7 @@ import { scopedMemo, withBuildingIndex } from './systems/buildingIndex';
 import { wageFor } from './systems/labor';
 import { overheadMultiplier } from './systems/economy';
 import { purchaseMultiplier } from './systems/takeover';
+import { outletCapacity } from './systems/works';
 import { tc } from './i18n';
 import './i18n/gameTr';
 import type { BuildingInstance, GameState } from './types';
@@ -228,7 +229,7 @@ function companyFlows(state: GameState, companyId: string): Map<string, GoodFlow
     }
     if (def.role === 'outlet' && building.stocked.length > 0) {
       // Ürün başına gerçek satış (Tur 21; motorun üretim adımıyla aynı kural).
-      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : def.capacity;
+      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : outletCapacity(state, building.companyId, def);
       for (const stockedId of building.stocked) {
         const input = GOOD_BY_ID[stockedId]?.inputGoodId;
         if (!input) continue;

@@ -21,6 +21,7 @@ export type GhostMoveKind =
   | 'trade'
   | 'takeover'
   | 'settle'
+  | 'work'
   | 'city'
   | 'project'
   | 'bid'
@@ -49,6 +50,7 @@ const KIND: Partial<Record<GameCommand['type'], GhostMoveKind>> = {
   SELL_SHARES: 'trade',
   PLACE_TAKEOVER_ORDER: 'takeover',
   SETTLE_TAKEOVER: 'settle',
+  START_WORK: 'work',
   OPEN_CITY: 'city',
   CONTRIBUTE_PROJECT: 'project',
   PLACE_BID: 'bid',

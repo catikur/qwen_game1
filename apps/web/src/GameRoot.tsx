@@ -29,6 +29,7 @@ import {
   scenarioToLaunch,
   isCampaignRun,
   TakeoverCard,
+  WorksCard,
   Toasts,
   TopBar,
   getSettings,
@@ -718,6 +719,7 @@ export function GameRoot({
         <ModalHost />
         <DecisionCard />
         <TakeoverCard />
+        <WorksCard />
         <Coach />
         <Toasts />
         <MomentBanner />

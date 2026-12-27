@@ -13,6 +13,7 @@ import type { CityWeather, GameState, LensId } from '@capital/core';
 import { RtsCameraController } from './camera';
 import { TrafficSystem } from './traffic';
 import { StreetLife, type SmokeEmitter } from './street';
+import { WorksMarker, worksLook } from './worksMarker';
 import { World } from './world';
 import { BuildingMass } from './mass';
 import { ContactShadows, DecorKit, DecorLayer } from './decor';
@@ -262,6 +263,10 @@ export class CityRenderer {
    * ucunda şirket renginde bir bayrak.
    */
   private hqMarker: THREE.Group;
+  /** Merkezin çatısında büyük yatırımın izi (Tur 133). */
+  private readonly worksMarker = new WorksMarker();
+  /** Direk ve bayrak: kule varsa onun tepesinde. */
+  private readonly hqPole = new THREE.Group();
   private hqFlag: THREE.Mesh;
   private districtLines: THREE.LineSegments;
 
@@ -584,7 +589,8 @@ export class CityRenderer {
       new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 }),
     );
     this.hqFlag.position.set(0.26, 1.32, 0);
-    this.hqMarker.add(mast, this.hqFlag);
+    this.hqPole.add(mast, this.hqFlag);
+    this.hqMarker.add(this.hqPole, this.worksMarker.group);
     this.hqMarker.visible = false;
     this.scene.add(this.hqMarker);
 
@@ -1427,9 +1433,10 @@ export class CityRenderer {
     // yerde farklı hesaplanırsa bayrak çatının içine gömülür.
     const height = Math.max(0.3, def.height) * 1.5;
     const company = state.companies[playerCompanyId];
-    (this.hqFlag.material as THREE.MeshStandardMaterial).color.set(
-      company?.isPlayer ? this.playerAccent() : (company?.color ?? '#8899aa'),
-    );
+    const color = company?.isPlayer ? this.playerAccent() : (company?.color ?? '#8899aa');
+    (this.hqFlag.material as THREE.MeshStandardMaterial).color.set(color);
+    this.worksMarker.show(worksLook(company?.works, state.time.day), color);
+    this.hqPole.position.y = this.worksMarker.flagHeight;
     this.hqMarker.position.set(tile.x, 0.07 + height * this.growthOf(hq.id), tile.y);
     this.hqMarker.visible = true;
   }
@@ -2130,6 +2137,8 @@ export class CityRenderer {
     /** Genel merkez işareti görünür mü ve nerede duruyor. */
     hqVisible: boolean;
     hqPosition: { x: number; y: number; z: number } | null;
+    /** Merkezin çatısında görünen büyük işler ve iskele (Tur 133). */
+    hqWorks: string[];
     /** Kameranın hedef uzaklığı — pinch jestini doğrulamak için. */
     cameraDistance: number;
     /** Kameranın hedef azimutu — döndürme jestini doğrulamak için. */
@@ -2249,6 +2258,7 @@ export class CityRenderer {
       hqPosition: this.hqMarker.visible
         ? { x: this.hqMarker.position.x, y: this.hqMarker.position.y, z: this.hqMarker.position.z }
         : null,
+      hqWorks: this.worksMarker.group.children.filter((part) => part.visible).map((part) => part.name),
       cameraDistance: this.controller.targetDistance,
       cameraAzimuth: this.controller.targetAzimuth,
       cameraTarget: this.controller.targetPoint,

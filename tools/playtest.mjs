@@ -2701,6 +2701,76 @@ async function finish(browser, consoleErrors) {
     return { unit: me.units?.[id] !== undefined, marked: Object.values(s.buildings).filter((b) => b.unit === id).length, discount: me.purchaseDiscount ?? 0 };
   }, targetId);
   check('İkinci dokunuşta şirkete katılıyor: birim yok, alış indirimi var', !merged.unit && merged.marked === 0 && merged.discount > 0 && merged.discount <= 0.09, JSON.stringify(merged));
+
+  // Büyük yatırım (Tur 133): hak açılıp para yetince kart kendiliğinden geliyor, öbür kartları bekliyor.
+  const cashBeforeWorks = await page.evaluate(() => {
+    const c = window.__capital;
+    const s = c.getState();
+    const me = s.companies[s.playerCompanyId];
+    const { cash } = me;
+    me.cash += 40_000_000;
+    c.engine.runDay();
+    delete s.card;
+    delete s.bubble;
+    c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    return cash;
+  });
+  const worksCard = page.locator('[data-works="1"]');
+  await worksCard.waitFor({ timeout: 15000 }).catch(() => {});
+  const works = await page.evaluate(() => ({
+    rights: window.__capital.getState().companies[window.__capital.getState().playerCompanyId].workRights ?? 0,
+    body: document.querySelector('[data-works] .card-body')?.textContent ?? '',
+    choices: [...document.querySelectorAll('[data-work-choice]')].map((el) => `${el.dataset.workChoice}: ${[...el.querySelectorAll('.card-effect')].map((chip) => chip.textContent).join(' ')}`),
+  }));
+  check('Büyük yatırımın kartı kendiliğinden geliyor: üç iş, bedeli, 200 günlük getirisi ve günlük farkı',
+    works.rights >= 1 && /son 60 gündeki hızınla \(\d+ bina\)/.test(works.body) && works.choices.length === 3 &&
+      /^tower: −.*₺.*\/gün/.test(works.choices[0]) && /^builder: −.*₺.*Günlük kâr aynı kalır/.test(works.choices[1]) && /^stores: −.*₺.*\/gün/.test(works.choices[2]),
+    `${works.rights} hak · ${works.choices.join(' | ')}`);
+  await page.screenshot({ path: `${OUT}/works-card.png` });
+  await worksCard.locator('.card-later').click();
+  await page.waitForTimeout(250);
+  const worksHidden = (await worksCard.count()) === 0;
+  await page.locator('[data-agenda-work]').click();
+  await page.waitForTimeout(250);
+  check('Büyük yatırım: "Sonra" gündeme indiriyor, çip yeniden açıyor', worksHidden && (await worksCard.count()) === 1);
+  const worksNow = () => page.evaluate(() => {
+    const c = window.__capital;
+    const s = c.getState();
+    const me = s.companies[s.playerCompanyId];
+    return { works: (me.works ?? []).map((work) => work.id), cash: me.cash, cost: me.works?.[0]?.cost ?? 0, map: c.renderInfo().hqWorks, armed: document.querySelector('[data-work-choice="stores"]')?.dataset.armed !== undefined };
+  });
+  const beforeWork = await worksNow();
+  await worksCard.locator('[data-work-choice="stores"]').dblclick();
+  await page.waitForTimeout(400);
+  const askedWork = await worksNow();
+  check('Büyük iş ilk dokunuşta onay istiyor; çift dokunuş onay sayılmıyor', askedWork.works.length === 0 && askedWork.armed);
+  await worksCard.locator('[data-work-choice="stores"]').click();
+  await page.waitForTimeout(400);
+  const startedWork = await worksNow();
+  check('İkinci dokunuşta iş başlıyor: bedeli kasadan çıkıyor, genel merkezin çatısında iskele',
+    startedWork.works.join() === 'stores' && startedWork.cost > 0 && Math.abs(beforeWork.cash - startedWork.cash - startedWork.cost) < 1 && startedWork.map.join() === 'site',
+    JSON.stringify(startedWork));
+  await page.evaluate(() => {
+    const c = window.__capital;
+    // Otuz günün geçtiği an: günleri oynatmak sonraki sahnelerin takvimini kaydırır.
+    const s = c.getState();
+    const [work] = s.companies[s.playerCompanyId].works;
+    work.startedDay -= 30;
+    work.readyDay -= 30;
+    c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+  });
+  // Kalan hak varsa ikinci kart masada: çipine iniyor.
+  await page.locator('[data-works="2"] .card-later').click({ timeout: 1500 }).catch(() => {});
+  await page.locator('.topbar-actions [data-panel="company"]').click();
+  await page.waitForTimeout(300);
+  const doneWork = await page.evaluate(() => ({ row: document.querySelector('[data-works-section] [data-work="stores"]')?.textContent ?? '', map: window.__capital.renderInfo().hqWorks }));
+  check('Biten iş şirket panelinde "Hazır", haritada tabela', /^Mağaza Yenileme.*Hazır/.test(doneWork.row) && doneWork.map.join() === 'stores', JSON.stringify(doneWork));
+  await page.keyboard.press('Escape');
+  await page.evaluate((cash) => {
+    const s = window.__capital.getState();
+    s.companies[s.playerCompanyId].cash = cash;
+  }, cashBeforeWorks);
+  await page.waitForTimeout(200);
   await page.evaluate(() => {
     delete window.__capital.getState().card;
     window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 1 });

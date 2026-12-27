@@ -209,7 +209,10 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
       }
       player.cash -= terms.merge.cost;
       player.purchaseDiscount = (player.purchaseDiscount ?? 0) + terms.merge.discount;
-      for (const building of mine) delete building.unit;
+      for (const building of mine) {
+        delete building.unit;
+        building.acquired = true;
+      }
       pushNews(
         state,
         'good',

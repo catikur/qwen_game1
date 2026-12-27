@@ -39,8 +39,9 @@ giriyor, şema aynı; sunucu 22 Aralık'ta dağıtıldı); 1.22.0 (Tur 117:
 sunucu 22 Aralık'ta dağıtıldı); 1.23.0 (Tur 118: önündeki rakibi geçmenin
 yolu Gündem'de ve Hedefler'de); simülasyon aynı, dağıtım gerekmiyor.
 1.24.0 (Tur 132: devralınan şirket yaşıyor, katılıyor ya da satılıyor,
-şema aynı; lig izi `81f07f6815d9cb0a`): simülasyon değişti, birleşince lig
-sunucusu dağıtılmalı.
+şema aynı; lig izi `81f07f6815d9cb0a`, sunucu 27 Aralık'ta dağıtıldı).
+1.25.0 (Tur 133: büyük yatırım, üç işten ikisi, şema aynı; lig izi
+`7c065841c3a1ea5b`): simülasyon değişti, birleşince lig sunucusu dağıtılmalı.
 
 ## Bugün: kanalların durumu (Tur 110, Tur 114'te yeniden ölçüldü)
 

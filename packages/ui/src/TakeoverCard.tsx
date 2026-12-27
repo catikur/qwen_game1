@@ -5,6 +5,8 @@ import type { GameState, TakeoverOptions, TakeoverUnit } from '@capital/core';
 import { Chips, deskBusy, minimizeDecisionCard, useDecisionCardOpen } from './DecisionCard';
 import type { Chip } from './DecisionCard';
 import { useTakeoverBanner } from './MomentLayers';
+import { confirmTap } from './confirmTap';
+import type { Armed } from './confirmTap';
 import { t } from './i18n';
 import { useGame, useGameState } from './useGame';
 import './i18n/playTr';
@@ -89,22 +91,9 @@ const CHOICES = [
   { id: 'sell', label: 'hud.takeover.sell', flavor: 'hud.takeover.sellNote' },
 ] as const;
 
-/** İlk dokunuşu alan yol. */
-interface Armed {
-  key: string;
-  choice: TakeoverChoice;
-  /** Dokunuşun anı (ms). */
-  at: number;
-}
-
-/** Çift dokunuş onay değil: ikinci dokunuş bu kadar sonra gelmeli. */
-const CONFIRM_AFTER_MS = 350;
-
-/** Dokunuş ne yapıyor: dönüşü olmayan yol önce soruyor, onay ayrı bir dokunuş. */
-export function tapOn(armed: Armed | null, key: string, choice: TakeoverChoice, now: number): 'arm' | 'wait' | 'go' {
-  if (choice === 'keep') return 'go';
-  if (armed?.key !== key || armed.choice !== choice) return 'arm';
-  return now - armed.at < CONFIRM_AFTER_MS ? 'wait' : 'go';
+/** Dokunuş ne yapıyor: yaşatmanın dönüşü var, öbür ikisi önce soruyor. */
+export function tapOn(armed: Armed<TakeoverChoice> | null, key: string, choice: TakeoverChoice, now: number): 'arm' | 'wait' | 'go' {
+  return choice === 'keep' ? 'go' : confirmTap(armed, key, choice, now);
 }
 
 /** Üç düğme. Katmanın ve satmanın dönüşü yok: `armed` olan ikinci dokunuşu bekliyor. */
@@ -145,26 +134,46 @@ export function TakeoverChoices({
   );
 }
 
-export function TakeoverCard(): ReactElement | null {
+/** Ekrandaki devralma sorusu; başka bir kart ya da iş varken yok. */
+function useTakeoverDesk(): { unit: TakeoverUnit; key: string } | null {
   const state = useGameState();
-  const { run, view } = useGame();
+  const { view } = useGame();
   const { closed, asked } = useSyncExternalStore(subscribe, readDesk, readDesk);
-  const [armed, setArmed] = useState<Armed | null>(null);
   const decision = useDecisionCardOpen();
   // "… artık senin" bandı telefonda kartın başlığının üstüne geliyor: önce o.
   const banner = useTakeoverBanner();
-  const hidden = decision || banner || !!state.gameOver || deskBusy(view);
+  if (decision || banner || state.gameOver || deskBusy(view)) return null;
+  const keyOf = keyIn(state);
+  const unit = nextTakeoverUnit(takeoverUnits(state), keyOf, closed, asked);
+  return unit && { unit, key: keyOf(unit) };
+}
+
+/** Kart ekranda mı ya da bandı mı bitiyor: büyük yatırımın kartı (Tur 133) ikisini de bekliyor. */
+export function useTakeoverCardOpen(): boolean {
+  const banner = useTakeoverBanner();
+  return useTakeoverDesk() !== null || banner;
+}
+
+/** Bekleyen devralma sorularını çiplerine indir: oyuncu büyük yatırımın kartını açtı. */
+export function minimizeTakeoverCard(state: GameState): void {
+  const waiting = takeoverUnits(state).filter((unit) => !unit.decided);
+  setDesk({ closed: new Set([...desk.closed, ...waiting.map(keyIn(state))]), asked: null });
+}
+
+export function TakeoverCard(): ReactElement | null {
+  const state = useGameState();
+  const { run } = useGame();
+  const { closed } = useSyncExternalStore(subscribe, readDesk, readDesk);
+  const [armed, setArmed] = useState<Armed<TakeoverChoice> | null>(null);
+  const shown = useTakeoverDesk();
+  const hidden = shown === null;
   // Kart çekilince yarım kalan onay da düşüyor.
   useEffect(() => {
     if (hidden) setArmed(null);
   }, [hidden]);
-  if (hidden) return null;
-
-  const keyOf = keyIn(state);
-  const unit = nextTakeoverUnit(takeoverUnits(state), keyOf, closed, asked);
-  const options = unit && takeoverOptions(state, unit.id);
-  if (!unit || !options) return null;
-  const key = keyOf(unit);
+  const options = shown && takeoverOptions(state, shown.unit.id);
+  if (!shown || !options) return null;
+  const { unit, key } = shown;
 
   const later = (): void => {
     setArmed(null);

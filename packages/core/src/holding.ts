@@ -18,6 +18,7 @@ import { capRemaining, playerBuy } from './systems/orders';
 import { createNewGame } from './worldgen';
 import { scenarioActive, shiftScenario } from './systems/scenario';
 import { dropCityLines } from './systems/trade';
+import { runWorkRightsTick } from './systems/works';
 import type { CityDirective, CommandResult, DormantCity, GameState, HoldingState, RemotePayout } from './types';
 
 /**
@@ -470,6 +471,8 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   city.lastDividend = dividend;
 
   recomputeNetWorth(s);
+  // Büyük yatırımın hakkı burada da kazanılıyor (Codex, #170): oyuncu dönmeden değer düşerse kaybolmasın.
+  runWorkRightsTick(s);
   runQuestTick(s);
   runGoalTick(s);
   city.trend = cityTrend(s);

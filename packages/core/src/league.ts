@@ -1,12 +1,13 @@
-import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND, WORKS } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
 import { LEAGUE_DAILY_DAYS, LEAGUE_RULES_FROM, LEAGUE_RULE_ROTATION, LEAGUE_SAMPLE_DAYS, leagueBoardKind, leagueLength } from './systems/league';
-import { build, buyTile } from './actions';
+import { build, buyTile, investmentCost } from './actions';
 import { isDistrictOpen, isPurchasable, recomputeNetWorth } from './systems/city';
 import { bookValue, buyShares, runTakeoverTick, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
 import { settleTakeover, takeoverTerms, takeoverUnits } from './systems/takeover';
+import { runWorkRightsTick, startWork, worksStatus } from './systems/works';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
@@ -117,6 +118,7 @@ const LOGGABLE: ReadonlySet<string> = new Set<GameCommand['type']>([
   'SET_STOCK',
   'SETTLE_TAKEOVER',
   'SET_WAGE_POLICY',
+  'START_WORK',
   'SWITCH_CITY',
   'TAKE_LOAN',
 ]);
@@ -414,6 +416,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...relationsProbe(clone()));
   parts.push(...treasuryProbe(clone()));
   parts.push(...takeoverProbe(clone));
+  parts.push(...worksProbe(clone));
   parts.push(...premiumProbe(state));
 
   const seed = state.meta.seed;
@@ -957,6 +960,41 @@ function takeoverProbe(clone: () => GameState): string[] {
     parts.push(`probe-takeover:${choice}:${ok}:${cash.toFixed(2)}:${(mine.purchaseDiscount ?? 0).toFixed(6)}:${count(me.id, copy)}:${lots.map((tile) => `${tile.structureId}@${tile.id}/${tile.structureHeight.toFixed(4)}`).join(',')}:${day.map((value) => value.toFixed(4)).join('/')}`);
   }
   return parts;
+}
+
+/**
+ * Büyük yatırım yoklaması (Tur 133): izin 60 gününde kimse o büyüklüğe
+ * varmıyor. Kopyada oyuncunun otuzdan çok binası ve dolu mağazaları var;
+ * hakkın eşiği ve bedeli, sonra üç işin her biri bittiği günün defteriyle.
+ */
+function worksProbe(clone: () => GameState): string[] {
+  const world = clone();
+  const me = world.companies[world.playerCompanyId]!;
+  // Rakiplerin binaları oyuncunun: yönetim yükü ve dolu mağaza birlikte.
+  for (const id of Object.keys(world.buildings).sort()) world.buildings[id]!.companyId = me.id;
+  me.cash += 100_000_000;
+  recomputeNetWorth(world);
+  const at = worksStatus(world).nextAt;
+  runWorkRightsTick(world);
+  const { cost } = worksStatus(world);
+  return (['none', ...WORKS.map((work) => work.id)] as const).map((id) => {
+    const copy = JSON.parse(JSON.stringify(world)) as GameState;
+    const mine = copy.companies[me.id]!;
+    const before = mine.cash;
+    const ok = id === 'none' || startWork(copy, me.id, id).ok;
+    const paid = before - mine.cash;
+    const days = (mine.works?.[0]?.readyDay ?? copy.time.day) - copy.time.day;
+    const second = worksStatus(copy).cost;
+    recomputeNetWorth(copy);
+    const worth = mine.netWorth;
+    for (const work of mine.works ?? []) work.readyDay = copy.time.day;
+    copy.time.day += 1;
+    resetDailyLedgers(copy);
+    runProductionTick(copy);
+    runMarketTick(copy);
+    const day = [mine.today.revenue, mine.today.cogs, mine.today.upkeep, mine.today.wages, investmentCost(copy, me.id, 'cafe')];
+    return `probe-works:${id}:${ok}:${at?.toFixed(2)}/${cost?.toFixed(2)}/${second?.toFixed(2)}:${mine.workRights}:${paid.toFixed(2)}:${days}:${worth.toFixed(2)}:${day.map((value) => value.toFixed(4)).join('/')}`;
+  });
 }
 
 /**

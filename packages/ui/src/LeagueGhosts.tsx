@@ -283,6 +283,7 @@ const MOVE_TEXT: Record<GhostMoveKind, MessageKey> = {
   trade: 'app.league.move.trade',
   takeover: 'app.league.move.takeover',
   settle: 'app.league.move.settle',
+  work: 'app.league.move.work',
   city: 'app.league.move.city',
   project: 'app.league.move.project',
   bid: 'app.league.move.bid',

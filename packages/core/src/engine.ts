@@ -11,9 +11,10 @@ import { lobby } from './systems/council';
 import { respondUnion, setWagePolicy } from './systems/labor';
 import { chooseCard } from './systems/cards';
 import { settleTakeover } from './systems/takeover';
-import { forgetTakeoverOptions } from './systems/takeoverOptions';
+import { forgetDayAfter } from './systems/dayAfter';
 import { claimBubble, claimQuest, evaluateCommandQuests, runQuestTick } from './systems/opportunities';
 import { contributeToProject } from './systems/projects';
+import { runWorkRightsTick, startWork } from './systems/works';
 import { QUOTE_COOLDOWN_DAYS, rivalQuote, withQuote } from './systems/rivalry';
 import { repayLoan, takeLoan } from './systems/credit';
 import { issueShares } from './systems/issuance';
@@ -195,7 +196,7 @@ export class GameEngine {
     const day = this.state.time.day;
     const result = this.apply(command);
     if (result.ok) {
-      forgetTakeoverOptions();
+      forgetDayAfter();
       // Görev eylemin hemen ardından (panonun son gününde de) tamamlanıyor;
       // aktarım uzak şehre gittiyse o şehrin panosu da.
       evaluateCommandQuests(this.state);
@@ -401,6 +402,9 @@ export class GameEngine {
       case 'SETTLE_TAKEOVER':
         return settleTakeover(state, playerId, command.unitId, command.choice);
 
+      case 'START_WORK':
+        return startWork(state, playerId, command.workId);
+
       case 'CLAIM_BUBBLE':
         return claimBubble(state);
 
@@ -522,6 +526,8 @@ export class GameEngine {
     // Hattın gün içinde pazardan aldığı (grev) satırına, bütün şehirler yaşadıktan sonra (Codex #108).
     settleTradeFallbacks(state);
     recomputeNetWorth(state);
+    // Büyük yatırımın hakkı (Tur 133) günün net değeriyle.
+    runWorkRightsTick(state);
     // Görev panosu günün net değeriyle (Tur 37c, Codex #63).
     runQuestTick(state);
     // Rakip konsorsiyumu yalnız oynanan şehirde, günün net değeriyle (Tur 37d-3).

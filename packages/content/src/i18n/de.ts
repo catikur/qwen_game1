@@ -1155,4 +1155,10 @@ export const contentDe: Record<string, string> = {
   'content.relationLine.proud.counterLobby.1': 'Dein Antrag ist unsere Bewährungsprobe.',
   'content.relationLine.proud.allyLobby.0': 'Bei diesem Antrag bündeln wir unsere Kräfte.',
   'content.relationLine.proud.allyLobby.1': 'Wir sind bei dir; lass uns die Gewinnerseite sein.',
+  'content.work.tower.name': 'Firmenzentrale',
+  'content.work.tower.effect': 'Die Gemeinkosten entfallen: Egal, wie viele Gebäude du in dieser Stadt hast, Unterhalt und Löhne steigen nicht mehr.',
+  'content.work.builder.name': 'Bauunternehmen',
+  'content.work.builder.effect': 'Du baust mit eigenen Leuten: Jedes neue Gebäude in dieser Stadt kostet 20 % weniger.',
+  'content.work.stores.name': 'Ladenmodernisierung',
+  'content.work.stores.effect': 'Alle deine Läden in dieser Stadt können 15 % mehr Kunden bedienen, auch Restaurants, Kliniken und Krankenhäuser.',
 };

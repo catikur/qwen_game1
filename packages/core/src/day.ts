@@ -10,6 +10,7 @@ import { runRivalryTick } from './systems/rivalry';
 import { runBubbleTick } from './systems/opportunities';
 import { runLivingTick } from './systems/living';
 import { runProjectTick } from './systems/projects';
+import { runWorksTick } from './systems/works';
 import { runEntrantTick } from './systems/entrants';
 import { runCouncilTick } from './systems/council';
 import { runLaborTick } from './systems/labor';
@@ -68,6 +69,8 @@ export function simulateCityDay(state: GameState): void {
   runContractTick(state);
   // Şehir projesi (Tur 37d): katkı penceresi, sponsor, inşaat ve bitiş.
   runProjectTick(state);
+  // Büyük iş (Tur 133): bittiği gün etkisi bugünkü defterde, haberi de bugün.
+  runWorksTick(state);
   // Karar kartı (Tur 37b) işgücünden ÖNCE: sendika baskısına dokunan
   // seçenek aynı günün talebine yansısın.
   runCardTick(state);

@@ -88,7 +88,7 @@ export function victoryNetWorth(state: GameState): number {
  * kurduğuyla ulaşmalı; bekleyen şehirlerin kasaya akan kârı da şehre
  * aktarılınca bu yüzden zafere sayılmıyor.
  */
-function createdValue(state: GameState): number {
+export function createdValue(state: GameState): number {
   return playerOf(state).netWorth - (state.importedCapital ?? 0);
 }
 
