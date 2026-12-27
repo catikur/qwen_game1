@@ -2,12 +2,14 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { discountLabel, formatMoney, takeoverOptions, takeoverUnits } from '@capital/core';
 import type { GameState, TakeoverOptions, TakeoverUnit } from '@capital/core';
-import { Chips, deskBusy, minimizeDecisionCard, useDecisionCardOpen } from './DecisionCard';
+import { Chips, minimizeDecisionCard, useDecisionCardOpen } from './DecisionCard';
 import type { Chip } from './DecisionCard';
 import { useTakeoverBanner } from './MomentLayers';
+import { deskBusy } from './cardDesk';
 import { confirmTap } from './confirmTap';
 import type { Armed } from './confirmTap';
 import { t } from './i18n';
+import { minimizeSiegeCard, useSiegeCardOpen } from './siegeDesk';
 import { useGame, useGameState } from './useGame';
 import './i18n/playTr';
 
@@ -39,8 +41,9 @@ function setDesk(next: Desk): void {
   for (const listener of listeners) listener();
 }
 
-/** Bu şirketin kartını aç (gündem çipi, Borsa); masada karar kartı varsa o çipine iniyor. */
+/** Bu şirketin kartını aç (gündem çipi, Borsa); masada başka kart varsa o çipine iniyor. */
 export function askTakeover(state: GameState, unitId: string): void {
+  minimizeSiegeCard(state);
   minimizeDecisionCard(state);
   setDesk({ ...desk, asked: unitId });
 }
@@ -140,9 +143,10 @@ function useTakeoverDesk(): { unit: TakeoverUnit; key: string } | null {
   const { view } = useGame();
   const { closed, asked } = useSyncExternalStore(subscribe, readDesk, readDesk);
   const decision = useDecisionCardOpen();
+  const siege = useSiegeCardOpen();
   // "… artık senin" bandı telefonda kartın başlığının üstüne geliyor: önce o.
   const banner = useTakeoverBanner();
-  if (decision || banner || state.gameOver || deskBusy(view)) return null;
+  if (siege || decision || banner || state.gameOver || deskBusy(view)) return null;
   const keyOf = keyIn(state);
   const unit = nextTakeoverUnit(takeoverUnits(state), keyOf, closed, asked);
   return unit && { unit, key: keyOf(unit) };

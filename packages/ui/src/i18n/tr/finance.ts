@@ -48,6 +48,8 @@ export const finance = {
   'finance.market.listing.stakeToControl': ' · kontrol için {count} hisse daha ({cost})',
   'finance.market.listing.chase': 'Zafer için geçmen gereken şirket',
   'finance.market.listing.target': 'Kasandaki para ve emir süresince kazancın bu şirketi almaya yetiyor',
+  'finance.market.listing.siege': 'Kuşatma sürerken hissesi sana {premium} pahalı; satarken bugünkü fiyat geçerli.',
+  'finance.market.siege.open': 'Kuşatma kartını aç',
   'finance.market.units.title': 'Şirketlerin',
   'finance.market.units.facts': '{buildings} bina · günde {profit}',
   'finance.market.units.decide': 'Karar ver',

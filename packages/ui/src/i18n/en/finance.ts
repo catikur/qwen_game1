@@ -50,6 +50,8 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.listing.stakeToControl': ' · {count} more shares for control ({cost})',
   'finance.market.listing.chase': 'The company you have to pass to win',
   'finance.market.listing.target': 'Your cash plus what you earn while the order runs is enough to take over this company',
+  'finance.market.listing.siege': 'During the siege its shares cost you {premium} more; you sell at today’s price.',
+  'finance.market.siege.open': 'Open the siege card',
   'finance.market.units.title': 'Your companies',
   'finance.market.units.facts': '{buildings|# building|# buildings} · {profit} a day',
   'finance.market.units.decide': 'Decide',

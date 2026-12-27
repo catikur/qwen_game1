@@ -9,7 +9,7 @@ import { orderEstimate } from './orders';
 import { founderLockFor, freeFloat, sharesHeld, sharesOutstanding } from './equity';
 import type { CompanyState, GameState, VictoryKind } from '../types';
 import { difficultyOf } from './rules';
-import { askPrice, besieges, underSiege } from './siege';
+import { askPrice, besieges, shieldClaim, underSiege } from './siege';
 import { companyPath } from './paths';
 import { cityVictoryScale } from './cityType';
 
@@ -176,7 +176,8 @@ export function takeoverTarget(state: GameState): TakeoverTarget | null {
   if (!towardVictory(state) || victoryChase(state)) return null;
   const player = playerOf(state);
   if (player.orders && player.orders.length > 0) return null;
-  const idle = player.cash - player.debt;
+  // Açık kalkanın parası (Tur 136) boşta değil.
+  const idle = player.cash - player.debt - shieldClaim(state);
   if (idle <= 0) return null;
   const income = Math.max(0, player.today.profit);
   let best: TakeoverTarget | null = null;

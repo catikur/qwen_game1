@@ -1,0 +1,165 @@
+/**
+ * Tur 136: kuşatma kartının hesabı. Kartın söylediği son pay ve günler,
+ * aynı ayarla oynanan kuşatmanın sonucu olmalı.
+ */
+import { describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { SIEGE } from '@capital/content';
+import { orderEstimate } from '../src/systems/orders';
+import { sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
+import { siegePhase } from '../src/systems/siege';
+import { siegeOutlook } from '../src/systems/siegeOutlook';
+import { besieged, pass, stake, world } from './siegeWorld';
+import type { World } from './siegeWorld';
+
+/** Kâr yok: takvimden ve kuşatmadan başka bir şey oynamıyor, hesap birebir tutmalı. */
+function still(cash?: number): World {
+  const w = besieged();
+  // Değerin yarısı arsada, yarısı kasada.
+  const land = w.state.map.tiles.find((tile) => tile.kind === 'plot' && !tile.ownerId)!;
+  land.ownerId = w.me.id;
+  land.landValue = 20_000_000;
+  w.me.cash = cash ?? 16_000_000;
+  w.me.today.profit = 0;
+  w.rival.today.profit = 0;
+  return w;
+}
+
+const near = (a: number, b: number, eps = 1e-9): boolean => Math.abs(a - b) <= eps * Math.max(1, Math.abs(a), Math.abs(b));
+/** Kuşatma bitene ya da biri kazanana kadar oynar; kaç gün sürdüğünü döndürür. */
+function play(w: World): number {
+  let days = 0;
+  while (!w.state.gameOver && !w.state.siege!.over && days < 200) {
+    pass(w, 1);
+    days++;
+  }
+  return days;
+}
+
+describe('kuşatma kartının hesabı (Tur 136)', () => {
+  test('kuşatma yokken ve pencerede hesap yok', () => {
+    const w = world();
+    assert.equal(siegeOutlook(w.state), null);
+    const open = besieged();
+    open.state.siege!.over = { day: 1, how: 'held' };
+    open.state.siege!.openUntil = open.state.time.day + 5;
+    assert.equal(siegeOutlook(open.state), null);
+  });
+
+  test('hiçbir şey yapılmazsa kaybedilecek gün', () => {
+    const w = still();
+    const { now, stake: held, startsIn, endsIn } = siegeOutlook(w.state)!;
+    assert.deepEqual([held, startsIn, endsIn], [0, SIEGE.warningDays, SIEGE.warningDays + SIEGE.days]);
+    assert.equal(now.takenIn, null);
+    const days = play(w);
+    assert.ok(w.state.gameOver);
+    assert.equal(now.lostIn, days);
+  });
+
+  test('kalkan: gereken hisse, bedeli ve sondaki pay', () => {
+    const w = still();
+    const { shield } = siegeOutlook(w.state)!;
+    assert.equal(shield.on, false);
+    assert.ok(near(shield.cost, shield.need * sharePrice(w.state, w.me.id)));
+    assert.deepEqual([shield.forecast.lostIn, shield.forecast.takenIn], [null, null]);
+    const cash = w.me.cash;
+    w.engine.dispatch({ type: 'SET_SHIELD', on: true });
+    assert.equal(siegeOutlook(w.state)!.shield.on, true);
+    assert.deepEqual(siegeOutlook(w.state)!.now, shield.forecast);
+    let last = 0;
+    while (!w.state.siege!.over) {
+      last = stake(w);
+      pass(w, 1);
+    }
+    assert.equal(w.state.siege!.over!.how, 'held');
+    assert.ok(near(shield.forecast.stake, last), `${shield.forecast.stake} ≠ ${last}`);
+    assert.ok(near(shield.forecast.spent, cash - w.me.cash, 1e-6));
+  });
+
+  test('karşı saldırı: kaç günde ve o gün rakip nerede', () => {
+    const w = still(40_000_000);
+    const { attack } = siegeOutlook(w.state)!;
+    const estimate = orderEstimate(w.state, w.me.id, w.rival.id);
+    assert.deepEqual([attack.on, attack.need, attack.cost, attack.short], [false, estimate.need, estimate.cost, false]);
+    w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id });
+    assert.equal(siegeOutlook(w.state)!.attack.on, true);
+    let last = 0;
+    let days = 0;
+    while (!w.state.siege!.over) {
+      last = stake(w);
+      pass(w, 1);
+      days++;
+    }
+    assert.equal(w.state.siege!.over!.how, 'gone');
+    assert.equal(attack.forecast.takenIn, days);
+    assert.ok(near(attack.forecast.stake, last));
+    assert.equal(attack.forecast.lostIn, null);
+  });
+
+  test('parası yetişmeyen saldırı kaybettiriyor; hesap da öyle diyor', () => {
+    const w = still(3_000_000);
+    const { attack } = siegeOutlook(w.state)!;
+    assert.equal(attack.forecast.takenIn, null);
+    w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id });
+    const days = play(w);
+    assert.ok(w.state.gameOver);
+    assert.equal(attack.forecast.lostIn, days);
+  });
+
+  test('rakibin piyasadaki hissesi kontrole yetmiyorsa saldırı da sonuç vermiyor', () => {
+    const w = still(200_000_000);
+    w.rival.shares[w.rival.id] = 5200;
+    const { attack } = siegeOutlook(w.state)!;
+    assert.equal(attack.short, true);
+    assert.deepEqual([attack.forecast.takenIn, attack.forecast.spent], [null, 0]);
+    assert.ok(attack.forecast.lostIn !== null);
+    assert.equal(w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id }).ok, false);
+  });
+
+  test('halka arz: giren para, kurucu payı ve sondaki pay', () => {
+    const w = still();
+    const { issue } = siegeOutlook(w.state)!;
+    assert.ok(issue);
+    const cash = w.me.cash;
+    assert.ok(w.engine.dispatch({ type: 'ISSUE_SHARES', count: issue.count }).ok);
+    assert.ok(near(issue.raised, w.me.cash - cash));
+    assert.ok(near(issue.founder, 1 - w.me.investorShares! / sharesOutstanding(w.state, w.me.id)));
+    let last = 0;
+    while (!w.state.siege!.over && !w.state.gameOver) {
+      last = stake(w);
+      pass(w, 1);
+    }
+    assert.equal(issue.forecast.lostIn, null);
+    assert.equal(w.state.siege!.over?.how, 'held');
+    assert.ok(near(issue.forecast.stake, last));
+  });
+
+  test('kuşatmanın ortasında da tutuyor: kalkan açık, emir sürüyor', () => {
+    const w = still(12_000_000);
+    w.engine.dispatch({ type: 'SET_SHIELD', on: true });
+    w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id });
+    pass(w, SIEGE.warningDays + 12);
+    assert.ok(siegePhase(w.state) === 'buying');
+    const { now } = siegeOutlook(w.state)!;
+    let last = 0;
+    while (!w.state.siege!.over) {
+      last = stake(w);
+      pass(w, 1);
+    }
+    assert.deepEqual(w.state.siege, { ...w.state.siege!, over: { day: w.state.time.day, how: 'held' } });
+    assert.deepEqual([now.takenIn, now.lostIn], [null, null]);
+    assert.ok(near(now.stake, last));
+  });
+
+  test('boş kasa ve eksi kâr: sayılar sonlu, kalkan "yetişmez" diyor', () => {
+    const w = still(-200_000);
+    w.me.today.profit = -50_000;
+    const outlook = siegeOutlook(w.state)!;
+    for (const { forecast } of [outlook.shield, outlook.attack]) {
+      assert.ok(Number.isFinite(forecast.stake) && Number.isFinite(forecast.spent));
+      assert.equal(forecast.spent, 0);
+      assert.ok(forecast.lostIn !== null);
+    }
+    assert.equal(sharesHeld(w.state, w.me.id, w.me.id), 0);
+  });
+});

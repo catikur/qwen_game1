@@ -50,6 +50,8 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.listing.stakeToControl': ' · noch {count|# Aktie|# Aktien} bis zur Kontrolle ({cost})',
   'finance.market.listing.chase': 'Dieses Unternehmen musst du für den Sieg überholen',
   'finance.market.listing.target': 'Dein Bargeld und der Gewinn während des Auftrags reichen, um dieses Unternehmen zu übernehmen',
+  'finance.market.listing.siege': 'Während der Belagerung kostet dich seine Aktie {premium} mehr; verkaufen kannst du zum heutigen Kurs.',
+  'finance.market.siege.open': 'Belagerungskarte öffnen',
   'finance.market.units.title': 'Deine Unternehmen',
   'finance.market.units.facts': '{buildings|# Gebäude|# Gebäude} · {profit} am Tag',
   'finance.market.units.decide': 'Entscheiden',

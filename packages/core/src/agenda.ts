@@ -19,6 +19,8 @@ import { questsEnabled, questsReady } from './systems/opportunities';
 import { activeFad } from './systems/living';
 import { projectStandings, projectsEnabled } from './systems/projects';
 import { consortiumEnabled, consortiumStake } from './systems/consortium';
+import { besieges, siegePhase } from './systems/siege';
+import { siegeForecast } from './systems/siegeOutlook';
 import { scenarioActive, scenarioDefOf, scenarioProgress } from './systems/scenario';
 import { cityBySeed, lineDailyCost, lineProfitToday, tradeLines } from './systems/trade';
 import { formatMoney, monthName } from './selectors';
@@ -42,6 +44,7 @@ import type { CrisisDef } from '@capital/content';
 export type AgendaKind =
   | 'raid'
   | 'consortium'
+  | 'siege'
   | 'order'
   | 'bank'
   | 'union'
@@ -129,7 +132,7 @@ export function agenda(state: GameState): AgendaItem[] {
         ...(buying ? { progress: Math.min(1, stake / 0.5) } : {}),
       });
     }
-    if (raider && fraction >= 0.1 && raider !== consortium?.leaderId) {
+    if (raider && fraction >= 0.1 && raider !== consortium?.leaderId && !besieges(state, raider)) {
       items.push({
         kind: 'raid',
         key: `raid:${raider}`,
@@ -139,6 +142,25 @@ export function agenda(state: GameState): AgendaItem[] {
         tone: 'bad',
       });
     }
+  }
+
+  // En güçlü rakibin kuşatması (Tur 136): bugünkü cevapla kaybediliyorsa acil.
+  const phase = siegePhase(state);
+  if (player && phase) {
+    const siege = state.siege!;
+    const stake = sharesHeld(state, siege.rivalId, player.id) / sharesOutstanding(state, player.id);
+    const open = phase === 'open';
+    const label = open ? 'core.agenda.siegeOpen' : phase === 'warning' ? 'core.agenda.siegeWarning' : 'core.agenda.siegeBuying';
+    items.push({
+      kind: 'siege',
+      key: `siege:${siege.formedDay}`,
+      urgency: open ? 2 : siegeForecast(state)?.lostIn == null ? 1 : 3,
+      daysLeft: (open ? siege.openUntil! : phase === 'warning' ? siege.startsDay : siege.endsDay) - day,
+      label: tc(label, { name: siege.name, percent: Math.round(stake * 100) }),
+      tone: open ? 'good' : 'bad',
+      companyId: siege.rivalId,
+      ...(phase === 'buying' ? { progress: Math.min(1, stake / 0.5) } : {}),
+    });
   }
 
   // Süren devralma emirleri (Tur 20): ilerleme çubuğu kontrol eşiğine göre,

@@ -133,6 +133,10 @@ export { discountLabel, purchaseMultiplier, takeoverUnits } from './systems/take
 export { takeoverOptions } from './systems/takeoverOptions';
 export type { TakeoverOptions } from './systems/takeoverOptions';
 export type { TakeoverUnit } from './systems/takeover';
+export { askPrice, siegePhase } from './systems/siege';
+export type { SiegePhase } from './systems/siege';
+export { siegeOutlook } from './systems/siegeOutlook';
+export type { SiegeForecast, SiegeOutlook } from './systems/siegeOutlook';
 export { workDone, worksStatus } from './systems/works';
 export type { WorksStatus } from './systems/works';
 export { worksForecast } from './systems/worksForecast';

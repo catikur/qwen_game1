@@ -4,12 +4,14 @@ import { WORKS_RULES, WORK_BY_ID } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { formatMoney, worksForecast, worksStatus } from '@capital/core';
 import type { CompanyWork, GameState, WorkOption } from '@capital/core';
-import { Chips, deskBusy, minimizeDecisionCard, useDecisionCardOpen } from './DecisionCard';
+import { Chips, minimizeDecisionCard, useDecisionCardOpen } from './DecisionCard';
 import type { Chip } from './DecisionCard';
 import { minimizeTakeoverCard, useTakeoverCardOpen } from './TakeoverCard';
+import { deskBusy } from './cardDesk';
 import { confirmTap } from './confirmTap';
 import type { Armed } from './confirmTap';
 import { t } from './i18n';
+import { minimizeSiegeCard, useSiegeCardOpen } from './siegeDesk';
 import { useGame, useGameState } from './useGame';
 import './i18n/playTr';
 
@@ -18,7 +20,7 @@ import './i18n/playTr';
  *
  * Karar kartıyla aynı yerde ve aynı kurallarla: oyunu durdurmuyor, "Sonra" ile
  * gündem çipine iniyor, süresi yok. Hak açılıp para yetince kendiliğinden
- * geliyor; öbür iki kart masadayken bekliyor.
+ * geliyor; öbür kartlar masadayken bekliyor.
  */
 
 // ------------------------------------------------------------ açık/kapalı
@@ -45,6 +47,7 @@ function keyOf(state: GameState): string {
 
 /** Kartı aç (gündem çipi, şirket paneli); masada başka kart varsa o çipine iniyor. */
 export function askWorks(state: GameState): void {
+  minimizeSiegeCard(state);
   minimizeDecisionCard(state);
   minimizeTakeoverCard(state);
   setDesk({ ...desk, asked: keyOf(state) });
@@ -121,10 +124,11 @@ export function WorksCard(): ReactElement | null {
   const { closed, asked } = useSyncExternalStore(subscribe, readDesk, readDesk);
   const [armed, setArmed] = useState<Armed<WorkId> | null>(null);
   const decision = useDecisionCardOpen();
+  const siege = useSiegeCardOpen();
   const takeover = useTakeoverCardOpen();
   const { open, cost, affordable, works } = worksStatus(state);
   const key = keyOf(state);
-  const hidden = !open || decision || takeover || deskBusy(view) || (asked !== key && (!affordable || closed.has(key)));
+  const hidden = !open || siege || decision || takeover || deskBusy(view) || (asked !== key && (!affordable || closed.has(key)));
   // Kart çekilince yarım kalan onay da düşüyor.
   useEffect(() => {
     if (hidden) setArmed(null);

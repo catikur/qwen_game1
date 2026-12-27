@@ -28,8 +28,9 @@
 import { BUILDING_BY_ID, MANAGER_RULES } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer } from '../src/index';
-import { chaseLeader, defendAgainstRaids, dismissManager, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
-import type { ManagerRule, SettlePolicy, WorksPolicy } from './proxy';
+import { underSiege } from '../src/systems/siege';
+import { answerSiege, chaseLeader, defendAgainstRaids, dismissManager, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
+import type { ManagerRule, SettlePolicy, SiegeAnswer, WorksPolicy } from './proxy';
 
 export const SEEDS = [1, 7, 42];
 export const MAX_DAYS = 1400;
@@ -53,6 +54,8 @@ export interface Plan {
   works?: WorksPolicy;
   /** İnşaat müdürü (Tur 134); yoksa hep elle. */
   manager?: ManagerRule;
+  /** Kuşatmaya cevabı (Tur 136); yoksa kalkan. */
+  siege?: SiegeAnswer;
   from?: number;
   to?: number;
   /** Devralma, büyük iş ve müdür bu günden önce yok (Tur 135). */
@@ -136,18 +139,20 @@ export interface LateRun {
 
 const isDining = (defId: string): boolean => BUILDING_BY_ID[defId]?.role === 'outlet' && BUILDING_BY_ID[defId]?.category === 'dining';
 
-function act(engine: GameEngine, plan: Plan): void {
+export function act(engine: GameEngine, plan: Plan): void {
   const day = engine.getState().time.day;
   if (plan.id === 'shop') return pathStrategy(engine, 'retail');
   const away = day >= (plan.from ?? Infinity) && day < (plan.to ?? Infinity);
   const has = (tool: Tool): boolean => (tool === 'build' || day >= (plan.toolsFrom ?? 0)) && !(away && plan.drop?.includes(tool));
+  // Kuşatmada para hisseye ayrıldıysa o gün bina yok (Tur 136).
+  const saving = answerSiege(engine, plan.siege ?? 'shield');
   const managed = plan.manager && has('manager') && has('build');
   if (plan.manager && !managed) dismissManager(engine);
   // `drop` yalnız sayılan aracı bıraktırıyor; öbür planların arası inşaatın kendisi.
   const idle = plan.drop ? !has('build') : away;
   if (managed && hireManager(engine, plan.manager!)) {
     if (day % EVERY === 0) followChainAdvice(engine);
-  } else if (day % (plan.id === 'daily' ? 1 : EVERY) === 0) {
+  } else if (!saving && day % (plan.id === 'daily' ? 1 : EVERY) === 0) {
     if (!idle || (plan.id === 'slow' && day % SLOW_EVERY === 0)) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
     else if (plan.id === 'shares') takeoverStrategy(engine);
   }
@@ -156,7 +161,7 @@ function act(engine: GameEngine, plan: Plan): void {
     settleUnits(engine, plan.settle ?? 'keep');
     if (has('takeover')) followTakeoverAdvice(engine);
   }
-  if (day % 3 === 0) defendAgainstRaids(engine);
+  if (day % 3 === 0 && !underSiege(engine.getState())) defendAgainstRaids(engine);
   if (day % EVERY === 0) chaseLeader(engine);
 }
 

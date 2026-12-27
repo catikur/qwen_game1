@@ -285,6 +285,7 @@ const MOVE_TEXT: Record<GhostMoveKind, MessageKey> = {
   settle: 'app.league.move.settle',
   work: 'app.league.move.work',
   manager: 'app.league.move.manager',
+  shield: 'app.league.move.shield',
   city: 'app.league.move.city',
   project: 'app.league.move.project',
   bid: 'app.league.move.bid',

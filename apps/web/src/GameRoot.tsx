@@ -12,6 +12,7 @@ import {
   Coach,
   DOCK_PANELS,
   DecisionCard,
+  SiegeCard,
   GameContext,
   GameOverScreen,
   Inspector,
@@ -717,6 +718,7 @@ export function GameRoot({
         <MoneyTags />
         <OpportunityBubble />
         <ModalHost />
+        <SiegeCard />
         <DecisionCard />
         <TakeoverCard />
         <WorksCard />

@@ -62,6 +62,10 @@ import {
   takeoverUnits,
 } from '../src/index';
 import type { ChainMove, RankedBuildOption } from '../src/index';
+import { issueQuote } from '../src/systems/issuance';
+import { findOrder, ordersClaim } from '../src/systems/orders';
+import { siegePhase } from '../src/systems/siege';
+import { siegeOutlook } from '../src/systems/siegeOutlook';
 import { worksStatus } from '../src/systems/works';
 import { worksForecast } from '../src/systems/worksForecast';
 import type { GameState } from '../src/types';
@@ -461,6 +465,41 @@ export function defendAgainstRaids(engine: GameEngine): void {
   // Günlük tavan (Tur 20): rakibin geri alımıyla aynı kural.
   const count = Math.min(need, capRemaining(state, player.id, player.id), freeFloat(state, player.id), Math.floor((player.cash * 0.4) / price));
   if (count > 0) engine.dispatch({ type: 'BUY_SHARES', companyId: player.id, count });
+}
+
+/**
+ * Kuşatmaya cevap (Tur 136): `warnings` karta bakmadan eski uyarılara uyuyor
+ * (%20'de geri alım); `card` kartın hesabı rakibi rahat rahat aldırıyorsa
+ * saldırıyor, yoksa kalkanı açıyor.
+ */
+export type SiegeAnswer = 'none' | 'warnings' | 'shield' | 'attack' | 'issue' | 'both' | 'card';
+
+/** Kuşatmanın günü. `true`: para hisseye ayrıldı, o gün bina yok. Dayanan oyuncu pencerede rakibi alıyor. */
+export function answerSiege(engine: GameEngine, answer: SiegeAnswer): boolean {
+  const state = engine.getState();
+  const phase = siegePhase(state);
+  if (phase === null || answer === 'none') return false;
+  const siege = state.siege!;
+  const player = getPlayer(state);
+  const order = (): void => {
+    if (!findOrder(state, player.id, siege.rivalId)) engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: siege.rivalId });
+  };
+  if (phase === 'open') order();
+  else if (answer === 'warnings') {
+    if (state.time.day % 3 === 0) defendAgainstRaids(engine);
+  } else if (answer === 'issue') {
+    const quote = issueQuote(state, player.id);
+    if (state.time.day === siege.formedDay && quote.ok) engine.dispatch({ type: 'ISSUE_SHARES', count: quote.maxShares });
+  } else {
+    let attack = answer !== 'shield';
+    if (answer === 'card' && !findOrder(state, player.id, siege.rivalId)) {
+      const { takenIn, stake } = siegeOutlook(state)!.attack.forecast;
+      attack = !siege.shield && takenIn !== null && stake <= 0.45;
+    }
+    if (attack) order();
+    if (!siege.shield && (answer === 'both' || !attack)) engine.dispatch({ type: 'SET_SHIELD', on: true });
+  }
+  return ordersClaim(state, player) > 0;
 }
 
 /**

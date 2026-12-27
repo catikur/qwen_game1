@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
-import { ISSUANCE, formatPercent, formatDecimal, numberLocale, withCurrency } from '@capital/content';
+import { ISSUANCE, SIEGE, formatPercent, formatDecimal, numberLocale, withCurrency } from '@capital/content';
 import {
   CONTROL_THRESHOLD,
+  askPrice,
   buybackToLock,
   capRemaining,
   confidence,
@@ -22,6 +23,7 @@ import {
   sharePrice,
   sharesHeld,
   sharesOutstanding,
+  siegePhase,
   takeoverOptions,
   takeoverTarget,
   takeoverUnits,
@@ -31,6 +33,7 @@ import type { CompanyState, GameState } from '@capital/core';
 import { t } from './i18n';
 import './i18n/financeTr';
 import { askTakeover } from './TakeoverCard';
+import { askSiege } from './siegeDesk';
 import { useGame, useGameState } from './useGame';
 
 /**
@@ -104,7 +107,7 @@ export function MarketPanel(): ReactElement {
  * topladığında büyür — panel her gün "saldırı yok" diye bağırmamalı.
  */
 function Defense({ state }: { state: GameState }): ReactElement {
-  const { run, toast } = useGame();
+  const { run, toast, setView } = useGame();
   const player = getPlayer(state);
 
   const price = sharePrice(state, player.id);
@@ -178,6 +181,19 @@ function Defense({ state }: { state: GameState }): ReactElement {
         </>
       ) : (
         <p className="muted">{t('finance.market.defense.noThreat')}</p>
+      )}
+      {siegePhase(state) && (
+        <button
+          type="button"
+          className="primary"
+          data-siege-open
+          onClick={() => {
+            setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+            askSiege(state);
+          }}
+        >
+          {t('finance.market.siege.open')}
+        </button>
       )}
     </div>
   );
@@ -332,6 +348,8 @@ function Listing({ company, state, mark }: { company: CompanyState; state: GameS
 
   const player = getPlayer(state);
   const price = sharePrice(state, company.id);
+  // Kuşatanın hissesi oyuncuya primli (Tur 136): satın alma rakamları ödenecek fiyattan.
+  const ask = askPrice(state, player.id, company.id);
   const held = sharesHeld(state, player.id, company.id);
   const outstanding = sharesOutstanding(state, company.id);
   const stake = held / outstanding;
@@ -340,13 +358,13 @@ function Listing({ company, state, mark }: { company: CompanyState; state: GameS
 
   /** Kontrole kaç hisse kaldı. */
   const toControl = Math.max(0, Math.floor(outstanding * CONTROL_THRESHOLD) + 1 - held);
-  const controlCost = toControl * price;
+  const controlCost = toControl * ask;
   // Kurucu kilidinde hisse piyasada değil (oyun başı rakipler ısınma
   // süresince, yeni gelenler bir yıl).
   const lock = founderLockFor(state, company, player.id);
   const lockedDays = lock !== undefined ? Math.max(0, lock - state.time.day) : 0;
   const affordable =
-    lockedDays > 0 ? 0 : Math.min(available, Math.floor(player.cash / Math.max(1, price)));
+    lockedDays > 0 ? 0 : Math.min(available, Math.floor(player.cash / Math.max(1, ask)));
   const investors = company.investorShares ?? 0;
   // Günlük tavan (Tur 20): rakiplerin baskını gibi oyuncunun alımı da.
   const cap = dailyBuyCap(state, company.id);
@@ -371,7 +389,7 @@ function Listing({ company, state, mark }: { company: CompanyState; state: GameS
     if (run({ type, companyId: company.id, count })) {
       toast(
         type === 'BUY_SHARES'
-          ? t('finance.market.trade.bought', { count, cost: formatMoney(count * price) })
+          ? t('finance.market.trade.bought', { count, cost: formatMoney(count * ask) })
           : t('finance.market.trade.sold', { count, cost: formatMoney(count * price) }),
         'good',
       );
@@ -420,6 +438,12 @@ function Listing({ company, state, mark }: { company: CompanyState; state: GameS
       {mark === 'target' && (
         <p className="bourse-chase-note" data-target-row>
           {t('finance.market.listing.target')}
+        </p>
+      )}
+
+      {ask > price && (
+        <p className="bourse-chase-note" data-siege-price>
+          {t('finance.market.listing.siege', { premium: formatPercent(Math.round(SIEGE.premium * 100)) })}
         </p>
       )}
 
@@ -479,7 +503,7 @@ function Listing({ company, state, mark }: { company: CompanyState; state: GameS
           disabled={buyable < 100}
           onClick={() => trade('BUY_SHARES', 100)}
         >
-          {t('finance.market.trade.buyLot', { count: 100, cost: formatMoney(100 * price) })}
+          {t('finance.market.trade.buyLot', { count: 100, cost: formatMoney(100 * ask) })}
         </button>
         {!order && (
           <button

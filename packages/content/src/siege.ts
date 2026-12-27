@@ -9,14 +9,15 @@
  *
  * Üç cevap, üçü de borsada zaten olan araçlar:
  *   - KALKAN: kendi hisseni geri al, süre dolsun. Emniyetli; parayı bağlıyor.
- *   - KARŞI SALDIRI: kuşatanı devral. Kuşatma sürerken hissesi iki kat; hızlı,
- *     yetişmezse şirket gidiyor.
+ *   - KARŞI SALDIRI: kuşatanı devral. Kuşatma sürerken hissesi %75 pahalı;
+ *     hızlı, yetişmezse şirket gidiyor.
  *   - HALKA ARZ: ortak al. Bedava ama kurucu payı kalıcı olarak iniyor.
  * Dayanan, kredisini kapatırken zayıf düşen rakibi eski fiyattan alabiliyor.
  *
  * ÖLÇÜM (12 şehir, DURUM Tur 136). Primsiz saldırı hediyeydi: savunmasız
- * rakip zaferi 40 gün öne çekiyor, seçim kalmıyordu. Prim iki katken kalkan
- * ile saldırı aynı güne varıyor (−16 ve −17), biri emniyetli biri değil.
+ * rakip zaferi 40 gün öne çekiyor, seçim kalmıyordu. İki kat fiyatla saldırı
+ * kalkana yetişemiyor (−11 ve −15 gün, 12'de 4 kayıp). %75'te saldırı −20,
+ * kalkan −15: hızlı olan riskli, emniyetli olan yavaş.
  * Eşiğin yarısında başlayan kuşatmada kasa zaten dolu, kalkan bir şey
  * istemiyordu; üçte birde para gerçekten seçiliyor.
  */
@@ -37,8 +38,8 @@ export const SIEGE = {
   dailyShare: 0.0145,
   /** Rahat'ta da cevapsız kalan kuşatma kazanıyor: tehdit gerçek, savunması ucuz. */
   minDailyShare: 0.0125,
-  /** Kuşatma sürerken kuşatanın hissesi oyuncuya bu kadar pahalı (1: iki kat). */
-  premium: 1,
+  /** Kuşatma sürerken kuşatanın hissesi oyuncuya bu kadar pahalı. */
+  premium: 0.75,
   /** Kalkan rakibin son payını buraya sığdırıyor (kontrol %50'nin üstü). */
   hold: 0.49,
   /** Süre dolunca rakibin zararı: çektiği kredinin payı. */
