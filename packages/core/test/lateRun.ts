@@ -18,13 +18,17 @@
  *     kartına kendisi uyuyor;
  *   - `shop`: sayımın eski perakende vekili (hastane, otel ve proje yok).
  *
+ * Faz 17'nin üç aracını birden kullanan oyuncu `FULL` (Tur 135). Araçlara
+ * 385. günde başlayan planlar `build`e, son üçte birde birini bırakanlar
+ * `FULL`a göre ölçülüyor.
+ *
  * Kaybedilen koşu (baskınla devralınan şirket) zafer günü sayılmıyor:
  * gecikme yalnız iki planın da kazandığı şehirlerden, kayıplar ayrı.
  */
 import { BUILDING_BY_ID, MANAGER_RULES } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer } from '../src/index';
-import { chaseLeader, defendAgainstRaids, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
+import { chaseLeader, defendAgainstRaids, dismissManager, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
 import type { ManagerRule, SettlePolicy, WorksPolicy } from './proxy';
 
 export const SEEDS = [1, 7, 42];
@@ -35,6 +39,11 @@ export const LATE_FROM = 385;
 /** Yavaşlayan oyuncu (`slow`) `from`dan sonra ayda bir bina kuruyor. */
 const SLOW_EVERY = 30;
 export const SLOW_FROM = 200;
+/** `FULL`un son üçte birinin başı (zaferi ortalama 448. gün). */
+export const FULL_FROM = 300;
+
+/** Oyuncunun geç oyundaki araçları (Tur 135). `build`: elle de müdürle de bina yok. */
+export type Tool = 'build' | 'takeover' | 'works' | 'manager';
 
 export interface Plan {
   id: 'build' | 'many' | 'daily' | 'pause' | 'slow' | 'shares' | 'advice' | 'shop';
@@ -46,9 +55,17 @@ export interface Plan {
   manager?: ManagerRule;
   from?: number;
   to?: number;
+  /** Devralma, büyük iş ve müdür bu günden önce yok (Tur 135). */
+  toolsFrom?: number;
+  /** `from`dan sonra bıraktığı araçlar (Tur 135): her şeyi yapan oyuncunun kıyası. */
+  drop?: readonly Tool[];
 }
 
-export const PLANS: Array<{ name: string; plan: Plan }> = [
+/** Faz 17'nin araçlarının hepsi, baştan: öneri ve tahminle devralma, kartla büyük iş, müdür. */
+export const FULL: Plan = { id: 'advice', settle: 'estimate', works: 'forecast', manager: MANAGER_RULES.start };
+
+/** `against` yoksa ilk plana (menüye uyan) göre. */
+export const PLANS: Array<{ name: string; plan: Plan; against?: Plan }> = [
   { name: 'menüye uyuyor, beş günde bir bina', plan: { id: 'build' } },
   { name: 'aynı günlerde her bölgede bir bina', plan: { id: 'many' } },
   { name: 'her gün bir bina', plan: { id: 'daily' } },
@@ -71,8 +88,23 @@ export const PLANS: Array<{ name: string; plan: Plan }> = [
   { name: 'otuz binadan sonra inşaat müdürü', plan: { id: 'build', manager: MANAGER_RULES.start } },
   { name: 'inşaat müdürü, büyük işler kartla', plan: { id: 'build', works: 'forecast', manager: MANAGER_RULES.start } },
   { name: `inşaat müdürü, net değerin %${MANAGER_RULES.keeps.at(-1)! * 100}'si kasada`, plan: { id: 'build', manager: { ...MANAGER_RULES.start, keep: MANAGER_RULES.keeps.at(-1)! } } },
+  { name: 'üç araç birden (devralma, büyük iş, müdür)', plan: FULL },
+  { name: `araçların üçü de ${LATE_FROM}. günden sonra`, plan: { ...FULL, toolsFrom: LATE_FROM } },
+  { name: `${FULL_FROM}. günden sonra müdür yerine elle`, plan: { ...FULL, drop: ['manager'], from: FULL_FROM }, against: FULL },
+  { name: `${FULL_FROM}. günden sonra bina yok`, plan: { ...FULL, drop: ['build'], from: FULL_FROM }, against: FULL },
+  { name: `${FULL_FROM}. günden sonra devralma yok`, plan: { ...FULL, drop: ['takeover'], from: FULL_FROM }, against: FULL },
+  { name: `${FULL_FROM}. günden sonra büyük iş yok`, plan: { ...FULL, drop: ['works'], from: FULL_FROM }, against: FULL },
+  { name: `${FULL_FROM}. günden sonra hiçbiri`, plan: { ...FULL, drop: ['build', 'takeover', 'works'], from: FULL_FROM }, against: FULL },
   { name: 'sayımın eski perakende vekili', plan: { id: 'shop' } },
 ];
+
+/** Adında bu sözlerden biri geçen planlar ve iki taban; söz yoksa hepsi, eşleşen yoksa `null`. */
+export function selectPlans(words: readonly string[]): number[] | null {
+  const lower = (text: string): string => text.toLocaleLowerCase('tr');
+  const matches = PLANS.map(({ name }) => words.length === 0 || words.some((word) => lower(name).includes(lower(word))));
+  if (!matches.includes(true)) return null;
+  return PLANS.flatMap(({ plan }, index) => (matches[index] || index === 0 || plan === FULL ? [index] : []));
+}
 
 export interface Sample {
   day: number;
@@ -94,8 +126,11 @@ export interface LateRun {
   builds: Array<{ day: number; defId: string }>;
   /** Yaptığı büyük işler ve başladığı günler. */
   works: Array<{ id: WorkId; day: number }>;
-  /** Devraldığı rakip sayısı. */
+  /** Devraldığı rakip sayısı; devraldığı günler (Tur 135). */
   acquisitions: number;
+  takeovers: number[];
+  /** İnşaatı müdüre bıraktığı ilk gün (Tur 135). */
+  managerDay: number | null;
   samples: Sample[];
 }
 
@@ -105,16 +140,21 @@ function act(engine: GameEngine, plan: Plan): void {
   const day = engine.getState().time.day;
   if (plan.id === 'shop') return pathStrategy(engine, 'retail');
   const away = day >= (plan.from ?? Infinity) && day < (plan.to ?? Infinity);
-  if (plan.manager && hireManager(engine, plan.manager)) {
+  const has = (tool: Tool): boolean => (tool === 'build' || day >= (plan.toolsFrom ?? 0)) && !(away && plan.drop?.includes(tool));
+  const managed = plan.manager && has('manager') && has('build');
+  if (plan.manager && !managed) dismissManager(engine);
+  // `drop` yalnız sayılan aracı bıraktırıyor; öbür planların arası inşaatın kendisi.
+  const idle = plan.drop ? !has('build') : away;
+  if (managed && hireManager(engine, plan.manager!)) {
     if (day % EVERY === 0) followChainAdvice(engine);
   } else if (day % (plan.id === 'daily' ? 1 : EVERY) === 0) {
-    if (!away || (plan.id === 'slow' && day % SLOW_EVERY === 0)) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
+    if (!idle || (plan.id === 'slow' && day % SLOW_EVERY === 0)) menuStrategy(engine, plan.id === 'many' ? Infinity : 1);
     else if (plan.id === 'shares') takeoverStrategy(engine);
   }
-  if (plan.works) investInWorks(engine, plan.works);
+  if (plan.works && has('works')) investInWorks(engine, plan.works);
   if (plan.id === 'advice') {
     settleUnits(engine, plan.settle ?? 'keep');
-    followTakeoverAdvice(engine);
+    if (has('takeover')) followTakeoverAdvice(engine);
   }
   if (day % 3 === 0) defendAgainstRaids(engine);
   if (day % EVERY === 0) chaseLeader(engine);
@@ -126,6 +166,8 @@ export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
   const me = getPlayer(state);
   const builds: LateRun['builds'] = [];
   const samples: Sample[] = [];
+  const takeovers: number[] = [];
+  let managerDay: number | null = null;
   const known = new Set(Object.keys(state.buildings));
   for (let i = 1; i <= maxDays && !state.victory && !state.gameOver; i++) {
     const day = state.time.day;
@@ -151,13 +193,25 @@ export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
       known.add(id);
       if (building.companyId === me.id) builds.push({ day, defId: building.defId });
     }
+    if (me.manager?.on) managerDay ??= day;
     engine.runDay();
+    while (takeovers.length < (me.acquisitions ?? 0)) takeovers.push(state.time.day);
     // Müdür (Tur 134) günün içinde kuruyor.
     const built = me.manager?.recent[0];
     if (built?.day === state.time.day) builds.push({ day: built.day, defId: built.defId });
     for (const id of Object.keys(state.buildings)) known.add(id);
   }
-  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, samples };
+  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, takeovers, managerDay, samples };
+}
+
+/** Koşu başına kaç büyük karar (büyük iş, devralma, müdür) koşunun hangi üçte birinde (Tur 135). */
+export function decisionsByThird(runs: readonly LateRun[]): number[] {
+  const thirds = [0, 0, 0];
+  for (const run of runs) {
+    const days = [...run.works.map((work) => work.day), ...run.takeovers, ...(run.managerDay === null ? [] : [run.managerDay])];
+    for (const day of days) thirds[Math.min(2, Math.floor((day * 3) / run.day))]! += 1 / runs.length;
+  }
+  return thirds;
 }
 
 /** Etkin tür sayısı (Shannon): kurulanlar eşit dağılsaydı aynı çeşidi kaç tür verirdi. */
@@ -187,20 +241,28 @@ export function compare(base: readonly LateRun[], other: readonly LateRun[]): { 
 const mean = (values: readonly number[]): number => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
 const pct = (value: number): string => `%${(value * 100).toFixed(value < 0.1 ? 1 : 0)}`;
 
-/** `results[i]`, `PLANS[i]`in koşuları. */
+/** `results[i]`, `PLANS[i]`in koşuları; koşmayan plan boş. */
 export function report(results: readonly LateRun[][]): void {
-  const base = results[0]!;
+  const full = PLANS.findIndex(({ plan }) => plan === FULL);
   console.log('\n\x1b[1mBir şeyi yapmamak zaferi kaç gün geciktiriyor\x1b[0m');
-  PLANS.forEach(({ name }, index) => {
+  let headed = false;
+  PLANS.forEach(({ name, against }, index) => {
     const runs = results[index]!;
-    const { delay, lost } = compare(base, runs);
+    if (runs.length === 0) return;
+    if (against && !headed) console.log('  \x1b[2m(aşağıdakiler üç aracı birden kullanana göre)\x1b[0m');
+    headed = against !== undefined;
+    const { delay, lost } = compare(results[against ? full : 0]!, runs);
     const days = runs.map((run) => (run.won ? `${run.day}` : `${run.day}✗`)).join(' · ');
     const builds = Math.round(mean(runs.map((run) => run.builds.length)));
     const effect = index === 0 ? 'taban' : delay === null ? '—' : `${delay >= 0 ? '+' : '−'}${Math.abs(Math.round(delay))} gün`;
     console.log(`  ${name.padEnd(48)} ${effect.padStart(9)}  kayıp ${lost}/${runs.length}  bina ${String(builds).padStart(3)}  devralma ${mean(runs.map((run) => run.acquisitions)).toFixed(1)}  zafer ${days}`);
   });
 
+  const thirds = decisionsByThird(results[full]!).map((count, part) => `${part + 1}. üçte bir ${count.toFixed(1)}`);
+  console.log(`\n\x1b[1mBüyük kararlar, üç aracı kullanan oyuncu\x1b[0m\n  ${thirds.join(' · ')} (büyük iş, devralma, müdür; koşu başına)`);
+
   for (const index of [0, PLANS.length - 1]) {
+    if (results[index]!.length === 0) continue;
     console.log(`\n\x1b[1mKoşunun üçte birleri: ${PLANS[index]!.name}\x1b[0m`);
     for (let part = 0; part < 3; part++) {
       const inPart = (run: LateRun, day: number) => day >= (run.day * part) / 3 && day < (run.day * (part + 1)) / 3;
