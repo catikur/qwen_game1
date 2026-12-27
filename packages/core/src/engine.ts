@@ -15,6 +15,7 @@ import { forgetDayAfter } from './systems/dayAfter';
 import { claimBubble, claimQuest, evaluateCommandQuests, runQuestTick } from './systems/opportunities';
 import { contributeToProject } from './systems/projects';
 import { runWorkRightsTick, startWork } from './systems/works';
+import { runManagerOffer, setManager } from './systems/manager';
 import { QUOTE_COOLDOWN_DAYS, rivalQuote, withQuote } from './systems/rivalry';
 import { repayLoan, takeLoan } from './systems/credit';
 import { issueShares } from './systems/issuance';
@@ -405,6 +406,9 @@ export class GameEngine {
       case 'START_WORK':
         return startWork(state, playerId, command.workId);
 
+      case 'SET_MANAGER':
+        return setManager(state, playerId, command);
+
       case 'CLAIM_BUBBLE':
         return claimBubble(state);
 
@@ -528,6 +532,8 @@ export class GameEngine {
     recomputeNetWorth(state);
     // Büyük yatırımın hakkı (Tur 133) günün net değeriyle.
     runWorkRightsTick(state);
+    // İnşaat müdürünün teklifi (Tur 134) yalnız oynanan şehirde.
+    runManagerOffer(state);
     // Görev panosu günün net değeriyle (Tur 37c, Codex #63).
     runQuestTick(state);
     // Rakip konsorsiyumu yalnız oynanan şehirde, günün net değeriyle (Tur 37d-3).

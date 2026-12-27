@@ -1079,6 +1079,21 @@ export function ActiveEvents(): ReactElement | null {
           </button>
         );
         break;
+      case 'manager':
+        // İnşaat müdürü teklifi (Tur 134): şirket panelinin bölümünü açıyor.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip work-chip urgency-${item.urgency}`}
+            onClick={() => setView({ selectedTileId: null, ghostDefId: null, openPanel: 'company', focusManager: true })}
+            title={t('hud.agenda.managerTitle')}
+            data-agenda-manager
+          >
+            <span className="agenda-label">{t('hud.agenda.manager')}</span>
+            {item.label}
+          </button>
+        );
+        break;
       case 'work':
         // Büyük yatırımın hakkı (Tur 133): kartı açıyor; para yetmiyorsa ne kadarı hazır.
         chip = (

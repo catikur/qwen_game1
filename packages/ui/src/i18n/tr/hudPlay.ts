@@ -191,6 +191,7 @@ export const hudPlay = {
   'hud.holding.payout.halfHint': 'Kârın yarısı kasaya, yarısı şehirde.',
   'hud.holding.payout.allHint': 'Kârın hepsi kasaya: şehir nakitsiz kalır, hissesi ucuzlar, baskın kolaylaşır.',
   'hud.holding.defense.toggle': 'Savunma: yerel müdür baskına karşı geri alım yapsın',
+  'hud.holding.manager': 'İnşaat müdürün burada bu şehrin kasasıyla kurmaya devam ediyor. Durdurmak için şehre geç.',
   'hud.holding.defense.yesterday': 'Dün {shares} hisse geri alındı ({cost}, şehrin kasasından).',
   'hud.holding.defense.toLock': 'Kilide kalan {shares} hisse (≈ {cost}).',
   'hud.holding.defense.locked': 'Kontrol kilitli: kimse %50’yi geçemiyor, savunma para harcamıyor.',
@@ -249,6 +250,8 @@ export const hudPlay = {
   // WorksCard: büyük yatırım (Tur 133)
   'hud.agenda.work': 'Büyük yatırım',
   'hud.agenda.workTitle': 'Şirketin büyük bir işe hazır. Dokun, kartı aç',
+  'hud.agenda.manager': 'Müdür',
+  'hud.agenda.managerTitle': 'Rutin inşaatı bir müdüre bırakabilirsin. Dokun, kuralını söyle',
   'hud.works.label': 'Büyük yatırım',
   'hud.works.eyebrow': 'Büyük yatırım · {days} günde hazır',
   'hud.works.titleFirst': 'İlk büyük işin ne olsun?',

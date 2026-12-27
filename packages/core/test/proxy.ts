@@ -856,6 +856,19 @@ export function investInWorks(engine: GameEngine, policy: WorksPolicy): void {
   if (pick && left.includes(pick)) engine.dispatch({ type: 'START_WORK', workId: pick });
 }
 
+/** Müdürün kuralı (Tur 134). */
+export interface ManagerRule {
+  payback: number;
+  keep: number;
+}
+
+/** İnşaat müdürü (Tur 134): teklif gelince bu kuralla tutuyor. Müdür işbaşındaysa `true`. */
+export function hireManager(engine: GameEngine, rule: ManagerRule): boolean {
+  const manager = getPlayer(engine.getState()).manager;
+  if (!manager) return false;
+  return manager.on || engine.dispatch({ type: 'SET_MANAGER', on: true, ...rule }).ok;
+}
+
 /**
  * Otelci vekil (Tur 92): haftada bir oda fiyatını bugünkü talebe göre bir
  * adım oynatıyor (gelirin en yükseği), açık bölgelerin en ucuz dört boş

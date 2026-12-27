@@ -1,4 +1,4 @@
-import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
+import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, MANAGER_RULES, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
 import { nextGoal, takeoverTarget, victoryChase } from './systems/goals';
 import { takeoverUnits } from './systems/takeover';
 import { worksStatus } from './systems/works';
@@ -19,7 +19,7 @@ import { questsEnabled, questsReady } from './systems/opportunities';
 import { activeFad } from './systems/living';
 import { projectStandings, projectsEnabled } from './systems/projects';
 import { consortiumEnabled, consortiumStake } from './systems/consortium';
-import { scenarioDefOf, scenarioProgress } from './systems/scenario';
+import { scenarioActive, scenarioDefOf, scenarioProgress } from './systems/scenario';
 import { cityBySeed, lineDailyCost, lineProfitToday, tradeLines } from './systems/trade';
 import { formatMoney, monthName } from './selectors';
 import { tc } from './i18n';
@@ -69,6 +69,7 @@ export type AgendaKind =
   | 'unit'
   | 'target'
   | 'work'
+  | 'manager'
   | 'goal';
 
 export interface AgendaItem {
@@ -634,6 +635,12 @@ export function agenda(state: GameState): AgendaItem[] {
       tone: 'good',
       ...(work.affordable ? {} : { progress: cash / work.cost }),
     });
+  }
+
+  // İnşaat müdürü teklifi (Tur 134): bir kural seçilince ya da yirmi gün sonra kalkıyor.
+  const manager = state.companies[state.playerCompanyId]?.manager;
+  if (manager && !manager.seen && !state.gameOver && !scenarioActive(state) && state.time.day - manager.sinceDay < MANAGER_RULES.offerDays) {
+    items.push({ kind: 'manager', key: 'manager', urgency: 1, daysLeft: null, label: tc('core.agenda.manager'), tone: 'good' });
   }
 
   // Boştaki nakitle alınabilecek rakip (Tur 132), zafer eşiğinden önce.

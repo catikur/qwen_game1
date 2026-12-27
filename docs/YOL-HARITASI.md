@@ -1133,8 +1133,10 @@ az ama ağırlığı olan kararlar.
 - **Tur 133 · Büyük yatırım.** Büyüyen şirket üç işten ikisini yapıyor: Genel Merkez Kulesi,
   İnşaat Şirketi, Mağaza Yenileme. Hangisinin iyi olduğu oyuncunun nasıl oynadığına bağlı; karta
   bakan 40–47 gün erken kazanıyor, tek bir sıra her oyuncuda en iyi değil.
+- **Tur 134 · Rutin inşaatın devri.** Otuz binadan sonra inşaat müdürü oyuncunun kuralıyla kuruyor:
+  kasada kalacak pay ve en geç geri dönüş. İnşaatı ona bırakan, ayda bir bina kurandan %17–20 erken
+  kazanıyor; her gün kendisi bakan yine önde.
 - Sonrası taslak, sırası kullanıcının:
-  - **Rutin inşaatın devri.** Sonucu değiştirmeyen kırk küçük karar oyuncunun kuralıyla kendiliğinden.
   - **Değerlendirme.** Aynı tablo yeniden: son üçte birin kararı kaç gün ediyor?
 
 ## Her fazda sürecek işler

@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.26.0',
+    date: '2026-12-27',
+    notes: {
+      tr: [
+        'İnşaat müdürü: şirketin 30 binaya varınca rutin inşaatı bir müdüre bırakabilirsin. Her gün bir bölgeye bakıp en ucuz arsaya en çok kazandıran binayı kuruyor; ücreti yapı bedelinin %10\'u.',
+        'Kuralı sen koyuyorsun: kasada şirket değerinin ne kadarı kalsın, bir bina en geç kaç günde kendini ödesin. Kuralına bugün uyan en kazançlı bina hemen altında yazıyor.',
+        'Üretim, depo, Ar-Ge, sanayi ve liman sende kalıyor. Büyük yatırım yapabiliyorsan, süren bir devralma emrin ya da öndeki bir ihale teklifin varsa müdür onun parasını ayırıyor.',
+        'Her gün kendin bakarsan yine daha iyi sonuç alırsın; müdür, işi ara sıra yapan oyuncunun yerini tutuyor. Başka bir şehre geçtiğinde de kurmayı sürdürüyor. Senaryo sürerken müdür yok.',
+      ],
+      en: [
+        'Construction manager: once your company has 30 buildings, you can leave routine construction to a manager. Each day the manager looks at one district and puts the best-earning building on its cheapest plot; the fee is 10% of the construction cost.',
+        'You set the rule: what share of your net worth stays in the bank, and how many days a building may take to pay back. The panel shows the most profitable building that fits your rule today.',
+        'Production, depots, research, industrial areas and the port stay with you. If you can start a major project, or have a takeover order or a leading auction bid open, the manager sets that money aside.',
+        'Looking after it yourself every day still gives a better result; the manager fills in for a player who builds now and then, and keeps building when you move to another city. There is no manager while a scenario runs.',
+      ],
+      de: [
+        'Bauleitung: Ab 30 Gebäuden kannst du das Bauen einer Bauleitung überlassen. Sie sieht sich jeden Tag ein Viertel an und baut auf dem günstigsten Grundstück das ertragreichste Gebäude; das Honorar beträgt 10 % der Baukosten.',
+        'Die Regel legst du fest: welcher Anteil deines Nettovermögens in der Kasse bleibt und in wie vielen Tagen sich ein Gebäude amortisieren muss. Darunter steht das ertragreichste Gebäude, das heute zu deiner Regel passt.',
+        'Produktion, Lager, Forschung, Industrie und Hafen bleiben bei dir. Kannst du ein Großprojekt beginnen oder läuft ein Übernahmeauftrag oder ein führendes Gebot, legt die Bauleitung das Geld dafür zurück.',
+        'Wer sich jeden Tag selbst kümmert, erzielt weiterhin das bessere Ergebnis; die Bauleitung ersetzt, wer nur ab und zu baut. Sie baut auch weiter, wenn du in eine andere Stadt wechselst. Solange ein Szenario läuft, gibt es keine Bauleitung.',
+      ],
+    },
+  },
+  {
     version: '1.25.0',
     date: '2026-12-27',
     notes: {

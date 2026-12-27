@@ -174,4 +174,11 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.works.startedTitle': '{name}: work has begun',
   'core.works.startedBody': 'You paid {cost}. It will be ready in {days|# day|# days}.',
   'core.works.readyTitle': '{name}: ready',
+  'core.manager.offerTitle': 'You can hire a construction manager',
+  'core.manager.offerBody': 'Your company has reached {count|# building|# buildings}. Set your rule in the company panel; the manager looks at one district a day and builds.',
+  'core.manager.digestTitle': 'Your manager put up {count|# building|# buildings} last month',
+  'core.manager.digestBody': 'Land, construction and the fee came to {cost}.',
+  'core.manager.tooSoon': 'Your company needs {count|# building|# buildings} to hire a construction manager.',
+  'core.manager.scenario': 'There is no construction manager during a scenario.',
+  'core.manager.badRule': 'That rule is not on the list.',
 };

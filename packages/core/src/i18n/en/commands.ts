@@ -161,6 +161,7 @@ export const commands: Record<keyof typeof trCommands, string> = {
   'core.agenda.target': '{name} · {cost}',
   'core.agenda.work': 'Pick one of {count}',
   'core.agenda.workCost': '{cost} needed',
+  'core.agenda.manager': 'Set your rule',
   'core.agenda.consortiumWarning': '{leader} and {count|# partner|# partners}: buying in',
   'core.agenda.consortiumBuying': '{leader} consortium holds {percent}% of your shares',
   'core.agenda.order': '{name} {percent}%',

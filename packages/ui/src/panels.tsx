@@ -56,6 +56,7 @@ import { SettingsPanel } from './SettingsPanel';
 import { useDialogFocus } from './dialog';
 import { BankSection, WorkforceSection } from './CompanyFinance';
 import { WorksSection } from './WorksCard';
+import { ManagerSection } from './ManagerSection';
 import { BoostChips } from './DecisionCard';
 import { t } from './i18n';
 import type { MessageKey } from './i18n';
@@ -1244,6 +1245,7 @@ function CompanyPanel(): ReactElement {
       <Sparkline values={history} />
 
       <WorksSection />
+      <ManagerSection />
       <BankSection />
       <WorkforceSection />
 

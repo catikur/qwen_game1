@@ -1,4 +1,4 @@
-import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND, WORKS } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CATEGORIES, CEO_BY_ID, COUNCIL, CONSORTIUM, CRISES, CRISIS_BY_ID, CRISIS_TIMING, ENERGY, ERAS, EVENTS, SECTOR_EVENTS, CONSUMER_CATEGORIES, FAD, GOOD_BY_ID, GOODS_BY_CATEGORY, MANAGER_RULES, MODIFIER_RULES, PROJECTS, PROJECT_TIMING, REAL_ESTATE, RELATION, RIVAL_CEOS, SEASONS, TEMPERAMENTS, TOURISM, TOURISM_EVENTS, TREND, WORKS } from '@capital/content';
 import type { CategoryId } from '@capital/content';
 import { GameEngine } from './engine';
 import { formatMoney } from './selectors';
@@ -8,6 +8,7 @@ import { isDistrictOpen, isPurchasable, recomputeNetWorth } from './systems/city
 import { bookValue, buyShares, runTakeoverTick, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
 import { settleTakeover, takeoverTerms, takeoverUnits } from './systems/takeover';
 import { runWorkRightsTick, startWork, worksStatus } from './systems/works';
+import { managerStatus, runManagerOffer, runManagerTick, setManager } from './systems/manager';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
@@ -79,49 +80,67 @@ export const RUN_LIMITS = {
  * Günlüğe girebilecek komutlar. Tanımadığı türü taşıyan kod reddediliyor:
  * motor da reddederdi, ama sınırın kod çözülürken çizilmesi tekrarın hiç
  * başlamaması demek.
+ *
+ * Her komut türü burada: listede olmayan yeni komut derlenmiyor. Tur 134'te
+ * müdürün komutu eksik kalmıştı, onu tutan her koşunun kodu "bozuk" sayılıyordu.
  */
-const LOGGABLE: ReadonlySet<string> = new Set<GameCommand['type']>([
-  'ACCEPT_CONTRACT',
-  'ACCEPT_FREIGHT',
-  'BUILD',
-  'BUYOUT_TILE',
-  'BUY_SHARES',
-  'BUY_TILE',
-  'CANCEL_FREIGHT',
-  'CANCEL_TAKEOVER_ORDER',
-  'CHOOSE_CARD',
-  'CLAIM_BUBBLE',
-  'CLAIM_QUEST',
-  'CONTRIBUTE_PROJECT',
-  'DECLINE_CONTRACT',
-  'DECLINE_FREIGHT',
-  'DEMOLISH',
-  'HOLDING_TRANSFER',
-  'ISSUE_SHARES',
-  'LOBBY',
-  'LOCK_FUEL',
-  'MAKE_AMENDS',
-  'OPEN_CITY',
-  'PLACE_BID',
-  'PLACE_TAKEOVER_ORDER',
-  'RENAME_COMPANY',
-  'REPAY_LOAN',
-  'REQUEST_RENEWAL',
-  'RESPOND_UNION',
-  'SELL_SHARES',
-  'SELL_TILE',
-  'SET_AUTO_PRICE',
-  'SET_FLAG',
-  'SET_FOCUS',
-  'SET_PRICE_MULTIPLIER',
-  'SET_RENT',
-  'SET_STOCK',
-  'SETTLE_TAKEOVER',
-  'SET_WAGE_POLICY',
-  'START_WORK',
-  'SWITCH_CITY',
-  'TAKE_LOAN',
-]);
+const LOG_COMMANDS: Record<GameCommand['type'], boolean> = {
+  ACCEPT_CONTRACT: true,
+  ACCEPT_FREIGHT: true,
+  BUILD: true,
+  BUYOUT_TILE: true,
+  BUY_SHARES: true,
+  BUY_TILE: true,
+  CANCEL_FREIGHT: true,
+  CANCEL_TAKEOVER_ORDER: true,
+  CHOOSE_CARD: true,
+  CLAIM_BUBBLE: true,
+  CLAIM_QUEST: true,
+  CONTRIBUTE_PROJECT: true,
+  DECLINE_CONTRACT: true,
+  DECLINE_FREIGHT: true,
+  DEMOLISH: true,
+  HOLDING_TRANSFER: true,
+  ISSUE_SHARES: true,
+  LOBBY: true,
+  LOCK_FUEL: true,
+  MAKE_AMENDS: true,
+  OPEN_CITY: true,
+  PLACE_BID: true,
+  PLACE_TAKEOVER_ORDER: true,
+  RENAME_COMPANY: true,
+  REPAY_LOAN: true,
+  REQUEST_RENEWAL: true,
+  RESPOND_UNION: true,
+  SELL_SHARES: true,
+  SELL_TILE: true,
+  SETTLE_TAKEOVER: true,
+  SET_AUTO_PRICE: true,
+  SET_FLAG: true,
+  SET_FOCUS: true,
+  SET_MANAGER: true,
+  SET_PRICE_MULTIPLIER: true,
+  SET_RENT: true,
+  SET_STOCK: true,
+  SET_WAGE_POLICY: true,
+  START_WORK: true,
+  SWITCH_CITY: true,
+  TAKE_LOAN: true,
+  // Simülasyonu değiştirmeyenler (`isLoggable`) ve ligde kapalı olanlar: senaryo, ikinci şehir, hat.
+  SET_SPEED: false,
+  TOGGLE_PAUSE: false,
+  DISMISS_VICTORY: false,
+  DISMISS_LEAGUE: false,
+  DISMISS_SCENARIO: false,
+  CLAIM_LEGACY: false,
+  SET_CITY_DIRECTIVE: false,
+  CLOSE_CITY: false,
+  OPEN_LINE: false,
+  SET_LINE_TRUCKS: false,
+  SET_LINE_BUY: false,
+  CLOSE_LINE: false,
+};
+const LOGGABLE: ReadonlySet<string> = new Set(Object.entries(LOG_COMMANDS).filter(([, allowed]) => allowed).map(([type]) => type));
 
 /** Eğrinin en çok örneği: koşunun uzunluğundan (gün 90, hafta 360). */
 const curveMax = (id: string): number => Math.floor(leagueLength(id) / LEAGUE_SAMPLE_DAYS) + 1;
@@ -417,6 +436,7 @@ function lateGameProbe(state: GameState): string[] {
   parts.push(...treasuryProbe(clone()));
   parts.push(...takeoverProbe(clone));
   parts.push(...worksProbe(clone));
+  parts.push(...managerProbe(clone));
   parts.push(...premiumProbe(state));
 
   const seed = state.meta.seed;
@@ -959,6 +979,44 @@ function takeoverProbe(clone: () => GameState): string[] {
     const day = [mine.today.revenue, mine.today.cogs, mine.today.upkeep, mine.today.wages];
     parts.push(`probe-takeover:${choice}:${ok}:${cash.toFixed(2)}:${(mine.purchaseDiscount ?? 0).toFixed(6)}:${count(me.id, copy)}:${lots.map((tile) => `${tile.structureId}@${tile.id}/${tile.structureHeight.toFixed(4)}`).join(',')}:${day.map((value) => value.toFixed(4)).join('/')}`);
   }
+  return parts;
+}
+
+/**
+ * İnşaat müdürü yoklaması (Tur 134): izin 60 gününde kimse otuz binaya
+ * varmıyor. Kopyada oyuncunun otuzdan çok binası var; teklif, reddedilen
+ * kurallar, verilmiş sözlerin parası ve her paya bir geri dönüşle müdürün on
+ * iki günü (on iki çiftin hepsi izin hesabını iki katına çıkarıyordu).
+ */
+function managerProbe(clone: () => GameState): string[] {
+  const world = clone();
+  const me = world.companies[world.playerCompanyId]!;
+  for (const id of Object.keys(world.buildings).sort()) world.buildings[id]!.companyId = me.id;
+  me.cash += 15_000_000;
+  recomputeNetWorth(world);
+  const early = setManager(world, me.id, { on: true, ...MANAGER_RULES.start }).ok;
+  runManagerOffer(world);
+  const parts = [`probe-manager:offer:${early}:${me.manager?.on}:${me.manager?.sinceDay}:${setManager(world, me.id, { on: true, payback: 1, keep: 0 }).ok}`];
+  for (const [index, keep] of MANAGER_RULES.keeps.entries()) {
+    const payback = MANAGER_RULES.paybacks[index % MANAGER_RULES.paybacks.length]!;
+    const copy = JSON.parse(JSON.stringify(world)) as GameState;
+    const mine = copy.companies[me.id]!;
+    const ok = setManager(copy, me.id, { on: true, payback, keep }).ok;
+    const { reserve } = managerStatus(copy);
+    for (let day = 0; day < 12; day++) {
+      copy.time.day += 1;
+      runManagerTick(copy);
+    }
+    const { built, spent, recent } = mine.manager!;
+    parts.push(`probe-manager:${payback}/${keep}:${ok}:${reserve.toFixed(2)}:${mine.cash.toFixed(2)}:${built}/${spent.toFixed(2)}:${recent.map((row) => `${row.day}.${row.defId}@${row.tileId}/${row.cost.toFixed(2)}`).join(',')}`);
+  }
+  // Süren emir ve öndeki teklif: ikisinin parası da ayrılıyor.
+  const rival = Object.keys(world.companies).sort().find((id) => id !== me.id)!;
+  me.netWorth = 0;
+  me.orders = [{ issuerId: rival, placedDay: world.time.day }];
+  const { reserve: order } = managerStatus(world);
+  world.auction = { tileId: 0, endsOnDay: world.time.day + 1, reserve: 1, bid: 1_000_000, bidderId: me.id, rounds: 1 };
+  parts.push(`probe-manager:claims:${order.toFixed(2)}:${managerStatus(world).reserve.toFixed(2)}`);
   return parts;
 }
 

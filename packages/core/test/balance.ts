@@ -104,7 +104,7 @@ import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/syst
 import { cityTrend, foundCity, holdingNetWorth, raidStatus } from '../src/holding';
 import { createScenarioGame } from '../src/scenario';
 import { CAMPAIGN_MAX_STARS, campaignLegacyFor, campaignOrder } from '../src/campaign';
-import { ACHIEVEMENT_BY_ID, CAMPAIGN_LEGACY, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
+import { ACHIEVEMENT_BY_ID, CAMPAIGN_LEGACY, MANAGER_RULES, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
 
 /** Senaryolar VI (Tur 94): odanın en ucuz fiyatı ve rozetlerin eşiği. */
 const REAL_ESTATE_RENT_MIN = REAL_ESTATE.rent.min;
@@ -323,6 +323,8 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Devralma: yaşat, kat ya da sat': 205,
   // Tur 133: tahmin (yerelde 129 sn).
   'Büyük yatırım: üç işten ikisi': 280,
+  // Tur 134: tahmin (yerelde ~90 sn).
+  'İnşaat müdürü: rutin inşaatın devri': 200,
 };
 const DEFAULT_SECTION_SECONDS = 60;
 const sectionSeconds = (name: string) => SECTION_SECONDS[name] ?? DEFAULT_SECTION_SECONDS;
@@ -8090,6 +8092,41 @@ section('Büyük yatırım: üç işten ikisi', () => {
   expect('Çok kuran oyuncuda ilk iş kule: mağaza yenilemeden erken', busy.tower < busy.stores, busy.detail);
   const calm = first('200. günden sonra ayda bir');
   expect('Kurmayı bırakan oyuncuda ilk iş mağaza yenileme: kuleden erken', calm.stores < calm.tower, calm.detail);
+});
+
+section('İnşaat müdürü: rutin inşaatın devri', () => {
+  /*
+   * Tur 134. Dört söz: inşaatı müdüre bırakan, ayda bir bina kurandan da beş
+   * günde bir kendisi kurandan da erken kazanıyor; her gün bütün bölgelere
+   * bakan oyuncu devredince geç kalıyor (devretmek bedava değil); kasada ne
+   * kadar para kalacağı gerçek bir karar.
+   *
+   * Hepsi büyük yatırımı da kartla yapıyor (Tur 133): müdür onun parasını
+   * ayırıyor, hiç yapmayan oyuncuda bu para boşa bekliyor ve fark yarıdan
+   * aza iniyor (sekiz şehirde 60 gün yerine 27). Sınırlar ölçülenin üstünde.
+   */
+  const run = (plan: LatePlan) => LATE_SEEDS.map((seed) => playLate({ ...plan, works: 'forecast' }, seed));
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day} (${r.builds.length} bina)`).join(' · ');
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const manager = MANAGER_RULES.start;
+  const cautious = MANAGER_RULES.keeps.at(-1)!;
+  const runs = {
+    hand: run({ id: 'build' }),
+    managed: run({ id: 'build', manager }),
+    saver: run({ id: 'build', manager: { ...manager, keep: cautious } }),
+    monthly: run({ id: 'slow', from: SLOW_FROM }),
+    daily: run({ id: 'daily' }),
+    handed: run({ id: 'daily', manager }),
+  };
+  const names = { hand: 'beş günde bir elle', managed: 'müdür', saver: `müdür, kasada %${cautious * 100}`, monthly: 'ayda bir elle', daily: 'her gün elle', handed: 'her gün elle, sonra müdür' };
+  for (const key of Object.keys(runs) as (keyof typeof runs)[]) console.log(`  ${names[key].padEnd(26)} ${list(runs[key])}`);
+  const ratio = (a: keyof typeof runs, b: keyof typeof runs) => mean(pairedWonRatios(days(runs[a]), days(runs[b])));
+  const [idle, hand, saved, handed] = [ratio('managed', 'monthly'), ratio('managed', 'hand'), ratio('saver', 'managed'), ratio('handed', 'daily')];
+  expect('İnşaatı müdüre bırakan, ayda bir bina kurandan erken kazanıyor (%10+)', runs.managed.every((r) => r.won) && idle <= 0.9, `×${idle.toFixed(3)} (sınır ×0.90)`);
+  expect('Müdür tutan, beş günde bir kendisi kurandan erken kazanıyor (%3+)', hand <= 0.97, `×${hand.toFixed(3)} (sınır ×0.97)`);
+  expect('Her gün kendisi bakan devredince geç kalıyor: devretmek bedava değil', handed > 1, `×${handed.toFixed(3)}`);
+  expect('Kasada kalan para gerçek bir karar: net değerin yarısını tutan, onda birini tutandan %5+ geç', saved >= 1.05, `×${saved.toFixed(3)} (sınır ×1.05)`);
 });
 
 // Paylaşımda toplanan bölümler: ağırdan hafife (MAKİNELERE PAYLAŞIM).

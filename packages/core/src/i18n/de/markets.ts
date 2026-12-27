@@ -182,4 +182,11 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.works.startedTitle': '{name}: Baubeginn',
   'core.works.startedBody': 'Du hast {cost} bezahlt. In {days|# Tag|# Tagen} ist alles fertig.',
   'core.works.readyTitle': '{name}: fertig',
+  'core.manager.offerTitle': 'Du kannst eine Bauleitung einstellen',
+  'core.manager.offerBody': 'Dein Unternehmen hat {count|# Gebäude|# Gebäude} erreicht. Leg deine Regel unter „Firma“ fest; die Bauleitung sieht sich jeden Tag ein Viertel an und baut.',
+  'core.manager.digestTitle': 'Deine Bauleitung hat letzten Monat {count|# Gebäude|# Gebäude} gebaut',
+  'core.manager.digestBody': 'Grundstücke, Bau und Honorar kosteten {cost}.',
+  'core.manager.tooSoon': 'Für eine Bauleitung braucht dein Unternehmen {count|# Gebäude|# Gebäude}.',
+  'core.manager.scenario': 'Während eines Szenarios gibt es keine Bauleitung.',
+  'core.manager.badRule': 'Diese Regel steht nicht auf der Liste.',
 };

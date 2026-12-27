@@ -5594,6 +5594,8 @@ async function finish(browser, consoleErrors) {
       const away = c.getState().holding.dormant[0].state;
       const raider = Object.values(away.companies).find((x) => !x.isPlayer);
       raider.shares[away.playerCompanyId] = 2_400;
+      // Bu şehrin inşaat müdürü işbaşında (Tur 134).
+      away.companies[away.playerCompanyId].manager = { sinceDay: 0, seen: true, on: true, payback: 200, keep: 0.1, built: 0, spent: 0, month: { built: 0, spent: 0 }, recent: [] };
       c.engine.runDay();
       c.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
     });
@@ -5609,6 +5611,8 @@ async function finish(browser, consoleErrors) {
     });
     check('Savunma talimatı: yerel müdür baskında geri alıyor, satır ne yaptığını yazıyor', defense.defend === true && defense.treasuryShares > 0 &&
       defense.line.includes('geri alındı') && defense.line.includes('Kilide kalan'), `${defense.treasuryShares} hisse · ${defense.line.slice(0, 90)}`);
+    const awayManager = (await hp.locator('[data-away-manager="0"]').textContent().catch(() => '')) ?? '';
+    check('Bekleyen şehirde işbaşındaki müdür satırda yazıyor (Tur 134)', awayManager.includes('kurmaya devam ediyor'), awayManager);
     await hp.screenshot({ path: `${OUT}/holding-panel.png` });
 
     // Kasadan uzaktaki şehre para: hedef seçiliyor, tutar o şehrin kasasına.
@@ -7126,6 +7130,105 @@ async function finish(browser, consoleErrors) {
     await hp.screenshot({ path: `${OUT}/tourism-hotels.png` });
     check('Turizm akışında konsol temiz', hErrors.length === 0, hErrors.slice(0, 2).join(' | '));
     await hContext.close();
+  }
+
+  section('İnşaat müdürü');
+  {
+    const iContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await iContext.addInitScript(veteran, TUTORIAL_KEY);
+    const ip = await iContext.newPage();
+    const iErrors = [];
+    ip.on('pageerror', (e) => iErrors.push(e.message));
+    ip.on('console', (m) => { if (m.type() === 'error') iErrors.push(m.text()); });
+    await ip.goto('http://127.0.0.1:8811/');
+    await ip.waitForSelector('.newgame', { timeout: 20000 });
+    await ip.fill('.newgame-field input[type="text"]', 'Müdür AŞ');
+    await ip.locator('button:has-text("Şirketi kur")').click();
+    await ip.waitForSelector('.topbar', { timeout: 30000 });
+
+    // Otuz bina: önce boş parseller, yetmezse dolular (şehir rastgele tohumla kuruluyor).
+    const offer = await ip.evaluate(() => {
+      const { engine, getState } = window.__capital;
+      const s = getState();
+      const me = s.companies[s.playerCompanyId];
+      engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      me.cash = 60_000_000;
+      const own = () => Object.values(s.buildings).filter((b) => b.companyId === me.id).length;
+      const plots = s.map.tiles.filter((t) => t.kind === 'plot' && !t.ownerId && (s.districts[t.districtId].opensOnDay ?? 0) <= s.time.day);
+      for (const tile of [...plots.filter((t) => !t.structureId), ...plots.filter((t) => t.structureId)]) {
+        if (own() >= 30) break;
+        if (!engine.dispatch({ type: tile.structureId ? 'BUYOUT_TILE' : 'BUY_TILE', tileId: tile.id }).ok) continue;
+        ['cafe', 'grocery', 'apartment'].some((defId) => engine.dispatch({ type: 'BUILD', tileId: tile.id, defId }).ok);
+      }
+      engine.runDay();
+      delete s.card;
+      engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      return { own: own(), on: me.manager?.on };
+    });
+    // Para çok, büyük yatırımın kartı da geliyor: çipine insin.
+    await ip.locator('[data-works] .card-later').click({ timeout: 5000 }).catch(() => {});
+    await ip.locator('[data-agenda-manager]').waitFor({ timeout: 5000 }).catch(() => {});
+    check('Otuz binada müdür teklifi gündemde; kendiliğinden başlamıyor', offer.own === 30 && offer.on === false && (await ip.locator('[data-agenda-manager]').count()) === 1, JSON.stringify(offer));
+    await ip.locator('[data-agenda-manager]').click();
+    await ip.waitForTimeout(500);
+    const desk = await ip.evaluate(() => {
+      const section = document.querySelector('[data-manager-section]');
+      const box = section?.getBoundingClientRect();
+      return {
+        top: Math.round(box?.top ?? -1),
+        wide: section ? [section, ...section.querySelectorAll('*')].some((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') : true,
+        checked: [...(section?.querySelectorAll('[aria-checked="true"]') ?? [])].map((el) => el.dataset.managerKeep ?? el.dataset.managerPayback).join(),
+        reserve: section?.querySelector('[data-manager-reserve]')?.textContent ?? '',
+        preview: section?.querySelector('[data-manager-preview]')?.textContent ?? '',
+      };
+    });
+    check('Çip şirket panelini müdürün bölümünde açıyor; telefona sığıyor, kural seçili',
+      desk.top >= 0 && desk.top < 400 && !desk.wide && desk.checked === '0.1,200', JSON.stringify(desk));
+    check('Kuralın bugün bulduğu yazıyor: kaç bölge, en kazançlısı, kaç günde döndüğü', /uyan bölge: \d+\. En kazançlısı .+: \d+ günde döner/.test(desk.preview), desk.preview);
+    await ip.locator('[data-manager-keep="0.25"]').click();
+    await ip.locator('[data-manager-payback="120"]').click();
+    await ip.waitForTimeout(250);
+    const reserve = await ip.locator('[data-manager-reserve]').textContent();
+    await ip.locator('[data-manager-toggle="off"]').click();
+    await ip.waitForTimeout(300);
+    const managerNow = () => ip.evaluate(() => {
+      const s = window.__capital.getState();
+      const me = s.companies[s.playerCompanyId];
+      const { on, keep, payback, built, recent } = me.manager;
+      const last = recent[0] ? s.buildings[s.map.tiles[recent[0].tileId].buildingId] : null;
+      return { on, keep, payback, built, tile: recent[0]?.tileId ?? null, mine: last?.companyId === me.id && last?.defId === recent[0]?.defId, spare: me.cash - keep * me.netWorth };
+    });
+    const hired = await managerNow();
+    check('Kural değişiyor, müdür işbaşında; teklif gündemden kalkıyor',
+      hired.on && hired.keep === 0.25 && hired.payback === 120 && reserve !== desk.reserve && (await ip.locator('[data-agenda-manager]').count()) === 0 && (await ip.locator('.manager-on').count()) === 1,
+      `${desk.reserve} → ${reserve} · ${JSON.stringify(hired)}`);
+    // Günde bir bölge: açık bölgelerin hepsine bir kez bakacak kadar gün.
+    await ip.evaluate(() => {
+      const { engine, getState } = window.__capital;
+      for (let i = 0; i < 12; i++) engine.runDay();
+      delete getState().card;
+      engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    await ip.waitForTimeout(400);
+    const working = await managerNow();
+    await ip.locator('[data-manager-total]').scrollIntoViewIfNeeded().catch(() => {});
+    await ip.screenshot({ path: `${OUT}/manager-phone.png` });
+    check('Müdür kendiliğinden kuruyor, kasadaki payın altına inmiyor', working.built >= 2 && working.mine && working.spare >= 0, JSON.stringify(working));
+    await ip.locator('.manager-recent button').first().click();
+    await ip.waitForTimeout(500);
+    const shown = await ip.evaluate(() => ({ tile: window.__capital.selectedTile(), panel: document.querySelector('[data-manager-section]') !== null }));
+    check('Son kurduğuna dokununca harita o parselde', shown.tile === working.tile && !shown.panel, JSON.stringify(shown));
+    await ip.evaluate(() => window.__capital.selectTile(null));
+    await ip.locator('[data-panel="company"]:visible').first().click();
+    await ip.locator('[data-manager-toggle="on"]').click();
+    await ip.evaluate(() => {
+      for (let i = 0; i < 6; i++) window.__capital.engine.runDay();
+      window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+    });
+    const stopped = await managerNow();
+    check('Durdurulan müdür kurmuyor, kuralı duruyor', !stopped.on && stopped.built === working.built && stopped.keep === 0.25, JSON.stringify(stopped));
+    check('Müdür akışında konsol temiz', iErrors.length === 0, iErrors.slice(0, 2).join(' | '));
+    await iContext.close();
   }
 
   section('Rakipler 2.0: husumet, ittifak ve tepkiler');

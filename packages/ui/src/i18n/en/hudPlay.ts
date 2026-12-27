@@ -190,6 +190,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.holding.payout.halfHint': 'Half the profit to the treasury, half stays in the city.',
   'hud.holding.payout.allHint': 'All the profit to the treasury: the city runs out of cash, its shares get cheap and raids get easier.',
   'hud.holding.defense.toggle': 'Defense: the local manager buys back shares against raids',
+  'hud.holding.manager': 'Your construction manager keeps building here with this city\'s own cash. Switch to this city to stop it.',
   'hud.holding.defense.yesterday': "Yesterday {shares|# share was|# shares were} bought back ({cost}, from the city's cash).",
   'hud.holding.defense.toLock': '{shares|# share|# shares} left to lock control (≈ {cost}).',
   'hud.holding.defense.locked': 'Control is locked: no one can pass 50%, so the defense spends nothing.',
@@ -248,6 +249,8 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   // WorksCard: major projects (Tur 133)
   'hud.agenda.work': 'Major project',
   'hud.agenda.workTitle': 'Your company is ready for a major project. Tap to open the card',
+  'hud.agenda.manager': 'Manager',
+  'hud.agenda.managerTitle': 'You can leave routine construction to a manager. Tap to set your rule',
   'hud.works.label': 'Major project',
   'hud.works.eyebrow': 'Major project · ready in {days|# day|# days}',
   'hud.works.titleFirst': 'What is your first major project?',
