@@ -1158,6 +1158,8 @@ export interface GameState {
   victory?: {
     day: number;
     kind: VictoryKind;
+    /** Erken ilan edilip sonra tam hedefe varılan zaferin ilan günü (Tur 137). */
+    declaredDay?: number;
     dismissed?: boolean;
     /** Zafer gününde şirketin yolu (Tur 61, `companyPath`); eski kayıtta yok. */
     path?: PathId;
@@ -1169,6 +1171,8 @@ export interface GameState {
     shares?: Record<PathSource, number>;
     acquisitions?: number;
   };
+  /** Zaferi ilan etme hakkının kazanıldığı gün (Tur 137, `systems/claim.ts`). */
+  claimDay?: number;
   /** Şehrin adı (Tur 22). Yalnızca holding kurulunca veriliyor. */
   cityName?: string;
   /**
@@ -1558,7 +1562,8 @@ export type ScenarioLostReason = 'takeover' | 'time' | 'rank' | 'project' | 'cit
 export type LoggedCommand = [number, GameCommand];
 
 /** Zafer yolu: değer + birincilik ya da bütün rakipleri devralmak. */
-export type VictoryKind = 'tycoon' | 'monopoly';
+/** `declared`: tam hedef beklenmeden ilan edildi (Tur 137). */
+export type VictoryKind = 'tycoon' | 'monopoly' | 'declared';
 
 /** UI'nin çekirdeğe gönderdiği tek yönlü niyet bildirimleri. */
 export type GameCommand =
@@ -1600,6 +1605,8 @@ export type GameCommand =
   /** Süren taşıma sözleşmesini cayma bedeliyle bitirir. */
   | { type: 'CANCEL_FREIGHT'; contractId: string }
   | { type: 'SET_FLAG'; flag: keyof FeatureFlags; value: boolean }
+  /** Kazanılan hakla zaferi tam hedeften önce ilan eder (Tur 137). */
+  | { type: 'DECLARE_VICTORY' }
   /** Zafer ekranını kapatıp serbest oyuna devam eder. */
   | { type: 'DISMISS_VICTORY' }
   /** Lig sonuç ekranını kapatır. */

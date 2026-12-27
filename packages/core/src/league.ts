@@ -132,9 +132,10 @@ const LOG_COMMANDS: Record<GameCommand['type'], boolean> = {
   START_WORK: true,
   SWITCH_CITY: true,
   TAKE_LOAN: true,
-  // Simülasyonu değiştirmeyenler (`isLoggable`) ve ligde kapalı olanlar: senaryo, ikinci şehir, hat.
+  // Simülasyonu değiştirmeyenler (`isLoggable`) ve ligde kapalı olanlar: senaryo, ikinci şehir, hat, erken zafer.
   SET_SPEED: false,
   TOGGLE_PAUSE: false,
+  DECLARE_VICTORY: false,
   DISMISS_VICTORY: false,
   DISMISS_LEAGUE: false,
   DISMISS_SCENARIO: false,

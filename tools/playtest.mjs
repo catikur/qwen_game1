@@ -7337,6 +7337,110 @@ async function finish(browser, consoleErrors) {
     await kContext.close();
   }
 
+  // ---------- Erken zafer (Tur 137) ----------
+  section('Erken zafer: hak, ilan ve tam hedef');
+  {
+    const eContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await eContext.addInitScript(veteran, TUTORIAL_KEY);
+    const ep = await eContext.newPage();
+    const eErrors = [];
+    ep.on('pageerror', (e) => eErrors.push(e.message));
+    ep.on('console', (m) => { if (m.type() === 'error') eErrors.push(m.text()); });
+    await ep.goto('http://127.0.0.1:8811/');
+    await ep.waitForSelector('.newgame', { timeout: 20000 });
+    await ep.fill('.newgame-field input[type="text"]', 'Erken AŞ');
+    await ep.locator('button:has-text("Şirketi kur")').click();
+    await ep.waitForSelector('.topbar', { timeout: 30000 });
+
+    // Net değer verilen paraya, en güçlü rakip onun `lead`de birine; sonra bir gün. Kuşatma kapalı: kendi sahnesi yukarıda.
+    const dayWith = (netWorth, lead) => ep.evaluate(([target, ratio]) => {
+      const { engine, getState } = window.__capital;
+      const s = getState();
+      const me = s.companies[s.playerCompanyId];
+      s.flags.siege = false;
+      s.flags.raids = false;
+      me.cash += target - me.netWorth;
+      for (const rival of Object.values(s.companies).filter((c) => !c.isPlayer)) rival.cash += Math.min(0, target / ratio - rival.netWorth);
+      const top = Object.values(s.companies).filter((c) => !c.isPlayer).sort((a, b) => b.netWorth - a.netWorth)[0];
+      top.cash += target / ratio - top.netWorth;
+      engine.dispatch({ type: 'SET_SPEED', speed: 2 });
+      engine.runDay();
+      delete s.card;
+      engine.dispatch({ type: 'SET_SPEED', speed: s.victory ? 0 : 1 });
+      engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      return { claimDay: s.claimDay ?? null, day: s.time.day, victory: s.victory?.kind ?? null };
+    }, [netWorth, lead]);
+    const openGoals = async () => {
+      await ep.locator('.goal-chip:visible').first().click();
+      await ep.waitForSelector('.goals');
+    };
+    const card = () => ep.evaluate(() => {
+      const el = document.querySelector('[data-claim]');
+      const box = el?.getBoundingClientRect();
+      return {
+        phase: el?.dataset.claim ?? null,
+        text: el?.textContent ?? '',
+        met: [...(el?.querySelectorAll('[data-claim-need]') ?? [])].map((li) => `${li.dataset.claimNeed}:${li.dataset.met}`).join(' '),
+        go: el?.querySelector('[data-claim-go]') ? !el.querySelector('[data-claim-go]').disabled : null,
+        fits: el ? el.scrollWidth <= el.clientWidth + 1 && box.left >= 0 && box.right <= innerWidth : false,
+      };
+    });
+
+    const waiting = await dayWith(45_000_000, 3);
+    await openGoals();
+    const needs = await card();
+    await ep.locator('[data-claim="wait"]').scrollIntoViewIfNeeded();
+    await ep.screenshot({ path: `${OUT}/claim-wait-phone.png` });
+    check('Hak gelmeden Hedefler üç koşulu tek tek yazıyor: hangisi tamam, hangisi eksik',
+      waiting.claimDay === null && needs.phase === 'wait' && needs.met === 'half:no lead:yes threat:yes' && needs.go === null && needs.fits, JSON.stringify(needs));
+    await ep.keyboard.press('Escape');
+    await ep.waitForTimeout(250);
+
+    const earned = await dayWith(56_000_000, 3);
+    await ep.waitForTimeout(300);
+    const chip = ep.locator('[data-agenda-claim]');
+    check('Üç koşul bir arada: hak o gün geliyor ve gündemde çipi var', earned.claimDay !== null && earned.victory === null && (await chip.count()) === 1, JSON.stringify(earned));
+    await chip.click();
+    await ep.waitForTimeout(300);
+    const open = await card();
+    await ep.screenshot({ path: `${OUT}/claim-open-phone.png` });
+    check('Çip Hedefler panelini açıyor; kart en başta, tam hedefe kalan parayı yazıyor, düğmesi açık',
+      open.phase === 'open' && open.go === true && open.fits && /Tam hedefe [\d.,]+ M ₺ kaldı/.test(open.text), open.text.slice(0, 200));
+
+    await ep.locator('[data-claim-go]').click();
+    const banner = await ep.locator('[data-moment="victory"] .moment-title').textContent({ timeout: 5000 }).catch(() => '');
+    await ep.locator('.gameover.victory h2').waitFor({ timeout: 8000 }).catch(() => {});
+    const declared = await ep.evaluate(() => {
+      const s = window.__capital.getState();
+      return {
+        title: document.querySelector('.gameover.victory h2')?.textContent ?? '',
+        text: document.querySelector('.gameover.victory')?.textContent ?? '',
+        kind: s.victory?.kind ?? null,
+        day: s.victory?.day ?? null,
+        panel: document.querySelector('[data-goal]') !== null,
+      };
+    });
+    await ep.screenshot({ path: `${OUT}/claim-victory-phone.png` });
+    check('İlan bandı ve zafer ekranını "Erken zafer" adıyla açıyor, tam zafere kalanı söylüyor, panel kapanıyor',
+      banner === 'Erken zafer' && declared.title === 'Erken zafer' && declared.kind === 'declared' && /daha kazanırsan tam zafere döner/.test(declared.text) && !declared.panel, JSON.stringify({ banner, ...declared, text: declared.text.slice(0, 160) }));
+    await ep.locator('.gameover.victory .primary').click();
+    await ep.waitForTimeout(250);
+    await openGoals();
+    const after = await card();
+    check('Devam eden oyuncunun zafer basamağı duruyor ve ilan gününü yazıyor; çip ve düğme yok',
+      after.phase === 'declared' && after.text.includes(`${declared.day}. gün`) && after.go === null && (await chip.count()) === 0, after.text);
+    await ep.keyboard.press('Escape');
+    await ep.waitForTimeout(250);
+
+    const full = await dayWith(120_000_000, 3);
+    await ep.locator('.gameover.victory h2').waitFor({ timeout: 8000 }).catch(() => {});
+    const fullTitle = await ep.locator('.gameover.victory h2').textContent().catch(() => '');
+    const career = await ep.evaluate(() => (window.__capital.getState().goals ? JSON.stringify(window.__capital.getState().victory) : ''));
+    check('Tam hedefe varınca erken zafer tam zafere dönüyor ve ekran yeniden geliyor', full.victory === 'tycoon' && fullTitle === 'Şehrin sahibi' && /declaredDay/.test(career), `${fullTitle} · ${career.slice(0, 160)}`);
+    check('Erken zafer akışında konsol temiz', eErrors.length === 0, eErrors.slice(0, 2).join(' | '));
+    await eContext.close();
+  }
+
   section('Rakipler 2.0: husumet, ittifak ve tepkiler');
   {
     const vContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
@@ -10541,10 +10645,25 @@ async function finish(browser, consoleErrors) {
       page.on('pageerror', (e) => fErrors.push(e.message));
       page.on('console', (m) => { if (m.type() === 'error') fErrors.push(m.text()); });
     };
-    const toasts = (page) => page.evaluate(() => [...document.querySelectorAll('.toasts .toast')].map((el) => (el.textContent ?? '').trim()));
+    /*
+     * Bildirim ekranda 3,6 sn duruyor: ekrandan değil, sekmenin tuttuğu
+     * günlükten okunuyor. Süre de uzun: CI'ın yavaş bir koşusunda bildirim
+     * dokunuştan 10 sn sonra hâlâ gelmemişti (ana dal, 27 Aralık; tarayıcı 60
+     * kat yavaşlatılınca 23 sn). Aranan metinlerin her biri bölümde bir kez geçiyor.
+     */
+    const toastLog = () => {
+      window.__toastLog = [];
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node instanceof HTMLElement && node.classList.contains('toast')) window.__toastLog.push((node.textContent ?? '').trim());
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    };
+    const toasts = (page) => page.evaluate(() => window.__toastLog.slice(-3));
     const untilToast = (page, text) => page.waitForFunction(
-      (wanted) => [...document.querySelectorAll('.toasts .toast')].some((el) => (el.textContent ?? '').includes(wanted)),
-      text, { timeout: 10000 }).then(() => true, () => false);
+      (wanted) => window.__toastLog.some((line) => line.includes(wanted)), text, { timeout: 60000 }).then(() => true, () => false);
     const BUTTON = { a: 0, b: 1, menu: 9 };
     const frames = (page, n) => page.evaluate((count) => new Promise((resolve) => {
       const step = (left) => (left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
@@ -10578,6 +10697,7 @@ async function finish(browser, consoleErrors) {
 
     const fContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
     await fContext.addInitScript(veteran, TUTORIAL_KEY);
+    await fContext.addInitScript(toastLog);
     await fContext.addInitScript(fakePad);
     const fp = await fContext.newPage();
     watch(fp);
@@ -10719,15 +10839,8 @@ async function finish(browser, consoleErrors) {
     await nContext.addInitScript(() => {
       const interval = window.setInterval;
       window.setInterval = (fn, ms, ...rest) => interval(fn, ms === 30_000 ? 1500 : ms, ...rest);
-      window.__toastLog = [];
-      new MutationObserver((records) => {
-        for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (node instanceof HTMLElement && node.classList.contains('toast')) window.__toastLog.push(node.textContent ?? '');
-          }
-        }
-      }).observe(document, { childList: true, subtree: true });
     });
+    await nContext.addInitScript(toastLog);
     const idb = (page, op, value) => page.evaluate(([kind, arg]) => new Promise((resolve) => {
       const req = indexedDB.open('capital-game', 1);
       req.onsuccess = () => {
@@ -10770,7 +10883,7 @@ async function finish(browser, consoleErrors) {
       told && warned === 1 && kept?.schema === NEWER && kept.day === saved.state.time.day && kept.company === 'Faz Altı', `${warned} uyarı · ${JSON.stringify(kept)}`);
     await np.locator('.topbar-actions [data-panel="saves"]').click();
     await np.locator('.slot').nth(1).locator('button:has-text("Kaydet")').click();
-    await np.waitForFunction(() => [...document.querySelectorAll('.toasts .toast')].some((el) => /kaydedildi/i.test(el.textContent ?? '')), null, { timeout: 5000 }).catch(() => null);
+    await untilToast(np, 'Slot 1 kaydedildi');
     const other = await idb(np, 'get', 1);
     await idb(np, 'put', { meta: { ...future.meta, slot: 2, name: 'Kayıt 2' }, state: future.state });
     await np.locator('.slot').nth(2).locator('button:has-text("Kaydet")').click();

@@ -14,7 +14,7 @@ function richGame() {
   return { engine, state };
 }
 
-const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], works: [], acquisitions: 0, takeovers: [], managerDay: null, siege: null, samples: [], ...over });
+const run = (over: Partial<LateRun>): LateRun => ({ plan: 'build', seed: 1, day: 600, won: true, builds: [], works: [], acquisitions: 0, takeovers: [], managerDay: null, siege: null, claimDay: null, samples: [], ...over });
 
 describe('menüye uyan oyuncu (Tur 131)', () => {
   test('her açık bölgede en çok bir seçim; menünün o parseldeki en çok kazandıran doğrudan binası, kâra göre sıralı', () => {
@@ -83,6 +83,16 @@ describe('geç oyunun ölçümü (Tur 131)', () => {
     assert.ok(days.length > 0 && days.every((day) => day % 5 === 0), `elle değil: ${days}`);
   });
 
+  test('zaferi ilan eden oyuncu hakkın geldiği gün bitiriyor; ilan etmeyenin koşusu hakkın gününü yazıyor (Tur 137)', () => {
+    const waits = play(FULL, 42);
+    assert.ok(waits.won && waits.claimDay !== null && waits.siege?.over != null, JSON.stringify([waits.claimDay, waits.siege]));
+    assert.ok(waits.claimDay >= waits.siege.over && waits.claimDay < waits.day);
+    const declares = play({ ...FULL, claim: true }, 42);
+    assert.ok(declares.won);
+    // Hak günün sonunda, komut ertesi sabah, koşu o günün sonunda duruyor.
+    assert.deepEqual([declares.claimDay, declares.day], [waits.claimDay, waits.claimDay + 1]);
+  });
+
   test('koşu kararların gününü de yazıyor: büyük iş, devralma, müdürün başladığı gün (Tur 135)', () => {
     const plain = play({ id: 'build' }, 5, 60);
     assert.deepEqual([plain.takeovers, plain.managerDay], [[], null]);
@@ -92,9 +102,9 @@ describe('geç oyunun ölçümü (Tur 131)', () => {
     assert.ok(full.managerDay! > 60 && full.managerDay! < 260, String(full.managerDay));
   });
 
-  test('araç bırakan planlar ve kuşatmaya öbür cevaplar üç aracı kullanana göre ölçülüyor, o plan tabloda (Tur 135, 136)', () => {
+  test('araç bırakan planlar, kuşatmaya öbür cevaplar ve zaferi ilan eden üç aracı kullanana göre ölçülüyor, o plan tabloda (Tur 135–137)', () => {
     assert.equal(PLANS.filter(({ plan }) => plan === FULL).length, 1);
-    for (const { name, plan, against } of PLANS) assert.equal(against === FULL, plan.drop !== undefined || plan.siege !== undefined, name);
+    for (const { name, plan, against } of PLANS) assert.equal(against === FULL, plan.drop !== undefined || plan.siege !== undefined || (plan.claim === true && plan.id === 'advice'), name);
   });
 
   test('planlar adındaki sözle süzülüyor; kıyasın iki tabanı hep koşuyor (Tur 135)', () => {

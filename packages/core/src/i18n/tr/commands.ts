@@ -104,6 +104,8 @@ export const commands = {
   'core.holding.remoteLostBody': '{city} artık holding kasasına ödeme yapmıyor. Holding ve öbür şehirlerin ayakta.',
   'core.holding.remoteVictoryTitle': '{city} zafere ulaştı',
   'core.holding.remoteVictoryBody': 'Uzaktan yönetilen {city}, şehirde yaratılan değerle hedefine vardı.',
+  'core.holding.remoteClaimTitle': '{city}: zaferi ilan edebilirsin',
+  'core.holding.remoteClaimBody': '{city} şehrinde açık ara öndesin. Şehre geçip zaferi bugün ilan edebilir ya da tam hedefi bekleyebilirsin.',
   'core.holding.leagueNoSwitch': 'Lig koşusunda şehir değiştirilmiyor.',
   'core.holding.noSuchCity': 'Böyle bir şehir yok.',
   'core.holding.noHolding': 'Holding yok: önce bir şehirde zafere ulaşıp yeni şehir aç.',
@@ -155,6 +157,7 @@ export const commands = {
   // agenda.ts — gündem etiketleri
   'core.agenda.raid': '{name} payında %{percent}',
   'core.agenda.chase': '{name} {gap} önde',
+  'core.agenda.claim': 'İlan edebilirsin',
   'core.agenda.unit': '{name}: ne yapacaksın?',
   'core.agenda.target': '{name} · {cost}',
   'core.agenda.work': '{count} işten birini seç',

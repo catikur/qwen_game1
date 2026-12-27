@@ -9,6 +9,7 @@ import { holdingFoundedAt, holdingFounderSize, holdingFounderType, holdingNetWor
 import { recomputeNetWorth } from './systems/city';
 import { buybackToLock, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './systems/equity';
 import { runGoalTick } from './systems/goals';
+import { runClaimTick } from './systems/claim';
 import { respondUnion } from './systems/labor';
 import { settleCardAway } from './systems/cards';
 import { runQuestTick, settleBubbleAway } from './systems/opportunities';
@@ -443,7 +444,9 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
     return;
   }
   const name = s.cityName ?? '';
-  const wonBefore = Boolean(s.victory);
+  // Erken ilan edilmiş zafer (Tur 137) uzakta da tam zafere dönüyor: o da haber.
+  const wonBefore = s.victory?.kind;
+  const claimedBefore = s.claimDay;
 
   pauseSiegeAway(s);
   simulateCityDay(s);
@@ -480,6 +483,8 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   runWorkRightsTick(s);
   runQuestTick(s);
   runGoalTick(s);
+  // Senaryo oynanan şehirde duruyor; onun kendi hedefi var.
+  if (!scenarioActive(active)) runClaimTick(s);
   city.trend = cityTrend(s);
 
   // Haberler oynanan şehre: uzaktaki şehrin haber akışını kimse okumuyor.
@@ -503,8 +508,11 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   city.raidStage = raid.stage;
   // Kariyer (Tur 41): uzaktaki şehirde de borsa yaşıyor, püskürtülen baskın sayılıyor (Codex #70).
   noteRaidStage(s, raid.stage);
-  if (!wonBefore && s.victory) {
+  if (s.victory && s.victory.kind !== wonBefore) {
     pushNews(active, 'good', tc('core.holding.remoteVictoryTitle', { city: name }), tc('core.holding.remoteVictoryBody', { city: name }));
+  }
+  if (s.claimDay !== claimedBefore) {
+    pushNews(active, 'good', tc('core.holding.remoteClaimTitle', { city: name }), tc('core.holding.remoteClaimBody', { city: name }));
   }
 }
 

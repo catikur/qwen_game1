@@ -61,6 +61,15 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.goals.tycoonTitle': 'You own the city',
   'core.goals.tycoonBody': "You've passed the {target} goal and you're ahead of every rival.",
 
+  // claim.ts — zaferin erken ilanı (Tur 137)
+  'core.claim.earnedTitle': 'You can declare victory',
+  'core.claim.earnedBody': 'You are past half of the victory target and worth at least one and a half times as much as your strongest rival, {rival}. Finish the city today or play on for the full target; the right does not expire. See the Goals panel.',
+  'core.claim.none': 'You have not earned the right to declare victory yet.',
+  'core.claim.threat': 'You cannot declare victory while your company is under a joint attack.',
+  'core.claim.behind': 'You must be in first place to declare victory; {rival} is ahead of you right now.',
+  'core.claim.declaredTitle': 'You declared victory',
+  'core.claim.declaredBody': 'You are the city\'s number one. The full target is {left} away; play on and you can still reach it.',
+
   // contracts.ts — contract refusal reasons, titles and news
   'core.contracts.noOffer': 'No offer on the table.',
   'core.contracts.alreadyActive': 'You already have an active contract.',

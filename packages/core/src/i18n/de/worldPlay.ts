@@ -61,6 +61,15 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.goals.tycoonTitle': 'Die Stadt gehört dir',
   'core.goals.tycoonBody': 'Du hast das Ziel von {target} übertroffen und liegst vor allen Rivalen.',
 
+  // claim.ts — zaferin erken ilanı (Tur 137)
+  'core.claim.earnedTitle': 'Du kannst den Sieg ausrufen',
+  'core.claim.earnedBody': 'Du hast die Hälfte des Siegziels überschritten und bist mindestens anderthalbmal so viel wert wie dein stärkster Rivale, {rival}. Beende die Stadt heute oder spiele auf das volle Ziel weiter; das Recht verfällt nicht. Zu finden im Ziele-Panel.',
+  'core.claim.none': 'Du hast das Recht, den Sieg auszurufen, noch nicht.',
+  'core.claim.threat': 'Während eines gemeinsamen Angriffs auf deine Firma kannst du den Sieg nicht ausrufen.',
+  'core.claim.behind': 'Um den Sieg auszurufen, musst du auf Platz eins stehen; gerade liegt {rival} vor dir.',
+  'core.claim.declaredTitle': 'Du hast den Sieg ausgerufen',
+  'core.claim.declaredBody': 'Du bist die Nummer eins der Stadt. Bis zum vollen Ziel fehlen {left}; wenn du weiterspielst, kannst du es noch erreichen.',
+
   // contracts.ts — contract refusal reasons, titles and news
   'core.contracts.noOffer': 'Kein Angebot auf dem Tisch.',
   'core.contracts.alreadyActive': 'Du hast schon einen aktiven Vertrag.',

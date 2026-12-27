@@ -63,6 +63,15 @@ export const worldPlay = {
   'core.goals.tycoonTitle': 'Şehrin sahibi sensin',
   'core.goals.tycoonBody': '{target} hedefini aştın ve bütün rakiplerin önündesin.',
 
+  // claim.ts — zaferin erken ilanı (Tur 137)
+  'core.claim.earnedTitle': 'Zaferi ilan edebilirsin',
+  'core.claim.earnedBody': 'Zafer hedefinin yarısını geçtin ve en güçlü rakibinin ({rival}) en az bir buçuk katı değerindesin. Şehri bugün bitirebilir ya da tam hedefe oynayabilirsin; hakkın kaybolmaz. Hedefler panelinde.',
+  'core.claim.none': 'Zaferi ilan etme hakkın henüz yok.',
+  'core.claim.threat': 'Şirketine ortak bir saldırı sürerken zafer ilan edilmiyor.',
+  'core.claim.behind': 'Zaferi ilan etmek için birinci sırada olmalısın; şu an {rival} önünde.',
+  'core.claim.declaredTitle': 'Zaferi ilan ettin',
+  'core.claim.declaredBody': 'Şehrin bir numarası sensin. Tam hedefe {left} kaldı; oynamayı sürdürürsen hâlâ varabilirsin.',
+
   // contracts.ts — sözleşme ret sebepleri, başlıkları ve haberleri
   'core.contracts.noOffer': 'Masada teklif yok.',
   'core.contracts.alreadyActive': 'Zaten aktif bir sözleşmen var.',

@@ -195,6 +195,7 @@ export const hud: Record<keyof typeof trHud, string> = {
   'hud.career.mode.daily': 'Tagespartie',
   'hud.career.mode.scenario': 'Szenario: {title}',
   'hud.career.result.victory': 'Sieg · Tag {day}',
+  'hud.career.result.early': 'Vorzeitiger Sieg · Tag {day}',
   'hud.career.result.victoryNoDay': 'Sieg',
   'hud.career.result.lost': 'Übernommen · Tag {day}',
   'hud.career.result.playing': 'Läuft · Tag {day}',

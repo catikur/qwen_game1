@@ -1,4 +1,5 @@
 import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, MANAGER_RULES, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
+import { claimStatus } from './systems/claim';
 import { nextGoal, takeoverTarget, victoryChase } from './systems/goals';
 import { takeoverUnits } from './systems/takeover';
 import { worksStatus } from './systems/works';
@@ -69,6 +70,7 @@ export type AgendaKind =
   | 'fad'
   | 'project'
   | 'chase'
+  | 'claim'
   | 'unit'
   | 'target'
   | 'work'
@@ -610,6 +612,11 @@ export function agenda(state: GameState): AgendaItem[] {
       label: tc('core.agenda.fad', { good: fadGood.name }),
       tone: 'good',
     });
+  }
+
+  // Zaferi ilan etme hakkı (Tur 137): süresi yok, ilan edilene kadar duruyor.
+  if (claimStatus(state)?.open) {
+    items.push({ kind: 'claim', key: 'claim', urgency: 2, daysLeft: null, label: tc('core.agenda.claim'), tone: 'good' });
   }
 
   // Zaferin tek eksiği birincilik (Tur 118): önündeki rakip. Sıradaki hedef

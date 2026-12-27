@@ -1148,10 +1148,13 @@ Tur 135'in sonunda.
   kredisiyle hisselerini topluyor. Kalkan, karşı saldırı ya da halka arz; kart her yolun bedelini ve
   sonunu söylüyor. Cevap vermeyen 12 şehrin 12'sini kaybediyor, kartın hesabına bakan 20 gün erken
   kazanıyor. Rahat'ta yok.
+- **Tur 137 · Erken zafer.** Hedefin yarısına varan, en güçlü rakibinin bir buçuk katı değerde olan ve
+  şirketine ortak saldırı sürmeyen oyuncu zaferi tam hedefi beklemeden ilan edebiliyor. Yalnız bina
+  kuran oyuncu 86 gün, üç aracı kullanan 41 gün erken bitiriyor; hakkı kazanan hiçbir koşu sonra
+  kaybedilmedi. İsteyen oynamayı sürdürüp tam hedefe varıyor. Senaryoda ve ligde yok.
 
 Kalan seçenekler, sırası kullanıcının:
 
-- **B · Erken kapanış:** açık ara öndeyken şehri bitirme hakkı.
 - **C · Lite'ın ilk ayı:** 4 Ocak'taki geçişten sonra.
 - **D · Yayın günü:** Steam ve mağaza hesapları gelince.
 - **E · Teknik sağlık:** ana parçanın bütçesi, tarayıcı testinin süresi.

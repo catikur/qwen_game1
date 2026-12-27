@@ -8,6 +8,7 @@ import { useReducedMotion, useSettings } from './settings';
 import { MONEY_TAGS, momentsBetween, moneyTagsOf, snapshotOf } from './moments';
 import type { Moment, MomentSnapshot, MoneyTag } from './moments';
 import { t } from './i18n';
+import { victoryTitle } from './victoryTitle';
 import './i18n/playTr';
 
 /**
@@ -314,7 +315,7 @@ export function MomentBanner(): ReactElement | null {
   return (
     <div key={shown.id} className="moment-banner moment-victory" role="status" aria-live="polite" data-moment="victory">
       <span className="moment-eyebrow">{t('hud.moment.victoryEyebrow')}</span>
-      <strong className="moment-title">{moment.victory === 'monopoly' ? t('hud.victory.titleMonopoly') : t('hud.victory.titleNetWorth')}</strong>
+      <strong className="moment-title">{victoryTitle(moment.victory)}</strong>
       <span className="moment-detail">{t('hud.moment.victoryDetail')}</span>
     </div>
   );
