@@ -5,17 +5,18 @@
  */
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { SIEGE } from '@capital/content';
+import { ISSUANCE, SIEGE } from '@capital/content';
 import { agenda } from '../src/agenda';
 import { GameEngine } from '../src/engine';
 import { ghostMoves } from '../src/ghost';
+import { rivalProfiles } from '../src/profiles';
 import { createScenarioGame } from '../src/scenario';
 import { isLoggable, leagueLength } from '../src/systems/league';
 import { runConsortiumTick } from '../src/systems/consortium';
 import { runCreditTick } from '../src/systems/credit';
-import { blockTrade, buyShares, freeFloat, portfolioValue, sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
+import { blockTrade, bookValue, buyShares, freeFloat, portfolioValue, sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
 import { takeoverTarget, victoryNetWorth } from '../src/systems/goals';
-import { issueQuote } from '../src/systems/issuance';
+import { issueQuote, npcDefensiveIssue, npcIssue } from '../src/systems/issuance';
 import { cashReserve, orderEstimate, ordersClaim } from '../src/systems/orders';
 import { askPrice, besieges, shieldClaim, shieldNeed, siegePhase, siegeRate } from '../src/systems/siege';
 import { holdSiegeAway, runSiegeTick } from '../src/systems/siegeDay';
@@ -297,7 +298,41 @@ describe('karşı saldırı (Tur 136)', () => {
     assert.ok(held(undefined) > 0, 'kuşatma yokken savunmalıydı');
   });
 
-  test('kuşatan başkasına da baskın yapmıyor, hisse de çıkarmıyor', () => {
+  test('kuşatan yeni hisse çıkarmıyor: ne büyümek ne savunmak için', () => {
+    const w = besieged();
+    const { state } = w;
+    // İkisini de yapan doktrin teknolojinin: kuşatanın eline onu veriyoruz.
+    const profile = { ...rivalProfiles(state).find((item) => item.trait === 'tech')!, id: w.rival.id };
+    const probe = JSON.stringify(state);
+    const issued = (siege: boolean, setup: (live: GameState, company: CompanyState) => void, act: typeof npcIssue): number => {
+      const live = JSON.parse(probe) as GameState;
+      const company = live.companies[profile.id]!;
+      if (!siege) delete live.siege;
+      setup(live, company);
+      const before = sharesOutstanding(live, company.id);
+      act(live, profile);
+      return sharesOutstanding(live, company.id) - before;
+    };
+    const cases: [string, Parameters<typeof issued>[1], typeof npcIssue][] = [
+      // Piyasa primli, kasa sıkışık.
+      ['büyüme', (live, company) => {
+        company.cash = 0;
+        company.today.profit = bookValue(live, company.id);
+      }, npcIssue],
+      // Başka bir rakip hisselerinin %40'ını topladı.
+      ['savunma', (live, company) => {
+        setWorth(live, company, 10 * ISSUANCE.minBook);
+        const raider = rivals(live).find((other) => other.id !== company.id)!;
+        raider.shares[company.id] = Math.round(0.4 * sharesOutstanding(live, company.id));
+      }, npcDefensiveIssue],
+    ];
+    for (const [name, setup, act] of cases) {
+      assert.ok(issued(false, setup, act) > 0, `${name}: kuşatma yokken ihraç yapmalıydı`);
+      assert.equal(issued(true, setup, act), 0, name);
+    }
+  });
+
+  test('kuşatan başkasına da baskın yapmıyor', () => {
     const w = besieged();
     const { state, rival } = w;
     // Kasası dolu baskıncı ve ondan çok küçük bir hedef.

@@ -6,7 +6,7 @@ import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SIEGE } from '@capital/content';
 import { runCreditTick } from '../src/systems/credit';
-import { orderEstimate, runOrderTick } from '../src/systems/orders';
+import { capRemaining, dailyBuyCap, orderEstimate, runOrderTick } from '../src/systems/orders';
 import { runDividendTick, runTakeoverTick, sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
 import { siegePhase } from '../src/systems/siege';
 import { runSiegeTick } from '../src/systems/siegeDay';
@@ -37,6 +37,28 @@ function play(w: World): number {
     days++;
   }
   return days;
+}
+
+/** Paranın da oynadığı gün, motorun sırasıyla: kâr, emirler, temettü, devralma, kredi, kuşatma. */
+function moneyDay({ state }: World): void {
+  state.time.day++;
+  for (const company of Object.values(state.companies)) company.cash += company.today.profit;
+  runOrderTick(state);
+  runDividendTick(state);
+  runTakeoverTick(state, () => {});
+  runCreditTick(state);
+  runSiegeTick(state);
+}
+
+/** Emri verip oynar; kartın sözüyle aynı biçimde sonucu döndürür. */
+function attackFor(w: World): { lostIn: number | null; takenIn: number | null } {
+  assert.ok(w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id }).ok);
+  let days = 0;
+  while (!w.state.gameOver && !w.state.siege!.over) {
+    moneyDay(w);
+    days++;
+  }
+  return { lostIn: w.state.gameOver ? days : null, takenIn: w.state.siege!.over?.how === 'gone' ? days : null };
 }
 
 describe('kuşatma kartının hesabı (Tur 136)', () => {
@@ -197,6 +219,60 @@ describe('kuşatma kartının hesabı (Tur 136)', () => {
       assert.equal(real === null, loans.length === 0, 'kredisiz şehir dayanmalı, borçlu olan dayanmamalı');
       assert.ok(near(now.stake, last, 1e-3), `${now.stake} ≠ ${last}`);
     }
+  });
+
+  test('rakibin temettüsü saldırıyı besliyor, hissesini de ucuzlatıyor', () => {
+    const results: string[] = [];
+    // Son para temettüden geliyor: 15,3 milyon yetişmiyor, 15,4 milyon son haftada yetişiyor.
+    for (const [cash, profit] of [[14_500_000, 0], [15_300_000, 60_000], [15_400_000, 60_000], [15_600_000, 60_000], [20_500_000, 150_000]] as const) {
+      const w = still(cash);
+      w.me.credit = { rating: 'A', overdraftDays: 0, loans: [] };
+      for (const company of rivals(w.state)) company.today.profit = 0;
+      w.rival.today.profit = profit;
+      const { forecast } = siegeOutlook(w.state)!.attack;
+      const real = attackFor(w);
+      assert.deepEqual({ lostIn: forecast.lostIn, takenIn: forecast.takenIn }, real, `${cash} kasa, rakibin kârı ${profit}`);
+      results.push(real.takenIn === null ? 'kayıp' : 'aldı');
+    }
+    assert.deepEqual(results, ['aldı', 'kayıp', 'aldı', 'aldı', 'aldı']);
+  });
+
+  test('başka şirketteki payın temettüsü de kasaya giriyor', () => {
+    const w = still(1_000_000);
+    w.me.credit = { rating: 'A', overdraftDays: 0, loans: [] };
+    const other = rivals(w.state).find((company) => company.id !== w.rival.id)!;
+    for (const company of rivals(w.state)) company.today.profit = 0;
+    other.today.profit = 600_000;
+    w.me.shares[other.id] = 4000;
+    assert.ok(w.engine.dispatch({ type: 'SET_SHIELD', on: true }).ok);
+    const { now } = siegeOutlook(w.state)!;
+    let days = 0;
+    let last = 0;
+    while (!w.state.gameOver && !w.state.siege!.over) {
+      last = stake(w);
+      moneyDay(w);
+      days++;
+    }
+    assert.equal(now.lostIn, w.state.gameOver ? days : null);
+    assert.equal(w.state.siege!.over?.how, 'held', 'temettü kalkana yetmeliydi');
+    assert.ok(near(now.stake, last, 1e-3), `${now.stake} ≠ ${last}`);
+  });
+
+  test('bugün elle alınan hisse bugünün payından düşüyor', () => {
+    const w = still(60_000_000);
+    pass(w, SIEGE.warningDays + 5);
+    // Bugünün payı alınınca kontrole iki günden bir hisse fazlası kalıyor.
+    const cap = dailyBuyCap(w.state, w.rival.id);
+    w.me.shares[w.rival.id] = Math.floor(sharesOutstanding(w.state, w.rival.id) / 2) - 3 * cap;
+    // Rakip bugün yarının altında, iki gün sonra üstünde.
+    w.state.siege!.shares = w.rival.shares[w.me.id] = Math.floor(sharesOutstanding(w.state, w.me.id) / 2) - 30;
+    assert.ok(w.engine.dispatch({ type: 'BUY_SHARES', companyId: w.rival.id, count: cap }).ok);
+    assert.equal(capRemaining(w.state, w.me.id, w.rival.id), 0);
+    const { forecast } = siegeOutlook(w.state)!.attack;
+    assert.ok(w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id }).ok);
+    const days = play(w);
+    assert.ok(w.state.gameOver);
+    assert.deepEqual([forecast.lostIn, forecast.takenIn], [days, null]);
   });
 
   test('boş kasa ve eksi kâr: sayılar sonlu, kalkan "yetişmez" diyor', () => {

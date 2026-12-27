@@ -15391,7 +15391,7 @@ Rahat'ta, zaferden sonra ve bitişine 80 günden az kalan ligde yok. Müttefik k
 
 - *Risk gerçek:* karta hiç dokunmayan 12 şehrin 12'sini kaybediyor. Tur 135'te 12 koşunun 12'si kazanılıyordu.
 - *Kart doğru söylüyor:* cevapsız bırakanda kayıp günü 12 şehrin 12'sinde tutuyor; kalkanın sonu %49, tam;
-  saldırının tahmini Dengeli'de en çok 8, Acımasız'da en çok 2 gün sapıyor.
+  saldırının tahmini Dengeli'de en çok 7, Acımasız'da en çok 3 gün sapıyor.
 - *Yolların hiçbiri öbürünü gereksiz kılmıyor:* hızlı olan riskli, emniyetli olan yavaş, bedava olan kurucu payını yiyor.
 - *Kazanan neden erken kazanıyor?* Dayanan, en güçlü rakibi 45 gün savunmasız buluyor. Son bölümün ödülü bu.
   En çok kasası boşta duran yavaş oyuncuya yarıyor: 200. günden sonra ayda bir bina kuran, kalkanla dayanıp
@@ -15422,6 +15422,8 @@ değiştiricileri, halka arzla savunma ve inşaat müdürü.
 - Aynı gün yarıyı geçen iki şirketten alan oyuncu; zafer günü kuşatma o gün bitiyor.
 - Borsa hazırlık günlerinde "talip yok" diyordu; eski kayda dönünce oyun kartsız duruyordu; kalkanın beş
   günlük gideri kasada bıraktığı yazmıyordu.
+- PR incelemesi iki eksik daha buldu: saldırı aldığı hissenin temettüsünü saymıyordu (15,5 milyon kasayla "kaybediyorsun"
+  derken saldırı 41. günde kazandırıyordu) ve bugün elle alınan hisse bugünün tavanından düşmüyordu.
 - Bırakılan: hisselerinin altıda birini kuşatmadan önce çıkaran ya da toplayan şirket kuşatma görmüyor. Bedeli
   cevabınkiyle aynı, açık değil; değişiklik notu koşulsuz söylüyor.
 

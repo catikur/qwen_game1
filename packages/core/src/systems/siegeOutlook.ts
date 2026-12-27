@@ -1,8 +1,9 @@
 import { ISSUANCE, SIEGE } from '@capital/content';
+import { withBuildingIndex } from './buildingIndex';
 import { loansOf, overdraftOf, principalDue } from './credit';
 import { CONTROL_THRESHOLD, DIVIDEND_RATIO, bookValue, confidenceFor, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './equity';
 import { issuanceEnabled, issueQuote } from './issuance';
-import { cashReserve, dailyBuyCap, findOrder, orderEstimate, sharesToControl } from './orders';
+import { capRemaining, cashReserve, dailyBuyCap, findOrder, orderEstimate, sharesToControl } from './orders';
 import { sharesToHold, shieldNeed, siegeRate, siegeReach, underSiege } from './siege';
 import type { GameState } from '../types';
 
@@ -49,32 +50,42 @@ interface Plan {
   issue?: { count: number; raised: number };
 }
 
+/** Bir şirketin hesaptaki defteri: bugünkü kârıyla büyüyor, temettü ödüyor ve alıyor. */
+interface Ledger {
+  book: number;
+  profit: number;
+  shares: number;
+  /** Öbür şirketlerin elindeki hisseleri. */
+  holders: Map<string, number>;
+}
+
+function ledgersOf(state: GameState): Map<string, Ledger> {
+  const companies = Object.values(state.companies);
+  return new Map(
+    companies.map((issuer) => [
+      issuer.id,
+      {
+        book: bookValue(state, issuer.id),
+        profit: issuer.today.profit,
+        shares: sharesOutstanding(state, issuer.id),
+        holders: new Map(
+          companies.filter((holder) => holder.id !== issuer.id && sharesHeld(state, holder.id, issuer.id) > 0).map((holder) => [holder.id, sharesHeld(state, holder.id, issuer.id)]),
+        ),
+      },
+    ]),
+  );
+}
+
+const priceOf = ({ book, profit, shares }: Ledger): number => (Math.max(0, book) * confidenceFor(profit / Math.max(1, book))) / shares;
+
 /** Oyuncunun süren bir devralma emri; alınan şirketin getireceği sayılmıyor. */
 interface Bid {
-  issuerId: string;
+  issuer: Ledger;
   need: number;
   cap: number;
   /** Piyasadaki hissesi kontrole yetiyor; yetmeyene emir verilemiyor. */
   reachable: boolean;
-  book: number;
-  profit: number;
-  shares: number;
   markup: number;
-}
-
-function bidOn(state: GameState, issuerId: string): Bid {
-  const me = state.playerCompanyId;
-  const need = sharesToControl(state, me, issuerId);
-  return {
-    issuerId,
-    need,
-    cap: dailyBuyCap(state, issuerId),
-    reachable: need <= freeFloat(state, issuerId),
-    book: bookValue(state, issuerId),
-    profit: state.companies[issuerId]!.today.profit,
-    shares: sharesOutstanding(state, issuerId),
-    markup: issuerId === state.siege!.rivalId ? 1 + SIEGE.premium : 1,
-  };
 }
 
 function project(state: GameState, plan: Plan): SiegeForecast {
@@ -84,31 +95,38 @@ function project(state: GameState, plan: Plan): SiegeForecast {
   const { day } = state.time;
   const rate = siegeRate(state);
   const raised = plan.issue?.raised ?? 0;
-  const outstanding = sharesOutstanding(state, me.id) + (plan.issue?.count ?? 0);
+  const ledgers = ledgersOf(state);
+  const own = ledgers.get(me.id)!;
+  own.book += raised;
+  own.shares += plan.issue?.count ?? 0;
+  const outstanding = own.shares;
   // Tavan hisse sayısının payı: ihraçla birlikte büyüyor.
   const ownCap = Math.floor((dailyBuyCap(state, me.id) * outstanding) / sharesOutstanding(state, me.id));
   const reserve = cashReserve(me);
-  const income = me.today.profit;
+  const bidOn = (issuerId: string): Bid => {
+    const need = sharesToControl(state, me.id, issuerId);
+    return {
+      issuer: ledgers.get(issuerId)!,
+      need,
+      cap: dailyBuyCap(state, issuerId),
+      reachable: need <= freeFloat(state, issuerId),
+      markup: issuerId === rival.id ? 1 + SIEGE.premium : 1,
+    };
+  };
   // Emirler verildikleri sırayla ödeniyor: önce açılan parayı önce alıyor.
-  const bids = (me.orders ?? []).filter((order) => state.companies[order.issuerId] && order.issuerId !== rival.id).map((order) => bidOn(state, order.issuerId));
-  const assault = plan.attack ? bidOn(state, rival.id) : null;
+  const bids = (me.orders ?? []).filter((order) => state.companies[order.issuerId] && order.issuerId !== rival.id).map((order) => bidOn(order.issuerId));
+  const assault = plan.attack ? bidOn(rival.id) : null;
   if (assault) {
     const placed = me.orders?.findIndex((order) => order.issuerId === rival.id) ?? -1;
     bids.splice(placed < 0 ? bids.length : placed, 0, assault);
   }
   const loans = loansOf(me).map((loan) => ({ ...loan }));
-  /** Oyuncunun öbür hissedarları: temettü onlara da gidiyor. */
-  let others = -sharesHeld(state, me.id, me.id) - sharesHeld(state, rival.id, me.id);
-  for (const company of Object.values(state.companies)) others += sharesHeld(state, company.id, me.id);
   // Kredili hesap (vadesiz borç) ilk giren parayla kapanıyor.
   let cash = me.cash - overdraftOf(me) + raised;
-  let book = bookValue(state, me.id) + raised;
   let float = freeFloat(state, me.id);
-  let stake = sharesHeld(state, rival.id, me.id);
   let spent = 0;
 
-  const price = (value: number, profit: number, shares: number): number =>
-    (Math.max(0, value) * confidenceFor(profit / Math.max(1, value))) / shares;
+  const stake = (): number => own.holders.get(rival.id) ?? 0;
   const pay = (count: number, each: number): number => {
     const cost = count * each;
     cash -= cost;
@@ -116,34 +134,43 @@ function project(state: GameState, plan: Plan): SiegeForecast {
     return cost;
   };
   const shieldGap = (on: number): number =>
-    sharesToHold(float, stake, outstanding, siegeReach(rate, Math.max(0, siege.endsDay - Math.max(siege.startsDay, on + 1))));
-  const buy = (bid: Bid, on: number): void => {
+    sharesToHold(float, stake(), outstanding, siegeReach(rate, Math.max(0, siege.endsDay - Math.max(siege.startsDay, on + 1))));
+  const buy = (bid: Bid, on: number, cap = bid.cap): void => {
     if (!bid.reachable || bid.need <= 0) return;
-    const each = price(bid.book, bid.profit, bid.shares) * bid.markup;
+    const each = priceOf(bid.issuer) * bid.markup;
     if (!(each > 0)) return;
-    const claim = reserve + (plan.shield ? shieldGap(on) * price(book, income, outstanding) : 0);
-    const count = Math.min(bid.cap, bid.need, Math.floor(Math.max(0, cash - claim) / each));
+    const claim = reserve + (plan.shield ? shieldGap(on) * priceOf(own) : 0);
+    const count = Math.min(cap, bid.need, Math.floor(Math.max(0, cash - claim) / each));
     if (count <= 0) return;
     bid.need -= count;
-    book -= pay(count, each);
+    bid.issuer.holders.set(me.id, (bid.issuer.holders.get(me.id) ?? 0) + count);
+    own.book -= pay(count, each);
+  };
+  /** `runDividendTick`'in aynısı: herkes herkese. */
+  const payDividends = (): void => {
+    for (const issuer of ledgers.values()) {
+      if (issuer.profit <= 0) continue;
+      for (const [holderId, count] of issuer.holders) {
+        const share = (issuer.profit * DIVIDEND_RATIO * count) / issuer.shares;
+        issuer.book -= share;
+        ledgers.get(holderId)!.book += share;
+        if (issuer === own) cash -= share;
+        if (holderId === me.id) cash += share;
+      }
+    }
   };
 
-  // Yeni verilen emir bugünün payını hemen alıyor.
-  if (assault && !findOrder(state, me.id, rival.id)) buy(assault, day);
+  // Yeni verilen emir hemen alıyor: bugünün tavanından elle alınan düşüldükten sonra kalanı.
+  if (assault && !findOrder(state, me.id, rival.id)) buy(assault, day, capRemaining(state, me.id, rival.id));
   const end = siege.endsDay - day;
   for (let ahead = 1; ahead <= end; ahead++) {
     const on = day + ahead;
-    cash += income;
-    book += income;
-    for (const bid of bids) {
-      bid.book += bid.profit;
-      buy(bid, on);
-    }
-    const dividend = (Math.max(0, income) * DIVIDEND_RATIO * (stake + others)) / outstanding;
-    cash -= dividend;
-    book -= dividend;
-    if (assault && assault.need <= 0) return { lostIn: null, takenIn: ahead, stake: stake / outstanding, spent };
-    if (stake / outstanding > CONTROL_THRESHOLD) return { lostIn: ahead, takenIn: null, stake: stake / outstanding, spent };
+    cash += own.profit;
+    for (const ledger of ledgers.values()) ledger.book += ledger.profit;
+    for (const bid of bids) buy(bid, on);
+    payDividends();
+    if (assault && assault.need <= 0) return { lostIn: null, takenIn: ahead, stake: stake() / outstanding, spent };
+    if (stake() / outstanding > CONTROL_THRESHOLD) return { lostIn: ahead, takenIn: null, stake: stake() / outstanding, spent };
     if (on >= siege.endsDay) break;
     for (const loan of loans) {
       const due = principalDue(loan, on);
@@ -152,11 +179,11 @@ function project(state: GameState, plan: Plan): SiegeForecast {
     }
     if (on >= siege.startsDay) {
       const taken = Math.floor(rate * float);
-      stake += taken;
+      own.holders.set(rival.id, stake() + taken);
       float -= taken;
     }
     if (plan.shield) {
-      const each = price(book, income, outstanding);
+      const each = priceOf(own);
       const count = each > 0 ? Math.min(shieldGap(on), ownCap, Math.floor(Math.max(0, cash - reserve) / each)) : 0;
       if (count > 0) {
         float -= count;
@@ -164,7 +191,7 @@ function project(state: GameState, plan: Plan): SiegeForecast {
       }
     }
   }
-  return { lostIn: null, takenIn: null, stake: stake / outstanding, spent };
+  return { lostIn: null, takenIn: null, stake: stake() / outstanding, spent };
 }
 
 /** Oyuncunun bugünkü talimatları. */
@@ -175,13 +202,16 @@ function standing(state: GameState): Plan {
 
 /** Bugünkü talimatlarla sonuç; kuşatma sürmüyorsa null. */
 export function siegeForecast(state: GameState): SiegeForecast | null {
-  return underSiege(state) ? project(state, standing(state)) : null;
+  return underSiege(state) ? withBuildingIndex(state, () => project(state, standing(state))) : null;
 }
 
 /** Kartın rakamları; kuşatma sürmüyorsa null (pencerede fiyatı emir söylüyor). */
 export function siegeOutlook(state: GameState): SiegeOutlook | null {
-  const { siege } = state;
-  if (!siege || !underSiege(state)) return null;
+  return underSiege(state) ? withBuildingIndex(state, () => outlookOf(state)) : null;
+}
+
+function outlookOf(state: GameState): SiegeOutlook {
+  const siege = state.siege!;
   const me = state.companies[state.playerCompanyId]!;
   const { day } = state.time;
   const outstanding = sharesOutstanding(state, me.id);
