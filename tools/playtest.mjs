@@ -10645,10 +10645,25 @@ async function finish(browser, consoleErrors) {
       page.on('pageerror', (e) => fErrors.push(e.message));
       page.on('console', (m) => { if (m.type() === 'error') fErrors.push(m.text()); });
     };
-    const toasts = (page) => page.evaluate(() => [...document.querySelectorAll('.toasts .toast')].map((el) => (el.textContent ?? '').trim()));
+    /*
+     * Bildirim ekranda 3,6 sn duruyor: ekrandan değil, sekmenin tuttuğu
+     * günlükten okunuyor. Süre de uzun: CI'ın yavaş bir koşusunda bildirim
+     * dokunuştan 10 sn sonra hâlâ gelmemişti (ana dal, 27 Aralık; tarayıcı 60
+     * kat yavaşlatılınca 23 sn). Aranan metinlerin her biri bölümde bir kez geçiyor.
+     */
+    const toastLog = () => {
+      window.__toastLog = [];
+      new MutationObserver((records) => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (node instanceof HTMLElement && node.classList.contains('toast')) window.__toastLog.push((node.textContent ?? '').trim());
+          }
+        }
+      }).observe(document, { childList: true, subtree: true });
+    };
+    const toasts = (page) => page.evaluate(() => window.__toastLog.slice(-3));
     const untilToast = (page, text) => page.waitForFunction(
-      (wanted) => [...document.querySelectorAll('.toasts .toast')].some((el) => (el.textContent ?? '').includes(wanted)),
-      text, { timeout: 10000 }).then(() => true, () => false);
+      (wanted) => window.__toastLog.some((line) => line.includes(wanted)), text, { timeout: 60000 }).then(() => true, () => false);
     const BUTTON = { a: 0, b: 1, menu: 9 };
     const frames = (page, n) => page.evaluate((count) => new Promise((resolve) => {
       const step = (left) => (left <= 0 ? resolve() : requestAnimationFrame(() => step(left - 1)));
@@ -10682,6 +10697,7 @@ async function finish(browser, consoleErrors) {
 
     const fContext = await browser.newContext({ viewport: { width: 1280, height: 800 }, acceptDownloads: true });
     await fContext.addInitScript(veteran, TUTORIAL_KEY);
+    await fContext.addInitScript(toastLog);
     await fContext.addInitScript(fakePad);
     const fp = await fContext.newPage();
     watch(fp);
@@ -10823,15 +10839,8 @@ async function finish(browser, consoleErrors) {
     await nContext.addInitScript(() => {
       const interval = window.setInterval;
       window.setInterval = (fn, ms, ...rest) => interval(fn, ms === 30_000 ? 1500 : ms, ...rest);
-      window.__toastLog = [];
-      new MutationObserver((records) => {
-        for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (node instanceof HTMLElement && node.classList.contains('toast')) window.__toastLog.push(node.textContent ?? '');
-          }
-        }
-      }).observe(document, { childList: true, subtree: true });
     });
+    await nContext.addInitScript(toastLog);
     const idb = (page, op, value) => page.evaluate(([kind, arg]) => new Promise((resolve) => {
       const req = indexedDB.open('capital-game', 1);
       req.onsuccess = () => {
@@ -10874,7 +10883,7 @@ async function finish(browser, consoleErrors) {
       told && warned === 1 && kept?.schema === NEWER && kept.day === saved.state.time.day && kept.company === 'Faz Altı', `${warned} uyarı · ${JSON.stringify(kept)}`);
     await np.locator('.topbar-actions [data-panel="saves"]').click();
     await np.locator('.slot').nth(1).locator('button:has-text("Kaydet")').click();
-    await np.waitForFunction(() => [...document.querySelectorAll('.toasts .toast')].some((el) => /kaydedildi/i.test(el.textContent ?? '')), null, { timeout: 5000 }).catch(() => null);
+    await untilToast(np, 'Slot 1 kaydedildi');
     const other = await idb(np, 'get', 1);
     await idb(np, 'put', { meta: { ...future.meta, slot: 2, name: 'Kayıt 2' }, state: future.state });
     await np.locator('.slot').nth(2).locator('button:has-text("Kaydet")').click();

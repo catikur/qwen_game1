@@ -15478,6 +15478,12 @@ hep "'in" ekliyordu ("Atlas Yapı'in"); cümle eksiz yazıldı.
 **Bilinen sonuçlar.** Zafer ilan edilince, tam zaferdeki gibi, yeni kuşatma ve konsorsiyum başlamıyor. Süren bir
 konsorsiyum başka şehre geçince dağılıyor (eski kural), yani ilana engel olan konsorsiyumdan böyle de kurtuluyor.
 
+**Ana dalın kırmızısı (27 Aralık).** Tur 136'dan sonraki tam tarayıcı koşusunda bir kontrol kaldı: "yeni sürümün
+kaydı olan slota elle kayıt yazılmıyor, nedenini söylüyor". Kayıt korunmuştu. Makine o koşuda baştan sona yarı
+yarıya yavaştı (5368 sn, önceki 3540), bildirim de testin beklediği 10 saniyeden geç geldi. Bölüm artık bildirimi
+ekrandan değil sekmenin günlüğünden okuyor ve bir dakika bekliyor. Tarayıcı 60 kat yavaşlatılınca eski kontrol
+kalıyor, yenisi geçiyor.
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):
