@@ -19,7 +19,7 @@ import { questsEnabled, questsReady } from './systems/opportunities';
 import { activeFad } from './systems/living';
 import { projectStandings, projectsEnabled } from './systems/projects';
 import { consortiumEnabled, consortiumStake } from './systems/consortium';
-import { scenarioDefOf, scenarioProgress } from './systems/scenario';
+import { scenarioActive, scenarioDefOf, scenarioProgress } from './systems/scenario';
 import { cityBySeed, lineDailyCost, lineProfitToday, tradeLines } from './systems/trade';
 import { formatMoney, monthName } from './selectors';
 import { tc } from './i18n';
@@ -639,7 +639,7 @@ export function agenda(state: GameState): AgendaItem[] {
 
   // İnşaat müdürü teklifi (Tur 134): bir kural seçilince ya da yirmi gün sonra kalkıyor.
   const manager = state.companies[state.playerCompanyId]?.manager;
-  if (manager && !manager.seen && state.time.day - manager.sinceDay < MANAGER_RULES.offerDays) {
+  if (manager && !manager.seen && !state.gameOver && !scenarioActive(state) && state.time.day - manager.sinceDay < MANAGER_RULES.offerDays) {
     items.push({ kind: 'manager', key: 'manager', urgency: 1, daysLeft: null, label: tc('core.agenda.manager'), tone: 'good' });
   }
 

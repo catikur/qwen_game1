@@ -37,13 +37,13 @@ function previewLine(state: GameState, { picks, short }: ManagerPreview): string
     count: picks.length,
     building: BUILDING_BY_ID[best.defId]?.name ?? best.defId,
     district: state.districts[best.districtId]?.name ?? '',
-    days: Math.ceil(best.cost / best.dailyProfit),
+    days: Math.ceil(best.paybackDays),
   });
 }
 
 export function ManagerDesk({ state, manager, reserve, preview, onRule, onShow }: ManagerDeskProps): ReactElement {
   const rule: Rule = { on: manager.on, payback: manager.payback, keep: manager.keep };
-  // Büyük yatırımın hakkı açıkken ayrılan tutar kuralın payından büyük olabiliyor.
+  // Büyük yatırım, emir ya da ihale için ayrılan tutar kuralın payından büyük olabiliyor.
   const own = manager.keep * Math.max(0, getPlayer(state).netWorth);
   return (
     <>
@@ -117,18 +117,17 @@ export function ManagerDesk({ state, manager, reserve, preview, onRule, onShow }
   );
 }
 
-/** Şirket panelinin bölümü. Teklif gelmediyse kaç bina kaldığı; senaryo sürerken yok. */
+/** Şirket panelinin bölümü. Teklif gelmediyse kaç bina kaldığı; senaryo sürerken yok (kural o sırada değiştirilemiyor). */
 export function ManagerSection(): ReactElement | null {
   const state = useGameState();
   const { run, view, setView, focusOn } = useGame();
   const { rule: manager, have, reserve } = managerStatus(state);
   const { cash, netWorth } = getPlayer(state);
-  const { day } = state.time;
+  const { day, speed } = state.time;
   // Gün, kasa ya da kural değişmedikçe aynı: tarama panelin her çiziminde koşmasın.
-  const preview = useMemo(
-    () => (manager ? managerPreview(state, manager) : null),
-    [state, manager, manager?.payback, manager?.keep, day, cash, netWorth, have],
-  );
+  // Büyük şehirde bir tarama bir oyun günü kadar tutuyor; en hızlı akışta beş günde bir.
+  const stamp = speed === 3 ? `~${Math.floor(day / 5)}` : `${day}:${cash}:${netWorth}:${have}`;
+  const preview = useMemo(() => (manager ? managerPreview(state, manager) : null), [state, manager, manager?.payback, manager?.keep, stamp]);
 
   // Gündem çipi bu bölüme gönderdiyse görünür olsun; istek bir kez.
   const section = useRef<HTMLDivElement>(null);
@@ -139,7 +138,7 @@ export function ManagerSection(): ReactElement | null {
     setView({ focusManager: false });
   }, [asked, setView]);
 
-  if (!manager && state.scenario && state.scenario.finishedDay === undefined) return null;
+  if (state.scenario && state.scenario.finishedDay === undefined) return null;
   return (
     <div className="manager-section" data-manager-section ref={section}>
       <h3>

@@ -25,7 +25,7 @@ Taban: beş günde bir menünün en iyi binası, zincir kartı (550/538/592/587.
 
 Büyük yatırımla (Tur 133) birlikte: el −45; müdür −79. Kasada kalan 500 bin / 1M / 3M / 10M: −84 / −81 / −64 / −8. En geç dönüş 100 / 130 / 200 / 300 gün: −41 / −77 / −79 / −76.
 
-Çekirdeğin kendisiyle (sekiz şehir, büyük yatırımı kartla seçen, beş günde bir kuran elden fark): kasada net değerin %5 / %10 / %25 / %50'si −44 / −43 / −24 / +45; en geç dönüş 120 / 200 / 300 gün −9 / −43 / −39. Büyük yatırımsız: müdür −42, 200. günden sonra ayda bir kuran +46. Her gün bütün bölgelere bakan el (büyük yatırımla) −110, otuz binada devredince −61.
+Çekirdeğin kendisiyle (sekiz şehir, büyük yatırımı kartla seçen, beş günde bir kuran elden fark): kasada net değerin %5 / %10 / %25 / %50'si −61 / −60 / −40 / +34; en geç dönüş 120 / 200 / 300 gün −9 / −60 / −44. Büyük yatırımsız: müdür −27, 200. günden sonra ayda bir kuran +46. Her gün bütün bölgelere bakan el (büyük yatırımla) −110, otuz binada devredince −82.
 
 Bunlardan çıkan kararlar:
 - Ne kuracağı ve hızı kuralda yok: "yalnız kira", "en hızlı dönen" ve "haftada bir" tuzak seçenekler. Müdür her bölgede en çok kazandıranı kuruyor.
@@ -93,3 +93,4 @@ Bunlardan çıkan kararlar:
 - Özet haber her otuz günde değil ay başında: "geçen ay" doğru olsun.
 - Ligde liderin sayımı yalnız komutları sayıyordu; müdürü tutanda "elle kurduğu" diyor (`GhostTally.manager`).
 - Tahminler ortak bina sayımıyla (`withBuildingIndex`): seçim 1,3–4,4 ms'den 0,7–1,3 ms'ye.
+- Bağımsız inceleme (DURUM, Tur 134): lig kodunun izinli komutları, devralma emrinin ve ihalenin parası, projelerin inşaat süresi, bekleyen şehirde ve senaryoda teklif, indirimli arsa balonu.

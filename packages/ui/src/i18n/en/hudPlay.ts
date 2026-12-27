@@ -190,7 +190,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.holding.payout.halfHint': 'Half the profit to the treasury, half stays in the city.',
   'hud.holding.payout.allHint': 'All the profit to the treasury: the city runs out of cash, its shares get cheap and raids get easier.',
   'hud.holding.defense.toggle': 'Defense: the local manager buys back shares against raids',
-  'hud.holding.manager': 'Your construction manager keeps building here with what stays in the bank after the payout. Switch to this city to stop it.',
+  'hud.holding.manager': 'Your construction manager keeps building here with this city\'s own cash. Switch to this city to stop it.',
   'hud.holding.defense.yesterday': "Yesterday {shares|# share was|# shares were} bought back ({cost}, from the city's cash).",
   'hud.holding.defense.toLock': '{shares|# share|# shares} left to lock control (≈ {cost}).',
   'hud.holding.defense.locked': 'Control is locked: no one can pass 50%, so the defense spends nothing.',

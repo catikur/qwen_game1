@@ -190,7 +190,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.holding.payout.halfHint': 'Die Hälfte des Gewinns in die Kasse, die andere Hälfte bleibt in der Stadt.',
   'hud.holding.payout.allHint': 'Der ganze Gewinn in die Kasse: Der Stadt geht das Bargeld aus, ihre Aktien werden billig und Übernahmeangriffe leichter.',
   'hud.holding.defense.toggle': 'Verteidigung: Die örtliche Leitung kauft gegen Übernahmeangriffe Aktien zurück',
-  'hud.holding.manager': 'Deine Bauleitung baut hier weiter, mit dem, was nach der Ausschüttung in der Kasse bleibt. Wechsle in diese Stadt, um sie anzuhalten.',
+  'hud.holding.manager': 'Deine Bauleitung baut hier mit der Kasse dieser Stadt weiter. Wechsle in diese Stadt, um sie anzuhalten.',
   'hud.holding.defense.yesterday': 'Gestern {shares|wurde # Aktie|wurden # Aktien} zurückgekauft ({cost}, aus der Kasse der Stadt).',
   'hud.holding.defense.toLock': 'Noch {shares|# Aktie|# Aktien} bis zur gesicherten Kontrolle (≈ {cost}).',
   'hud.holding.defense.locked': 'Kontrolle gesichert: Niemand kann 50\u00a0% überschreiten, die Verteidigung gibt nichts aus.',

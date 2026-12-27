@@ -1,4 +1,5 @@
 import { BUILDINGS, MANAGER_RULES } from '@capital/content';
+import type { BuildingDef } from '@capital/content';
 import { build, buildCost, buyTile, buyoutTile, purchaseBlocker, zoningBlocker } from '../actions';
 import { formatMoney } from '../format';
 import { tc } from '../i18n';
@@ -10,6 +11,9 @@ import { isDistrictOpen, tilePrice } from './city';
 import { overheadFor } from './economy';
 import { withBuildingIndex } from './buildingIndex';
 import { estimateInvestment } from './market';
+import type { InvestmentEstimate } from './market';
+import { ordersClaim } from './orders';
+import { isProject, projectPayback } from './realestate';
 import { scenarioActive } from './scenario';
 import { workDone, worksStatus } from './works';
 
@@ -42,6 +46,8 @@ export interface ManagerPick {
   defId: string;
   /** Menünün tahmini: günlük kâr. */
   dailyProfit: number;
+  /** Bedelin tamamı kaç günde dönüyor: menünün hesabı, projede inşaat ve doluş da içinde. */
+  paybackDays: number;
   /** Arsa + yapı + ücret. */
   cost: number;
   fee: number;
@@ -59,7 +65,7 @@ export interface ManagerStatus {
   rule: BuildManager | null;
   /** Oyuncunun bina sayısı; teklif `MANAGER_RULES.buildings`te. */
   have: number;
-  /** Müdürün altına inmediği kasa (₺): kuralın payı, açık büyük yatırımın bedeli. */
+  /** Müdürün altına inmediği kasa (₺): kuralın payı ya da verilmiş sözlerin parası (`claimsOf`). */
   reserve: number;
 }
 
@@ -70,9 +76,20 @@ export function managerStatus(state: GameState): ManagerStatus {
   return { rule, have, reserve: rule ? reserveOf(state, rule.keep) : 0 };
 }
 
-/** Büyük yatırımın hakkı (Tur 133) açıkken bedeli de ayrılıyor: ayrılmadan ilk iş 16–42 gün bekliyordu. */
+/**
+ * Oyuncunun büyük kararlarının parası (₺): açık büyük yatırımın bedeli
+ * (Tur 133), süren devralma emrinin kalanı ve öndeki ihale teklifi. Müdür
+ * hepsinden sonra geliyor. Ayrılmadan ilk büyük iş 16–42 gün, 39 emrin
+ * 11'i nakit bekliyordu (biri 60 günün 51'inde; müdür o sırada 54 bina kurdu).
+ */
+function claimsOf(state: GameState, player: CompanyState): number {
+  const { auction } = state;
+  return (worksStatus(state).cost ?? 0) + ordersClaim(state, player) + (auction?.bidderId === player.id ? auction.bid : 0);
+}
+
 function reserveOf(state: GameState, keep: number): number {
-  return Math.max(keep * Math.max(0, state.companies[state.playerCompanyId]?.netWorth ?? 0), worksStatus(state).cost ?? 0);
+  const player = state.companies[state.playerCompanyId];
+  return player ? Math.max(keep * Math.max(0, player.netWorth), claimsOf(state, player)) : 0;
 }
 
 /**
@@ -95,11 +112,11 @@ interface ManagerPlot {
   buyout: boolean;
 }
 
-/** Bölgenin bütçeye sığan en ucuz satılık parseli; ihaledeki, başvurulan ve kamu parseli satılık değil. */
+/** Bölgenin bütçeye sığan en ucuz satılık parseli; ihaledeki, başvurulan ve kamu parseli satılık değil, indirimli arsa balonu oyuncunun. */
 function cheapestPlot(state: GameState, player: CompanyState, districtId: number, budget: number): ManagerPlot | null {
   let plot: ManagerPlot | null = null;
   for (const tile of state.map.tiles) {
-    if (tile.kind !== 'plot' || tile.districtId !== districtId || tile.ownerId !== null) continue;
+    if (tile.kind !== 'plot' || tile.districtId !== districtId || tile.ownerId !== null || tile.id === state.bubble?.tileId) continue;
     const price = tilePrice(state, tile.id, player.id);
     if (price <= 0 || price >= budget || (plot && price >= plot.price) || purchaseBlocker(state, tile.id) !== null) continue;
     plot = { tileId: tile.id, price, buyout: tile.structureId !== null };
@@ -135,6 +152,11 @@ export function managerPreview(state: GameState, rule: ManagerRule): ManagerPrev
   const player = state.companies[state.playerCompanyId];
   if (!player) return { picks: [], short: false };
   const budget = player.cash - reserveOf(state, rule.keep);
+  // Bölgelerin hepsi tek bina sayımıyla.
+  return withBuildingIndex(state, () => previewWithin(state, player, rule, budget));
+}
+
+function previewWithin(state: GameState, player: CompanyState, rule: ManagerRule, budget: number): ManagerPreview {
   const within = (limit: number): ManagerPick[] =>
     managerDistricts(state)
       .map((district) => pickWithin(state, player, district.id, rule.payback, limit))
@@ -142,6 +164,11 @@ export function managerPreview(state: GameState, rule: ManagerRule): ManagerPrev
       .sort((a, b) => b.dailyProfit - a.dailyProfit);
   const picks = within(budget);
   return { picks, short: picks.length === 0 && within(Infinity).length > 0 };
+}
+
+/** Yapı menüsünün hesabı, bedel arsa ve ücretle: 75 ve 100 günde yükselen projeler `bedel / kâr` ile 60–70 gün erken dönmüş görünüyordu. */
+function paybackOf(def: BuildingDef, cost: number, { dailyProfit, utilisation }: InvestmentEstimate): number {
+  return isProject(def) ? projectPayback(def, cost, dailyProfit, utilisation) : cost / dailyProfit;
 }
 
 function bestFor(state: GameState, player: CompanyState, districtId: number, plot: ManagerPlot, budget: number, payback: number): ManagerPick | null {
@@ -154,24 +181,40 @@ function bestFor(state: GameState, player: CompanyState, districtId: number, plo
     const cost = plot.price + price + fee;
     if (cost > budget) continue;
     const estimate = estimateInvestment(state, districtId, def.id, player.id, plot.tileId);
-    if (!estimate?.direct || estimate.dailyProfit <= burden || cost > estimate.dailyProfit * payback) continue;
-    if (best && estimate.dailyProfit <= best.dailyProfit) continue;
-    best = { tileId: plot.tileId, districtId, defId: def.id, dailyProfit: estimate.dailyProfit, cost, fee, buyout: plot.buyout };
+    if (!estimate?.direct || estimate.dailyProfit <= burden || (best && estimate.dailyProfit <= best.dailyProfit)) continue;
+    const paybackDays = paybackOf(def, cost, estimate);
+    if (paybackDays > payback) continue;
+    best = { tileId: plot.tileId, districtId, defId: def.id, dailyProfit: estimate.dailyProfit, paybackDays, cost, fee, buyout: plot.buyout };
   }
   return best;
 }
 
-/** Günün sonunda, bankadan sonra: teklif, özet ve bugünün binası. */
-export function runManagerTick(state: GameState): void {
-  const player = state.companies[state.playerCompanyId];
-  if (!player || state.gameOver || scenarioActive(state)) return;
+/** Oyuncu yok, oyun bitti ya da senaryo sürüyor: müdürün işi de teklifi de yok. */
+const idle = (state: GameState): boolean => !state.companies[state.playerCompanyId] || Boolean(state.gameOver) || scenarioActive(state);
+
+/** Teklif, yalnız oynanan şehirde: bekleyen şehrin haberini kimse okumuyor, teklifin yirmi günü boşa geçerdi. */
+export function runManagerOffer(state: GameState): void {
+  if (idle(state)) return;
   const { rule, have } = managerStatus(state);
-  if (!rule) {
-    if (have < MANAGER_RULES.buildings) return;
-    player.manager = { sinceDay: state.time.day, on: false, ...MANAGER_RULES.start, built: 0, spent: 0, month: { built: 0, spent: 0 }, recent: [] };
-    pushNews(state, 'good', tc('core.manager.offerTitle'), tc('core.manager.offerBody', { count: MANAGER_RULES.buildings }));
-    return;
-  }
+  if (rule || have < MANAGER_RULES.buildings) return;
+  state.companies[state.playerCompanyId]!.manager = {
+    sinceDay: state.time.day,
+    on: false,
+    ...MANAGER_RULES.start,
+    built: 0,
+    spent: 0,
+    month: { built: 0, spent: 0 },
+    recent: [],
+  };
+  pushNews(state, 'good', tc('core.manager.offerTitle'), tc('core.manager.offerBody', { count: MANAGER_RULES.buildings }));
+}
+
+/** Günün sonunda, bankadan sonra: ayın özeti ve bugünün binası. */
+export function runManagerTick(state: GameState): void {
+  if (idle(state)) return;
+  const player = state.companies[state.playerCompanyId]!;
+  const rule = player.manager;
+  if (!rule) return;
 
   // Ay başında geçen ayın özeti: bina başına haber akışı boğardı.
   if (rule.month.built > 0 && dayOfMonth(state.time.day) === 1) {

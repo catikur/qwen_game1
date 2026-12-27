@@ -191,7 +191,7 @@ export const hudPlay = {
   'hud.holding.payout.halfHint': 'Kârın yarısı kasaya, yarısı şehirde.',
   'hud.holding.payout.allHint': 'Kârın hepsi kasaya: şehir nakitsiz kalır, hissesi ucuzlar, baskın kolaylaşır.',
   'hud.holding.defense.toggle': 'Savunma: yerel müdür baskına karşı geri alım yapsın',
-  'hud.holding.manager': 'İnşaat müdürün burada kurmaya devam ediyor, kâr payından sonra kasada kalanla. Durdurmak için şehre geç.',
+  'hud.holding.manager': 'İnşaat müdürün burada bu şehrin kasasıyla kurmaya devam ediyor. Durdurmak için şehre geç.',
   'hud.holding.defense.yesterday': 'Dün {shares} hisse geri alındı ({cost}, şehrin kasasından).',
   'hud.holding.defense.toLock': 'Kilide kalan {shares} hisse (≈ {cost}).',
   'hud.holding.defense.locked': 'Kontrol kilitli: kimse %50’yi geçemiyor, savunma para harcamıyor.',

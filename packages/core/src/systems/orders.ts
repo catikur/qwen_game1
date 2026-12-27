@@ -137,6 +137,16 @@ export function orderEstimate(state: GameState, buyerId: string, issuerId: strin
   };
 }
 
+/**
+ * Açık emirlerin daha isteyeceği para (₺): kalan hisseler bugünkü fiyattan ve
+ * emrin dokunmadığı kasa. Emir yoksa 0. İnşaat müdürü bunu ayırıyor (Tur 134).
+ */
+export function ordersClaim(state: GameState, company: CompanyState): number {
+  let cost = 0;
+  for (const { issuerId } of company.orders ?? []) if (state.companies[issuerId]) cost += orderEstimate(state, company.id, issuerId).cost;
+  return cost > 0 ? cost + cashReserve(company) : 0;
+}
+
 export function findOrder(state: GameState, buyerId: string, issuerId: string): TakeoverOrder | undefined {
   return state.companies[buyerId]?.orders?.find((o) => o.issuerId === issuerId);
 }

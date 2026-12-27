@@ -8,12 +8,12 @@ import { BUILDING_BY_ID, MANAGER_RULES, WORKS_RULES } from '@capital/content';
 import { buildCost, zoningBlocker } from '../src/actions';
 import { GameEngine } from '../src/engine';
 import { foundCity } from '../src/holding';
-import { simFingerprintParts } from '../src/league';
+import { createLeagueGame, decodeRunChecked, encodeRun, runFromState, simFingerprintParts, verifyRun } from '../src/league';
 import { createScenarioGame } from '../src/scenario';
 import { isDistrictOpen, recomputeNetWorth, tilePrice } from '../src/systems/city';
 import { victoryNetWorth } from '../src/systems/goals';
 import { isLoggable } from '../src/systems/league';
-import { managerDistricts, managerPick, managerPreview, managerStatus, runManagerTick } from '../src/systems/manager';
+import { managerDistricts, managerPick, managerPreview, managerStatus, runManagerOffer, runManagerTick } from '../src/systems/manager';
 import type { ManagerPick } from '../src/systems/manager';
 import { estimateInvestment } from '../src/systems/market';
 import { ghostMoves, ghostTally } from '../src/ghost';
@@ -21,9 +21,12 @@ import { agenda } from '../src/agenda';
 import { formatMoney } from '../src/format';
 import { tc } from '../src/i18n';
 import { dayOfMonth } from '../src/selectors';
+import { orderEstimate } from '../src/systems/orders';
+import { projectPayback } from '../src/systems/realestate';
 import { worksStatus } from '../src/systems/works';
 import { createNewGame } from '../src/worldgen';
 import type { BuildingInstance, CompanyState, GameState } from '../src/types';
+import { hireManager, menuStrategy } from './proxy';
 
 interface World {
   engine: GameEngine;
@@ -112,7 +115,7 @@ describe('teklif (Tur 134)', () => {
     assert.equal(managerStatus(state).rule, null);
     assert.equal(hire(w).ok, false);
     state.scenario!.finishedDay = state.time.day;
-    runManagerTick(state);
+    runManagerOffer(state);
     assert.equal(managerStatus(state).rule?.on, false);
   });
 
@@ -187,12 +190,34 @@ describe('müdürün günü (Tur 134)', () => {
         runManagerTick(w.state);
         w.state.time.day += 1;
         const pick = managerPick(w.state, w.state.districts[day % w.state.districts.length]!.id, w.me.manager!);
-        if (pick) assert.ok(pick.cost / pick.dailyProfit <= payback, `${pick.defId}: ${(pick.cost / pick.dailyProfit).toFixed(0)} gün > ${payback}`);
+        if (pick) assert.ok(pick.paybackDays <= payback && pick.paybackDays >= pick.cost / pick.dailyProfit, `${pick.defId}: ${pick.paybackDays.toFixed(0)} gün > ${payback}`);
       }
       count.set(payback, w.me.manager!.built);
     }
     const [short, , long] = MANAGER_RULES.paybacks.map((payback) => count.get(payback)!);
     assert.ok(short! < long!, `${short} < ${long}`);
+  });
+
+  test('projenin inşaatı ve doluşu geri dönüşe sayılıyor: menünün hesabı', () => {
+    const engine = new GameEngine(createNewGame({ seed: 1, companyName: 'Proje AŞ' }));
+    const state = engine.getState();
+    while (state.time.day < 227) {
+      if (!hireManager(engine, MANAGER_RULES.start) && state.time.day % 5 === 0) menuStrategy(engine, 1);
+      engine.runDay();
+    }
+    state.companies[state.playerCompanyId]!.cash = 100_000_000;
+    const projects = (payback: number): ManagerPick[] =>
+      managerDistricts(state).map((district) => managerPick(state, district.id, { payback, keep: LOW })).filter((pick): pick is ManagerPick => (BUILDING_BY_ID[pick?.defId ?? '']?.buildDays ?? 0) > 0);
+    const all = projects(100_000);
+    assert.ok(all.length > 0, 'hiç proje görülmedi');
+    for (const pick of all) {
+      const def = BUILDING_BY_ID[pick.defId]!;
+      const { utilisation } = estimateInvestment(state, pick.districtId, def.id, state.playerCompanyId, pick.tileId)!;
+      assert.equal(pick.paybackDays, projectPayback(def, pick.cost, pick.dailyProfit, utilisation));
+      assert.ok(pick.paybackDays > pick.cost / pick.dailyProfit + def.buildDays!);
+      // Kuralın sınırı bütün süre: bir gün kısası bu projeyi almıyor.
+      assert.notEqual(managerPick(state, pick.districtId, { payback: pick.paybackDays - 1, keep: LOW })?.defId, def.id);
+    }
   });
 
   test('üretim, dolaylı bina, sanayi ve liman oyuncunun; boş arsasına da dokunmuyor', () => {
@@ -264,6 +289,35 @@ describe('müdürün günü (Tur 134)', () => {
     assert.equal(managerStatus(w.state).reserve, LOW * w.me.netWorth);
   });
 
+  test('verilmiş sözün parası ayrılıyor: devralma emrinin kalanı ve öndeki ihale teklifi', () => {
+    const w = hired();
+    const rival = Object.values(w.state.companies).find((c) => !c.isPlayer)!;
+    delete w.me.workRights;
+    assert.equal(managerStatus(w.state).reserve, LOW * w.me.netWorth);
+    // Değeri sıfır sayınca kuralın payı çekiliyor, yalnız sözler kalıyor.
+    w.me.netWorth = 0;
+    w.me.orders = [{ issuerId: rival.id, placedDay: w.state.time.day }];
+    const { cost } = orderEstimate(w.state, w.me.id, rival.id);
+    // Emrin kendi kasa payı da duruyor (`orders.ts`): emir oraya kadar harcayamıyor.
+    const withOrder = managerStatus(w.state).reserve;
+    assert.ok(cost > 0 && withOrder >= cost + 100_000, `${withOrder} < ${cost}`);
+    const bid = 1_000_000;
+    w.state.auction = { tileId: 0, endsOnDay: w.state.time.day + 3, reserve: 1, bid, bidderId: w.me.id, rounds: 1 };
+    assert.equal(managerStatus(w.state).reserve, withOrder + bid);
+    w.state.auction.bidderId = rival.id;
+    assert.equal(managerStatus(w.state).reserve, withOrder);
+    delete w.me.orders;
+    assert.equal(managerStatus(w.state).reserve, 0);
+  });
+
+  test('indirimli arsa balonu oyuncunun: müdür o parseli almıyor', () => {
+    const w = hired();
+    const district = w.state.districts.find((d) => managerPick(w.state, d.id, w.me.manager!))!;
+    const { tileId } = managerPick(w.state, district.id, w.me.manager!)!;
+    w.state.bubble = { kind: 'parcel', tileId, offeredDay: w.state.time.day, untilDay: w.state.time.day + 5, amount: 1 } as GameState['bubble'];
+    assert.notEqual(managerPick(w.state, district.id, w.me.manager!)?.tileId, tileId);
+  });
+
   test('açık bölge yoksa, oyun bittiyse ya da şirket yoksa gün sessiz geçiyor', () => {
     const w = hired();
     const closed = JSON.parse(JSON.stringify(w.state)) as GameState;
@@ -275,6 +329,7 @@ describe('müdürün günü (Tur 134)', () => {
     for (const s of [closed, over, gone]) {
       const before = JSON.stringify(s);
       runManagerTick(s);
+      runManagerOffer(s);
       assert.equal(JSON.stringify(s), before);
     }
   });
@@ -282,6 +337,7 @@ describe('müdürün günü (Tur 134)', () => {
 
 describe('gündem, haber, önizleme (Tur 134)', () => {
   const item = (state: GameState) => agenda(state).find((entry) => entry.kind === 'manager');
+  const agendaKinds = (state: GameState) => agenda(state).map((entry) => entry.kind);
 
   test('teklif gündemde: kural seçilince ya da yirmi gün sonra kalkıyor', () => {
     const w = world();
@@ -296,6 +352,15 @@ describe('gündem, haber, önizleme (Tur 134)', () => {
     assert.equal(item(w.state), undefined);
     hire(w, { on: false });
     assert.equal(item(w.state), undefined);
+  });
+
+  test('teklif senaryo sürerken ve oyun bitince gündemde yok', () => {
+    const w = world();
+    wait(w, 1);
+    const scenario = { ...w.state, scenario: { id: 'clinics' } } as unknown as GameState;
+    assert.equal(agendaKinds(scenario).includes('manager'), false);
+    assert.equal(agendaKinds({ ...w.state, gameOver: { day: 1, byCompanyId: 'x' } } as unknown as GameState).includes('manager'), false);
+    assert.ok(agendaKinds(w.state).includes('manager'));
   });
 
   test('teklifin ve ayın haberi: ay başında geçen ayın toplamı, sonra sıfırdan', () => {
@@ -346,6 +411,36 @@ describe('şehirler, lig, iz (Tur 134)', () => {
     assert.ok(mine(engine.getState().holding!.dormant[0]!.state).length > before);
   });
 
+  test('bekleyen şehre teklif gitmiyor: oyuncu dönünce geliyor', () => {
+    const w = world(MANAGER_RULES.buildings, 60_000_000);
+    w.state.victory = { day: w.state.time.day } as GameState['victory'];
+    recomputeNetWorth(w.state);
+    const engine = new GameEngine(foundCity(w.state, 'standard', 5_000_000));
+    for (let i = 0; i < 3; i++) engine.runDay();
+    const away = engine.getState().holding!.dormant[0]!.state;
+    assert.ok(mine(away).length >= MANAGER_RULES.buildings);
+    assert.equal(managerStatus(away).rule, null);
+    assert.ok(engine.dispatch({ type: 'SWITCH_CITY', index: 0 }).ok);
+    engine.runDay();
+    assert.equal(managerStatus(engine.getState()).rule?.sinceDay, engine.getState().time.day);
+  });
+
+  test('müdür tutan lig koşusunun kodu okunuyor ve aynı skorla doğrulanıyor', async () => {
+    const engine = new GameEngine(createLeagueGame('2026-W52', 'Lig AŞ', null));
+    const state = engine.getState();
+    while (state.league!.finishedDay === undefined) {
+      if (!hireManager(engine, MANAGER_RULES.start) && state.time.day % 5 === 0) menuStrategy(engine, 1);
+      engine.runDay();
+    }
+    assert.ok(state.companies[state.playerCompanyId]!.manager!.built > 20);
+    const run = runFromState(state)!;
+    assert.ok(run.log.some(([, command]) => command.type === 'SET_MANAGER'));
+    const code = encodeRun(run);
+    assert.deepEqual(decodeRunChecked(code), { run });
+    const verdict = await verifyRun(code);
+    assert.equal(verdict.status, 'ok', JSON.stringify(verdict).slice(0, 200));
+  });
+
   test('kural günlüğe giriyor, binalar tekrarda kendiliğinden çıkıyor', () => {
     assert.ok(isLoggable({ type: 'SET_MANAGER', on: true, payback: 200, keep: 0.1 }));
     const run = (): GameState => {
@@ -361,6 +456,12 @@ describe('şehirler, lig, iz (Tur 134)', () => {
   test('hayaletin hamleleri müdürü tutanı gösteriyor; simülasyon izinde yoklaması var', () => {
     const moves = ghostMoves([[150, { type: 'SET_MANAGER', on: true, payback: 200, keep: 0.1 }], [160, { type: 'SET_MANAGER', on: false, payback: 200, keep: 0.1 }]], 0, 400);
     assert.deepEqual(moves.map(({ kind, day, count }) => ({ kind, day, count })), [{ kind: 'manager', day: 150, count: 1 }]);
+    // İşbaşındaki müdürün kuralını değiştirmek yeni bir hamle değil; durdurup yeniden tutmak öyle.
+    const rule = (day: number, on: boolean, payback = 200): [number, { type: 'SET_MANAGER'; on: boolean; payback: number; keep: number }] => [day, { type: 'SET_MANAGER', on, payback, keep: 0.1 }];
+    const log = [rule(150, true), rule(160, true, 300), rule(170, false), rule(175, false, 120), rule(180, true)];
+    assert.deepEqual(ghostMoves(log, 0, 400).map(({ day, lastDay, count }) => ({ day, lastDay, count })), [{ day: 150, lastDay: 180, count: 2 }]);
+    assert.deepEqual(ghostMoves(log, 155, 165), []);
+    assert.equal(ghostTally(log, 165).moves, 1);
     // Elle kurulan bina sayısı müdürü tutanda bütün binalar değil.
     assert.equal(ghostTally([[150, { type: 'SET_MANAGER', on: true, payback: 200, keep: 0.1 }]], 149).manager, false);
     assert.equal(ghostTally([[150, { type: 'SET_MANAGER', on: true, payback: 200, keep: 0.1 }]], 150).manager, true);

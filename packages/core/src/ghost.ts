@@ -104,13 +104,19 @@ function amountOf(command: GameCommand): number | undefined {
  */
 export function ghostMoves(log: readonly LoggedCommand[], from: number, to: number): GhostMove[] {
   const groups = new Map<string, GhostMove>();
+  let manager = false;
   for (const row of log) {
     const [day, command] = row;
-    if (typeof day !== 'number' || day < from || day >= to || !command) continue;
+    if (typeof day !== 'number' || day >= to || !command) continue;
+    // Müdürü tutmak hamle (Tur 134); işbaşındakinin kuralını değiştirmek ve durdurmak değil.
+    if (command.type === 'SET_MANAGER') {
+      const had = manager;
+      manager = command.on === true;
+      if (had || !manager) continue;
+    }
+    if (day < from) continue;
     const kind = KIND[command.type];
     if (!kind) continue;
-    // Müdürün durdurulması (Tur 134) hamle değil; tutulması öyle.
-    if (command.type === 'SET_MANAGER' && !command.on) continue;
     const defId = command.type === 'BUILD' && typeof command.defId === 'string' ? command.defId : undefined;
     const key = defId ? `${kind}:${defId}` : kind;
     const amount = amountOf(command);

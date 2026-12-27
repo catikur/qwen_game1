@@ -15,7 +15,7 @@ function city(): GameState {
   return new GameEngine(createNewGame({ seed: 7, companyName: 'Panel AŞ' })).getState();
 }
 
-const pickOf = (state: GameState, over = {}): ManagerPreview['picks'][number] => ({ tileId: 5, districtId: state.districts[0]!.id, defId: 'restaurant', dailyProfit: 6_000, cost: 501_000, fee: 40_000, buyout: false, ...over });
+const pickOf = (state: GameState, over = {}): ManagerPreview['picks'][number] => ({ tileId: 5, districtId: state.districts[0]!.id, defId: 'restaurant', dailyProfit: 6_000, paybackDays: 153.2, cost: 501_000, fee: 40_000, buyout: false, ...over });
 
 const desk = (over: Partial<Parameters<typeof ManagerDesk>[0]> = {}): string => {
   const state = city();
@@ -47,13 +47,13 @@ describe('inşaat müdürünün bölümü (Tur 134)', () => {
 
   test('kuralın bugün bulduğu: kaç bölge, en kazançlısı ve kaç günde döndüğü', () => {
     const state = city();
-    assert.match(desk({ state }), new RegExp(`uyan bölge: 2\\. En kazançlısı Restoran, ${state.districts[0]!.name}: 84 günde döner`));
+    assert.match(desk({ state }), new RegExp(`uyan bölge: 2\\. En kazançlısı Restoran, ${state.districts[0]!.name}: 154 günde döner`));
     assert.match(desk({ preview: { picks: [], short: true } }), /para birikince kurar/);
     assert.match(desk({ preview: { picks: [], short: false } }), /uyan bina yok/);
   });
 
-  test('büyük yatırımın bedeli ayrılıyorsa bunu söylüyor', () => {
-    assert.match(desk({ reserve: 1_500_000 }), /büyük yatırımın bedelini ayırıyor/);
+  test('büyük yatırım, emir ya da ihale için ayrılıyorsa bunu söylüyor', () => {
+    assert.match(desk({ reserve: 1_500_000 }), /büyük yatırımın, devralma emrinin ya da ihalenin parasını ayırıyor/);
   });
 
   test('işbaşındaki müdür: durdur düğmesi, toplam ve haritada açılan son binalar', () => {
@@ -66,6 +66,10 @@ describe('inşaat müdürünün bölümü (Tur 134)', () => {
 
   test('teklif gelmeden kaç bina gerektiği; senaryo sürerken bölüm yok', () => {
     assert.match(section(city()), /30 binaya varınca/);
-    assert.equal(section(createScenarioGame('clinics')), '');
+    const scenario = createScenarioGame('clinics');
+    assert.equal(section(scenario), '');
+    // Teklif senaryodan önce gelmiş olsa da: kural o sırada değiştirilemiyor.
+    getPlayer(scenario).manager = MANAGER;
+    assert.equal(section(scenario), '');
   });
 });
