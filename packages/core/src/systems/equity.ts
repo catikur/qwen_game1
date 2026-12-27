@@ -74,7 +74,7 @@ const CONFIDENCE_REFERENCE = 0.012;
 const CONFIDENCE_SLOPE = 0.8;
 
 /** Dağıtılan kâr payı. */
-const DIVIDEND_RATIO = 0.25;
+export const DIVIDEND_RATIO = 0.25;
 
 /** Kontrolün el değiştirdiği pay. */
 export const CONTROL_THRESHOLD = 0.5;
@@ -511,6 +511,8 @@ export function runTakeoverTick(state: GameState, announce: (title: string, body
      * senin değil. Motor `gameOver` doluyken günü ilerletmeyi bırakıyor.
      */
     if (target.isPlayer) {
+      // İkisi aynı gün birbirinin yarısını geçtiyse (kuşatma, Tur 136) alan oyuncu.
+      if (controllerOf(state, controllerId) === issuerId) continue;
       if (!state.gameOver) {
         state.gameOver = { day: state.time.day, byCompanyId: controllerId };
         announce(

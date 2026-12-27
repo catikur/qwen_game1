@@ -176,7 +176,8 @@ export function takeoverTarget(state: GameState): TakeoverTarget | null {
   if (!towardVictory(state) || victoryChase(state)) return null;
   const player = playerOf(state);
   if (player.orders && player.orders.length > 0) return null;
-  // Açık kalkanın parası (Tur 136) boşta değil.
+  // Kuşatmaya (Tur 136) cevap vermeden para başka rakibe bağlanmasın; açık kalkanın parası da boşta değil.
+  if (underSiege(state) && !state.siege!.shield) return null;
   const idle = player.cash - player.debt - shieldClaim(state);
   if (idle <= 0) return null;
   const income = Math.max(0, player.today.profit);

@@ -222,6 +222,8 @@ function executeOrder(state: GameState, buyer: CompanyState, order: TakeoverOrde
   const issuer = state.companies[order.issuerId];
   // Hedef yok: devralındı (bizce ya da başkasınca) — haberi devralma tick'i verdi.
   if (!issuer) return removeOrder(buyer, order.issuerId);
+  // Kuşatmanın saati uzaktaki şehirde duruyor (Tur 136): karşı saldırı da beklesin.
+  if (state.siege?.away && buyer.isPlayer && issuer.id === state.siege.rivalId) return;
   const need = sharesToControl(state, buyer.id, issuer.id);
   if (need <= 0) return;
 

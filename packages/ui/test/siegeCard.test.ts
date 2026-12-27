@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server.edge';
 import { SIEGE } from '@capital/content';
-import { siegeOutlook } from '@capital/core';
+import { siegeOutlook, worksStatus } from '@capital/core';
 import { besieged, pass, setWorth, world } from '../../core/test/siegeWorld';
 import type { World } from '../../core/test/siegeWorld';
 import { DecisionCard } from '../src/DecisionCard';
@@ -12,7 +12,7 @@ import { SiegeCard } from '../src/SiegeCard';
 import { TakeoverCard } from '../src/TakeoverCard';
 import { GameContext } from '../src/useGame';
 import type { GameContextValue, ViewState } from '../src/useGame';
-import { WorksCard } from '../src/WorksCard';
+import { WorksCard, askWorks } from '../src/WorksCard';
 import { askSiege, minimizeSiegeCard } from '../src/siegeDesk';
 
 const draw = ({ engine }: World, view: Partial<ViewState> = {}, ...parts: (() => unknown)[]): string => {
@@ -120,10 +120,40 @@ describe('kuşatma kartı (Tur 136)', () => {
     assert.deepEqual(cards(w), ['card']);
   });
 
+  test('eski kayda dönülünce kuşatma yeniden ilan edilirse kart yine açılıyor', () => {
+    const saved = JSON.stringify(w.state);
+    minimizeSiegeCard(w.state);
+    assert.deepEqual(cards(w), []);
+    w.engine.replaceState(JSON.parse(saved));
+    const again = { ...w, state: w.engine.getState() };
+    assert.deepEqual(cards(again), ['siege']);
+  });
+
+  test('büyük yatırım kartı paranın kalkana ayrılı olduğunu söylüyor', () => {
+    w.me.workRights = 1;
+    w.me.cash += 4_000_000;
+    minimizeSiegeCard(w.state);
+    askWorks(w.state);
+    assert.ok(!/kalkana ayrılı/.test(draw(w, {}, WorksCard)));
+    w.me.cash = worksStatus(w.state).cost! * 1.05;
+    w.engine.dispatch({ type: 'SET_SHIELD', on: true });
+    const html = draw(w, {}, WorksCard);
+    assert.match(html, /kalkana ayrılı/);
+    assert.ok(!/Nakit yetmiyor/.test(html));
+  });
+
   test('kuşatma yokken kart yok', () => {
     const calm = world();
     askSiege(calm.state);
     assert.equal(draw(calm), '');
+  });
+
+  test('hazırlık günlerinde Borsa "talip yok" demiyor', () => {
+    const calm = world();
+    assert.match(draw(calm, {}, MarketPanel), /talip yok/);
+    const html = draw(w, {}, MarketPanel);
+    assert.ok(!/talip yok/.test(html));
+    assert.match(html, /data-siege-open/);
   });
 
   test('Borsa kuşatanın hissesini ödenecek fiyattan gösteriyor ve nedenini yazıyor', () => {

@@ -82,12 +82,15 @@ export function WorkChoices({
   options,
   cost,
   affordable,
+  shielded = false,
   armed,
   onChoose,
 }: {
   options: readonly WorkOption[];
   cost: number;
   affordable: boolean;
+  /** Kasada para var ama açık kalkana (Tur 136) ayrılı. */
+  shielded?: boolean;
   armed: WorkId | null;
   onChoose: (id: WorkId) => void;
 }): ReactElement {
@@ -109,7 +112,7 @@ export function WorkChoices({
             <span className="card-choice-label">{name}</span>
             <span className="card-choice-flavor">{effect}</span>
             <Chips chips={chipsOf(option, cost)} />
-            {!affordable && <span className="card-odds">{t('hud.takeover.noCash')}</span>}
+            {!affordable && <span className="card-odds">{t(shielded ? 'hud.works.shielded' : 'hud.takeover.noCash')}</span>}
             {armed === option.id && <span className="card-odds">{t('hud.takeover.confirm')}</span>}
           </button>
         );
@@ -136,7 +139,8 @@ export function WorksCard(): ReactElement | null {
   if (hidden || cost === null) return null;
 
   const { builds, options } = worksForecast(state);
-  const both = (state.companies[state.playerCompanyId]?.workRights ?? 0) > 1;
+  const player = state.companies[state.playerCompanyId]!;
+  const both = (player.workRights ?? 0) > 1;
   const later = (): void => {
     setArmed(null);
     setDesk({ closed: new Set([...closed, key]), asked: null });
@@ -165,7 +169,7 @@ export function WorksCard(): ReactElement | null {
         {t(works.length > 0 ? 'hud.works.bodyLast' : both ? 'hud.works.bodyBoth' : 'hud.works.bodyFirst')}{' '}
         {t('hud.works.pace', { builds, days: WORKS_RULES.paceDays })}
       </p>
-      <WorkChoices options={options} cost={cost} affordable={affordable} armed={armed?.key === key ? armed.choice : null} onChoose={choose} />
+      <WorkChoices options={options} cost={cost} affordable={affordable} shielded={!affordable && player.cash >= cost} armed={armed?.key === key ? armed.choice : null} onChoose={choose} />
     </section>
   );
 }

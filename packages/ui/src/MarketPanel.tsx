@@ -27,6 +27,7 @@ import {
   takeoverOptions,
   takeoverTarget,
   takeoverUnits,
+  underSiege,
   victoryChase,
 } from '@capital/core';
 import type { CompanyState, GameState } from '@capital/core';
@@ -180,7 +181,8 @@ function Defense({ state }: { state: GameState }): ReactElement {
           )}
         </>
       ) : (
-        <p className="muted">{t('finance.market.defense.noThreat')}</p>
+        // Hazırlık günlerinde rakip daha almadı, ama "talip yok" demek yanlış (Tur 136).
+        !underSiege(state) && <p className="muted">{t('finance.market.defense.noThreat')}</p>
       )}
       {siegePhase(state) && (
         <button

@@ -5,11 +5,14 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SIEGE } from '@capital/content';
-import { orderEstimate } from '../src/systems/orders';
-import { sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
+import { runCreditTick } from '../src/systems/credit';
+import { orderEstimate, runOrderTick } from '../src/systems/orders';
+import { runDividendTick, runTakeoverTick, sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
 import { siegePhase } from '../src/systems/siege';
+import { runSiegeTick } from '../src/systems/siegeDay';
 import { siegeOutlook } from '../src/systems/siegeOutlook';
-import { besieged, pass, stake, world } from './siegeWorld';
+import type { LoanState } from '../src/types';
+import { besieged, pass, rivals, stake, world } from './siegeWorld';
 import type { World } from './siegeWorld';
 
 /** Kâr yok: takvimden ve kuşatmadan başka bir şey oynamıyor, hesap birebir tutmalı. */
@@ -149,6 +152,51 @@ describe('kuşatma kartının hesabı (Tur 136)', () => {
     assert.deepEqual(w.state.siege, { ...w.state.siege!, over: { day: w.state.time.day, how: 'held' } });
     assert.deepEqual([now.takenIn, now.lostIn], [null, null]);
     assert.ok(near(now.stake, last));
+  });
+
+  test('başka rakibe süren emir parayı önce alıyor: hesap ikisini birden sayıyor', () => {
+    const w = still(16_000_000);
+    const alone = siegeOutlook(w.state)!.attack.forecast;
+    assert.ok(alone.takenIn !== null);
+    const other = rivals(w.state).find((company) => company.id !== w.rival.id)!;
+    other.cash += 25_000_000 - other.netWorth;
+    other.today.profit = 0;
+    assert.ok(w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: other.id }).ok);
+    const { attack } = siegeOutlook(w.state)!;
+    assert.ok(w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id }).ok);
+    const days = play(w);
+    assert.ok(w.state.gameOver, 'para ikisine yetmemeliydi');
+    assert.deepEqual([attack.forecast.takenIn, attack.forecast.lostIn], [null, days]);
+  });
+
+  test('kredinin taksiti, vadesi gelen tahvil ve kuşatana giden temettü kasadan çıkıyor', () => {
+    const loan: LoanState = { id: 'k', kind: 'term', principal: 6_000_000, balance: 6_000_000, rate: 0, startDay: 0, termDays: 100_000, payment: 40_000 };
+    const bond: LoanState = { ...loan, kind: 'bond', principal: 3_500_000, balance: 3_500_000, termDays: 235, payment: 0 };
+    for (const [cash, ...loans] of [[1_000_000, loan], [300_000, bond], [1_000_000]] as [number, ...LoanState[]][]) {
+      const w = still(cash);
+      const profit = 60_000;
+      w.me.today.profit = profit;
+      w.me.debt = loans.reduce((sum, entry) => sum + entry.balance, 0);
+      w.me.credit = { rating: 'A', overdraftDays: 0, loans: structuredClone(loans) };
+      assert.ok(w.engine.dispatch({ type: 'SET_SHIELD', on: true }).ok);
+      const { now } = siegeOutlook(w.state)!;
+      const start = w.state.time.day;
+      let last = 0;
+      while (!w.state.gameOver && !w.state.siege!.over) {
+        last = stake(w);
+        w.state.time.day++;
+        w.me.cash += profit;
+        runOrderTick(w.state);
+        runDividendTick(w.state);
+        runTakeoverTick(w.state, () => {});
+        runCreditTick(w.state);
+        runSiegeTick(w.state);
+      }
+      const real = w.state.gameOver ? w.state.time.day - start : null;
+      assert.equal(now.lostIn, real, `${loans[0]?.kind ?? 'kredisiz'}: ${now.lostIn} ≠ ${real}`);
+      assert.equal(real === null, loans.length === 0, 'kredisiz şehir dayanmalı, borçlu olan dayanmamalı');
+      assert.ok(near(now.stake, last, 1e-3), `${now.stake} ≠ ${last}`);
+    }
   });
 
   test('boş kasa ve eksi kâr: sayılar sonlu, kalkan "yetişmez" diyor', () => {

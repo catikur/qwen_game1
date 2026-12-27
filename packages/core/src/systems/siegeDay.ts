@@ -152,10 +152,16 @@ export function runSiegeTick(state: GameState): void {
   if (siege.shield) buyForShield(state, player);
 }
 
+/** Bekleyen şehrin günü başlarken: süren kuşatmada kuşatanla alışveriş yok. */
+export function pauseSiegeAway(state: GameState): void {
+  if (underSiege(state)) state.siege!.away = true;
+}
+
 /** Oyuncu başka şehirde: kuşatmanın saati duruyor, ne kaçış ne pusu. */
 export function holdSiegeAway(state: GameState): void {
   const { siege } = state;
   if (!siege) return;
+  delete siege.away;
   if (siege.openUntil !== undefined) siege.openUntil++;
   if (siege.over) return;
   siege.startsDay++;

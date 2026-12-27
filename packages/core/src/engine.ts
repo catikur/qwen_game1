@@ -542,10 +542,11 @@ export class GameEngine {
     runQuestTick(state);
     // Rakip konsorsiyumu yalnız oynanan şehirde, günün net değeriyle (Tur 37d-3).
     runConsortiumTick(state);
-    // En güçlü rakibin kuşatması (Tur 136): o da oynanan şehirde.
-    runSiegeTick(state);
     this.checkMilestones();
     runGoalTick(state);
+    // En güçlü rakibin kuşatması (Tur 136): o da oynanan şehirde. Hedeften SONRA:
+    // zafer günü kuşatma o gün bitsin, rakip son bir alımla şirketi kapmasın.
+    runSiegeTick(state);
     // Holding hedeflerinin son basamağı: üç şehirde zafer (Tur 32).
     checkHoldingComplete(state);
     this.checkOvertaking();

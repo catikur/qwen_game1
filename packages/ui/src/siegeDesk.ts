@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { siegePhase } from '@capital/core';
-import type { GameState } from '@capital/core';
+import type { GameState, SiegeState } from '@capital/core';
 import { useTakeoverBanner } from './MomentLayers';
 import { deskBusy } from './cardDesk';
 import { useGame, useGameState } from './useGame';
@@ -13,30 +13,33 @@ import { useGame, useGameState } from './useGame';
  * oyuncunun penceresi açılınca yeniden kendiliğinden geliyor.
  */
 
-let closed: ReadonlySet<string> = new Set();
+/**
+ * Kartın indirildiği evre, kuşatmanın kendi nesnesiyle: eski bir kayda
+ * dönülüp kuşatma yeniden ilan edilince oyun kartsız durmasın.
+ */
+const closed = new WeakMap<SiegeState, string>();
+let version = 0;
 const listeners = new Set<() => void>();
 
-function setClosed(next: ReadonlySet<string>): void {
-  closed = next;
+function changed(): void {
+  version++;
   for (const listener of listeners) listener();
 }
 
-/** Oyun kimliği, kuşatma ve evresi: her evrede bir kez kendiliğinden açılıyor. */
-function keyOf(state: GameState): string {
-  const { siege } = state;
-  return `${state.meta.seed}:${state.meta.createdAtIso}:${siege?.formedDay}:${siege?.over ? 'open' : siege?.warned ? 'close' : 'declared'}`;
-}
+/** Kuşatmanın evresi: her evrede bir kez kendiliğinden açılıyor. */
+const stageOf = (siege: SiegeState): string => (siege.over ? 'open' : siege.warned ? 'close' : 'declared');
 
 /** Kartı aç (gündem çipi, Borsa). */
-export function askSiege(state: GameState): void {
-  const next = new Set(closed);
-  next.delete(keyOf(state));
-  setClosed(next);
+export function askSiege({ siege }: GameState): void {
+  if (siege) closed.delete(siege);
+  changed();
 }
 
 /** Kartı çipine indir: "Sonra" ya da oyuncu başka bir kartı açtı. */
 export function minimizeSiegeCard(state: GameState): void {
-  if (siegePhase(state) !== null) setClosed(new Set([...closed, keyOf(state)]));
+  if (siegePhase(state) === null) return;
+  closed.set(state.siege!, stageOf(state.siege!));
+  changed();
 }
 
 function subscribe(listener: () => void): () => void {
@@ -44,14 +47,15 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-const readClosed = (): ReadonlySet<string> => closed;
+const readVersion = (): number => version;
 
 /** Kuşatma kartı ekranda mı; öbür kartlar onu bekliyor. */
 export function useSiegeCardOpen(): boolean {
   const state = useGameState();
   const { view } = useGame();
-  const minimized = useSyncExternalStore(subscribe, readClosed, readClosed);
+  useSyncExternalStore(subscribe, readVersion, readVersion);
   // Devralma bandı telefonda kartın başlığının üstüne geliyor: önce o.
   const banner = useTakeoverBanner();
-  return siegePhase(state) !== null && !minimized.has(keyOf(state)) && !banner && !deskBusy(view);
+  const { siege } = state;
+  return siegePhase(state) !== null && closed.get(siege!) !== stageOf(siege!) && !banner && !deskBusy(view);
 }

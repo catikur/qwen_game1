@@ -896,6 +896,8 @@ export interface SiegeState {
   shield?: true;
   /** %40 uyarısında oyun durdu. */
   warned?: true;
+  /** Oyuncu başka şehirde, bu şehir bugününü yaşıyor: kuşatanla alışveriş duruyor. */
+  away?: true;
   /** Dayanan oyuncuya rakibin savunmasız kaldığı son gün (hariç). */
   openUntil?: number;
   over?: { day: number; how: 'held' | 'gone' | 'victory' };

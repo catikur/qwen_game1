@@ -167,6 +167,7 @@ export const markets = {
   'core.works.tooSoon': 'Sıradaki büyük iş için şehirde yarattığın değer {value} olmalı.',
   'core.works.taken': '{name} zaten senin.',
   'core.works.noCash': '{name} {cost} tutuyor; nakit yetersiz.',
+  'core.works.shielded': '{name} {cost} tutuyor; kasadaki paradan {claim} kalkana ayrılı.',
   'core.works.startedTitle': '{name} başladı',
   'core.works.startedBody': '{cost} ödendi. {days} gün sonra hazır.',
   'core.works.readyTitle': '{name} hazır',

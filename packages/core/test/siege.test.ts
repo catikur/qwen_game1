@@ -13,12 +13,14 @@ import { createScenarioGame } from '../src/scenario';
 import { isLoggable, leagueLength } from '../src/systems/league';
 import { runConsortiumTick } from '../src/systems/consortium';
 import { runCreditTick } from '../src/systems/credit';
-import { buyShares, freeFloat, portfolioValue, sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
+import { blockTrade, buyShares, freeFloat, portfolioValue, sharePrice, sharesHeld, sharesOutstanding } from '../src/systems/equity';
 import { takeoverTarget, victoryNetWorth } from '../src/systems/goals';
 import { issueQuote } from '../src/systems/issuance';
-import { orderEstimate, ordersClaim } from '../src/systems/orders';
+import { cashReserve, orderEstimate, ordersClaim } from '../src/systems/orders';
 import { askPrice, besieges, shieldClaim, shieldNeed, siegePhase, siegeRate } from '../src/systems/siege';
 import { holdSiegeAway, runSiegeTick } from '../src/systems/siegeDay';
+import { startWork, worksStatus } from '../src/systems/works';
+import { foundCity } from '../src/holding';
 import type { CompanyState, GameState } from '../src/types';
 import { RIVAL_SHARE, besieged, pass, rivals, setWorth, stake, world } from './siegeWorld';
 import type { World } from './siegeWorld';
@@ -156,6 +158,13 @@ describe('alım ve sonu (Tur 136)', () => {
     }
   });
 
+  test('Acımasız rakip Dengeli olandan hızlı topluyor', () => {
+    const w = besieged();
+    const normal = siegeRate(w.state);
+    w.state.difficulty = 'hard';
+    assert.ok(siegeRate(w.state) > normal * 1.1);
+  });
+
   test('%40 uyarısında oyun bir kez daha duruyor', () => {
     const w = besieged();
     pass(w, SIEGE.warningDays);
@@ -219,6 +228,20 @@ describe('alım ve sonu (Tur 136)', () => {
     assert.equal(w.state.siege!.over?.how, 'victory');
   });
 
+  test('zafer rakibin yarıyı geçtiği güne denk gelirse şirket oyuncunun', () => {
+    const w = besieged();
+    pass(w, SIEGE.warningDays);
+    const { siege } = w.state;
+    w.rival.shares[w.me.id] = 4999;
+    siege!.shares = 4999;
+    setWorth(w.state, w.me, 1.2 * victoryNetWorth(w.state));
+    w.engine.runDay();
+    assert.ok(w.state.victory, 'zafer günü değil');
+    w.engine.runDay();
+    assert.equal(w.state.gameOver, undefined);
+    assert.equal(siege!.over?.how, 'victory');
+  });
+
   test('ihraçla hisse sayısı büyüyünce eşik ve kalkanın ihtiyacı yeni sayıyla', () => {
     const w = besieged();
     const before = shieldNeed(w.state);
@@ -272,6 +295,52 @@ describe('karşı saldırı (Tur 136)', () => {
     };
     assert.equal(held(w.state.siege), 0);
     assert.ok(held(undefined) > 0, 'kuşatma yokken savunmalıydı');
+  });
+
+  test('kuşatan başkasına da baskın yapmıyor, hisse de çıkarmıyor', () => {
+    const w = besieged();
+    const { state, rival } = w;
+    // Kasası dolu baskıncı ve ondan çok küçük bir hedef.
+    rival.cash += 30_000_000;
+    const small = rivals(state).at(-1)!;
+    small.cash = 0;
+    const probe = JSON.stringify(state);
+    const raided = (siege: boolean): number => {
+      const engine = new GameEngine(JSON.parse(probe) as GameState);
+      const live = engine.getState();
+      if (!siege) {
+        delete live.siege;
+        live.flags.siege = false;
+      }
+      for (let day = 0; day < 15; day++) engine.runDay();
+      return Object.entries(live.companies[rival.id]!.shares).reduce((sum, [id, count]) => sum + (id === rival.id || id === w.me.id ? 0 : count), 0);
+    };
+    assert.equal(raided(true), 0);
+    assert.ok(raided(false) > 0, 'kuşatma yokken baskın yapmalıydı');
+  });
+
+  test('rehinli hisse bir rakibe blok satılmıyor', () => {
+    const w = besieged();
+    pass(w, SIEGE.warningDays + 10);
+    const { shares } = w.state.siege!;
+    w.rival.shares[w.me.id]! += 40;
+    const other = rivals(w.state).find((company) => company.id !== w.rival.id)!;
+    other.cash += 50_000_000;
+    assert.equal(blockTrade(w.state, other.id, w.rival.id, w.me.id, 41), false);
+    assert.ok(blockTrade(w.state, other.id, w.rival.id, w.me.id, 40));
+    assert.equal(sharesHeld(w.state, w.rival.id, w.me.id), shares);
+  });
+
+  test('ikisi aynı gün yarıyı geçerse alan oyuncu', () => {
+    const w = besieged();
+    pass(w, SIEGE.warningDays + 5);
+    w.rival.shares[w.me.id] = 5100;
+    w.state.siege!.shares = 5100;
+    w.me.shares[w.rival.id] = 5001;
+    pass(w, 1);
+    assert.equal(w.state.gameOver, undefined);
+    assert.equal(w.state.companies[w.rival.id], undefined);
+    assert.equal(freeFloat(w.state, w.me.id), sharesOutstanding(w.state, w.me.id));
   });
 
   test('oyuncu kuşatanı alınca kendi hisseleri piyasaya dönüyor', () => {
@@ -330,6 +399,59 @@ describe('kuşatmanın çevresi (Tur 136)', () => {
     w.state.time.day++;
     holdSiegeAway(w.state);
     assert.deepEqual([w.state.siege!.openUntil, w.state.siege!.over], [w.state.time.day + 9, { day: 5, how: 'held' }]);
+  });
+
+  test('başka şehirdeyken kuşatanla alışveriş de duruyor: emir almıyor, talimat savunmuyor', () => {
+    const w = besieged();
+    pass(w, SIEGE.warningDays + 25);
+    assert.ok(stake(w) > 0.25);
+    w.me.cash += 30_000_000;
+    assert.ok(w.engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: w.rival.id }).ok);
+    w.state.remote = { payout: 'half', defend: true };
+    const before = { mine: sharesHeld(w.state, w.me.id, w.rival.id), treasury: sharesHeld(w.state, w.me.id, w.me.id), rivals: stake(w), ends: w.state.siege!.endsDay };
+    const engine = new GameEngine(foundCity(w.state, 'standard', 2_000_000));
+    for (let day = 0; day < 20; day++) engine.runDay();
+    const away = engine.getState().holding!.dormant[0]!.state;
+    const me = away.companies[w.me.id]!;
+    assert.deepEqual(
+      { mine: sharesHeld(away, me.id, w.rival.id), treasury: sharesHeld(away, me.id, me.id), rivals: sharesHeld(away, w.rival.id, me.id) / sharesOutstanding(away, me.id), ends: away.siege!.endsDay },
+      { ...before, ends: before.ends + 20 },
+    );
+    assert.equal(me.orders?.[0]?.issuerId, w.rival.id, 'emir kayboldu');
+  });
+
+  test('açık kalkanın parasıyla büyük yatırım başlatılmıyor', () => {
+    const w = besieged();
+    const land = w.state.map.tiles.find((tile) => tile.kind === 'plot' && !tile.ownerId)!;
+    land.ownerId = w.me.id;
+    land.landValue = 40_000_000;
+    w.me.workRights = 1;
+    const { cost, left } = worksStatus(w.state);
+    w.me.cash = cost! * 1.1;
+    assert.equal(worksStatus(w.state).affordable, true);
+    assert.ok(w.engine.dispatch({ type: 'SET_SHIELD', on: true }).ok);
+    assert.ok(shieldClaim(w.state) > 0.1 * cost!);
+    assert.equal(worksStatus(w.state).affordable, false);
+    const refused = startWork(w.state, w.me.id, left[0]!);
+    assert.equal(refused.ok, false);
+    assert.match(refused.reason!, /kalkan/);
+    w.engine.dispatch({ type: 'SET_SHIELD', on: false });
+    assert.ok(startWork(w.state, w.me.id, left[0]!).ok);
+  });
+
+  test('kalkan işletmenin kasasına dokunmuyor', () => {
+    const w = besieged();
+    const land = w.state.map.tiles.find((tile) => tile.kind === 'plot' && !tile.ownerId)!;
+    land.ownerId = w.me.id;
+    land.landValue = 40_000_000;
+    w.me.today.upkeep = 400_000;
+    const reserve = cashReserve(w.me);
+    assert.ok(reserve >= 2_000_000);
+    w.me.cash = reserve + 100_000;
+    w.engine.dispatch({ type: 'SET_SHIELD', on: true });
+    pass(w, 5);
+    assert.ok(sharesHeld(w.state, w.me.id, w.me.id) > 0);
+    assert.ok(w.me.cash >= reserve);
   });
 
   test('para önce kalkana: emir ve müdür kalkanın bedelini ayırıyor', () => {
@@ -422,6 +544,25 @@ describe('kuşatma gündemde (Tur 136)', () => {
     w.state.siege!.over = { day: w.state.time.day, how: 'held' };
     w.state.siege!.openUntil = w.state.time.day + 10;
     assert.equal(takeoverTarget(w.state)?.companyId, w.rival.id);
+  });
+
+  test('kuşatmaya cevap verilmeden başka rakip de önerilmiyor', () => {
+    const w = besieged();
+    w.me.cash += 60_000_000;
+    assert.equal(takeoverTarget(w.state), null);
+    w.engine.dispatch({ type: 'SET_SHIELD', on: true });
+    const target = takeoverTarget(w.state);
+    assert.ok(target && target.companyId !== w.rival.id, 'kalkan açıkken artan parayla önerilmeli');
+    // Kalkanın bedeli boştaki paradan düşülüyor.
+    w.me.today.profit = 0;
+    const idle = target.cost + shieldClaim(w.state) * 0.5;
+    const land = w.state.map.tiles.find((tile) => tile.kind === 'plot' && !tile.ownerId)!;
+    land.ownerId = w.me.id;
+    land.landValue = w.me.cash - w.me.debt - idle;
+    w.me.cash = w.me.debt + idle;
+    assert.notEqual(takeoverTarget(w.state)?.companyId, target.companyId);
+    w.state.siege!.over = { day: w.state.time.day, how: 'held' };
+    assert.equal(takeoverTarget(w.state)?.companyId, target.companyId);
   });
 
   test('kalkan liderin hamlelerinde; kapatmak hamle değil', () => {
