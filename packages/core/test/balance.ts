@@ -321,7 +321,7 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Hava: mevsimin takvimi': 5,
   // Tur 132: tahmin (yerelde 94 sn).
   'Devralma: yaşat, kat ya da sat': 205,
-  // Tur 133: tahmin (yerelde SURE sn).
+  // Tur 133: tahmin (yerelde 129 sn).
   'Büyük yatırım: üç işten ikisi': 280,
 };
 const DEFAULT_SECTION_SECONDS = 60;

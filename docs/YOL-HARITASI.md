@@ -1130,8 +1130,10 @@ az ama ağırlığı olan kararlar.
 - **Tur 132 · Devralma bir karar.** Devralınan şirket kendi adıyla sürüyor, şirkete katılıyor
   ya da parça parça satılıyor; Gündem parasının yettiği rakibi eşikten önce söylüyor. Karta
   bakan oyuncu 24 gün erken kazanıyor; en iyi ezber şehirlerin yarısında katmak, yarısında satmak.
+- **Tur 133 · Büyük yatırım.** Büyüyen şirket üç işten ikisini yapıyor: Genel Merkez Kulesi,
+  İnşaat Şirketi, Mağaza Yenileme. Hangisinin iyi olduğu oyuncunun nasıl oynadığına bağlı; karta
+  bakan 40–47 gün erken kazanıyor, tek bir sıra her oyuncuda en iyi değil.
 - Sonrası taslak, sırası kullanıcının:
-  - **Büyük yatırım.** Şirketin boyuyla büyüyen, birbirini dışlayan birkaç iş; etkisi yalnız kâr değil.
   - **Rutin inşaatın devri.** Sonucu değiştirmeyen kırk küçük karar oyuncunun kuralıyla kendiliğinden.
   - **Değerlendirme.** Aynı tablo yeniden: son üçte birin kararı kaç gün ediyor?
 
