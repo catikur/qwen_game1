@@ -154,6 +154,8 @@ export interface BuildingInstance {
   companyId: string;
   /** Oyuncunun kendi adıyla süren birimi (Tur 132): devralınan şirketin eski kimliği. */
   unit?: string;
+  /** Devralınıp şirkete katıldı (Tur 133): oyuncunun kendi kurduğu bina değil. */
+  acquired?: true;
   /** Taban fiyata uygulanan çarpan. */
   priceMultiplier: number;
   /** Açıkken motor fiyatı kendi ayarlar (casual mod). */

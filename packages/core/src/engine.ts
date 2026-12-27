@@ -11,7 +11,7 @@ import { lobby } from './systems/council';
 import { respondUnion, setWagePolicy } from './systems/labor';
 import { chooseCard } from './systems/cards';
 import { settleTakeover } from './systems/takeover';
-import { forgetTakeoverOptions } from './systems/takeoverOptions';
+import { forgetDayAfter } from './systems/dayAfter';
 import { claimBubble, claimQuest, evaluateCommandQuests, runQuestTick } from './systems/opportunities';
 import { contributeToProject } from './systems/projects';
 import { runWorkRightsTick, startWork } from './systems/works';
@@ -196,7 +196,7 @@ export class GameEngine {
     const day = this.state.time.day;
     const result = this.apply(command);
     if (result.ok) {
-      forgetTakeoverOptions();
+      forgetDayAfter();
       // Görev eylemin hemen ardından (panonun son gününde de) tamamlanıyor;
       // aktarım uzak şehre gittiyse o şehrin panosu da.
       evaluateCommandQuests(this.state);

@@ -51,6 +51,10 @@ export const WORKS_RULES = {
   buildCost: 0.8,
   /** Mağaza yenileme: mağaza kapasitesine çarpan. */
   capacity: 1.15,
+  /** Kartın tahmini: oyuncunun kurma hızı bu kadar günden. */
+  paceDays: 60,
+  /** Kartın tahmini: seçimden sonraki bu kadar günde getirdiği (inşaat dahil). */
+  horizonDays: 200,
 } as const;
 
 localizeList(WORKS, 'work', ['name', 'effect']);

@@ -14,6 +14,7 @@ import { bookValue } from '../src/systems/equity';
 import { victoryNetWorth } from '../src/systems/goals';
 import { estimateInvestment } from '../src/systems/market';
 import { workDone, worksStatus } from '../src/systems/works';
+import { worksForecast } from '../src/systems/worksForecast';
 import { createScenarioGame } from '../src/scenario';
 import { createNewGame } from '../src/worldgen';
 import type { BuildingInstance, CompanyState, GameState } from '../src/types';
@@ -248,5 +249,80 @@ describe('biten işin etkisi (Tur 133)', () => {
     const text = (id: WorkId) => WORKS.find((work) => work.id === id)!.effect;
     assert.ok(text('builder').includes(`%${Math.round((1 - WORKS_RULES.buildCost) * 100)}`), text('builder'));
     assert.ok(text('stores').includes(`%${Math.round((WORKS_RULES.capacity - 1) * 100)}`), text('stores'));
+  });
+});
+
+describe('kartın rakamları (Tur 133)', () => {
+  const horizon = (state: GameState) => Object.fromEntries(worksForecast(state).options.map((option) => [option.id, option.horizon])) as Record<WorkId, number>;
+
+  test('kurmayı bırakan: inşaat şirketi getirmiyor, en iyisi mağaza yenileme', () => {
+    const w = world(7, 200, true);
+    wait(w, WORKS_RULES.paceDays + 1);
+    const { builds, options } = worksForecast(w.state);
+    assert.equal(builds, 0);
+    const value = horizon(w.state);
+    assert.equal(value.builder, 0);
+    assert.ok(value.stores > value.tower && value.stores > 0, JSON.stringify(options));
+  });
+
+  test('beş günde bir bina kuran: inşaat şirketi bugünün defterinde yok, bu hızla en iyisi', () => {
+    const w = world(7, 230, true);
+    const { builds, options } = worksForecast(w.state);
+    assert.equal(builds, mine(w.state).filter((building) => building.builtDay > w.state.time.day - WORKS_RULES.paceDays).length);
+    const today = Object.fromEntries(options.map((option) => [option.id, option.today]));
+    assert.equal(today.builder, 0, 'inşaat şirketi bugünün defterinde görünmüyor');
+    const value = horizon(w.state);
+    assert.ok(value.builder > value.stores && value.builder > value.tower, JSON.stringify(options));
+  });
+
+  test('her bölgede bir bina kuran: kule bugün mağazanın yarısı bile değil, bu hızla mağazayı geçiyor', () => {
+    const w = world(7);
+    for (let day = 0; day < 190; day++) {
+      if (day % 5 === 0) menuStrategy(w.engine, Infinity);
+      w.engine.runDay();
+    }
+    const by = Object.fromEntries(worksForecast(w.state).options.map((option) => [option.id, option]));
+    assert.ok(by.tower!.today * 2 < by.stores!.today, JSON.stringify(by));
+    assert.ok(by.tower!.horizon > by.stores!.horizon, JSON.stringify(by));
+  });
+
+  test('yarınki fark gerçek ertesi günle aynı', () => {
+    for (const id of ['tower', 'stores'] as const) {
+      const [plain, done] = [world(7, 200, true), world(7, 200, true)];
+      const { today } = worksForecast(plain.state).options.find((option) => option.id === id)!;
+      done.me.works = [{ id, startedDay: 0, readyDay: done.state.time.day + 1, cost: 0 }];
+      plain.engine.runDay();
+      done.engine.runDay();
+      const real = done.me.today.profit - plain.me.today.profit;
+      assert.ok(real > 0 && Math.abs(today - real) <= 0.05 * real, `${id}: kart ${today} · gerçek ${real}`);
+    }
+  });
+
+  test('devralınan şirketin yeni binaları oyuncunun hızına sayılmıyor, katıldıktan sonra da', () => {
+    const w = world(7, 60);
+    const target = Object.values(w.state.companies)
+      .filter((company) => !company.isPlayer)
+      .sort((a, b) => Object.values(w.state.buildings).filter((x) => x.companyId === b.id).length - Object.values(w.state.buildings).filter((x) => x.companyId === a.id).length)[0]!;
+    const { id } = target;
+    w.me.shares[id] = 9_000;
+    w.engine.runDay();
+    const fresh = mine(w.state).filter((building) => building.unit === id && building.builtDay > w.state.time.day - WORKS_RULES.paceDays);
+    assert.ok(fresh.length > 0, 'test anlamlı');
+    assert.equal(worksForecast(w.state).builds, 0);
+    w.me.cash += 50_000_000;
+    assert.equal(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' }).ok, true);
+    assert.equal(worksForecast(w.state).builds, 0);
+  });
+
+  test('komuttan sonra eski rakam gelmiyor; yapılan iş listede yok', () => {
+    const w = world(7, 200, true);
+    grow(w, FIRST!.at * 1.05);
+    const before = horizon(w.state);
+    assert.deepEqual(worksForecast(w.state).options.map((option) => option.id), ['tower', 'builder', 'stores']);
+    const shop = mine(w.state).filter((building) => BUILDING_BY_ID[building.defId]!.role === 'outlet').sort((a, b) => b.last.revenue - a.last.revenue)[0]!;
+    assert.equal(w.engine.dispatch({ type: 'SET_PRICE_MULTIPLIER', buildingId: shop.id, multiplier: 1.5 }).ok, true);
+    assert.notEqual(horizon(w.state).stores, before.stores);
+    start(w, 'stores');
+    assert.deepEqual(worksForecast(w.state).options.map((option) => option.id), ['tower', 'builder']);
   });
 });
