@@ -7337,6 +7337,110 @@ async function finish(browser, consoleErrors) {
     await kContext.close();
   }
 
+  // ---------- Erken zafer (Tur 137) ----------
+  section('Erken zafer: hak, ilan ve tam hedef');
+  {
+    const eContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await eContext.addInitScript(veteran, TUTORIAL_KEY);
+    const ep = await eContext.newPage();
+    const eErrors = [];
+    ep.on('pageerror', (e) => eErrors.push(e.message));
+    ep.on('console', (m) => { if (m.type() === 'error') eErrors.push(m.text()); });
+    await ep.goto('http://127.0.0.1:8811/');
+    await ep.waitForSelector('.newgame', { timeout: 20000 });
+    await ep.fill('.newgame-field input[type="text"]', 'Erken AŞ');
+    await ep.locator('button:has-text("Şirketi kur")').click();
+    await ep.waitForSelector('.topbar', { timeout: 30000 });
+
+    // Net değer verilen paraya, en güçlü rakip onun `lead`de birine; sonra bir gün. Kuşatma kapalı: kendi sahnesi yukarıda.
+    const dayWith = (netWorth, lead) => ep.evaluate(([target, ratio]) => {
+      const { engine, getState } = window.__capital;
+      const s = getState();
+      const me = s.companies[s.playerCompanyId];
+      s.flags.siege = false;
+      s.flags.raids = false;
+      me.cash += target - me.netWorth;
+      for (const rival of Object.values(s.companies).filter((c) => !c.isPlayer)) rival.cash += Math.min(0, target / ratio - rival.netWorth);
+      const top = Object.values(s.companies).filter((c) => !c.isPlayer).sort((a, b) => b.netWorth - a.netWorth)[0];
+      top.cash += target / ratio - top.netWorth;
+      engine.dispatch({ type: 'SET_SPEED', speed: 2 });
+      engine.runDay();
+      delete s.card;
+      engine.dispatch({ type: 'SET_SPEED', speed: s.victory ? 0 : 1 });
+      engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      return { claimDay: s.claimDay ?? null, day: s.time.day, victory: s.victory?.kind ?? null };
+    }, [netWorth, lead]);
+    const openGoals = async () => {
+      await ep.locator('.goal-chip:visible').first().click();
+      await ep.waitForSelector('.goals');
+    };
+    const card = () => ep.evaluate(() => {
+      const el = document.querySelector('[data-claim]');
+      const box = el?.getBoundingClientRect();
+      return {
+        phase: el?.dataset.claim ?? null,
+        text: el?.textContent ?? '',
+        met: [...(el?.querySelectorAll('[data-claim-need]') ?? [])].map((li) => `${li.dataset.claimNeed}:${li.dataset.met}`).join(' '),
+        go: el?.querySelector('[data-claim-go]') ? !el.querySelector('[data-claim-go]').disabled : null,
+        fits: el ? el.scrollWidth <= el.clientWidth + 1 && box.left >= 0 && box.right <= innerWidth : false,
+      };
+    });
+
+    const waiting = await dayWith(45_000_000, 3);
+    await openGoals();
+    const needs = await card();
+    await ep.locator('[data-claim="wait"]').scrollIntoViewIfNeeded();
+    await ep.screenshot({ path: `${OUT}/claim-wait-phone.png` });
+    check('Hak gelmeden Hedefler üç koşulu tek tek yazıyor: hangisi tamam, hangisi eksik',
+      waiting.claimDay === null && needs.phase === 'wait' && needs.met === 'half:no lead:yes threat:yes' && needs.go === null && needs.fits, JSON.stringify(needs));
+    await ep.keyboard.press('Escape');
+    await ep.waitForTimeout(250);
+
+    const earned = await dayWith(56_000_000, 3);
+    await ep.waitForTimeout(300);
+    const chip = ep.locator('[data-agenda-claim]');
+    check('Üç koşul bir arada: hak o gün geliyor ve gündemde çipi var', earned.claimDay !== null && earned.victory === null && (await chip.count()) === 1, JSON.stringify(earned));
+    await chip.click();
+    await ep.waitForTimeout(300);
+    const open = await card();
+    await ep.screenshot({ path: `${OUT}/claim-open-phone.png` });
+    check('Çip Hedefler panelini açıyor; kart en başta, tam hedefe kalan parayı yazıyor, düğmesi açık',
+      open.phase === 'open' && open.go === true && open.fits && /Tam hedefe [\d.,]+ M ₺ kaldı/.test(open.text), open.text.slice(0, 200));
+
+    await ep.locator('[data-claim-go]').click();
+    const banner = await ep.locator('[data-moment="victory"] .moment-title').textContent({ timeout: 5000 }).catch(() => '');
+    await ep.locator('.gameover.victory h2').waitFor({ timeout: 8000 }).catch(() => {});
+    const declared = await ep.evaluate(() => {
+      const s = window.__capital.getState();
+      return {
+        title: document.querySelector('.gameover.victory h2')?.textContent ?? '',
+        text: document.querySelector('.gameover.victory')?.textContent ?? '',
+        kind: s.victory?.kind ?? null,
+        day: s.victory?.day ?? null,
+        panel: document.querySelector('[data-goal]') !== null,
+      };
+    });
+    await ep.screenshot({ path: `${OUT}/claim-victory-phone.png` });
+    check('İlan bandı ve zafer ekranını "Erken zafer" adıyla açıyor, tam zafere kalanı söylüyor, panel kapanıyor',
+      banner === 'Erken zafer' && declared.title === 'Erken zafer' && declared.kind === 'declared' && /daha kazanırsan tam zafere döner/.test(declared.text) && !declared.panel, JSON.stringify({ banner, ...declared, text: declared.text.slice(0, 160) }));
+    await ep.locator('.gameover.victory .primary').click();
+    await ep.waitForTimeout(250);
+    await openGoals();
+    const after = await card();
+    check('Devam eden oyuncunun zafer basamağı duruyor ve ilan gününü yazıyor; çip ve düğme yok',
+      after.phase === 'declared' && after.text.includes(`${declared.day}. gün`) && after.go === null && (await chip.count()) === 0, after.text);
+    await ep.keyboard.press('Escape');
+    await ep.waitForTimeout(250);
+
+    const full = await dayWith(120_000_000, 3);
+    await ep.locator('.gameover.victory h2').waitFor({ timeout: 8000 }).catch(() => {});
+    const fullTitle = await ep.locator('.gameover.victory h2').textContent().catch(() => '');
+    const career = await ep.evaluate(() => (window.__capital.getState().goals ? JSON.stringify(window.__capital.getState().victory) : ''));
+    check('Tam hedefe varınca erken zafer tam zafere dönüyor ve ekran yeniden geliyor', full.victory === 'tycoon' && fullTitle === 'Şehrin sahibi' && /declaredDay/.test(career), `${fullTitle} · ${career.slice(0, 160)}`);
+    check('Erken zafer akışında konsol temiz', eErrors.length === 0, eErrors.slice(0, 2).join(' | '));
+    await eContext.close();
+  }
+
   section('Rakipler 2.0: husumet, ittifak ve tepkiler');
   {
     const vContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });

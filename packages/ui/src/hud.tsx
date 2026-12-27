@@ -1055,6 +1055,21 @@ export function ActiveEvents(): ReactElement | null {
           </button>
         );
         break;
+      case 'claim':
+        // Zaferi ilan etme hakkı (Tur 137): düğmesi Hedefler panelinin başında.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip work-chip urgency-${item.urgency}`}
+            onClick={() => setView({ selectedTileId: null, ghostDefId: null, openPanel: 'goals' })}
+            title={t('hud.agenda.claimTitle')}
+            data-agenda-claim
+          >
+            <span className="agenda-label">{t('hud.agenda.claim')}</span>
+            {item.label}
+          </button>
+        );
+        break;
       case 'chase':
         // Zaferin tek eksiği birincilik (Tur 118): Borsa önündeki rakibin satırında açılıyor.
         chip = (

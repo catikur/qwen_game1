@@ -1,5 +1,5 @@
 import { getPlayer, sharesOutstanding } from '@capital/core';
-import type { GameState } from '@capital/core';
+import type { GameState, VictoryKind } from '@capital/core';
 
 /**
  * Önemli anlar (Tur 63), arayüzün yanı: hangi an, hangi bina. Saf
@@ -62,7 +62,7 @@ export interface MomentSnapshot {
 
 export type Moment =
   | { kind: 'takeover'; companyId: string; name: string; color: string; buildings: number }
-  | { kind: 'victory'; victory: 'tycoon' | 'monopoly' };
+  | { kind: 'victory'; victory: VictoryKind };
 
 function victoryKey(state: GameState): string | null {
   return state.victory && !state.victory.dismissed ? `${state.victory.kind}:${state.victory.day}` : null;

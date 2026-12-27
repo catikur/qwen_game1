@@ -25,6 +25,30 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.28.0',
+    date: '2026-12-28',
+    notes: {
+      tr: [
+        'Erken zafer: hedefin yarısına varır, en güçlü rakibinin bir buçuk katı değere ulaşırsan ve şirketine süren ortak bir saldırı yoksa zaferi tam hedefi beklemeden ilan edebilirsin.',
+        'Hedefler paneli, hedefin üçte birinden sonra bu üç koşulu tek tek yazıyor: hangisi tamam, hangisi eksik. Hak bir kez gelince sende kalıyor; düğmesi panelin başında, haberi gündemde.',
+        'Erken zafer kariyerine ve rozetlerine geçiyor, yeni bir şehir açtırıyor. İstersen oynamayı sürdür: tam hedefe varınca erken zaferin tam zafere dönüyor.',
+        'Yıldırım rozeti yalnız tam hedefle geliyor. Senaryolarda ve ligde erken ilan yok.',
+      ],
+      en: [
+        'Early victory: once you reach half of the target, are worth one and a half times as much as your strongest rival and no joint attack on your company is under way, you can declare victory without waiting for the full target.',
+        'From a third of the target on, the Goals panel lists these three conditions and shows which are met. Once you earn the right, you keep it; its button is at the top of the panel and the agenda tells you.',
+        'An early victory goes on your career record and badges and lets you open a new city. You can keep playing: reach the full target and it becomes a full victory.',
+        'The Blitz badge still needs the full target. There is no early declaration in scenarios or in the league.',
+      ],
+      de: [
+        'Vorzeitiger Sieg: Hast du die Hälfte des Ziels erreicht, bist anderthalbmal so viel wert wie dein stärkster Rivale und läuft kein gemeinsamer Angriff auf deine Firma, kannst du den Sieg ausrufen, ohne auf das volle Ziel zu warten.',
+        'Ab einem Drittel des Ziels zeigt das Ziele-Fenster diese drei Bedingungen und welche davon erfüllt sind. Das Recht bleibt dir, sobald du es hast; der Knopf steht oben im Fenster, die Tagesordnung sagt Bescheid.',
+        'Ein vorzeitiger Sieg geht in deine Karriere und deine Abzeichen ein und lässt dich eine neue Stadt eröffnen. Du kannst weiterspielen: Erreichst du das volle Ziel, wird daraus ein voller Sieg.',
+        'Das Abzeichen „Blitzsieg“ verlangt weiterhin das volle Ziel. In Szenarien und in der Liga gibt es kein vorzeitiges Ausrufen.',
+      ],
+    },
+  },
+  {
     version: '1.27.0',
     date: '2026-12-27',
     notes: {

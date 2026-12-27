@@ -25,11 +25,15 @@
  *
  * Kaybedilen koşu (baskınla devralınan şirket) zafer günü sayılmıyor:
  * gecikme yalnız iki planın da kazandığı şehirlerden, kayıplar ayrı.
+ *
+ * Erken zafer (Tur 137): her koşu hakkın gününü yazıyor (`claimDay`), ama
+ * yalnız `claim` planları ilan ediyor; öbürleri tam hedefe oynuyor.
  */
 import { BUILDING_BY_ID, MANAGER_RULES } from '@capital/content';
 import type { WorkId } from '@capital/content';
 import { GameEngine, createNewGame, getPlayer } from '../src/index';
 import type { GameState } from '../src/types';
+import { claimStatus } from '../src/systems/claim';
 import { underSiege } from '../src/systems/siege';
 import { siegeOutlook } from '../src/systems/siegeOutlook';
 import { answerSiege, chaseLeader, defendAgainstRaids, dismissManager, followChainAdvice, followTakeoverAdvice, hireManager, investInWorks, menuPicks, menuStrategy, pathStrategy, settleUnits, takeoverStrategy } from './proxy';
@@ -61,6 +65,8 @@ export interface Plan {
   siege?: SiegeAnswer | 'off';
   from?: number;
   to?: number;
+  /** Hak gelince zaferi ilan ediyor (Tur 137). */
+  claim?: true;
   /** Devralma, büyük iş ve müdür bu günden önce yok (Tur 135). */
   toolsFrom?: number;
   /** `from`dan sonra bıraktığı araçlar (Tur 135): her şeyi yapan oyuncunun kıyası. */
@@ -106,6 +112,8 @@ export const PLANS: Array<{ name: string; plan: Plan; against?: Plan }> = [
   { name: 'kuşatmada halka arz', plan: { ...FULL, siege: 'issue' }, against: FULL },
   { name: 'kuşatmada kartın hesabına bakıyor', plan: { ...FULL, siege: 'card' }, against: FULL },
   { name: 'kuşatmaya cevap yok', plan: { ...FULL, siege: 'none' }, against: FULL },
+  { name: 'hak gelince zaferi ilan ediyor', plan: { ...FULL, claim: true }, against: FULL },
+  { name: 'yalnız kuruyor, hak gelince zaferi ilan ediyor', plan: { id: 'build', claim: true } },
   { name: 'sayımın eski perakende vekili', plan: { id: 'shop' } },
 ];
 
@@ -144,6 +152,8 @@ export interface LateRun {
   managerDay: number | null;
   /** Kuşatma (Tur 136): ilan günü, cevapsız kalırsa kaç günde kayıp dendiği, nasıl ve hangi gün bittiği. */
   siege: { day: number; told: number | null; how: 'held' | 'gone' | 'victory' | 'lost' | null; over: number | null } | null;
+  /** Zaferi ilan etme hakkının geldiği gün (Tur 137). */
+  claimDay: number | null;
   samples: Sample[];
 }
 
@@ -151,6 +161,7 @@ const isDining = (defId: string): boolean => BUILDING_BY_ID[defId]?.role === 'ou
 
 export function act(engine: GameEngine, plan: Plan): void {
   const day = engine.getState().time.day;
+  if (plan.claim && claimStatus(engine.getState())?.open) engine.dispatch({ type: 'DECLARE_VICTORY' });
   if (plan.id === 'shop') return pathStrategy(engine, 'retail');
   const away = day >= (plan.from ?? Infinity) && day < (plan.to ?? Infinity);
   const has = (tool: Tool): boolean => (tool === 'build' || day >= (plan.toolsFrom ?? 0)) && !(away && plan.drop?.includes(tool));
@@ -227,7 +238,7 @@ export function play(plan: Plan, seed: number, maxDays = MAX_DAYS): LateRun {
     if (built?.day === state.time.day) builds.push({ day: built.day, defId: built.defId });
     for (const id of Object.keys(state.buildings)) known.add(id);
   }
-  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, takeovers, managerDay, siege, samples };
+  return { plan: plan.id, seed, day: state.time.day, won: Boolean(state.victory) && !state.gameOver, builds, works: (me.works ?? []).map(({ id, startedDay }) => ({ id, day: startedDay })), acquisitions: me.acquisitions ?? 0, takeovers, managerDay, siege, claimDay: state.claimDay ?? null, samples };
 }
 
 /** Koşu başına kaç büyük karar (büyük iş, devralma, müdür, kuşatmaya cevap) koşunun hangi üçte birinde (Tur 135). */

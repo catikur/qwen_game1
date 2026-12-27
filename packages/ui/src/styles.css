@@ -5851,6 +5851,35 @@ button.icon {
   margin: 0;
 }
 
+/* Erken zafer (Tur 137): hakkın kartı ve koşulları. */
+.claim-card {
+  margin-top: 0;
+}
+
+.claim-needs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.claim-needs li {
+  display: grid;
+  grid-template-columns: 1.2em 1fr;
+  gap: 6px;
+}
+
+.claim-needs li[data-met='yes'] > span:first-child {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.claim-needs em {
+  font-style: normal;
+  color: var(--muted);
+}
+
 .chase-chip,
 .bourse-chase {
   border-color: var(--brass);

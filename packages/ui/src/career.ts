@@ -1,7 +1,7 @@
 import { ACHIEVEMENTS } from '@capital/content';
 import type { AchievementDef } from '@capital/content';
 import { achievementStatuses, careerTotals, isRunScoped, runFacts, runKeyOf, runPaths, runValue, victoryCeos } from '@capital/core';
-import type { AchievementStatus, CareerInput, CareerTotals, GameState, RunFacts } from '@capital/core';
+import type { AchievementStatus, CareerInput, CareerTotals, GameState, RunFacts, RunWin } from '@capital/core';
 import { bestStars } from './scenarioBest';
 
 /**
@@ -117,15 +117,20 @@ export function careerRevision(): number {
   return revision;
 }
 
-function winKey(win: { day: number; citySize: string }): string {
-  return `${win.day}:${win.citySize}`;
+/** Erken ilan edilip tam hedefe varan zafer (Tur 137) ilan günüyle tanınıyor: şehir iki kez kazanılmış görünmesin. */
+function winKey(win: RunWin): string {
+  return `${win.declaredDay ?? win.day}:${win.citySize}`;
 }
 
 /** Aynı koşunun iki görünümü: sayaçlar ve değer en yükseğinde, durum en yenisinden. */
 export function mergeRun(previous: CareerRun | undefined, next: RunFacts, nowIso: string): CareerRun {
   if (!previous) return { ...next, firstSeenIso: nowIso, lastSeenIso: nowIso };
   const wins = new Map(previous.wins.map((win) => [winKey(win), win]));
-  for (const win of next.wins) wins.set(winKey(win), win);
+  for (const win of next.wins) {
+    // Tam zafere dönmüş ilan, o günden kalma eski kayıt açılınca geri alınmıyor.
+    if (win.declared && wins.get(winKey(win))?.declaredDay !== undefined) continue;
+    wins.set(winKey(win), win);
+  }
   const counters = { ...next.counters };
   for (const key of Object.keys(counters) as (keyof typeof counters)[]) counters[key] = Math.max(counters[key], previous.counters[key] ?? 0);
   // Yollar zaferlerden bağımsız birleşiyor: aynı gün ve boyutta kazanan iki
@@ -277,7 +282,7 @@ export function observeCareer(state: GameState, nowIso = new Date().toISOString(
   const next: CareerFile = { version: 1, runs, unlocked: { ...file.unlocked }, ...(archived ? { archived } : {}) };
   const opened = unlock(next, achievementStatuses(inputOf(next)), nowIso, facts);
   const outcome = (run: CareerRun | undefined) =>
-    run ? `${run.lost}:${run.wins.length}:${run.cities}:${run.league ?? ''}:${run.scenario?.outcome ?? ''}` : '';
+    run ? `${run.lost}:${run.wins.map((win) => `${win.day}${win.declared ? '?' : ''}`).join()}:${run.cities}:${run.league ?? ''}:${run.scenario?.outcome ?? ''}` : '';
   const eventful = opened.length > 0 || !previous || outcome(previous) !== outcome(merged);
   commit(next, eventful || Date.now() - lastWrite >= WRITE_EVERY_MS);
   return opened;

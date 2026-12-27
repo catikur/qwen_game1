@@ -8171,6 +8171,10 @@ section('Kuşatma: son üçte birin kararı', () => {
    * bırakan şirketi kaybediyor; kalkan kaybettirmiyor ve dayanan
    * kuşatılmayandan geç kalmıyor; kartın hesabına bakan (saldırı sığıyorsa
    * saldırıyor) kalkandan erken kazanıyor; kartın dediği kayıp günü tutuyor.
+   *
+   * Tur 137: zaferi erken ilan etme hakkı yalnız kuşatmayı atlatana geliyor,
+   * hakkı kazanan artık kaybetmiyor ve beklediği günler sayılı: bu koşular
+   * ilan etmeyip tam hedefe oynuyor.
    */
   const run = (siege: LatePlan['siege']) => LATE_SEEDS.map((seed) => playLate({ ...LATE_FULL, siege }, seed));
   const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
@@ -8196,6 +8200,17 @@ section('Kuşatma: son üçte birin kararı', () => {
     `×${shield.toFixed(3)}`,
   );
   expect('Kartın hesabına bakan kaybetmiyor ve kalkandan geç kazanmıyor', runs.card.every((r) => r.won) && card <= 1, `×${card.toFixed(3)}`);
+  const held = [...runs.shield, ...runs.card];
+  expect(
+    'Erken zafer hakkı kuşatmayı atlatana geliyor, atlatamayana gelmiyor',
+    runs.none.every((r) => r.claimDay === null) && held.every((r) => r.claimDay !== null && r.siege?.over != null && r.claimDay >= r.siege.over),
+    held.map((r) => `${r.siege?.over}→${r.claimDay}`).join(' · '),
+  );
+  expect(
+    'Hakkı kazanan sonra kaybetmiyor; ilan en az 20 gün kazandırıyor',
+    held.every((r) => r.won && r.claimDay !== null && r.day - r.claimDay >= 20),
+    held.map((r) => `${r.day - (r.claimDay ?? r.day)} gün`).join(' · '),
+  );
 });
 
 // Paylaşımda toplanan bölümler: ağırdan hafife (MAKİNELERE PAYLAŞIM).

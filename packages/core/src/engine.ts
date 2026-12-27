@@ -5,6 +5,7 @@ import { stepLeadership } from './leadership';
 import type { LeadershipMemory } from './leadership';
 import { companyRanking, formatMoney } from './selectors';
 import { runGoalTick } from './systems/goals';
+import { declareVictory, runClaimTick } from './systems/claim';
 import { isLoggable, leagueActive, runLeagueTick } from './systems/league';
 import { claimLegacy, runScenarioTick, scenarioActive, scenarioScreenPending } from './systems/scenario';
 import { lobby } from './systems/council';
@@ -431,6 +432,9 @@ export class GameEngine {
       case 'ISSUE_SHARES':
         return issueShares(state, playerId, command.count);
 
+      case 'DECLARE_VICTORY':
+        return declareVictory(state);
+
       case 'DISMISS_VICTORY':
         if (!state.victory) return { ok: false, reason: tc('core.engine.noVictory') };
         state.victory.dismissed = true;
@@ -547,6 +551,9 @@ export class GameEngine {
     // En güçlü rakibin kuşatması (Tur 136): o da oynanan şehirde. Hedeften SONRA:
     // zafer günü kuşatma o gün bitsin, rakip son bir alımla şirketi kapmasın.
     runSiegeTick(state);
+    // Zaferi erken ilan etme hakkı (Tur 137), ikisinden de sonra: tam zafer aynı
+    // gün geldiyse gerek yok, kuşatma o gün bittiyse hak da o gün.
+    runClaimTick(state);
     // Holding hedeflerinin son basamağı: üç şehirde zafer (Tur 32).
     checkHoldingComplete(state);
     this.checkOvertaking();

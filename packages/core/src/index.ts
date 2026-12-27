@@ -95,7 +95,7 @@ export {
   TOTAL_SHARES,
 } from './systems/equity';
 export { districtPressure } from './systems/citygrowth';
-export { goalLadder, nextGoal, takeoverTarget, victoryChase, victoryNetWorth, victoryReached } from './systems/goals';
+export { createdValue, goalLadder, nextGoal, takeoverTarget, victoryChase, victoryNetWorth, victoryReached } from './systems/goals';
 export { cityGoodScale, cityTypeOf, referencePrice, rivalRoster } from './systems/cityType';
 export { categoryRevenueRate, interestOf, motionSupport, permitMultiplier } from './systems/council';
 export type { SupportBreakdown } from './systems/council';
@@ -138,6 +138,8 @@ export type { SiegePhase } from './systems/siege';
 export { siegeOutlook } from './systems/siegeOutlook';
 export type { SiegeForecast, SiegeOutlook } from './systems/siegeOutlook';
 export { workDone, worksStatus } from './systems/works';
+export { claimStatus } from './systems/claim';
+export type { ClaimStatus } from './systems/claim';
 export type { WorksStatus } from './systems/works';
 export { worksForecast } from './systems/worksForecast';
 export { managerPreview, managerStatus } from './systems/manager';

@@ -61,6 +61,27 @@ describe('kariyer deposu', () => {
     assert.ok(careerSummary().unlocked.quarter_billion);
   });
 
+  test('erken zaferin tam zafere dönmesi beklemeden diske yazılıyor (Tur 137)', () => {
+    const writes: string[] = [];
+    const holder = globalThis as { window?: unknown };
+    const before = holder.window;
+    holder.window = { localStorage: { getItem: () => null, setItem: (_: string, value: string) => writes.push(value) } };
+    try {
+      const state = game();
+      state.victory = { day: 520, kind: 'declared' } as GameState['victory'];
+      observeCareer(state);
+      const first = writes.length;
+      observeCareer(state);
+      assert.equal(writes.length, first, 'değişmeyen durum yeniden yazılmıyor');
+      state.victory = { day: 560, kind: 'tycoon', declaredDay: 520 } as GameState['victory'];
+      observeCareer(state);
+      assert.equal(writes.length, first + 1);
+      assert.deepEqual(JSON.parse(writes.at(-1)!).runs[0].wins, [{ day: 560, citySize: 'standard', declaredDay: 520 }]);
+    } finally {
+      holder.window = before;
+    }
+  });
+
   test('kariyer rozeti koşuların toplamından', () => {
     const a = game(1);
     a.bubblesCaught = 30;

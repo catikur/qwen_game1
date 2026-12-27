@@ -102,6 +102,19 @@ export const GOALS: GoalDef[] = [
   },
 ];
 
+/**
+ * Zaferi erken ilan etme hakkı (Tur 137). Oran ölçümle: iki kat istenince hak,
+ * tam hedefi en uzun bekleyen oyuncuya (yalnız bina kuran) 12 şehrin 5'inde
+ * geliyordu, bir buçukla 11'inde. İkisinde de hakkı kazanan hiçbir koşu sonra
+ * kaybedilmedi. Kartın metinleri bu iki sayıyı sözle söylüyor.
+ */
+export const CLAIM = {
+  /** Şehirde yaratılan değer, zafer hedefinin bu payında. */
+  at: 0.5,
+  /** Şirket en güçlü rakibin bu kadar katı. */
+  lead: 1.5,
+} as const;
+
 export const GOAL_BY_ID: Record<string, GoalDef> = Object.fromEntries(GOALS.map((g) => [g.id, g]));
 
 // Metin alanları etkin dile bağlı (Tur 23); Türkçe yedek nesnenin kendi metni.

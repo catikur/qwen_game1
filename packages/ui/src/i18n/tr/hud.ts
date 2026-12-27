@@ -194,6 +194,7 @@ export const hud = {
   'hud.career.mode.daily': 'Günün koşusu',
   'hud.career.mode.scenario': 'Senaryo: {title}',
   'hud.career.result.victory': 'Zafer · {day}. gün',
+  'hud.career.result.early': 'Erken zafer · {day}. gün',
   'hud.career.result.victoryNoDay': 'Zafer',
   'hud.career.result.lost': 'Devralındı · {day}. gün',
   'hud.career.result.playing': 'Sürüyor · {day}. gün',

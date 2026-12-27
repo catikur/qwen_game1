@@ -47,7 +47,7 @@ function countRoles(state: GameState, roles: string[]): number {
 }
 
 /** En güçlü rakip; rakip kalmadıysa null. */
-function leaderRival(state: GameState): CompanyState | null {
+export function leaderRival(state: GameState): CompanyState | null {
   let best: CompanyState | null = null;
   for (const company of Object.values(state.companies)) {
     if (company.isPlayer) continue;
@@ -109,9 +109,10 @@ export interface VictoryChase {
   lockedDays: number;
 }
 
-/** Oyuncu zafere mi oynuyor: oyun sürüyor, zafer yok, senaryonun hedefi de başka bir şey değil. */
+/** Oyuncu zafere mi oynuyor: oyun sürüyor, tam zafer yok, senaryonun hedefi de başka bir şey değil. */
 function towardVictory(state: GameState): boolean {
-  if (state.gameOver || state.victory) return false;
+  // Erken ilandan (Tur 137) sonra tam hedef hâlâ açık.
+  if (state.gameOver || (state.victory && state.victory.kind !== 'declared')) return false;
   const run = state.scenario;
   if (!run || run.finishedDay !== undefined) return true;
   const kind = scenarioDefFor(run)?.goal.kind;
@@ -298,6 +299,24 @@ export function nextGoal(state: GameState): GoalStatus | null {
 }
 
 /**
+ * Zaferi bugünün günüyle kaydeder. Zafere hangi yoldan gidildiği (Tur 61) o
+ * günkü defterle donuyor, payları da. Erken ilan edilmiş zafer (Tur 137) tam
+ * hedefte aynı kayıtta dönüyor: şehir bir kez kazanılıyor, yolu ilk zaferinki.
+ */
+export function writeVictory(state: GameState, kind: VictoryKind): void {
+  const declared = state.victory;
+  const path = companyPath(state);
+  state.victory = {
+    day: state.time.day,
+    kind,
+    ...(declared ? { declaredDay: declared.day } : {}),
+    path: declared?.path ?? path.path.id,
+    shares: declared?.shares ?? path.shares,
+    acquisitions: declared?.acquisitions ?? path.acquisitions,
+  };
+}
+
+/**
  * Günlük değerlendirme: yeni tamamlanan basamakları kaydeder, zaferi ilan
  * eder. Zafer oyunu DURAKLATIR ama bitirmez — ekran açılınca oyuncu
  * serbest oyuna devam edebilir.
@@ -322,21 +341,12 @@ export function runGoalTick(state: GameState): void {
     );
   }
 
-  if (!state.victory) {
+  if (!state.victory || state.victory.kind === 'declared') {
     const kind = victoryReached(state);
     if (kind) {
-      const deferred = victoryDeferred(state);
-      // Zafere hangi yoldan gidildi (Tur 61): o günkü defterle donuyor, payları da.
-      const path = companyPath(state);
-      state.victory = {
-        day: state.time.day,
-        kind,
-        path: path.path.id,
-        shares: path.shares,
-        acquisitions: path.acquisitions,
-        ...(deferred ? { dismissed: true } : {}),
-      };
-      if (!deferred) state.time.speed = 0;
+      writeVictory(state, kind);
+      if (victoryDeferred(state)) state.victory!.dismissed = true;
+      else state.time.speed = 0;
       pushNews(
         state,
         'good',

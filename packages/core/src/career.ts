@@ -27,6 +27,10 @@ export interface RunWin {
   citySize: CitySizeId;
   /** Zafere giden yol (Tur 61); eski koşularda yok. */
   path?: PathId;
+  /** Tam hedeften önce ilan edildi (Tur 137). */
+  declared?: true;
+  /** İlan edilip sonra tam hedefe varılan zaferin ilan günü (Tur 137). */
+  declaredDay?: number;
 }
 
 /** Bir koşunun kariyere giden özeti; holding'in bütün şehirleri tek koşu. */
@@ -95,7 +99,16 @@ export function runFacts(state: GameState): RunFacts {
   // Kapatılan şehirlerin zafer yolları da holding'de (Codex #91).
   const paths = new Set<PathId>(state.holding?.closedPaths ?? []);
   for (const city of cities) {
-    if (city.victory) wins.push({ day: city.victory.day, citySize: city.citySize ?? 'standard', ...(city.victory.path ? { path: city.victory.path } : {}) });
+    if (city.victory) {
+      const { day, kind, path, declaredDay } = city.victory;
+      wins.push({
+        day,
+        citySize: city.citySize ?? 'standard',
+        ...(path ? { path } : {}),
+        ...(kind === 'declared' ? { declared: true as const } : {}),
+        ...(declaredDay !== undefined ? { declaredDay } : {}),
+      });
+    }
     if (city.victory?.path) paths.add(city.victory.path);
     tally = addTally(tally, cityTally(city));
     peak = Math.max(peak, city.feats?.peakWorth ?? 0);
@@ -171,7 +184,8 @@ function victoriesIn(def: AchievementDef, run: RunFacts): number {
   if (filter.minDifficulty && DIFFICULTY_RANK[run.difficulty] < DIFFICULTY_RANK[filter.minDifficulty]) return 0;
   if (filter.minModifiers && (run.modifiers?.length ?? 0) < filter.minModifiers) return 0;
   const matching = run.wins.filter(
-    (win) => (filter.maxDay === undefined || win.day < filter.maxDay) && (filter.citySize === undefined || win.citySize === filter.citySize),
+    // Günü sayan rozet tam hedef istiyor: erken ilan (Tur 137) onu kısaltmasın.
+    (win) => (filter.maxDay === undefined || (!win.declared && win.day < filter.maxDay)) && (filter.citySize === undefined || win.citySize === filter.citySize),
   ).length;
   // Kapatılan şehrin zaferinin günü ve boyutu bilinmiyor: yalnız süzgeçsiz zafere sayılıyor.
   return matching + (filter.maxDay === undefined && filter.citySize === undefined ? run.closedWins : 0);

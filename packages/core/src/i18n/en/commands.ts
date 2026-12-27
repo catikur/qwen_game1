@@ -106,6 +106,8 @@ export const commands: Record<keyof typeof trCommands, string> = {
   'core.holding.remoteLostBody': '{city} no longer pays into the holding treasury. The holding and your other cities stand.',
   'core.holding.remoteVictoryTitle': '{city} reached victory',
   'core.holding.remoteVictoryBody': 'Managed remotely, {city} reached its target with the value created there.',
+  'core.holding.remoteClaimTitle': '{city}: you can declare victory',
+  'core.holding.remoteClaimBody': 'You are far ahead in {city}. Switch to the city and declare victory today, or wait for the full target.',
   'core.holding.leagueNoSwitch': "You can't switch cities during a league run.",
   'core.holding.noSuchCity': "That city doesn't exist.",
   'core.holding.noHolding': 'No holding yet: reach victory in a city first, then open a new one.',
@@ -157,6 +159,7 @@ export const commands: Record<keyof typeof trCommands, string> = {
   // agenda.ts — agenda labels
   'core.agenda.raid': '{name} holds {percent}% of your shares',
   'core.agenda.chase': '{name} is {gap} ahead',
+  'core.agenda.claim': 'You can declare it',
   'core.agenda.unit': '{name}: what now?',
   'core.agenda.target': '{name} · {cost}',
   'core.agenda.work': 'Pick one of {count}',
