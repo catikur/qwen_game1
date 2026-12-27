@@ -2703,7 +2703,7 @@ async function finish(browser, consoleErrors) {
   check('İkinci dokunuşta şirkete katılıyor: birim yok, alış indirimi var', !merged.unit && merged.marked === 0 && merged.discount > 0 && merged.discount <= 0.09, JSON.stringify(merged));
 
   // Büyük yatırım (Tur 133): hak açılıp para yetince kart kendiliğinden geliyor, öbür kartları bekliyor.
-  const cashBefore = await page.evaluate(() => {
+  const cashBeforeWorks = await page.evaluate(() => {
     const c = window.__capital;
     const s = c.getState();
     const me = s.companies[s.playerCompanyId];
@@ -2769,7 +2769,7 @@ async function finish(browser, consoleErrors) {
   await page.evaluate((cash) => {
     const s = window.__capital.getState();
     s.companies[s.playerCompanyId].cash = cash;
-  }, cashBefore);
+  }, cashBeforeWorks);
   await page.waitForTimeout(200);
   await page.evaluate(() => {
     delete window.__capital.getState().card;

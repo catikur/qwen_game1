@@ -163,6 +163,23 @@ describe('üç iş, iki hak (Tur 133)', () => {
     assert.equal(worksStatus(w.state).open, false);
   });
 
+  test('bekleyen şehir de hak kazanıyor; oyuncu dönmeden değeri düşse de hak duruyor', () => {
+    const w = world();
+    w.state.victory = { day: w.state.time.day, kind: 'tycoon', dismissed: true };
+    w.me.cash = 9_000_000;
+    assert.ok(w.engine.dispatch({ type: 'OPEN_CITY', citySize: 'standard', capital: 8_000_000 }).ok);
+    const waiting = w.engine.getState().holding!.dormant[0]!.state;
+    const away = waiting.companies[waiting.playerCompanyId]!;
+    assert.equal(away.workRights, undefined);
+    away.cash += 0.12 * victoryNetWorth(waiting);
+    w.engine.runDay();
+    assert.equal(away.workRights, 1);
+    away.cash = 0;
+    w.engine.runDay();
+    assert.ok(w.engine.dispatch({ type: 'SWITCH_CITY', index: 0 }).ok);
+    assert.equal(worksStatus(w.engine.getState()).open, true);
+  });
+
   test('senaryo sürerken büyük iş yok: dersin süresi ve parası kendi kuralında', () => {
     const engine = new GameEngine(createScenarioGame('clinics', { companyName: 'Klinik AŞ' }));
     const state = engine.getState();
