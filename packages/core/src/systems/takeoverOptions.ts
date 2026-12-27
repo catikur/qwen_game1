@@ -26,7 +26,8 @@ export interface TakeoverOptions {
  *
  * Her etkiye ayrı bir formül yazmak yerine (`indirect.ts`teki gibi) şehrin
  * iki kopyasında yarın oynanıyor, birinde şirket satılmış. Fark, satınca
- * yarın eksilen kâr. Rakipler hamle yapmıyor.
+ * yarın eksilen kâr; satışın kapattığı kredilerin faizi de içinde, o yüzden
+ * binaların değil şirketin defterinden. Rakipler hamle yapmıyor.
  */
 function dayAfter(state: GameState, soldUnit?: string): { profit: number; shopCogs: number } {
   const copy = structuredClone(state);
@@ -36,30 +37,32 @@ function dayAfter(state: GameState, soldUnit?: string): { profit: number; shopCo
   resetDailyLedgers(copy);
   runProductionTick(copy);
   runMarketTick(copy);
-  let profit = 0;
   let shopCogs = 0;
   for (const { companyId, defId, last } of Object.values(copy.buildings)) {
-    if (companyId !== copy.playerCompanyId) continue;
-    profit += last.profit;
     // Alış indirimi yalnız rafta: mağazanın sattığı malda.
-    if (BUILDING_BY_ID[defId]?.role === 'outlet') shopCogs += last.cogs;
+    if (companyId === copy.playerCompanyId && BUILDING_BY_ID[defId]?.role === 'outlet') shopCogs += last.cogs;
   }
-  return { profit, shopCogs };
+  return { profit: copy.companies[copy.playerCompanyId]!.today.profit, shopCogs };
 }
 
 /**
- * İki kopya bir oyun gününden pahalı ve arayüz her karede soruyor: gün, bina
- * sayısı ya da indirim değişene kadar bellekte. Satılmamış hâl bütün birimlere ortak.
+ * İki kopya bir oyun gününden pahalı ve arayüz her karede soruyor: gün bitene
+ * ya da oyuncu bir komut verene kadar bellekte. Satılmamış hâl bütün birimlere ortak.
  */
-let memo: { state: GameState; stamp: string; whole: { profit: number; shopCogs: number }; without: Map<string, number> } | null = null;
+let memo: { state: GameState; day: number; whole: { profit: number; shopCogs: number }; without: Map<string, number> } | null = null;
+
+/** Komut fiyatı, rafı, kirayı ya da krediyi değiştirmiş olabilir (Codex #169). */
+export function forgetTakeoverOptions(): void {
+  memo = null;
+}
 
 export function takeoverOptions(state: GameState, unitId: string): TakeoverOptions | null {
   const terms = takeoverTerms(state, unitId);
   if (!terms) return null;
   const player = state.companies[state.playerCompanyId]!;
   const before = player.purchaseDiscount ?? 0;
-  const stamp = [state.time.day, Object.keys(state.buildings).length, before].join('|');
-  if (memo?.state !== state || memo.stamp !== stamp) memo = { state, stamp, whole: dayAfter(state), without: new Map() };
+  const { day } = state.time;
+  if (memo?.state !== state || memo.day !== day) memo = { state, day, whole: dayAfter(state), without: new Map() };
   const { whole, without } = memo;
   if (!without.has(unitId)) without.set(unitId, dayAfter(state, unitId).profit);
   const profit = whole.profit - without.get(unitId)!;

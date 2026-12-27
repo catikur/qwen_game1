@@ -15090,14 +15090,17 @@ sayısını doğru söylüyor.
   üretmek o kadar kazandırmıyor. Zincir kartının maliyeti ve marjı da indirimli artık. İndirim
   yalnız rafın pazardan aldığında: fabrikaya giden hammadde tam fiyattan alınıyor, onu üretmenin
   tahmini aynı kalıyor (Codex, #169).
-- *Kartın kârı öbür binalara etkisini bilmiyordu* (Codex, #169, iki bulgu). Kart şirketin kendi
+- *Kartın kârı öbür binalara etkisini bilmiyordu* (Codex, #169, dört bulgu). Kart şirketin kendi
   defterini topluyordu. Oysa mağazaları seninkilerin müşterisini alıyor, otelleri odalarını boş
   bırakıyor, fabrikası deftere yazılmayan mal veriyor. 50 binalık Nova Holding'e kart günde
   43 B ₺ diyordu, satınca kaybedilen 16 B ₺ idi. Her etkiye ayrı formül yerine kart artık satışı
   şehrin bir kopyasında yarın için oynuyor ve farkı söylüyor. 12 şehirde 32 devralmanın 128
   ölçümünde 126'sı ertesi günün gerçeğinden %5'ten az saptı, ortanca sapma %0,1'in altında. Tek
   büyük sapma (%75) ekonomik dönemin değiştiği günde. Üç gün oynamak 12 şehirde tek bir kararı
-  değiştirmedi. "Öbür binaların az harcar" satırı kalktı: kâr onu içeriyor.
+  değiştirmedi. "Öbür binaların az harcar" satırı kalktı: kâr onu içeriyor. Fark binaların değil
+  şirketin günlük kârından: satışın kapattığı kredinin faizi de içinde, "kaç günlük kârı" kasaya
+  kalan parayla. Hesap gün bitene ya da oyuncu bir komut verene kadar bellekte; önce
+  fiyat, raf ve kira komutları onu yenilemiyordu.
 - *"Malını %0 ucuzlatıyor"* denebiliyordu; indirim tavandaysa kart ve haber bunu söylüyor.
 - *"Karar ver" başka bir kartın arkasında kalıyordu.* İstenen kart öne geçiyor.
 - Yönetim yükü satınca aynı gün hafifliyor; ertesi günü beklemiyor.
@@ -15105,7 +15108,7 @@ sayısını doğru söylüyor.
 **Bilerek bırakılanlar.** Önerilen rakip günden güne değişebiliyor. Hiç binası olmayan oyuncu
 katınca tam indirimi alıyor. Kart, karar kartı gibi, klavye odağını üstüne çekmiyor.
 
-**Doğrulama.** Birim testleri 1928/1928, 41'i yeni; tip denetimi temiz; denge testinin tamamı
+**Doğrulama.** Birim testleri 1931/1931, 44'ü yeni; tip denetimi temiz; denge testinin tamamı
 geçiyor. Tarayıcı testi devralmanın bütün akışını oynuyor: çip, kart, "Sonra", kararı
 değiştirme, çift dokunuş, katma. Lig izi `81f07f6815d9cb0a`: birleşince lig sunucusu
 dağıtılmalı. Kayıt şeması aynı.

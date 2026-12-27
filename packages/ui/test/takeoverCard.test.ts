@@ -65,6 +65,11 @@ describe('devralınan şirketin kartı (Tur 132)', () => {
     assert.match(poor.sell!, /350.*kredi/s);
   });
 
+  test('kredi kapatan satış kasaya kalan parayı günlük kârla karşılaştırıyor (kâr da faizden sonra)', () => {
+    const owing = draw({ ...OPTIONS, keep: { profit: 20_000 }, sell: { cash: 1_000_000, loans: 500_000 } });
+    assert.match(owing.sell!, /≈50 günlük kârı/);
+  });
+
   test('sıradaki soru: oyuncunun istediği, yoksa karar bekleyenlerin küçültülmemiş ilki', () => {
     const unit = (id: string, decided = false): TakeoverUnit => ({ id, name: id, color: '#123456', day: 10, decided, buildings: 3 });
     const units = [unit('a', true), unit('b'), unit('c')];

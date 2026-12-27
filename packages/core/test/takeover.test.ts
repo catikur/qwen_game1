@@ -13,7 +13,7 @@ import { headquarters } from '../src/headquarters';
 import { isLoggable } from '../src/systems/league';
 import { overheadRate } from '../src/systems/economy';
 import { estimateInvestment } from '../src/systems/market';
-import { purchaseMultiplier, takeoverUnits } from '../src/systems/takeover';
+import { purchaseMultiplier, takeoverTerms, takeoverUnits } from '../src/systems/takeover';
 import { takeoverOptions } from '../src/systems/takeoverOptions';
 import { createNewGame } from '../src/worldgen';
 import type { BuildingInstance, CompanyState, GameState } from '../src/types';
@@ -383,25 +383,40 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
         return target;
       },
     };
-    for (const [name, build] of Object.entries(cases)) {
+    /** Birimin arsaları kredide rehinli: satış krediyi de kapatıyor, faizi duruyor. */
+    const pledge = (w: World, unitId: string): void => {
+      const balance = takeoverTerms(w.state, unitId)!.sell.cash / 2;
+      const collateral = Object.values(w.state.buildings).filter((building) => building.unit === unitId).map((building) => building.tileId);
+      const credit = (w.me.credit ??= { loans: [], rating: 'A', overdraftDays: 0 });
+      credit.loans.push({ id: 'rehin', kind: 'secured', principal: balance, balance, rate: 0.3, termDays: 720, startDay: w.state.time.day, payment: balance / 500, collateral });
+      w.me.debt += balance;
+    };
+    /** Kartın gerçekten sapabileceği pay; defterin toplamı bunun dışında. */
+    const share = 0.02;
+    const plans: Array<[string, (w: World) => CompanyState, ((w: World, unitId: string) => void)?]> = [
+      ...Object.entries(cases),
+      ['arsaları oyuncunun kredisinde rehinli', (w) => rival(w.state), pledge],
+    ];
+    for (const [name, build, after] of plans) {
       test(name, () => {
         const w = world(7, 150);
         const target = build(w);
         w.engine.runDay();
         const { id } = take(w, target);
+        after?.(w, id);
         for (const when of ['devralındığı gün', 'ertesi gün']) {
           const told = takeoverOptions(w.state, id)!.keep.profit;
           const total = (choice: 'keep' | 'sell'): number => {
             const engine = new GameEngine(structuredClone(w.state));
             assert.ok(engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice }).ok);
             engine.runDay();
-            return owned(engine.getState(), w.me.id).reduce((sum, b) => sum + b.last.profit, 0);
+            return engine.getState().companies[w.me.id]!.today.profit;
           };
           const real = total('keep') - total('sell');
           const booked = owned(w.state, w.me.id).reduce((sum, b) => sum + (b.unit === id ? b.last.profit : 0), 0);
           const label = `${when}: gerçek ${real.toFixed(0)}, kart ${told.toFixed(0)}, defter ${booked.toFixed(0)}`;
-          if (when === 'ertesi gün') assert.ok(Math.abs(booked - real) > Math.abs(real) * 0.05, `test anlamlı · ${label}`);
-          assert.ok(Math.abs(told - real) < Math.abs(real) * 0.02, label);
+          if (when === 'ertesi gün') assert.ok(Math.abs(booked - real) > Math.abs(real) * share, `test anlamlı · ${label}`);
+          assert.ok(Math.abs(told - real) < Math.abs(real) * share, label);
           w.engine.runDay();
         }
       });
@@ -420,6 +435,19 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     assert.equal(takeoverOptions(w.state, id)!.merge.affordable, false);
     w.engine.runDay();
     assert.notEqual(takeoverOptions(w.state, id)!.keep.profit, first.keep.profit);
+  });
+
+  test('tahmin duraklatılmışken verilen komutu da görüyor', () => {
+    const w = world(7, 150);
+    const { id } = take(w, rival(w.state));
+    const before = takeoverOptions(w.state, id)!.keep.profit;
+    for (const building of owned(w.state, w.me.id)) {
+      if (building.unit !== id || BUILDING_BY_ID[building.defId]!.role !== 'outlet') continue;
+      assert.ok(w.engine.dispatch({ type: 'SET_PRICE_MULTIPLIER', buildingId: building.id, multiplier: 0.6 }).ok);
+    }
+    const after = takeoverOptions(w.state, id)!.keep.profit;
+    assert.ok(near(after, takeoverOptions(structuredClone(w.state), id)!.keep.profit), `kart ${after.toFixed(0)}, yeni hesap`);
+    assert.ok(Math.abs(after - before) > Math.abs(before) * 0.05, `test anlamlı: ${before.toFixed(0)} → ${after.toFixed(0)}`);
   });
 });
 
