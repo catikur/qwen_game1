@@ -21,6 +21,7 @@ import { ghostValueAt, useGhost } from './LeaguePanel';
 import { useCollapsible } from './collapse';
 import { reopenDecisionCard } from './DecisionCard';
 import { askTakeover } from './TakeoverCard';
+import { askWorks } from './WorksCard';
 import { useGame, useGameState } from './useGame';
 import type { ViewState } from './useGame';
 import { t } from './i18n';
@@ -1075,6 +1076,29 @@ export function ActiveEvents(): ReactElement | null {
           >
             <span className="agenda-label">{t('hud.agenda.unit')}</span>
             {item.label}
+          </button>
+        );
+        break;
+      case 'work':
+        // Büyük yatırımın hakkı (Tur 133): kartı açıyor; para yetmiyorsa ne kadarı hazır.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip work-chip urgency-${item.urgency}`}
+            onClick={() => {
+              setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+              askWorks(state);
+            }}
+            title={t('hud.agenda.workTitle')}
+            data-agenda-work
+          >
+            <span className="agenda-label">{t('hud.agenda.work')}</span>
+            {item.label}
+            {item.progress !== undefined && (
+              <span className="goal-chip-bar" aria-hidden="true">
+                <span style={{ width: `${Math.round(item.progress * 100)}%` }} />
+              </span>
+            )}
           </button>
         );
         break;
