@@ -39,7 +39,7 @@ Bedelli (10M'da 1,5M, 25M'da 3M, 30 gün inşaat, bedelin %65'i deftere), tabana
 
 - Kartın tahmini `systems/worksForecast.ts` → `worksForecast(state)`; `worksOptions` adı kalmadı. Formül ölçümle düzeldi: inşaat şirketinin kazancı şirketle birlikte büyüyor, mağaza yenilemeninki eriyor.
 - Katılan rakibin binası `BuildingInstance.acquired` taşıyor: oyuncunun kurma hızına sayılmıyor.
-- Senaryolarda büyük iş yok: kasaları, süreleri ve dersleri kendi hedeflerine ayarlı.
+- Senaryo sürerken büyük iş yok, bitince var: kasaları, süreleri ve dersleri kendi hedeflerine ayarlı.
 
 ## Review Focus
 

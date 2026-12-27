@@ -26,11 +26,11 @@ import './i18n/playTr';
 interface Desk {
   /** Küçültülmüş sorular. */
   closed: ReadonlySet<string>;
-  /** Oyuncu çipten ya da şirket panelinden açtı: para yetmese de göster. */
-  asked: boolean;
+  /** Oyuncunun çipten ya da şirket panelinden açtığı soru: para yetmese de göster. */
+  asked: string | null;
 }
 
-let desk: Desk = { closed: new Set(), asked: false };
+let desk: Desk = { closed: new Set(), asked: null };
 const listeners = new Set<() => void>();
 
 function setDesk(next: Desk): void {
@@ -38,11 +38,16 @@ function setDesk(next: Desk): void {
   for (const listener of listeners) listener();
 }
 
+/** Sorunun anahtarı, oyun kimliğiyle: başka bir kayıtta aynı hak yeniden sorulsun. */
+function keyOf(state: GameState): string {
+  return `${state.meta.seed}:${state.meta.createdAtIso}:${worksStatus(state).works.length}`;
+}
+
 /** Kartı aç (gündem çipi, şirket paneli); masada başka kart varsa o çipine iniyor. */
 export function askWorks(state: GameState): void {
   minimizeDecisionCard(state);
   minimizeTakeoverCard(state);
-  setDesk({ ...desk, asked: true });
+  setDesk({ ...desk, asked: keyOf(state) });
 }
 
 function subscribe(listener: () => void): () => void {
@@ -118,9 +123,8 @@ export function WorksCard(): ReactElement | null {
   const decision = useDecisionCardOpen();
   const takeover = useTakeoverCardOpen();
   const { open, cost, affordable, works } = worksStatus(state);
-  // Oyun kimliği anahtarda: başka bir kayıtta aynı hak yeniden sorulsun.
-  const key = `${state.meta.seed}:${state.meta.createdAtIso}:${works.length}`;
-  const hidden = !open || decision || takeover || deskBusy(view) || (!asked && (!affordable || closed.has(key)));
+  const key = keyOf(state);
+  const hidden = !open || decision || takeover || deskBusy(view) || (asked !== key && (!affordable || closed.has(key)));
   // Kart çekilince yarım kalan onay da düşüyor.
   useEffect(() => {
     if (hidden) setArmed(null);
@@ -128,9 +132,10 @@ export function WorksCard(): ReactElement | null {
   if (hidden || cost === null) return null;
 
   const { builds, options } = worksForecast(state);
+  const both = (state.companies[state.playerCompanyId]?.workRights ?? 0) > 1;
   const later = (): void => {
     setArmed(null);
-    setDesk({ closed: new Set([...closed, key]), asked: false });
+    setDesk({ closed: new Set([...closed, key]), asked: null });
   };
   const choose = (choice: WorkId): void => {
     const now = performance.now();
@@ -138,7 +143,7 @@ export function WorksCard(): ReactElement | null {
     if (tap === 'arm') setArmed({ key, choice, at: now });
     if (tap !== 'go') return;
     setArmed(null);
-    if (run({ type: 'START_WORK', workId: choice })) setDesk({ closed, asked: false });
+    if (run({ type: 'START_WORK', workId: choice })) setDesk({ closed, asked: null });
   };
 
   return (
@@ -153,7 +158,8 @@ export function WorksCard(): ReactElement | null {
         </button>
       </header>
       <p className="card-body">
-        {t(works.length === 0 ? 'hud.works.bodyFirst' : 'hud.works.bodyLast')} {t('hud.works.pace', { builds, days: WORKS_RULES.paceDays })}
+        {t(works.length > 0 ? 'hud.works.bodyLast' : both ? 'hud.works.bodyBoth' : 'hud.works.bodyFirst')}{' '}
+        {t('hud.works.pace', { builds, days: WORKS_RULES.paceDays })}
       </p>
       <WorkChoices options={options} cost={cost} affordable={affordable} armed={armed?.key === key ? armed.choice : null} onChoose={choose} />
     </section>
@@ -183,7 +189,7 @@ export function WorkList({ works, day }: { works: readonly CompanyWork[]; day: n
   );
 }
 
-/** Şirket panelinin bölümü: yapılanlar ve sıradaki hak. Senaryoda büyük iş yok. */
+/** Şirket panelinin bölümü: yapılanlar ve sıradaki hak. Senaryo sürerken büyük iş yok. */
 export function WorksSection(): ReactElement | null {
   const state = useGameState();
   const { setView } = useGame();

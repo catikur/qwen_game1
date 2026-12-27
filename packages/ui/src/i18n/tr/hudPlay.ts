@@ -254,6 +254,7 @@ export const hudPlay = {
   'hud.works.titleFirst': 'İlk büyük işin ne olsun?',
   'hud.works.titleLast': 'İkinci ve son büyük işin ne olsun?',
   'hud.works.bodyFirst': 'Bu şehirde üç işten ikisini yapabilirsin; ikincisi şirketin daha da büyüyünce.',
+  'hud.works.bodyBoth': 'Bu şehirde üç işten ikisini yapabilirsin; ikisinin de hakkı açık.',
   'hud.works.bodyLast': 'Birini seçince öbüründen bu şehirde vazgeçiyorsun.',
   'hud.works.pace': 'Getiriler son {days} gündeki hızınla ({builds} bina) hesaplandı, bedel düşülmedi.',
   'hud.works.horizon': '{days} günde ≈{amount}',

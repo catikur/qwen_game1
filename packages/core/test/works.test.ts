@@ -163,13 +163,19 @@ describe('üç iş, iki hak (Tur 133)', () => {
     assert.equal(worksStatus(w.state).open, false);
   });
 
-  test('senaryoda büyük iş yok: dersin süresi ve parası kendi kuralında', () => {
-    const engine = new GameEngine(createScenarioGame('rescue', { companyName: 'Kurtarma AŞ' }));
+  test('senaryo sürerken büyük iş yok: dersin süresi ve parası kendi kuralında', () => {
+    const engine = new GameEngine(createScenarioGame('clinics', { companyName: 'Klinik AŞ' }));
     const state = engine.getState();
     const w = { engine, state, me: state.companies[state.playerCompanyId]! };
     grow(w, 0.5);
+    assert.equal(state.scenario!.finishedDay, undefined, 'para bu senaryoyu bitirmiyor');
     assert.deepEqual([worksStatus(state).open, worksStatus(state).nextAt, w.me.workRights], [false, null, undefined]);
     assert.equal(start(w, 'tower').ok, false);
+    // Biten senaryonun şehri serbest oyun: hak orada da açılıyor.
+    state.scenario!.finishedDay = state.time.day;
+    engine.runDay();
+    assert.equal(worksStatus(state).open, true);
+    assert.equal(start(w, 'tower').ok, true);
   });
 
   test('oyun bitince iş yapılmıyor', () => {

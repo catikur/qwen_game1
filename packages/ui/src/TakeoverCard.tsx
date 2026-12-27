@@ -148,9 +148,10 @@ function useTakeoverDesk(): { unit: TakeoverUnit; key: string } | null {
   return unit && { unit, key: keyOf(unit) };
 }
 
-/** Kart ekranda mı: büyük yatırımın kartı (Tur 133) onu bekliyor. */
+/** Kart ekranda mı ya da bandı mı bitiyor: büyük yatırımın kartı (Tur 133) ikisini de bekliyor. */
 export function useTakeoverCardOpen(): boolean {
-  return useTakeoverDesk() !== null;
+  const banner = useTakeoverBanner();
+  return useTakeoverDesk() !== null || banner;
 }
 
 /** Bekleyen devralma sorularını çiplerine indir: oyuncu büyük yatırımın kartını açtı. */

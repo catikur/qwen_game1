@@ -253,6 +253,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.works.titleFirst': 'Was wird dein erstes Großprojekt?',
   'hud.works.titleLast': 'Was wird dein zweites und letztes Großprojekt?',
   'hud.works.bodyFirst': 'In dieser Stadt schaffst du zwei von drei; das zweite kommt, wenn dein Unternehmen weiter gewachsen ist.',
+  'hud.works.bodyBoth': 'In dieser Stadt schaffst du zwei von drei, und beide stehen dir jetzt offen.',
   'hud.works.bodyLast': 'Wählst du eins, verzichtest du in dieser Stadt auf das andere.',
   'hud.works.pace': 'Die Erträge rechnen mit deinem Tempo der letzten {days|# Tag|# Tage} ({builds|# Gebäude|# Gebäude}), ohne die Kosten.',
   'hud.works.horizon': '≈{amount} in {days|# Tag|# Tagen}',

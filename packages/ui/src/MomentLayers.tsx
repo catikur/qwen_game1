@@ -232,7 +232,7 @@ let takeoverBanner = false;
 const bannerListeners = new Set<() => void>();
 const readTakeoverBanner = (): boolean => takeoverBanner;
 
-function setTakeoverBanner(open: boolean): void {
+export function setTakeoverBanner(open: boolean): void {
   if (takeoverBanner === open) return;
   takeoverBanner = open;
   for (const listener of bannerListeners) listener();

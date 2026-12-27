@@ -253,6 +253,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.company.stat.netWorth': 'Company value',
   'panels.company.stat.dailyProfit': 'Daily profit',
   'panels.company.stat.overhead': 'Overhead',
+  'panels.company.stat.overheadGone': 'The Headquarters Tower removed the overhead in this city.',
   'panels.company.stat.overheadTitle': 'Past 30 buildings, each building adds 0.4% to upkeep and wages (up to 60%). A big company is expensive to run. Buildings of companies you took over count too.',
   'panels.company.stat.discount': 'Bulk buying discount',
   'panels.company.stat.discountTitle': 'The takeovers you merged in made goods cheaper for good in all your shops in this city (9% at most).',

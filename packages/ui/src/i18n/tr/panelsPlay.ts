@@ -254,6 +254,7 @@ export const panelsPlay = {
   'panels.company.stat.netWorth': 'Şirket değeri',
   'panels.company.stat.dailyProfit': 'Günlük kâr',
   'panels.company.stat.overhead': 'Yönetim yükü',
+  'panels.company.stat.overheadGone': 'Genel Merkez Kulesi bu şehirde yönetim yükünü kaldırdı.',
   'panels.company.stat.overheadTitle': '30 binadan sonra her bina bakım ve ücreti %0,4 artırıyor (en çok %60). Büyük şirket pahalı yönetilir. Devraldığın şirketlerin binaları da sayılıyor.',
   'panels.company.stat.discount': 'Toplu alım indirimi',
   'panels.company.stat.discountTitle': 'Şirketine kattığın devralmalar bu şehirdeki bütün mağazalarında malı kalıcı olarak ucuzlattı (en çok %9).',

@@ -7,6 +7,7 @@ import { pushNews } from '../news';
 import type { CommandResult, CompanyState, CompanyWork, GameState } from '../types';
 import { BUILDING_BOOK_RATIO } from './city';
 import { createdValue, victoryNetWorth } from './goals';
+import { scenarioActive } from './scenario';
 
 /**
  * Büyük yatırım (Tur 133): büyüyen şirket üç büyük işten ikisini yapıyor.
@@ -15,8 +16,8 @@ import { createdValue, victoryNetWorth } from './goals';
  * (`investmentCost`) ve mağaza kapasitesi (`outletCapacity`). Üçünün sorduğu
  * tek soru `workDone`: iş bitti mi. İnşaat sürerken hiçbiri değişmiyor.
  *
- * Yalnız oyuncu, yalnız serbest oyun: senaryonun dersi ve süresi kendi
- * kurallarıyla ölçüldü.
+ * Yalnız oyuncu. Senaryo sürerken yok: onun dersi ve süresi kendi kurallarıyla
+ * ölçüldü; bitince şehir serbest oyuna dönüyor ve hak orada da açılıyor.
  */
 
 /** Bu şirketin işi bitti mi? Etki bittiği gün başlıyor. */
@@ -54,7 +55,7 @@ export function worksStatus(state: GameState): WorksStatus {
   const player = state.companies[state.playerCompanyId];
   const works = player?.works ?? [];
   const right = WORKS_RULES.rights[works.length];
-  if (!player || !right || state.scenario || state.gameOver) {
+  if (!player || !right || scenarioActive(state) || state.gameOver) {
     return { open: false, cost: null, nextAt: null, affordable: false, left: [], works };
   }
   const left = WORKS.map((work) => work.id).filter((id) => !works.some((work) => work.id === id));
@@ -72,7 +73,7 @@ export function worksStatus(state: GameState): WorksStatus {
  */
 export function runWorkRightsTick(state: GameState): void {
   const player = state.companies[state.playerCompanyId];
-  if (!player || state.scenario) return;
+  if (!player || scenarioActive(state)) return;
   const value = createdValue(state) / victoryNetWorth(state);
   let rights = player.workRights ?? 0;
   while (rights < WORKS_RULES.rights.length && value >= WORKS_RULES.rights[rights]!.at) rights++;

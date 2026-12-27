@@ -253,6 +253,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.company.stat.netWorth': 'Unternehmenswert',
   'panels.company.stat.dailyProfit': 'Tagesgewinn',
   'panels.company.stat.overhead': 'Gemeinkosten',
+  'panels.company.stat.overheadGone': 'Die Firmenzentrale hat die Gemeinkosten in dieser Stadt beseitigt.',
   'panels.company.stat.overheadTitle': 'Ab 30 Gebäuden erhöht jedes weitere Gebäude Unterhalt und Löhne um 0,4\u00a0% (bis zu 60\u00a0%). Ein großes Unternehmen ist teuer im Betrieb. Gebäude übernommener Unternehmen zählen mit.',
   'panels.company.stat.discount': 'Mengenrabatt',
   'panels.company.stat.discountTitle': 'Die eingegliederten Übernahmen haben die Waren in allen deinen Läden dieser Stadt dauerhaft billiger gemacht (höchstens 9\u00a0%).',

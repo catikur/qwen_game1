@@ -253,6 +253,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.works.titleFirst': 'What is your first major project?',
   'hud.works.titleLast': 'What is your second and last major project?',
   'hud.works.bodyFirst': 'You can do two of the three in this city; the second comes once your company has grown further.',
+  'hud.works.bodyBoth': 'You can do two of the three in this city, and both are open to you now.',
   'hud.works.bodyLast': 'Pick one and you give up the other in this city.',
   'hud.works.pace': 'Returns assume your pace of the last {days|# day|# days} ({builds|# building|# buildings}), before the cost.',
   'hud.works.horizon': '≈{amount} in {days|# day|# days}',

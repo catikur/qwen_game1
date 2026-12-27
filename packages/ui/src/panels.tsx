@@ -24,6 +24,7 @@ import {
   isProject,
   lateCostsEnabled,
   overheadRate,
+  workDone,
   projectBuilding,
   PROJECTION_DAYS,
   rankedBuildOptions,
@@ -1213,7 +1214,7 @@ function CompanyPanel(): ReactElement {
         <div className="statgrid small" data-late-costs>
           {lateCostsEnabled(state) && (
             <>
-              <div className="stat" title={t('panels.company.stat.overheadTitle')}>
+              <div className="stat" title={t(workDone(state, player.id, 'tower') ? 'panels.company.stat.overheadGone' : 'panels.company.stat.overheadTitle')}>
                 <span className="stat-label">{t('panels.company.stat.overhead')}</span>
                 <span className="stat-value">+{Math.round(overheadRate(state, player.id) * 100)}%</span>
               </div>
