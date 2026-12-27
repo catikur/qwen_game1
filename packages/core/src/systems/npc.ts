@@ -35,6 +35,7 @@ import { npcBorrow } from './credit';
 import { npcDefensiveIssue, npcIssue } from './issuance';
 import type { BuildingInstance, CompanyState, GameState } from '../types';
 import { difficultyOf } from './rules';
+import { besieges } from './siege';
 
 /**
  * Rakip yapay zekâsı.
@@ -826,7 +827,7 @@ function tryRaidMove(state: GameState, profile: NpcProfileDef): void {
   if (state.time.day < difficulty.raidWarmupDays) return;
 
   const raider = state.companies[profile.id];
-  if (!raider) return;
+  if (!raider || besieges(state, raider.id)) return;
 
   const budget = (raider.cash - RAID_CASH_RESERVE) * 0.5;
   if (budget <= 0) return;
@@ -951,7 +952,7 @@ function resolveStalemate(state: GameState, raider: CompanyState, budget: number
 function tryBuybackDefense(state: GameState, profile: NpcProfileDef): void {
   if (state.flags.raids === false) return;
   const company = state.companies[profile.id];
-  if (!company) return;
+  if (!company || besieges(state, company.id)) return;
 
   let threat = 0;
   let threatId: string | null = null;

@@ -6,9 +6,10 @@ import { pushNews } from '../news';
 import { formatMoney } from '../selectors';
 import { defendsByIssue } from './issuance';
 import { orderEstimate } from './orders';
-import { founderLockFor, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './equity';
+import { founderLockFor, freeFloat, sharesHeld, sharesOutstanding } from './equity';
 import type { CompanyState, GameState, VictoryKind } from '../types';
 import { difficultyOf } from './rules';
+import { askPrice, besieges, underSiege } from './siege';
 import { companyPath } from './paths';
 import { cityVictoryScale } from './cityType';
 
@@ -138,7 +139,7 @@ export function victoryChase(state: GameState): VictoryChase | null {
   const lock = founderLockFor(state, leader, player.id);
   const lockedDays = lock === undefined ? 0 : Math.max(0, lock - state.time.day);
   const outstanding = sharesOutstanding(state, leader.id);
-  const price = sharePrice(state, leader.id);
+  const price = askPrice(state, player.id, leader.id);
   const count = lockedDays > 0 || price <= 0 ? 0 : Math.min(freeFloat(state, leader.id), Math.floor(Math.max(0, player.cash) / price));
   return {
     leaderId: leader.id,
@@ -184,6 +185,8 @@ export function takeoverTarget(state: GameState): TakeoverTarget | null {
     const lock = founderLockFor(state, company, player.id);
     if (lock !== undefined && state.time.day < lock) continue;
     if (defendsByIssue(state, company.id)) continue;
+    // Kuşatanın hissesi primli (Tur 136): onu almak kuşatma kartının kararı.
+    if (underSiege(state) && besieges(state, company.id)) continue;
     const { need, days, cost, floatShort } = orderEstimate(state, player.id, company.id);
     if (need <= 0 || floatShort || cost <= 0 || cost > idle + days * income) continue;
     if (!best || cost > best.cost) best = { companyId: company.id, name: company.name, cost, days };

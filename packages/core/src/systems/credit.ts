@@ -8,6 +8,7 @@ import { LAND_SELL_RATIO } from './city';
 import { companyValue, sellShares, sharePrice } from './equity';
 import { macroRateDelta } from './economy';
 import { hasRule, ruleValues } from './rules';
+import { pledgedShares } from './siege';
 import type { CommandResult, CompanyState, CreditState, GameState, LoanState } from '../types';
 
 /**
@@ -327,7 +328,7 @@ function seize(state: GameState, company: CompanyState, credit: CreditState): { 
   for (const issuerId of Object.keys(company.shares).sort()) {
     if (enough()) break;
     if (issuerId === company.id) continue;
-    const held = company.shares[issuerId] ?? 0;
+    const held = (company.shares[issuerId] ?? 0) - pledgedShares(state, company.id, issuerId);
     const price = sharePrice(state, issuerId);
     if (held <= 0 || price <= 0) continue;
     const count = Math.min(held, Math.ceil((overdraftOf(company) - target) / price));

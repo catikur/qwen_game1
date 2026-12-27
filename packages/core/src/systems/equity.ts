@@ -4,6 +4,7 @@ import { scopedAssets } from './buildingIndex';
 import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { noteRelation, sharePercent } from './relations';
+import { askPrice, pledgedShares } from './siege';
 import { worksBook } from './works';
 import type { CompanyState, GameState } from '../types';
 
@@ -207,7 +208,8 @@ export function portfolioValue(state: GameState, companyId: string): number {
   let total = 0;
   for (const [issuerId, count] of Object.entries(company.shares)) {
     if (!count || issuerId === companyId) continue;
-    total += count * sharePrice(state, issuerId);
+    // Bankanın rehinindeki hisse (Tur 136) şirketin malı değil.
+    total += (count - pledgedShares(state, companyId, issuerId)) * sharePrice(state, issuerId);
   }
   return total;
 }
@@ -258,7 +260,7 @@ export function buyShares(
     return { ok: false, reason: tc('core.equity.floatShort', { available }) };
   }
 
-  const cost = wanted * sharePrice(state, issuerId);
+  const cost = wanted * askPrice(state, buyerId, issuerId);
   if (cost > buyer.cash) return { ok: false, reason: tc('core.equity.noCash') };
 
   // Rakibin hafızası (Tur 59): oyuncu hisselerini topluyor.
@@ -281,14 +283,14 @@ export function sellShares(
   const seller = state.companies[sellerId];
   if (!seller) return { ok: false, reason: tc('core.equity.unknownCompany') };
 
-  const held = seller.shares[issuerId] ?? 0;
+  const held = (seller.shares[issuerId] ?? 0) - pledgedShares(state, sellerId, issuerId);
   const wanted = Math.floor(count);
   if (wanted <= 0) return { ok: false, reason: tc('core.equity.invalidCount') };
   if (wanted > held) return { ok: false, reason: tc('core.equity.notEnoughHeld', { held }) };
 
   seller.cash += wanted * sharePrice(state, issuerId);
   if (sellerId === issuerId) outOfTreasury(seller, wanted, held);
-  seller.shares[issuerId] = held - wanted;
+  seller.shares[issuerId]! -= wanted;
   if (seller.shares[issuerId] === 0) delete seller.shares[issuerId];
   if (sellerId === state.playerCompanyId && issuerId !== sellerId) {
     noteRelation(state, issuerId, 'sold', sharePercent(wanted, sharesOutstanding(state, issuerId)));
@@ -312,7 +314,7 @@ export function blockTrade(
   const buyer = state.companies[buyerId];
   const seller = state.companies[sellerId];
   const wanted = Math.floor(count);
-  if (!buyer || !seller || wanted <= 0 || wanted > (seller.shares[issuerId] ?? 0)) return false;
+  if (!buyer || !seller || wanted <= 0 || wanted > (seller.shares[issuerId] ?? 0) - pledgedShares(state, sellerId, issuerId)) return false;
   const cost = wanted * sharePrice(state, issuerId);
   if (cost > buyer.cash) return false;
 
@@ -449,7 +451,9 @@ function absorb(state: GameState, acquirerId: string, targetId: string): void {
      * kendisi şirketle birlikte ölür.
      */
     if (issuerId === targetId) continue;
-    acquirer.shares[issuerId] = (acquirer.shares[issuerId] ?? 0) + count;
+    // Kuşatanı başka bir rakip aldıysa rehin (Tur 136) ona geçmiyor: banka piyasaya bırakıyor.
+    const own = count - pledgedShares(state, targetId, issuerId);
+    if (own > 0) acquirer.shares[issuerId] = (acquirer.shares[issuerId] ?? 0) + own;
   }
 
   // Hedefe verilmiş devralma emirleri (Tur 20) bugün kapanır: ertesi gün

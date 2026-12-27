@@ -35,6 +35,7 @@ export * from './projects';
 export * from './works';
 export * from './manager';
 export * from './consortium';
+export * from './siege';
 export * from './scenarios';
 export * from './campaign';
 export * from './campaignStory';

@@ -95,7 +95,8 @@ describe('koşu doğrulaması', () => {
   });
 
   test('konsoldan eklenen nakit tekrarda bulunamıyor', async () => {
-    const run = runFromState(playLeague({ cheatAt: 90 }))!;
+    // Kuşatmanın (Tur 136) artık sığmadığı günden sonra: şişen şirket onu çağırıp koşuyu kaybetmesin.
+    const run = runFromState(playLeague({ cheatAt: 300 }))!;
     const result = await replayRun(run);
     assert.equal(result.ok, false);
     assert.ok(result.score < run.score);

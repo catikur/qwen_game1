@@ -121,6 +121,7 @@ const LOG_COMMANDS: Record<GameCommand['type'], boolean> = {
   SET_MANAGER: true,
   SET_PRICE_MULTIPLIER: true,
   SET_RENT: true,
+  SET_SHIELD: true,
   SET_STOCK: true,
   SET_WAGE_POLICY: true,
   START_WORK: true,

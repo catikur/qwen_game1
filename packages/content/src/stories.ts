@@ -459,7 +459,10 @@ export type RivalBeat =
   | 'campaignStart'
   | 'campaignWon'
   | 'campaignLost'
-  | 'crisis';
+  | 'crisis'
+  /** Kuşatmanın ilanı ve oyuncunun dayandığı gün (Tur 136). */
+  | 'siege'
+  | 'siegeHeld';
 
 export const RIVAL_LINES: Record<NpcTrait, Record<RivalBeat, readonly string[]>> = {
   expansionist: {
@@ -470,6 +473,8 @@ export const RIVAL_LINES: Record<NpcTrait, Record<RivalBeat, readonly string[]>>
     campaignWon: ['{category} pazarı artık bizim haritamızda.', 'Söz verdik, yaptık: {category} bizim.'],
     campaignLost: ['{category} şimdilik sende kalsın. Şimdilik.', 'Bu kez geri çekiliyoruz; haritayı yeniden çiziyoruz.'],
     crisis: ['Kriz mi? Biz buna indirimli arsa diyoruz.', 'Herkes dururken biz kuracağız.'],
+    siege: ['Haritada bir tek sen kaldın.'],
+    siegeHeld: ['Fazla açıldık. Toparlanmamız gerek.'],
   },
   price_cutter: {
     overtook: ['Ucuz olan kazanır. Hep böyleydi.', 'Müşteri etikete bakar, logoya değil.'],
@@ -479,6 +484,8 @@ export const RIVAL_LINES: Record<NpcTrait, Record<RivalBeat, readonly string[]>>
     campaignWon: ['Fiyat savaşı bitti. {category} müşterisi bizimle.', 'Kim pahalı satıyordu, hatırlayan var mı?'],
     campaignLost: ['Bu fiyatlarla sonsuza dek gidilmez. Şimdilik ateşkes.', 'Müşteri sadık çıktı. Not aldık.'],
     crisis: ['Kriz dönemi ucuzun dönemidir.', 'Cüzdanlar daralınca kapımız çalınır.'],
+    siege: ['Şirketin ucuza gidiyor. Ucuzu kaçırmam.'],
+    siegeHeld: ['Hesap tutmadı. Kredi ucuz değilmiş.'],
   },
   premium: {
     overtook: ['Kalite er geç kazanır.', 'Biz acele etmeyiz; sadece en iyisini yaparız.'],
@@ -488,6 +495,8 @@ export const RIVAL_LINES: Record<NpcTrait, Record<RivalBeat, readonly string[]>>
     campaignWon: ['{category} müşterisi farkı gördü.', 'Kalite tartışmaya açık değildi. Şimdi herkes biliyor.'],
     campaignLost: ['Her müşteri bizim müşterimiz olamaz. Bunu kabul ediyoruz.', 'Kampanyayı kapatıyoruz; standardımızdan taviz yok.'],
     crisis: ['Zor zamanda insanlar güvendiğine döner.', 'Krizler kalitesizleri ayıklar.'],
+    siege: ['Şehrin en iyisi bizim çatımızın altında olmalı.'],
+    siegeHeld: ['Kabul ediyorum: sandığımızdan sağlamsınız.'],
   },
   landlord: {
     overtook: ['Toprak sahibi olan sonunda kazanır.', 'Biz binaları değil arsaları sayarız.'],
@@ -497,6 +506,8 @@ export const RIVAL_LINES: Record<NpcTrait, Record<RivalBeat, readonly string[]>>
     campaignWon: ['Doğru köşe her şeydir. {category} bunu kanıtladı.', 'Arsa kazandı, her zamanki gibi.'],
     campaignLost: ['Arsalar bekler. Biz de bekleriz.', 'Bu sefer olmadı; köşeler yine de bizim.'],
     crisis: ['Arsa fiyatları düşüyorsa alım zamanıdır.', 'Kriz geçer, toprak kalır.'],
+    siege: ['Arsalarını beğendik. Şirketini de alıyoruz.'],
+    siegeHeld: ['Bu kez toprak bizim ayağımızın altından kaydı.'],
   },
   tech: {
     overtook: ['Veri yalan söylemez: öndeyiz.', 'Algoritmamız bu sonucu üç ay önce tahmin etti.'],
@@ -506,6 +517,8 @@ export const RIVAL_LINES: Record<NpcTrait, Record<RivalBeat, readonly string[]>>
     campaignWon: ['Model doğru çıktı. {category} artık verimli.', 'Optimizasyon tamamlandı.'],
     campaignLost: ['Modelde bir değişken eksikmiş: müşteri sadakati.', 'Veri seti genişliyor. Döneceğiz.'],
     crisis: ['Belirsizlik, iyi veriye sahip olanın avantajıdır.', 'Kriz senaryosu modelimizde vardı.'],
+    siege: ['Modelimize göre seni almak, seni geçmekten ucuz.'],
+    siegeHeld: ['Model senin inadını hesaba katmamış.'],
   },
 };
 
