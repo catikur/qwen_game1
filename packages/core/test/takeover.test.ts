@@ -345,6 +345,39 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
       assert.ok(Math.abs(real - told) < Math.max(500, Math.abs(real) * 0.35), `tohum ${seed}: gerçek ${real.toFixed(0)}, tahmin ${told.toFixed(0)}`);
     }
   });
+
+  test('birimin kârı satınca kaybedileni söylüyor: öbür binalarla paylaştığı mal pazar fiyatıyla (Codex #169)', () => {
+    // İç mal akışı deftere yazılmıyor: mağazaları besleyen fabrika kendi defterinde zararda.
+    const makes = (building: BuildingInstance): boolean => ['extract', 'process'].includes(BUILDING_BY_ID[building.defId]!.role);
+    for (const kind of ['fabrikalar birimde', 'mağazalar birimde'] as const) {
+      for (const when of ['devralındığı gün', 'ertesi gün'] as const) {
+        const w = world(7, 150);
+        const target = Object.values(w.state.companies).find((c) => !c.isPlayer && owned(w.state, c.id).filter(makes).length >= 3)!;
+        // Zincirin öbür yarısı devralmadan önce oyuncunun.
+        for (const building of owned(w.state, target.id)) {
+          if (makes(building) === (kind === 'fabrikalar birimde')) continue;
+          building.companyId = w.me.id;
+          w.state.map.tiles[building.tileId]!.ownerId = w.me.id;
+        }
+        w.engine.runDay();
+        const { id } = take(w, target);
+        if (when === 'ertesi gün') w.engine.runDay();
+        const { keep, sell } = takeoverOptions(w.state, id)!;
+        const total = (choice: 'keep' | 'sell'): number => {
+          const engine = new GameEngine(structuredClone(w.state));
+          assert.ok(engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice }).ok);
+          engine.runDay();
+          return owned(engine.getState(), w.me.id).reduce((sum, b) => sum + b.last.profit, 0);
+        };
+        const real = total('keep') - total('sell');
+        const told = keep.profit - sell.relief;
+        const booked = owned(w.state, w.me.id).reduce((sum, b) => sum + (b.unit === id ? b.last.profit : 0), 0);
+        const label = `${kind}, ${when}: gerçek ${real.toFixed(0)}, kart ${told.toFixed(0)}, defter ${booked.toFixed(0)}`;
+        if (when === 'ertesi gün') assert.ok(Math.abs(booked - real) > Math.abs(real) * 0.3, `test anlamlı · ${label}`);
+        assert.ok(Math.abs(told - real) < Math.abs(real) * 0.1, label);
+      }
+    }
+  });
 });
 
 describe('devralmanın sorusu gündemde ve günlükte (Tur 132)', () => {

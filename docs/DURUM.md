@@ -15090,6 +15090,12 @@ sayısını doğru söylüyor.
   üretmek o kadar kazandırmıyor. Zincir kartının maliyeti ve marjı da indirimli artık. İndirim
   yalnız rafın pazardan aldığında: fabrikaya giden hammadde tam fiyattan alınıyor, onu üretmenin
   tahmini aynı kalıyor (Codex, #169).
+- *Mağazaları besleyen fabrika kartta zararda görünüyordu* (Codex, #169). Şirket içi mal akışı
+  deftere yazılmıyor; kart yalnız defteri okuyordu. Oyuncunun mağazalarını besleyen altı fabrikaya
+  "günde −17.835 ₺" diyordu, oysa satınca günde 10.367 ₺ kaybediliyordu. Kart artık birimin öbür
+  binalarla paylaştığı malı pazar fiyatıyla sayıyor. Zinciri birimle oyuncu arasında bölünen dört
+  şehirde sekiz ölçümün yedisi gerçeğe %6'dan yakın, en uzağı %17. Zinciri kendi içinde kapanan
+  birimin rakamı değişmedi.
 - *"Malını %0 ucuzlatıyor"* denebiliyordu; indirim tavandaysa kart ve haber bunu söylüyor.
 - *"Karar ver" başka bir kartın arkasında kalıyordu.* İstenen kart öne geçiyor.
 - Yönetim yükü satınca aynı gün hafifliyor; ertesi günü beklemiyor.
@@ -15097,7 +15103,7 @@ sayısını doğru söylüyor.
 **Bilerek bırakılanlar.** Önerilen rakip günden güne değişebiliyor. Hiç binası olmayan oyuncu
 katınca tam indirimi alıyor. Kart, karar kartı gibi, klavye odağını üstüne çekmiyor.
 
-**Doğrulama.** Birim testleri 1923/1923, 36'sı yeni; tip denetimi temiz; denge testinin tamamı
+**Doğrulama.** Birim testleri 1924/1924, 37'si yeni; tip denetimi temiz; denge testinin tamamı
 geçiyor. Tarayıcı testi devralmanın bütün akışını oynuyor: çip, kart, "Sonra", kararı
 değiştirme, çift dokunuş, katma. Lig izi `251b48e1a886b277`: birleşince lig sunucusu
 dağıtılmalı. Kayıt şeması aynı.

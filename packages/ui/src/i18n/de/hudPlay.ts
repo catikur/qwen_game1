@@ -228,7 +228,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.takeover.label': 'Übernommenes Unternehmen',
   'hud.takeover.eyebrow': 'Dein neues Unternehmen · {buildings|# Gebäude|# Gebäude}',
   'hud.takeover.title': 'Was wird aus {name}?',
-  'hud.takeover.body': 'Keine Eile: Bis du entscheidest, läuft es unter eigenem Namen. Gewinne nach den heutigen Büchern.',
+  'hud.takeover.body': 'Keine Eile: Bis du entscheidest, läuft es unter eigenem Namen. Gewinne nach den heutigen Büchern, samt der Waren, die es mit deinen Gebäuden teilt.',
   'hud.takeover.keep': 'Weiterführen',
   'hud.takeover.keepNote': 'Es kostet nichts und ändert nichts. Eingliedern oder verkaufen geht auch später.',
   'hud.takeover.merge': 'Eingliedern',

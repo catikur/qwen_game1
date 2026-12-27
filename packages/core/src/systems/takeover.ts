@@ -1,13 +1,16 @@
-import { BUILDING_BY_ID, STRUCTURE_BY_ID, TAKEOVER, formatPercent, localizeDecimal } from '@capital/content';
+import { BUILDING_BY_ID, STRUCTURE_BY_ID, TAKEOVER, TRADED_GOODS, formatPercent, localizeDecimal } from '@capital/content';
 import type { BuildingDef } from '@capital/content';
 import { formatMoney } from '../format';
 import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
 import type { BuildingInstance, CommandResult, CompanyState, GameState, Tile } from '../types';
+import { boostMultiplier } from './cards';
 import { BUILDING_BOOK_RATIO } from './city';
 import { overheadFor, recountBuildings } from './economy';
 import { confidenceFor } from './equity';
+import { collectEventModifiers } from './events';
+import { SURPLUS_HAIRCUT, goodFlows } from './supply';
 
 /**
  * Devralınan şirketin kararı (Tur 132).
@@ -43,6 +46,7 @@ export interface TakeoverUnit {
 /** Üç yolun bugünkü defterle tahmini. Kârlar günlük ve ₺. */
 export interface TakeoverOptions {
   buildings: number;
+  /** Binalarının defteri ve oyuncunun öbür binalarıyla paylaştığı malın değeri (`sharedSupply`). */
   keep: { profit: number };
   merge: {
     /** Birimin kârı + bütün mağazalardaki alış indiriminin kazancı. */
@@ -131,6 +135,54 @@ function owedBy(company: CompanyState, lots: readonly Lot[], multiple: number): 
   return owed;
 }
 
+/** Bir malın bir gününde binaların bir kısmı: ürettiği, rafının ve tesislerinin istediği. */
+interface GoodSide {
+  made: number;
+  shelf: number;
+  input: number;
+}
+
+/**
+ * Birimin öbür binalarla paylaştığı malın günlük değeri (Codex #169).
+ *
+ * Şirket içi mal akışı deftere yazılmıyor: oyuncunun mağazalarını besleyen
+ * fabrika kendi defterinde zararda, onun malını satan mağaza olduğundan
+ * kârlı. Birim satılınca kalanlar eksiği pazardan alıyor, fazlayı pazara
+ * satıyor. Değer, satışla şirketin pazardaki hesabının değişeni; birimin
+ * defterinde zaten yazanı düşülüyor.
+ *
+ * Bugünkü fiyatla; şehirler arası hattın getirdiği mal sayılmıyor.
+ */
+function sharedSupply(state: GameState, player: CompanyState, unitId: string, fresh: boolean): number {
+  const cost = collectEventModifiers(state).costMultiplier;
+  const rate = boostMultiplier(state, player.id, 'cogs') * purchaseMultiplier(state, player.id);
+  const flows = (unit: boolean, shop: boolean): ReturnType<typeof goodFlows> =>
+    goodFlows(state, player.id, (building, def) => (building.unit === unitId) === unit && (def.role === 'outlet') === shop);
+  const [unitShops, unitRest, ownShops, ownRest] = [flows(true, true), flows(true, false), flows(false, true), flows(false, false)];
+
+  let value = 0;
+  for (const good of TRADED_GOODS) {
+    const spot = state.market.spot[good.id] ?? good.basePrice;
+    const side = (shops: typeof unitShops, rest: typeof unitShops): GoodSide => ({
+      made: rest.produced[good.id] ?? 0,
+      shelf: shops.consumed[good.id] ?? 0,
+      input: rest.consumed[good.id] ?? 0,
+    });
+    const unit = side(unitShops, unitRest);
+    const own = side(ownShops, ownRest);
+    const all: GoodSide = { made: unit.made + own.made, shelf: unit.shelf + own.shelf, input: unit.input + own.input };
+    // `pool`un pazardaki hesabından `part`ın payı: eksik pazardan alınıyor, fazla pazara satılıyor.
+    const booked = (part: GoodSide, pool: GoodSide): number => {
+      const need = pool.shelf + pool.input;
+      if (need > pool.made) return -(1 - pool.made / need) * (part.shelf * rate + part.input) * cost * spot;
+      return pool.made > 0 ? (pool.made - need) * (part.made / pool.made) * spot * SURPLUS_HAIRCUT : 0;
+    };
+    // Devralındığı gün iki şirketin havuzu ayrıydı: birimin defteri yalnız kendi malını biliyor.
+    value += booked(all, all) - booked(own, own) - booked(unit, fresh ? unit : all);
+  }
+  return value;
+}
+
 export function takeoverOptions(state: GameState, unitId: string): TakeoverOptions | null {
   const player = state.companies[state.playerCompanyId];
   const unit = player?.units?.[unitId];
@@ -165,7 +217,7 @@ export function takeoverOptions(state: GameState, unitId: string): TakeoverOptio
   const load = 1 + overheadFor(state, others + mine.length);
   const alone = 1 + overheadFor(state, others);
   const running = fresh ? (cost * load) / (1 + overheadFor(state, mine.length)) : cost;
-  const profit = revenue - cogs - running;
+  const profit = revenue - cogs - running + sharedSupply(state, player, unitId, fresh);
   const before = player.purchaseDiscount ?? 0;
   const after = Math.min(TAKEOVER.discountCap, before + (TAKEOVER.discountPerShare * revenue) / Math.max(1, allRevenue));
   // Ekranda %0 yazacak fark yok sayılıyor: kart ve haber olmayan ucuzluğu söylemesin.

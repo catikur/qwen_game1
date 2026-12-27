@@ -229,7 +229,7 @@ export const hudPlay = {
   'hud.takeover.label': 'Devralınan şirket',
   'hud.takeover.eyebrow': 'Yeni şirketin · {buildings} bina',
   'hud.takeover.title': '{name} ne olsun?',
-  'hud.takeover.body': 'Acelesi yok: karar verene kadar kendi adıyla çalışıyor. Kârlar bugünkü deftere göre.',
+  'hud.takeover.body': 'Acelesi yok: karar verene kadar kendi adıyla çalışıyor. Kârlar bugünkü deftere göre, öbür binalarınla paylaştığı mal dahil.',
   'hud.takeover.keep': 'Kendi adıyla sürsün',
   'hud.takeover.keepNote': 'Bedeli yok, bir şey değişmez. Sonra da katabilir ya da satabilirsin.',
   'hud.takeover.merge': 'Şirketine kat',

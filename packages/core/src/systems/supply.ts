@@ -370,15 +370,20 @@ export function ownGoodFlows(state: GameState): { produced: Record<string, numbe
  * Binaların bugünkü üretimi ve ihtiyacı, bütün mallarda, üretim adımının
  * hesabıyla. Şirket verilirse yalnız onunki; verilmezse şehrin bütün
  * şirketlerininki: pazarın kaydının binalardan gelen kısmı (Codex #110).
+ * `pick`: şirketin binalarından yalnız seçilenler (devralınan birim, Tur 132).
  */
-export function goodFlows(state: GameState, companyId?: string): { produced: Record<string, number>; consumed: Record<string, number> } {
+export function goodFlows(
+  state: GameState,
+  companyId?: string,
+  pick?: (building: BuildingInstance, def: BuildingDef) => boolean,
+): { produced: Record<string, number>; consumed: Record<string, number> } {
   const consumed: Record<string, number> = {};
   const produced: Record<string, number> = {};
   for (const building of Object.values(state.buildings)) {
     // Üretim adımı şirketi olmayan binayı saymıyor.
     if (companyId === undefined ? !state.companies[building.companyId] : building.companyId !== companyId) continue;
     const def = BUILDING_BY_ID[building.defId];
-    if (!def) continue;
+    if (!def || (pick && !pick(building, def))) continue;
     addDemand(state, building, def, consumed);
     if (def.outputGoodId && (def.role === 'extract' || def.role === 'process')) {
       produced[def.outputGoodId] = (produced[def.outputGoodId] ?? 0) + outputOf(state, building);
