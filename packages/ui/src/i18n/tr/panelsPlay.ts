@@ -408,7 +408,7 @@ export const panelsPlay = {
     ' Hedefler panelindeki Kariyer sayfası ve kurulum ekranı rozetlerini ve koşu geçmişini tutar: devralma, kriz, konsorsiyum, meclis, holding, senaryo, lig. Rozet ödül vermez, oyunun her köşesini gösterir. Bu cihazda saklanır.',
   'panels.company.boosts': 'Süren kart etkileri',
   'panels.help.step.late.body':
-    ' 30 binadan sonra her bina bakım ve ücreti biraz daha artırır (yönetim yükü); 25 M ₺ üstü servete kademeli vergi var, kasada yatan para erir. Ara sıra kriz gelir ve bir ay önceden haber verir: durgunlukta talep düşer ama arsa ve inşaat ucuzlar; faiz şokunda kredili hesap ve yeni krediler pahalanır, vadeli kredinin faizi sabit kalır.',
+    ' 30 binadan sonra her bina bakım ve ücreti biraz daha artırır (yönetim yükü); 25 M ₺ üstü servete kademeli vergi var, kasada yatan para erir. Şirketin büyüyünce bir büyük yatırım hakkı açılır: üç işten birini seçersin, ikincisi daha da büyüyünce gelir. Ara sıra kriz gelir ve bir ay önceden haber verir: durgunlukta talep düşer ama arsa ve inşaat ucuzlar; faiz şokunda kredili hesap ve yeni krediler pahalanır, vadeli kredinin faizi sabit kalır.',
   'panels.help.controls':
     'Kontroller: sürükle = kaydır · sağ tık sürükle = döndür · tekerlek = yakınlaş · WASD = kaydır · Boşluk = duraklat · 1–3 = hız',
   'panels.help.settings': 'Ayarlar',

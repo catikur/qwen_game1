@@ -135,8 +135,8 @@ import {
   tradeStrategy,
   tradeTerminals,
 } from './proxy';
-import type { PathProxy, SettlePolicy, TradeOptions } from './proxy';
-import { SEEDS as LATE_SEEDS, play as playLate } from './lateRun';
+import type { PathProxy, SettlePolicy, TradeOptions, WorksPolicy } from './proxy';
+import { SEEDS as LATE_SEEDS, SLOW_FROM, play as playLate } from './lateRun';
 import type { Plan as LatePlan } from './lateRun';
 import { commonWonMeans, median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, rivalsLeftAt, wonMedian } from './claims';
 import { stanceOf, temperamentOf } from '../src/systems/relations';
@@ -321,6 +321,8 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Hava: mevsimin takvimi': 5,
   // Tur 132: tahmin (yerelde 94 sn).
   'Devralma: yaşat, kat ya da sat': 205,
+  // Tur 133: tahmin (yerelde SURE sn).
+  'Büyük yatırım: üç işten ikisi': 280,
 };
 const DEFAULT_SECTION_SECONDS = 60;
 const sectionSeconds = (name: string) => SECTION_SECONDS[name] ?? DEFAULT_SECTION_SECONDS;
@@ -8050,6 +8052,42 @@ section('Devralma: yaşat, kat ya da sat', () => {
     means[3]! <= Math.min(...fixed) * 1.04,
     `rakam ${means[3]!.toFixed(0)} · en iyi ezber ${Math.min(...fixed).toFixed(0)}`,
   );
+});
+
+section('Büyük yatırım: üç işten ikisi', () => {
+  /*
+   * Tur 133. Üç söz: kartın rakamına bakan, büyük iş yapmayandan her oyun
+   * tarzında erken kazanıyor; en iyi ilk iş tarza göre değişiyor (çok kuranda
+   * kule, kurmayı bırakanda mağaza yenileme); yanlış iş bedava değil.
+   */
+  const styles: Record<string, LatePlan> = {
+    'beş günde bir bina': { id: 'build' },
+    'her bölgede bina': { id: 'many' },
+    '200. günden sonra ayda bir': { id: 'slow', from: SLOW_FROM },
+  };
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const run = (style: string, works?: WorksPolicy) => LATE_SEEDS.map((seed) => playLate({ ...styles[style]!, works }, seed));
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day}${r.works.map((work) => ` ${work.id}@${work.day}`).join('')}`).join(' · ');
+  const none = Object.fromEntries(Object.keys(styles).map((style) => [style, run(style)]));
+  for (const style of Object.keys(styles)) {
+    const card = run(style, 'forecast');
+    const ratio = mean(pairedWonRatios(days(card), days(none[style]!)));
+    console.log(`  ${style.padEnd(27)} ${list(none[style]!)}\n  ${'kartla'.padStart(27)} ${list(card)}`);
+    expect(
+      `Kartın rakamına bakan, büyük iş yapmayandan erken kazanıyor: ${style} (%1,5+)`,
+      card.every((r) => r.won && r.works.length === 2) && ratio <= 0.985,
+      `×${ratio.toFixed(3)}`,
+    );
+  }
+  const first = (style: string) => {
+    const [tower, stores] = (['tower', 'stores'] as const).map((id) => mean(pairedWonRatios(days(run(style, [id])), days(none[style]!))));
+    return { tower: tower!, stores: stores!, detail: `kule ×${tower!.toFixed(3)} · mağaza yenileme ×${stores!.toFixed(3)}` };
+  };
+  const busy = first('her bölgede bina');
+  expect('Çok kuran oyuncuda ilk iş kule: mağaza yenilemeden erken', busy.tower < busy.stores, busy.detail);
+  const calm = first('200. günden sonra ayda bir');
+  expect('Kurmayı bırakan oyuncuda ilk iş mağaza yenileme: kuleden erken', calm.stores < calm.tower, calm.detail);
 });
 
 // Paylaşımda toplanan bölümler: ağırdan hafife (MAKİNELERE PAYLAŞIM).

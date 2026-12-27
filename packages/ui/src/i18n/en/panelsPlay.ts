@@ -407,7 +407,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
     ' The Career page in the Goals panel and on the setup screen keeps your badges and run history: takeovers, crises, consortiums, the council, holdings, scenarios, the league. Badges give no reward; they point you to every corner of the game. They are kept on this device.',
   'panels.company.boosts': 'Active card effects',
   'panels.help.step.late.body':
-    ' Past 30 buildings, each building adds a little to upkeep and wages (overhead); wealth above ₺25M is taxed progressively, so idle cash melts away. Now and then a crisis hits, announced a month ahead: in a recession demand drops but land and construction get cheaper; in a rate shock the overdraft and new loans get expensive, while term loans keep their fixed rate.',
+    ' Past 30 buildings, each building adds a little to upkeep and wages (overhead); wealth above ₺25M is taxed progressively, so idle cash melts away. Once your company has grown, you may start a major project: you pick one of three, and a second one when it has grown further. Now and then a crisis hits, announced a month ahead: in a recession demand drops but land and construction get cheaper; in a rate shock the overdraft and new loans get expensive, while term loans keep their fixed rate.',
   'panels.help.controls':
     'Controls: drag = pan · right-click drag = rotate · wheel = zoom · WASD = pan · Space = pause · 1–3 = speed',
   'panels.help.settings': 'Settings',

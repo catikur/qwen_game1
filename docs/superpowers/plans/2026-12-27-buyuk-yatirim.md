@@ -1,10 +1,10 @@
 # Tur 133: Büyük yatırım — uygulama planı
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Büyüyen şirket üç büyük işten ikisini yapabiliyor, üçüncüsünden vazgeçiyor; hangisinin ve hangi sıranın doğru olduğu oyuncunun nasıl oynadığına bağlı.
 
-**Architecture:** Kural tek dosyada (`systems/works.ts`): hak, bedel, süre, bitmiş işin etkisi. Etkiler var olan üç çarpana bağlanıyor (yönetim yükü, inşaat maliyeti, mağaza kapasitesi). Kartın tahmini (`systems/worksOptions.ts`) oyuncunun kendi hızından ve Tur 132'nin karşı-olgusal gününden. Arayüz kartı, gündem çipi ve şirket paneli aynı tahmini okuyor.
+**Architecture:** Kural tek dosyada (`systems/works.ts`): hak, bedel, süre, bitmiş işin etkisi. Etkiler var olan üç çarpana bağlanıyor (yönetim yükü, inşaat maliyeti, mağaza kapasitesi). Kartın tahmini (`systems/worksForecast.ts`) oyuncunun kendi hızından ve Tur 132'nin karşı-olgusal gününden. Arayüz kartı, gündem çipi ve şirket paneli aynı tahmini okuyor.
 
 **Tech Stack:** TypeScript, node:test, React, three.js, Playwright sahnesi.
 
@@ -35,6 +35,12 @@ Bedelli (10M'da 1,5M, 25M'da 3M, 30 gün inşaat, bedelin %65'i deftere), tabana
 - Kayıt şeması aynı (`CompanyState.works?`). Lig: komut günlüğe giriyor, iz değişiyor; sunucu dağıtımı kullanıcının onayına.
 - Üç dil. Metinde ölçülmeyen vaat yok.
 
+## Uygulamada değişti
+
+- Kartın tahmini `systems/worksForecast.ts` → `worksForecast(state)`; `worksOptions` adı kalmadı. Formül ölçümle düzeldi: inşaat şirketinin kazancı şirketle birlikte büyüyor, mağaza yenilemeninki eriyor.
+- Katılan rakibin binası `BuildingInstance.acquired` taşıyor: oyuncunun kurma hızına sayılmıyor.
+- Senaryolarda büyük iş yok: kasaları, süreleri ve dersleri kendi hedeflerine ayarlı.
+
 ## Review Focus
 
 1. İnşaatı süren iş hiçbir yerde etki etmemeli; bittiği gün üçü de (gerçek gün, menü tahmini, yapı bedeli) aynı anda değişmeli. → İş 1
@@ -51,17 +57,17 @@ Bedelli (10M'da 1,5M, 25M'da 3M, 30 gün inşaat, bedelin %65'i deftere), tabana
 
 **Interfaces:** Produces `type WorkId = 'tower' | 'builder' | 'stores'`; `CompanyState.works?: CompanyWork[]` (`{ id; startedDay; readyDay; cost }`), `CompanyState.workRights?: number` (açılmış hak); `workDone(state, companyId, id): boolean`; `worksStatus(state): { open: boolean; cost: number | null; nextAt: number | null; affordable: boolean; left: WorkId[]; works: CompanyWork[] }`; `startWork(state, companyId, id): CommandResult`; `runWorksTick(state)`; `outletCapacity(state, companyId, def)`; `worksBook(company)`; komut `{ type: 'START_WORK'; workId: WorkId }`.
 
-- [ ] Kırmızı: hak eşiğin onda birinde açılıyor ve değer gerileyince kapanmıyor; bedel kasadan, %65'i deftere, net değer yalnız %35 düşüyor; 30 gün etki yok, bitince yönetim yükü 0 / yapı bedeli ×0,8 / kapasite ×1,15; ikinci hak dörtte birde, üçüncü iş hiç yapılamıyor; ret hiçbir şeyi değiştirmiyor; holding sermayesi hak açmıyor; rakibe dokunmuyor; doluluk %100'ü geçmiyor.
-- [ ] Yeşil, commit.
+- [x] Kırmızı: hak eşiğin onda birinde açılıyor ve değer gerileyince kapanmıyor; bedel kasadan, %65'i deftere, net değer yalnız %35 düşüyor; 30 gün etki yok, bitince yönetim yükü 0 / yapı bedeli ×0,8 / kapasite ×1,15; ikinci hak dörtte birde, üçüncü iş hiç yapılamıyor; ret hiçbir şeyi değiştirmiyor; holding sermayesi hak açmıyor; rakibe dokunmuyor; doluluk %100'ü geçmiyor.
+- [x] Yeşil, commit.
 
 ### İş 2: Kartın rakamları
 
-**Files:** Create `packages/core/src/systems/{dayAfter,worksOptions}.ts`; Modify `systems/takeoverOptions.ts`, `engine.ts`; Test aynı dosya
+**Files:** Create `packages/core/src/systems/{dayAfter,worksForecast}.ts`; Modify `systems/takeoverOptions.ts`, `engine.ts`; Test aynı dosya
 
-**Interfaces:** Produces `dayAfter(state, change?)`, `worksOptions(state): WorkOption[]` (`{ id; today; horizon }`: yarınki günlük fark ve oyuncunun son 60 günkü hızıyla `WORKS_RULES.horizonDays` (200) günde toplamı).
+**Interfaces:** Produces `dayAfter(state, change?)`, `worksForecast(state): { builds; options: WorkOption[] }` (`{ id; today; horizon }`: yarınki günlük fark ve oyuncunun son 60 günkü hızıyla `WORKS_RULES.horizonDays` (200) günde toplamı).
 
-- [ ] Kırmızı: hızlı kuranda Merkez ve İnşaat, hiç kurmayanda Mağaza en yüksek; hiç kurmayanda İnşaat 0; Mağaza'nın yarınki farkı gerçek ertesi günle aynı; devralınan bina hıza sayılmıyor; komuttan sonra bellekten eski rakam gelmiyor.
-- [ ] Yeşil, commit.
+- [x] Kırmızı: hızlı kuranda Merkez ve İnşaat, hiç kurmayanda Mağaza en yüksek; hiç kurmayanda İnşaat 0; Mağaza'nın yarınki farkı gerçek ertesi günle aynı; devralınan bina hıza sayılmıyor; komuttan sonra bellekten eski rakam gelmiyor.
+- [x] Yeşil, commit.
 
 ### İş 3: Lig, gündem, haber
 
@@ -69,20 +75,20 @@ Bedelli (10M'da 1,5M, 25M'da 3M, 30 gün inşaat, bedelin %65'i deftere), tabana
 
 **Interfaces:** Gündem türü `work` (aciliyet 2; nakit yetmiyorsa 1 ve bedeli yazıyor), hayalet hamlesi `work`, `worksProbe`.
 
-- [ ] Kırmızı, yeşil, commit.
+- [x] Kırmızı, yeşil, commit.
 
 ### İş 4: Arayüz ve harita
 
 **Files:** Create `packages/ui/src/WorksCard.tsx`, `packages/render-three/src/worksMarker.ts`; Modify `hud.tsx`, `panels.tsx`, `DecisionCard.tsx`, `TakeoverCard.tsx`, `LeagueGhosts.tsx`, `styles.css`, `index.ts`, `GameRoot.tsx`, `scene.ts`, `i18n/{tr,en,de}`; Test `packages/ui/test/worksCard.test.ts`, `tools/playtest.mjs`
 
-- [ ] Kart: üç iş, her birinde etkisi, yarınki kârı, bu hızla 200 günde getirisi, bedeli; "Sonra" küçültüyor, seçim iki dokunuş. Şirket panelinde yapılanlar, süren inşaat, sıradaki hak.
-- [ ] Genel merkezin üstünde yapılan işin nişanı: kule, vinç, ışıklı tabela; inşaat sürerken iskele.
-- [ ] Sahne: hak → kart → seçim → panel → bitiş; masaüstü ve telefon görüntüsü.
+- [x] Kart: üç iş, her birinde etkisi, yarınki kârı, bu hızla 200 günde getirisi, bedeli; "Sonra" küçültüyor, seçim iki dokunuş. Şirket panelinde yapılanlar, süren inşaat, sıradaki hak.
+- [x] Genel merkezin üstünde yapılan işin nişanı: kule, vinç, ışıklı tabela; inşaat sürerken iskele.
+- [x] Sahne: hak → kart → seçim → panel → bitiş; masaüstü ve telefon görüntüsü.
 
 ### İş 5: Ölçü ve belgeler
 
 **Files:** Modify `packages/core/test/{proxy,lateRun,balance}.ts`, `docs/{DURUM,YOL-HARITASI,YAYIN}.md`, `changelog.ts`, sürüm 1.25.0
 
-- [ ] `pnpm late`'e planlar; denge bölümü "Büyük yatırım": her tarzda rakama bakan yatırım yapmayandan erken; hiçbir sabit seçim bütün tarzlarda en iyi değil; rakama bakan en iyi ezberden geride kalmıyor (pay ölçümden).
-- [ ] Tur 132 satırını düzelt (24 gün; 8 şehirde katmak, 8'inde satmak).
-- [ ] Bütün testler, denge, sarsıntı, iz, bağımsız inceleme, PR.
+- [x] `pnpm late`'e planlar; denge bölümü "Büyük yatırım": her tarzda rakama bakan yatırım yapmayandan erken; hiçbir sabit seçim bütün tarzlarda en iyi değil; rakama bakan en iyi ezberden geride kalmıyor (pay ölçümden).
+- [x] Tur 132 satırını düzelt (24 gün; 8 şehirde katmak, 8'inde satmak).
+- [x] Bütün testler, denge, sarsıntı, iz, bağımsız inceleme, PR.

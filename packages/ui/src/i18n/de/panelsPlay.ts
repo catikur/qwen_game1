@@ -407,7 +407,7 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
     ' Die Seite „Karriere“ im Fenster „Ziele“ und auf dem Startbildschirm bewahrt deine Abzeichen und den Verlauf deiner Partien: Übernahmen, Krisen, Konsortien, der Stadtrat, Holdings, Szenarien, die Liga. Abzeichen bringen keine Belohnung; sie führen dich in jeden Winkel des Spiels. Sie werden auf diesem Gerät gespeichert.',
   'panels.company.boosts': 'Aktive Karteneffekte',
   'panels.help.step.late.body':
-    ' Ab 30 Gebäuden erhöht jedes Gebäude Unterhalt und Löhne ein wenig (Gemeinkosten); Vermögen über 25 Mio. ₺ wird progressiv besteuert, ungenutztes Bargeld schmilzt also dahin. Ab und zu trifft eine Krise ein, einen Monat vorher angekündigt: In einer Rezession sinkt die Nachfrage, aber Grundstücke und Bau werden billiger; bei einem Zinsschock werden Dispokredit und neue Kredite teuer, während Laufzeitkredite ihren festen Zinssatz behalten.',
+    ' Ab 30 Gebäuden erhöht jedes Gebäude Unterhalt und Löhne ein wenig (Gemeinkosten); Vermögen über 25 Mio. ₺ wird progressiv besteuert, ungenutztes Bargeld schmilzt also dahin. Ist dein Unternehmen gewachsen, darfst du ein Großprojekt beginnen: Du wählst eins von dreien, ein zweites kommt, wenn es weiter gewachsen ist. Ab und zu trifft eine Krise ein, einen Monat vorher angekündigt: In einer Rezession sinkt die Nachfrage, aber Grundstücke und Bau werden billiger; bei einem Zinsschock werden Dispokredit und neue Kredite teuer, während Laufzeitkredite ihren festen Zinssatz behalten.',
   'panels.help.controls':
     'Steuerung: Ziehen = Verschieben · Rechtsklick + Ziehen = Drehen · Mausrad = Zoom · WASD = Verschieben · Leertaste = Pause · 1–3 = Tempo',
   'panels.help.settings': 'Einstellungen',

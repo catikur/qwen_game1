@@ -1129,7 +1129,7 @@ az ama ağırlığı olan kararlar.
   300. günde 9 gün geciktiriyor, 420. günde geciktirmiyor. Rakibin hissesi 32 gün öne çekiyor.
 - **Tur 132 · Devralma bir karar.** Devralınan şirket kendi adıyla sürüyor, şirkete katılıyor
   ya da parça parça satılıyor; Gündem parasının yettiği rakibi eşikten önce söylüyor. Karta
-  bakan oyuncu 20 gün erken kazanıyor; katmak çoğu şehirde, satmak üçte birinde en iyisi.
+  bakan oyuncu 24 gün erken kazanıyor; en iyi ezber şehirlerin yarısında katmak, yarısında satmak.
 - Sonrası taslak, sırası kullanıcının:
   - **Büyük yatırım.** Şirketin boyuyla büyüyen, birbirini dışlayan birkaç iş; etkisi yalnız kâr değil.
   - **Rutin inşaatın devri.** Sonucu değiştirmeyen kırk küçük karar oyuncunun kuralıyla kendiliğinden.

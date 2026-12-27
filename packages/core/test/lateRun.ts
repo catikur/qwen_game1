@@ -31,6 +31,7 @@ const EVERY = 5;
 export const LATE_FROM = 385;
 /** Yavaşlayan oyuncu (`slow`) `from`dan sonra ayda bir bina kuruyor. */
 const SLOW_EVERY = 30;
+export const SLOW_FROM = 200;
 
 export interface Plan {
   id: 'build' | 'many' | 'pause' | 'slow' | 'shares' | 'advice' | 'shop';
@@ -55,6 +56,12 @@ export const PLANS: Array<{ name: string; plan: Plan }> = [
   { name: 'öneriye uyup rakip alıyor, şirkete katıyor', plan: { id: 'advice', settle: 'merge' } },
   { name: 'öneriye uyup rakip alıyor, parça parça satıyor', plan: { id: 'advice', settle: 'sell' } },
   { name: 'öneriye uyup rakip alıyor, tahmine göre seçiyor', plan: { id: 'advice', settle: 'estimate' } },
+  { name: 'büyük işleri kartın rakamına göre seçiyor', plan: { id: 'build', works: 'forecast' } },
+  { name: 'büyük işler: inşaat şirketi, sonra kule', plan: { id: 'build', works: ['builder', 'tower'] } },
+  { name: 'büyük işler: mağaza yenileme, sonra kule', plan: { id: 'build', works: ['stores', 'tower'] } },
+  { name: `${SLOW_FROM}. günden sonra ayda bir bina`, plan: { id: 'slow', from: SLOW_FROM } },
+  { name: `${SLOW_FROM}. günden sonra ayda bir bina, büyük işler kartla`, plan: { id: 'slow', from: SLOW_FROM, works: 'forecast' } },
+  { name: `${SLOW_FROM}. günden sonra ayda bir bina, mağaza yenileme ve kule`, plan: { id: 'slow', from: SLOW_FROM, works: ['stores', 'tower'] } },
   { name: 'sayımın eski perakende vekili', plan: { id: 'shop' } },
 ];
 
