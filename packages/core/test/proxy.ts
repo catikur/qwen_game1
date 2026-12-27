@@ -64,7 +64,7 @@ import {
 import type { ChainMove, RankedBuildOption } from '../src/index';
 import { issueQuote } from '../src/systems/issuance';
 import { findOrder, ordersClaim } from '../src/systems/orders';
-import { siegePhase } from '../src/systems/siege';
+import { shieldClaim, siegePhase, underSiege } from '../src/systems/siege';
 import { siegeOutlook } from '../src/systems/siegeOutlook';
 import { worksStatus } from '../src/systems/works';
 import { worksForecast } from '../src/systems/worksForecast';
@@ -260,8 +260,20 @@ export function expandOutletsVacantOnly(engine: GameEngine): void {
  * ekliyor HEM mağaza eksiltiyordu (42 ünite = 42 eksik mağaza) ve fark
  * −%1'e düştü. Gerçek oyuncu nakdi yetiyorsa ikisini de yapar; vekil de
  * öyle yapınca kollar arasında tek fark zincirin KENDİSİ kalıyor.
+ *
+ * Kuşatma kartını (Tur 136) da görüyor: kalkanı açıyor, kalkanın parası
+ * kasanın yarısını tutuyorsa o hafta bina kurmuyor. Karta hiç bakmayan
+ * oyuncu `carelessStrategy`.
  */
 export function playerStrategy(engine: GameEngine): void {
+  const state = engine.getState();
+  if (underSiege(state) && !state.siege!.shield) engine.dispatch({ type: 'SET_SHIELD', on: true });
+  if (shieldClaim(state) > getPlayer(state).cash / 2) return;
+  carelessStrategy(engine);
+}
+
+/** `playerStrategy`, kuşatmaya cevap vermeden: kuruyor, tehlikeye bakmıyor. */
+export function carelessStrategy(engine: GameEngine): void {
   followChainAdvice(engine);
   expandOutlets(engine);
 }

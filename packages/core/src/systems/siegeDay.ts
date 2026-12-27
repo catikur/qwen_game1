@@ -8,6 +8,7 @@ import type { CommandResult, CompanyState, GameState, SiegeState } from '../type
 import { founderLockFor, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './equity';
 import { createdValue, victoryNetWorth } from './goals';
 import { capRemaining, cashReserve, playerBuy } from './orders';
+import { difficultyOf } from './rules';
 import { stanceOf } from './relations';
 import { rivalQuote, withQuote } from './rivalry';
 import { scenarioActive } from './scenario';
@@ -17,6 +18,7 @@ import { shieldNeed, siegeRate, siegeWins, underSiege } from './siege';
 
 export function siegeEnabled(state: GameState): boolean {
   return (
+    difficultyOf(state).siege &&
     state.flags.siege !== false &&
     state.flags.raids !== false &&
     state.flags.npcCompetition !== false &&

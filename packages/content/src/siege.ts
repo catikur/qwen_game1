@@ -20,6 +20,11 @@
  * kalkan −15: hızlı olan riskli, emniyetli olan yavaş.
  * Eşiğin yarısında başlayan kuşatmada kasa zaten dolu, kalkan bir şey
  * istemiyordu; üçte birde para gerçekten seçiliyor.
+ *
+ * Rahat'ta kuşatma yok (`DifficultyDef.siege`). Baskınlar orada 320. günden
+ * sonra başladığı için kuşatmayı yalnız yavaş oyuncu görüyordu ve cevap
+ * vermeyen 12 yavaş oyuncunun 12'si şirketini kaybediyordu; Rahat'ın sözü tam
+ * o oyuncuyu affetmek.
  */
 export const SIEGE = {
   /** Şehirde yaratılan değer zafer eşiğinin bu payına varınca ilan ediliyor. */
@@ -36,8 +41,6 @@ export const SIEGE = {
    * için her geri alım rakibi de yavaşlatıyor.
    */
   dailyShare: 0.0145,
-  /** Rahat'ta da cevapsız kalan kuşatma kazanıyor: tehdit gerçek, savunması ucuz. */
-  minDailyShare: 0.0125,
   /** Kuşatma sürerken kuşatanın hissesi oyuncuya bu kadar pahalı. */
   premium: 0.75,
   /** Kalkan rakibin son payını buraya sığdırıyor (kontrol %50'nin üstü). */

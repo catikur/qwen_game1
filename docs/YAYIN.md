@@ -43,6 +43,7 @@ yolu Gündem'de ve Hedefler'de); simülasyon aynı, dağıtım gerekmiyor.
 1.25.0 (Tur 133: büyük yatırım, üç işten ikisi, şema aynı; lig izi
 `7c065841c3a1ea5b`, sunucu 27 Aralık'ta dağıtıldı). 1.26.0 (Tur 134: inşaat
 müdürü, şema aynı; lig izi `350d3dd06e7e011a`, sunucu 27 Aralık'ta dağıtıldı).
+1.27.0 (Tur 136: kuşatma, şema aynı; lig izi `@@IZ@@`, sunucu dağıtım bekliyor).
 
 ## Bugün: kanalların durumu (Tur 110, Tur 114'te yeniden ölçüldü)
 

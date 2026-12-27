@@ -403,6 +403,9 @@ export const panelsPlay: Record<keyof typeof trPanelsPlay, string> = {
   'panels.help.step.consortium.title': 'Ruh dich nicht aus, wenn du vorn liegst.',
   'panels.help.step.consortium.body':
     ' Hörst du mit weitem Vorsprung auf zu bauen und lässt Bargeld in der Kasse liegen, bilden die größten Rivalen ein Konsortium: 30 Tage später kaufen sie gemeinsam deine Aktien, und kommen sie über die Hälfte, gehört das Unternehmen ihnen. Taucht „Konsortium“ in der Agenda auf, investiere wieder (drei neue Gebäude), kauf Aktien zurück oder hol mit einer Kapitalerhöhung Investoren herein.',
+  'panels.help.step.siege.title': 'Kurz vor dem Gipfel kommt die Belagerung.',
+  'panels.help.step.siege.body':
+    ' Erreicht deine Firma ein Drittel des Siegziels, macht sich der stärkste Rivale bereit, mit einem Bankkredit deine Aktien aufzukaufen. Du hast zwanzig Tage; danach kauft er sechzig Tage lang täglich, und kommt er über die Hälfte, gehört die Firma ihm. Zieh den Schutzschild hoch, übernimm ihn selbst oder hol mit einer Kapitalerhöhung Investoren: Die Karte zeigt, was jeder Weg kostet und wie er endet. Hältst du durch, löst er den Kredit mit Verlust ab und steht eine Weile ohne Verteidigung da. Auf „Entspannt“ gibt es keine Belagerung.',
   'panels.help.step.auction.title': 'Manche Grundstücke kommen unter den Hammer.',
   'panels.help.step.auction.body':
     ' Ab und zu versteigert die Stadt ein Grundstück; dieses Grundstück kann nicht auf normalem Weg gekauft werden. Biete über den Chip in der Agenda; auch Rivalen erhöhen, und nach drei Tagen bekommt das höchste Gebot das Grundstück. Bei einer Auktion zur Stadterneuerung steht auf dem Grundstück ein städtisches Gebäude: Der Gewinner lässt es abreißen und erhält das Grundstück leer.',

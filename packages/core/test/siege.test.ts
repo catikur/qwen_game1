@@ -67,6 +67,16 @@ describe('kuşatmanın ilanı (Tur 136)', () => {
     none(({ me }) => (me.shares[me.id] = 5000));
   });
 
+  test("Rahat'ta kuşatma yok: rakip hisselerin çoğunu zaten toplamış olsa da", () => {
+    const w = world();
+    w.state.difficulty = 'easy';
+    setWorth(w.state, w.me, SIEGE.at * 1.02 * victoryNetWorth(w.state));
+    setWorth(w.state, w.rival, w.me.netWorth * RIVAL_SHARE);
+    w.rival.shares[w.me.id] = 4000;
+    runSiegeTick(w.state);
+    assert.equal(w.state.siege, undefined);
+  });
+
   test('ligde kuşatma bitişten önce sığmıyorsa başlamıyor', () => {
     const league = (left: number): GameState => {
       const w = world();
@@ -134,8 +144,8 @@ describe('alım ve sonu (Tur 136)', () => {
     assert.equal(w.state.siege!.shares, bought + Math.floor(siegeRate(w.state) * (float - bought)));
   });
 
-  test('her zorlukta cevap vermeyen şirketini kaybediyor', () => {
-    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+  test('Dengeli ve Acımasız: cevap vermeyen şirketini kaybediyor', () => {
+    for (const difficulty of ['normal', 'hard'] as const) {
       const w = world();
       w.state.difficulty = difficulty;
       setWorth(w.state, w.me, SIEGE.at * 1.02 * victoryNetWorth(w.state));

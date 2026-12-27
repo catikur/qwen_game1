@@ -56,7 +56,7 @@ export function askPrice(state: GameState, buyerId: string, issuerId: string): n
 /** Rakibin günde topladığı, serbest hissenin payı. */
 export function siegeRate(state: GameState): number {
   const pace = difficultyOf(state).raidDailyCap / getDifficulty('normal').raidDailyCap;
-  return Math.max(SIEGE.minDailyShare, SIEGE.dailyShare * pace);
+  return SIEGE.dailyShare * pace;
 }
 
 /** Bugünün adımından sonra kalan alım günü. */

@@ -1535,6 +1535,7 @@ const HELP_STEPS = [
   'living',
   'projects',
   'consortium',
+  'siege',
   'scenario',
   'league',
   'modifiers',

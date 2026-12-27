@@ -271,7 +271,7 @@ export const hudPlay: Record<keyof typeof trHudPlay, string> = {
   'hud.siege.eyebrowBuying': 'Siege · {days|# day|# days} left',
   'hud.siege.eyebrowOpen': 'Counterstroke · open for {days|# day|# days}',
   'hud.siege.title': '{name} is coming for your company',
-  'hud.siege.titleOpen': '{name} is defenceless',
+  'hud.siege.titleOpen': '{name} is defenseless',
   'hud.siege.body': 'It is buying up your shares with a bank loan; past half, the company is theirs. Hold out until time runs out and they withdraw. You have {cash} in cash.',
   'hud.siege.bodyOpen': 'It is paying off its loan, has no money to defend itself, and its shares are back at the usual price. You have {cash} in cash.',
   'hud.siege.today': 'It holds {stake} today.',

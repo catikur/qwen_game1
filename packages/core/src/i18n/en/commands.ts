@@ -164,7 +164,7 @@ export const commands: Record<keyof typeof trCommands, string> = {
   'core.agenda.manager': 'Set your rule',
   'core.agenda.siegeWarning': '{name} is after your shares',
   'core.agenda.siegeBuying': '{name} holds {percent}% of you',
-  'core.agenda.siegeOpen': '{name} is defenceless',
+  'core.agenda.siegeOpen': '{name} is defenseless',
   'core.agenda.consortiumWarning': '{leader} and {count|# partner|# partners}: buying in',
   'core.agenda.consortiumBuying': '{leader} consortium holds {percent}% of your shares',
   'core.agenda.order': '{name} {percent}%',
