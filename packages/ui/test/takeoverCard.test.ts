@@ -10,7 +10,7 @@ const OPTIONS: TakeoverOptions = {
   buildings: 12,
   keep: { profit: 40_000 },
   merge: { profit: 52_000, cost: 1_200_000, discount: 0.043, affordable: true },
-  sell: { cash: 4_800_000, loans: 0 },
+  sell: { cash: 4_800_000, loans: 0, relief: 0 },
 };
 
 const draw = (options: TakeoverOptions, armed: 'merge' | 'sell' | null = null): Record<string, string> => {
@@ -26,9 +26,15 @@ describe('devralınan şirketin kartı (Tur 132)', () => {
     assert.match(shown.merge!, /52.*\/gün/s);
     assert.match(shown.merge!, /−1,2/);
     assert.match(shown.merge!, /%4,3/);
+    assert.match(shown.merge!, /100 günde çıkar/, 'gider günlük farkla ne kadar sürede dönüyor');
     assert.match(shown.sell!, /\+4,8/);
     assert.match(shown.sell!, /120 günlük kârı/);
     assert.ok(!/kredi/i.test(shown.sell!), 'kredi yokken satırı da yok');
+    assert.ok(!/Öbür binaların/.test(shown.sell!), 'yük değişmiyorsa söylenmiyor');
+    // Satınca hafifleyen yük: kaybedilen kâr o kadar az, para o kadar çok güne bedel.
+    const lighter = draw({ ...OPTIONS, sell: { ...OPTIONS.sell, relief: 10_000 } }).sell!;
+    assert.match(lighter, /Öbür binaların.*10/s);
+    assert.match(lighter, /160 günlük kârı/);
   });
 
   test('dönüşü olmayan iki yol ikinci dokunuşta; ilk dokunuş onayı soruyor', () => {
@@ -48,13 +54,14 @@ describe('devralınan şirketin kartı (Tur 132)', () => {
   });
 
   test('indirim artmıyorsa kart ucuzluk sözü vermiyor', () => {
-    const flat = draw({ ...OPTIONS, merge: { ...OPTIONS.merge, discount: 0 } }).merge!;
+    const flat = draw({ ...OPTIONS, merge: { ...OPTIONS.merge, profit: 40_000, discount: 0 } }).merge!;
     assert.ok(!/ucuz/.test(flat), flat);
+    assert.ok(!/günde çıkar/.test(flat), 'kazancı olmayan giderin dönüşü de yok');
     assert.match(draw(OPTIONS).merge!, /ucuzlat/);
   });
 
   test('nakit katmaya yetmiyorsa düğme kapalı ve nedeni yazıyor; zarar eden şirkette satış gün saymıyor', () => {
-    const poor = draw({ ...OPTIONS, keep: { profit: -2_000 }, merge: { ...OPTIONS.merge, affordable: false }, sell: { cash: 1_000_000, loans: 350_000 } });
+    const poor = draw({ ...OPTIONS, keep: { profit: -2_000 }, merge: { ...OPTIONS.merge, affordable: false }, sell: { cash: 1_000_000, loans: 350_000, relief: 0 } });
     assert.match(poor.merge!, /disabled/);
     assert.match(poor.merge!, /Nakit yetmiyor/);
     assert.ok(!/disabled/.test(poor.keep!) && !/disabled/.test(poor.sell!));

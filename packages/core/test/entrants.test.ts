@@ -62,10 +62,23 @@ describe('yeni rakip girişi', () => {
     assert.ok(entrant.cash >= profile.startingCash);
   });
 
-  test('200. günden önce ve bayrak kapalıyken giriş yok', () => {
-    const early = withVacancy(ENTRY_FIRST_DAY - 1).state;
-    runEntrantTick(early);
-    assert.equal(early.rivalVacancyDay, undefined);
+  test('200. günden önce boşalan koltuk o gün sayılıyor, giriş yine 200. günden önce yok (Tur 132)', () => {
+    for (const [vacant, entry] of [[90, ENTRY_FIRST_DAY], [ENTRY_FIRST_DAY - 20, ENTRY_FIRST_DAY - 20 + ENTRY_DELAY_DAYS]] as const) {
+      const { state } = withVacancy(vacant);
+      const before = rivals(state);
+      runEntrantTick(state);
+      assert.equal(state.rivalVacancyDay, vacant);
+      assert.ok(state.news[0]!.body.includes(String(entry - vacant)), `haber kaç gün kaldığını söylüyor: ${state.news[0]!.body}`);
+      state.time.day = entry - 1;
+      runEntrantTick(state);
+      assert.equal(rivals(state), before);
+      state.time.day = entry;
+      runEntrantTick(state);
+      assert.equal(rivals(state), before + 1, `${vacant}. günün koltuğu ${entry}. günde doluyor`);
+    }
+  });
+
+  test('bayrak kapalıyken giriş yok', () => {
     const off = withVacancy().state;
     off.flags.rivalEntry = false;
     runEntrantTick(off);

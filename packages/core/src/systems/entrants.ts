@@ -29,8 +29,10 @@ import type { CompanyState, GameState } from '../types';
  * iniyordu.
  *
  * Kural: boşalan koltuğa, hiç sahneye çıkmamış bir kişilik girer.
- *   - 200. günden önce yok (erken oyun kurulan rekabetin), girişler
- *     arasında en az 120 gün,
+ *   - 200. günden önce giriş yok (erken oyun kurulan rekabetin), girişler
+ *     arasında en az 120 gün. Koltuk boşaldığı günden sayılıyor (Tur 132):
+ *     sayım da 200. günü bekleyince ilk rakip 245'ten önce gelemiyordu ve
+ *     170–240. günlerde dört rakibi de alan oyuncu tekelle kazanıyordu,
  *   - koltuk sayısı haritanın taşıdığı rakip sayısı (kuruluştaki kural),
  *   - sermaye ekonomiye ölçekli: mevcut rakiplerin medyan değerinin
  *     %35'i, profilin kendi başlangıç sermayesinden az değil. Yeni gelen
@@ -176,7 +178,6 @@ export function runEntrantTick(state: GameState): void {
   if (!state.flags.npcCompetition || state.flags.rivalEntry === false) return;
   if (state.gameOver) return;
   const day = state.time.day;
-  if (day < ENTRY_FIRST_DAY) return;
 
   const rivals = Object.values(state.companies).filter((company) => !company.isPlayer);
   // Koltuk sayısı kuruluştaki kadro (deney az rakiple kurduysa o kadar);
@@ -199,11 +200,11 @@ export function runEntrantTick(state: GameState): void {
       state,
       'neutral',
       tc('core.entrants.vacancyTitle'),
-      tc('core.entrants.vacancyBody', { days: ENTRY_DELAY_DAYS }),
+      tc('core.entrants.vacancyBody', { days: Math.max(ENTRY_DELAY_DAYS, ENTRY_FIRST_DAY - day) }),
     );
     return;
   }
-  if (day - state.rivalVacancyDay < ENTRY_DELAY_DAYS) return;
+  if (day < ENTRY_FIRST_DAY || day - state.rivalVacancyDay < ENTRY_DELAY_DAYS) return;
 
   // Katalog bittiyse yeni bir profil; giriş gününde üretiliyor ki doktrin
   // o günün kadrosuna baksın.

@@ -170,8 +170,8 @@ export const markets: Record<keyof typeof trMarkets, string> = {
   'core.takeover.unknownChoice': 'Unbekannte Auswahl.',
   'core.takeover.mergeNoCash': '{name} einzugliedern kostet {cost}; nicht genug Bargeld.',
   'core.takeover.mergedTitle': '{name} ist jetzt {player}',
-  'core.takeover.mergedBody': '{buildings|# Gebäude trägt|# Gebäude tragen} jetzt den Namen deines Unternehmens. Größere Einkäufe machen deine Waren dauerhaft um {discount} billiger; dein Verwaltungsaufwand zählt jetzt alle Gebäude zusammen.',
-  'core.takeover.mergedFlat': '{buildings|# Gebäude trägt|# Gebäude tragen} jetzt den Namen deines Unternehmens. Dein Verwaltungsaufwand zählt jetzt alle Gebäude zusammen; dein Mengenrabatt bleibt gleich.',
+  'core.takeover.mergedBody': '{buildings|# Gebäude trägt|# Gebäude tragen} jetzt den Namen deines Unternehmens. Größere Einkäufe machen die Waren in allen deinen Läden dauerhaft um {discount} billiger.',
+  'core.takeover.mergedFlat': '{buildings|# Gebäude trägt|# Gebäude tragen} jetzt den Namen deines Unternehmens. Dein Mengenrabatt bleibt gleich.',
   'core.takeover.soldTitle': '{name} in Teilen verkauft',
   'core.takeover.soldBody': '{buildings|# Gebäude samt Grundstück brachte|# Gebäude samt Grundstücken brachten} {amount} ein. Die neuen Eigentümer sind Händler aus der Stadt.',
 };

@@ -2655,7 +2655,7 @@ async function finish(browser, consoleErrors) {
     choices: [...document.querySelectorAll('[data-takeover-choice]')].map((el) => `${el.dataset.takeoverChoice}: ${[...el.querySelectorAll('.card-effect')].map((chip) => chip.textContent).join(' ')}`),
   }));
   check('Devralınca kart soruyor: üç yol, günlük kârı, gideri ve satış parasıyla',
-    asked.title.includes(takeover.name) && asked.choices.length === 3 && /^keep: .*\/gün/.test(asked.choices[0]) && /^merge: .*\/gün.*−.*₺/.test(asked.choices[1]) && /^sell: \+.*₺/.test(asked.choices[2]),
+    asked.title.includes(takeover.name) && asked.choices.length === 3 && /^keep: .*\/gün/.test(asked.choices[0]) && /^merge: .*\/gün.*−.*₺.*günde çıkar/.test(asked.choices[1]) && /^sell: \+.*₺/.test(asked.choices[2]),
     `${asked.title} · ${asked.choices.join(' | ')}`);
   await page.screenshot({ path: `${OUT}/takeover-card.png` });
   await unitCard.locator('.card-later').click();
@@ -2700,7 +2700,7 @@ async function finish(browser, consoleErrors) {
     const me = s.companies[s.playerCompanyId];
     return { unit: me.units?.[id] !== undefined, marked: Object.values(s.buildings).filter((b) => b.unit === id).length, discount: me.purchaseDiscount ?? 0 };
   }, targetId);
-  check('İkinci dokunuşta şirkete katılıyor: birim yok, alış indirimi var', !merged.unit && merged.marked === 0 && merged.discount > 0 && merged.discount <= 0.12, JSON.stringify(merged));
+  check('İkinci dokunuşta şirkete katılıyor: birim yok, alış indirimi var', !merged.unit && merged.marked === 0 && merged.discount > 0 && merged.discount <= 0.09, JSON.stringify(merged));
   await page.evaluate(() => {
     delete window.__capital.getState().card;
     window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 1 });

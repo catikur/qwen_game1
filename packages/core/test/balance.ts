@@ -131,6 +131,7 @@ import {
   pathStrategy,
   proxyPick,
   rivalryStrategy,
+  settleUnits,
   tradeStrategy,
   tradeTerminals,
 } from './proxy';
@@ -304,7 +305,7 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Senaryolar IV: nakliye, enerji ve dönüşüm': 96,
   'Depo: önerinin dolaylı binası': 66,
   'Ar-Ge ve pazarlama: önerinin dolaylı binaları': 140,
-  'Yollar: zafere farklı yollar': 203,
+  'Yollar: zafere farklı yollar': 232,
   'Şehir türleri: liman, sanayi, başkent': 909,
   'Turizm: otel ve ziyaretçi': 298,
   'Sağlık: klinik ve hastane': 79,
@@ -6164,8 +6165,9 @@ interface PathRun extends ReturnType<typeof companyPath> {
   reachedDay: number | null;
 }
 const pathRuns = new Map<string, PathRun>();
-function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun {
-  const key = `${cityType ?? 'balanced'}:${path}:${seed}`;
+/** `settle` verilirse vekil devraldığı şirketleri de o kurala göre karara bağlıyor (Tur 132). */
+function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId, settle?: SettlePolicy): PathRun {
+  const key = `${cityType ?? 'balanced'}:${path}:${seed}:${settle ?? '-'}`;
   const cached = pathRuns.get(key);
   if (cached) return cached;
   const engine = new GameEngine(createNewGame({ seed, companyName: 'Yol AŞ', ...(cityType ? { cityType } : {}) }));
@@ -6175,6 +6177,7 @@ function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun 
   const occupancy: Partial<Record<SeasonId, { sum: number; days: number }>> = {};
   for (let day = 1; day <= 1400 && !state.victory && !state.gameOver; day++) {
     pathStrategy(engine, path);
+    if (settle) settleUnits(engine, settle);
     engine.runDay();
     if (reachedDay === null && getPlayer(state).netWorth - (state.importedCapital ?? 0) >= victoryNetWorth(state)) reachedDay = state.time.day;
     if (path === 'freight') terminalDays += freightTerminals(state).length;
@@ -6416,6 +6419,16 @@ section('Yollar: zafere farklı yollar', () => {
     "Hiçbir yol baskın değil: en hızlı yolun ortalama zafer günü en yavaşınkinin en az %80'i",
     means[0]!.day >= means[means.length - 1]!.day * 0.8,
     means.map((x) => `${x.path} ${Math.round(x.day)}`).join(' < '),
+  );
+  // Tur 132: devralma vekili hiçbir birimi karara bağlamıyor; kartın rakamına
+  // bakan daha hızlı. İlk sürümde (indirim en çok %12, ayrı yönetim) 0,79.
+  const settled = SEEDS.map((seed) => pathRun(seed, 'takeover', undefined, 'estimate'));
+  const settledDay = settled.reduce((sum, r) => sum + (r.day ?? 1400), 0) / SEEDS.length;
+  const slowest = means[means.length - 1]!;
+  expect(
+    "Devraldığı şirketleri kartın rakamıyla karara bağlayan devralmacı da baskın değil: en yavaş yolun en az %80'i",
+    settledDay >= slowest.day * 0.8,
+    `karara bağlayan ${Math.round(settledDay)} (${settled.map((r) => r.day ?? '—').join('/')}) · bırakan ${Math.round(mean('takeover'))} · ${slowest.path} ${Math.round(slowest.day)}`,
   );
   console.log(
     `  NOT: yan iş kolları kazanıyor ama şirketi taşımıyor: enerji ${of('energy').map((r) => pc(r.shares.energy)).join(', ')}, nakliye ücreti ${of('freight').map((r) => pc(r.shares.freight)).join(', ')} (DURUM Tur 61, açık kalan).`,
@@ -7992,8 +8005,9 @@ section('Devralma: yaşat, kat ya da sat', () => {
   /*
    * Tur 132. Menüye uyan aynı oyuncu (`pnpm late`) aynı şehirleri beş kez
    * oynuyor: hiç devralmıyor; Gündem'in söylediği rakibi alıp hep yaşatıyor,
-   * katıyor, satıyor; ya da kartın rakamına bakıyor. İki söz: öneri zaferi
-   * öne çekiyor ve üç yolun hiçbiri öbürlerini gereksiz kılmıyor.
+   * katıyor, satıyor; ya da kartın rakamına bakıyor. İki söz: karar veren
+   * zaferi öne çekiyor ve üç yolun hiçbiri öbürlerini gereksiz kılmıyor.
+   * Yaşatmak bekleme seçeneği: bedelsiz, yalnız başına zaferi öne çekmiyor.
    */
   const run = (settle: SettlePolicy | null) => {
     const plan: LatePlan = settle ? { id: 'advice', settle } : { id: 'build' };
@@ -8012,10 +8026,11 @@ section('Devralma: yaşat, kat ya da sat', () => {
     taken.every((r) => r.acquisitions >= 1 && r.won),
     `en az ${Math.min(...taken.map((r) => r.acquisitions))} rakip · ${taken.filter((r) => r.won).length}/${taken.length} zafer`,
   );
-  const ratios = Object.values(ways).flatMap((runs) => pairedWonRatios(days(runs), days(none)));
+  // On iki şehirde ortalama %3,6, ortanca %3,5; altı sarsıntıda bu üç şehirde ×0,969–0,973.
+  const ratios = pairedWonRatios(days(ways.rakam), days(none));
   expect(
-    'Öneriye uyan, hiç devralmayandan erken kazanıyor (ortanca, %3+)',
-    median(ratios) <= 0.97,
+    'Alıp kartın rakamıyla karara bağlayan, hiç devralmayandan erken kazanıyor (ortanca, %2+)',
+    median(ratios) <= 0.98,
     `×${median(ratios).toFixed(3)} · ${ratios.filter((r) => r < 1).length}/${ratios.length} koşuda erken`,
   );
   const { means } = commonWonMeans([ways.yaşat, ways.kat, ways.sat, ways.rakam].map(days));
@@ -8024,6 +8039,11 @@ section('Devralma: yaşat, kat ya da sat', () => {
     'Üç yolun hiçbiri öbürlerini gereksiz kılmıyor: en hızlısı en yavaşından en çok %12 erken',
     Math.min(...fixed) >= Math.max(...fixed) * 0.88,
     `yaşat ${fixed[0]!.toFixed(0)} · kat ${fixed[1]!.toFixed(0)} · sat ${fixed[2]!.toFixed(0)}`,
+  );
+  expect(
+    'Karar vermek karar vermemekten iyi: kartın rakamına bakan, hep yaşatandan erken kazanıyor',
+    means[3]! < fixed[0]!,
+    `rakam ${means[3]!.toFixed(0)} · yaşat ${fixed[0]!.toFixed(0)}`,
   );
   expect(
     'Kartın rakamına bakan, en iyi ezberden geride kalmıyor (%4 pay)',

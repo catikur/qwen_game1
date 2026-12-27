@@ -940,7 +940,7 @@ function takeoverProbe(clone: () => GameState): string[] {
   const unit = takeoverUnits(world)[0];
   const options = takeoverOptions(world, target);
   if (!unit || !options) return [`probe-takeover:${target}:-`];
-  const told = [options.keep.profit, options.merge.profit, options.merge.cost, options.merge.discount, options.sell.cash, options.sell.loans];
+  const told = [options.keep.profit, options.merge.profit, options.merge.cost, options.merge.discount, options.sell.cash, options.sell.loans, options.sell.relief];
   const parts = [`probe-takeover:unit:${target}:${unit.buildings}:${unit.day}:${told.map((value) => value.toFixed(4)).join('/')}`];
   for (const choice of ['keep', 'merge', 'sell'] as const) {
     const copy = JSON.parse(JSON.stringify(world)) as GameState;

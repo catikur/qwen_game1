@@ -39,22 +39,22 @@ export const LATE_COSTS = {
 /**
  * Devralma bir karar (Tur 132).
  *
- * ÖLÇÜM. Devralınan binalar oyuncunun yönetim yüküne biniyordu: Nova
- * Holding'in günde 59–111 bin ₺'lik kârı 30 günde 1–40 bine iniyor, yük
- * oyuncunun kendi binalarını da pahalılaştırıyordu. Oyuncunun da yapacağı
- * bir şey yoktu. Artık devralınan şirket bir birim; üç yolun da yeri var
- * (DURUM, Tur 132): küçük ya da erken alınanı katmak, büyük ya da geç
- * alınanı kendi adıyla yaşatmak kazandırıyor, satış zafere az kala.
+ * Yaşatmak bedelsiz ve hiçbir şeyi değiştirmiyor; katmak bugün ödenen,
+ * günlerle dönen bir yatırım; satmak bugünün parası ve hafifleyen yönetim yükü.
+ *
+ * ÖLÇÜM (DURUM, Tur 132). İlk sürümde yaşatılan şirket oyuncunun yönetim
+ * yüküne sayılmıyordu ve indirim ciro payının 0,4 katı, en çok %12'ydi:
+ * devralma yolu öbür yolların %79'una indi (sınır %80). Yük ortak sayılınca
+ * karar vermeyen oyuncu eskisiyle birebir aynı; 0,3 ve %9 ile karar veren
+ * 20 gün erken kazanıyor ve yolu baskın değil.
  */
 export const TAKEOVER = {
-  /** Kendi adıyla süren birimin ayrı yönetimi: bakım ve ücrete eklenen oran. */
-  officeRate: 0.1,
   /** Birleştirme gideri: birimin defter değerinin oranı. */
   mergeCostRatio: 0.1,
   /** Katılan birimin ciro payı başına kalıcı alış indirimi. */
-  discountPerShare: 0.4,
+  discountPerShare: 0.3,
   /** Alış indiriminin toplam tavanı. */
-  discountCap: 0.12,
+  discountCap: 0.09,
   /** Parça parça satışta borsanın biçtiği değerin ele geçen kısmı. */
   partsRatio: 0.85,
 } as const;

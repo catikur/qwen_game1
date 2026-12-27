@@ -92,38 +92,22 @@ describe('devralınan şirket bir birim (Tur 132)', () => {
     assert.ok(Object.values(w.state.buildings).every((building) => building.unit === undefined));
   });
 
-  test('ayrı yönetim: oyuncunun yükü değişmiyor; birim +%10 ve kendi 30 binasından sonrası', () => {
+  test('kendi adıyla süren şirketin binaları da oyuncunun yönetim yüküne sayılıyor', () => {
     const { state, me } = world(7, 1);
-    const free = LATE_COSTS.overheadFreeBuildings;
-    const mine = owned(state, me.id).length;
-    const own = pad(state, me.id, free - mine + 10);
+    const own = pad(state, me.id, LATE_COSTS.overheadFreeBuildings - owned(state, me.id).length + 10);
     assert.ok(near(overheadRate(own, me.id), 10 * LATE_COSTS.overheadPerBuilding));
-    const small = pad(own, me.id, 20, 'x');
-    assert.ok(near(overheadRate(small, me.id), 10 * LATE_COSTS.overheadPerBuilding), 'birim oyuncunun yüküne binmiyor');
-    assert.ok(near(overheadRate(small, me.id, 'x'), TAKEOVER.officeRate));
-    const large = pad(own, me.id, free + 25, 'x');
-    assert.ok(near(overheadRate(large, me.id, 'x'), TAKEOVER.officeRate + 25 * LATE_COSTS.overheadPerBuilding));
-    assert.equal(overheadRate(pad(own, me.id, 500, 'x'), me.id, 'x'), LATE_COSTS.overheadCap);
-    const off = pad(own, me.id, 60, 'x');
-    off.flags.lateCosts = false;
-    assert.equal(overheadRate(off, me.id, 'x'), 0, 'bayrak kapalı: ayrı yönetim de bedava');
+    assert.ok(near(overheadRate(pad(own, me.id, 20, 'x'), me.id), 30 * LATE_COSTS.overheadPerBuilding));
   });
 
-  test('birimin bakım ve ücreti kendi yüküyle ödeniyor', () => {
-    const w = world();
-    const { id } = take(w, rival(w.state));
-    w.engine.runDay();
-    const sample = Object.values(w.state.buildings).find((b) => b.unit === id && b.last.wages > 0 && !b.development)!;
-    const paid = sample.last.wages;
-    const rate = 1 + overheadRate(w.state, w.me.id, id);
-    const ownRate = 1 + overheadRate(w.state, w.me.id);
-    assert.ok(rate > ownRate, 'test anlamlı');
-    // Aynı günü birim oyuncunun kendi binasıyken bir daha koş: oran farkı ücrette.
-    const again = world();
-    take(again, rival(again.state));
-    delete again.state.buildings[sample.id]!.unit;
-    again.engine.runDay();
-    assert.ok(near(paid / again.state.buildings[sample.id]!.last.wages, rate / (1 + overheadRate(again.state, again.me.id)), 1e-9));
+  test('karar verilmeyen birim oyuncunun kendi binası gibi: aynı gün, aynı defter', () => {
+    const day = (mark: boolean) => {
+      const w = world();
+      const { id } = take(w, rival(w.state));
+      if (!mark) for (const building of Object.values(w.state.buildings)) delete building.unit;
+      w.engine.runDay();
+      return { id, today: w.me.today, cash: w.me.cash };
+    };
+    assert.deepEqual(day(true), day(false));
   });
 
   test('iki birim karışmıyor; binası kalmayan birim listeden düşüyor', () => {
@@ -239,20 +223,39 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     assert.ok(near(saved(0.1), saved(0)), `${saved(0.1)} · ${saved(0)}`);
   });
 
-  test('indirimi değişmeyen katılmada kart da haber de ucuzluk demiyor; yönetim yükü hemen güncel', () => {
+  test('indirimi değişmeyen katılmada kart da haber de ucuzluk demiyor', () => {
     const w = world();
-    const { id, buildings } = take(w, rival(w.state));
+    const { id } = take(w, rival(w.state));
     w.me.cash += 50_000_000;
     w.me.purchaseDiscount = TAKEOVER.discountCap - 0.0001;
-    assert.equal(takeoverOptions(w.state, id)!.merge.discount, 0, "ekranda %0 yazacak kadar küçük fark yok sayılıyor");
-    const own = owned(w.state, w.me.id).length - buildings;
-    const copy = pad(w.state, w.me.id, LATE_COSTS.overheadFreeBuildings);
-    const before = overheadRate(copy, w.me.id);
-    const engine = new GameEngine(copy);
-    assert.ok(engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' }).ok);
-    const body = copy.news[0]!.body;
+    const { keep, merge } = takeoverOptions(w.state, id)!;
+    assert.equal(merge.discount, 0, "ekranda %0 yazacak kadar küçük fark yok sayılıyor");
+    assert.equal(merge.profit, keep.profit);
+    assert.ok(w.engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'merge' }).ok);
+    const body = w.state.news[0]!.body;
     assert.ok(!body.includes('%0') && !body.includes('ucuzlat'), body);
-    assert.ok(near(overheadRate(copy, w.me.id), before + buildings * LATE_COSTS.overheadPerBuilding), `${own} + ${buildings} bina: ${before} → ${overheadRate(copy, w.me.id)}`);
+  });
+
+  test('satış yönetim yükünü hemen hafifletiyor; kartın söylediği tasarruf ertesi günün defterinde', () => {
+    const w = world(7, 150);
+    // Yükün başladığı büyüklük: ikinci rakibin binaları oyuncunun kendi binası.
+    for (const building of owned(w.state, rival(w.state, 1).id)) building.companyId = w.me.id;
+    const { id, buildings } = take(w, rival(w.state));
+    w.engine.runDay();
+    const total = owned(w.state, w.me.id).length;
+    const over = (count: number): number => Math.max(0, count - LATE_COSTS.overheadFreeBuildings) * LATE_COSTS.overheadPerBuilding;
+    assert.ok(over(total) > over(total - buildings), `test anlamlı: ${total} bina, ${buildings} birimde`);
+    const { sell } = takeoverOptions(w.state, id)!;
+    const rest = (engine: GameEngine): number =>
+      Object.values(engine.getState().buildings).reduce((sum, b) => sum + (b.companyId === w.me.id && b.unit !== id ? b.last.upkeep + b.last.wages : 0), 0);
+    const kept = new GameEngine(structuredClone(w.state));
+    const sold = new GameEngine(structuredClone(w.state));
+    assert.ok(sold.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice: 'sell' }).ok);
+    assert.ok(near(overheadRate(sold.getState(), w.me.id), over(total - buildings)), 'yük aynı gün güncel');
+    kept.runDay();
+    sold.runDay();
+    const real = rest(kept) - rest(sold);
+    assert.ok(real > 0 && Math.abs(real - sell.relief) < real * 0.05, `gerçek ${real.toFixed(0)}, kart ${sell.relief.toFixed(0)}`);
   });
 
   test('kat: nakit yetmezse ret, hiçbir şey değişmiyor', () => {

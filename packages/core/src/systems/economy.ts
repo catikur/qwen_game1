@@ -1,4 +1,4 @@
-import { CRISES, CRISIS_BY_ID, CRISIS_TIMING, LATE_COSTS, TAKEOVER } from '@capital/content';
+import { CRISES, CRISIS_BY_ID, CRISIS_TIMING, LATE_COSTS } from '@capital/content';
 import type { CategoryId, CrisisDef } from '@capital/content';
 import { pushNews } from '../news';
 import { createRng, nextFloat, pickWeighted } from '../rng';
@@ -20,8 +20,7 @@ export function lateCostsEnabled(state: GameState): boolean {
 }
 
 /**
- * Şirket başına bina sayısı, GÜN başına bir kez sayılıyor. Oyuncunun kendi
- * adıyla süren birimi (Tur 132) ayrı satırda: ayrı yönetiliyor.
+ * Şirket başına bina sayısı, GÜN başına bir kez sayılıyor.
  *
  * Yönetim yükü her binanın bakımına ve her yatırım tahminine giriyor;
  * her seferinde bütün binaları saymak günlük adımı bina sayısının
@@ -35,47 +34,41 @@ export function lateCostsEnabled(state: GameState): boolean {
  */
 const counts = new WeakMap<GameState, { day: number; byCompany: Map<string, number> }>();
 
-const countKey = (companyId: string, unitId?: string): string => (unitId ? `${companyId}|${unitId}` : companyId);
-
 function buildingCounts(state: GameState): Map<string, number> {
   const cached = counts.get(state);
   if (cached && cached.day === state.time.day) return cached.byCompany;
   const byCompany = new Map<string, number>();
   for (const building of Object.values(state.buildings)) {
-    const key = countKey(building.companyId, building.unit);
-    byCompany.set(key, (byCompany.get(key) ?? 0) + 1);
+    byCompany.set(building.companyId, (byCompany.get(building.companyId) ?? 0) + 1);
   }
   counts.set(state, { day: state.time.day, byCompany });
   return byCompany;
 }
 
 /**
- * Bugünkü sayımı bırak: devralınan şirketi katmak ya da satmak onlarca binayı
- * bir komutla taşıyor, panel ve sıradaki kart yeni yükü hemen göstermeli.
+ * Bugünkü sayımı bırak: devralınan şirketi satmak (Tur 132) onlarca binayı bir
+ * komutla götürüyor, panel ve sıradaki kart yeni yükü hemen göstermeli.
  * Simülasyon sayımı yalnız gün başında okuyor, sonucu değişmiyor.
  */
 export function recountBuildings(state: GameState): void {
   counts.delete(state);
 }
 
-/** `buildings` binalı bir yönetimin yükü; `unit` ise ayrı yönetimin gideriyle (Tur 132). */
-export function overheadFor(buildings: number, unit = false): number {
+/** `buildings` binalı bir şirketin yönetim yükü: 0 … `overheadCap`. */
+export function overheadFor(state: GameState, buildings: number): number {
+  if (!lateCostsEnabled(state)) return 0;
   const over = Math.max(0, buildings - LATE_COSTS.overheadFreeBuildings);
-  return Math.min(LATE_COSTS.overheadCap, (unit ? TAKEOVER.officeRate : 0) + over * LATE_COSTS.overheadPerBuilding);
+  return Math.min(LATE_COSTS.overheadCap, over * LATE_COSTS.overheadPerBuilding);
 }
 
-/**
- * Yönetim yükünün oranı: 0 (küçük şirket) … `overheadCap`. `unitId` verilirse
- * o birimin kendi yükü; verilmezse şirketin birimler dışındaki binaları.
- */
-export function overheadRate(state: GameState, companyId: string, unitId?: string): number {
-  if (!lateCostsEnabled(state)) return 0;
-  return overheadFor(buildingCounts(state).get(countKey(companyId, unitId)) ?? 0, unitId !== undefined);
+/** Yönetim yükünün oranı: 0 (küçük şirket) … `overheadCap`. */
+export function overheadRate(state: GameState, companyId: string): number {
+  return overheadFor(state, buildingCounts(state).get(companyId) ?? 0);
 }
 
 /** Bakım ve ücrete uygulanan çarpan: 1 + yönetim yükü. */
-export function overheadMultiplier(state: GameState, companyId: string, unitId?: string): number {
-  return 1 + overheadRate(state, companyId, unitId);
+export function overheadMultiplier(state: GameState, companyId: string): number {
+  return 1 + overheadRate(state, companyId);
 }
 
 // ------------------------------------------------------------ servet vergisi

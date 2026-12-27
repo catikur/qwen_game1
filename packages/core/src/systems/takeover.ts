@@ -6,24 +6,25 @@ import '../i18n/gameTr';
 import { pushNews } from '../news';
 import type { BuildingInstance, CommandResult, CompanyState, GameState, Tile } from '../types';
 import { BUILDING_BOOK_RATIO } from './city';
-import { lateCostsEnabled, overheadFor, recountBuildings } from './economy';
+import { overheadFor, recountBuildings } from './economy';
 import { confidenceFor } from './equity';
 
 /**
  * Devralınan şirketin kararı (Tur 132).
  *
  * Devralma bir ödüldü, sonrası yoktu: binalar oyuncunun rengine dönüyor,
- * yönetim yükü ikisini birden pahalılaştırıyordu. Artık devralınan şirket
- * oyuncunun içinde bir BİRİM ve üç yolu var:
+ * oyun bir şey sormuyordu. Artık devralınan şirket oyuncunun içinde bir BİRİM
+ * ve üç yolu var:
  *
- *   - KENDİ ADIYLA SÜRSÜN (varsayılan): ayrı yönetim. Oyuncunun yüküne
- *     binmiyor; kendi genel merkezinin giderini ve kendi yükünü ödüyor.
- *   - ŞİRKETE KATILSIN: tek yönetim, tek alım. Bir defalık gider, büyüyen
- *     yük, karşılığında bütün mağazalarda kalıcı alış indirimi.
- *   - PARÇA PARÇA SATILSIN: borsanın biçtiği değerin %85'i bugün kasada.
+ *   - KENDİ ADIYLA SÜRSÜN (varsayılan): adı ve rengi kalıyor, bedeli yok.
+ *     Binaları eskisi gibi oyuncunun yönetim yüküne sayılıyor.
+ *   - ŞİRKETE KATILSIN: bir defalık gider, karşılığında bütün mağazalarda
+ *     kalıcı alış indirimi. Günlerle dönen bir yatırım.
+ *   - PARÇA PARÇA SATILSIN: borsanın biçtiği değerin %85'i bugün kasada,
+ *     kalan binaların yönetim yükü hafif.
  *
- * Süre yok: karar vermeyen oyuncunun birimi kendi adıyla sürüyor. Yaşatılan
- * birim sonra da katılıp satılabiliyor; öbür ikisinin dönüşü yok.
+ * Süre yok: karar vermeyen oyuncu bir şey kaybetmiyor. Yaşatılan birim sonra
+ * da katılıp satılabiliyor; öbür ikisinin dönüşü yok.
  */
 
 /** Oyuncunun kendi adıyla süren bir birimi. */
@@ -44,7 +45,7 @@ export interface TakeoverOptions {
   buildings: number;
   keep: { profit: number };
   merge: {
-    /** Birimin kârı + oyuncunun öbür binalarındaki değişim (yük, alış indirimi). */
+    /** Birimin kârı + bütün mağazalardaki alış indiriminin kazancı. */
     profit: number;
     /** Bir defalık birleştirme gideri. */
     cost: number;
@@ -57,6 +58,8 @@ export interface TakeoverOptions {
     cash: number;
     /** Satılan arsaların kapattığı kredi. */
     loans: number;
+    /** Yönetim yükü hafifleyince kalan binaların günlük tasarrufu. */
+    relief: number;
   };
 }
 
@@ -137,8 +140,8 @@ export function takeoverOptions(state: GameState, unitId: string): TakeoverOptio
   let revenue = 0;
   let cogs = 0;
   let cost = 0;
-  let coreCount = 0;
-  let coreCost = 0;
+  let others = 0;
+  let othersCost = 0;
   let allRevenue = 0;
   let shopCogs = 0;
   for (const building of Object.values(state.buildings)) {
@@ -151,17 +154,18 @@ export function takeoverOptions(state: GameState, unitId: string): TakeoverOptio
       revenue += last.revenue;
       cogs += last.cogs;
       cost += last.upkeep + last.wages;
-    } else if (!building.unit) {
-      coreCount++;
-      coreCost += last.upkeep + last.wages;
+    } else {
+      others++;
+      othersCost += last.upkeep + last.wages;
     }
   }
 
-  const loaded = lateCostsEnabled(state);
-  const rate = (count: number, asUnit = false): number => (loaded ? overheadFor(count, asUnit) : 0);
-  // Devralındığı günün defteri eski şirketin yüküyle yazıldı, sonrakiler birimin kendi yüküyle.
-  const base = cost / (1 + rate(mine.length, unit.day !== state.time.day));
-  const together = rate(coreCount + mine.length);
+  // Devralındığı günün defterini iki şirket ayrı yazdı: herkes kendi büyüklüğünün yüküyle.
+  const fresh = unit.day === state.time.day;
+  const load = 1 + overheadFor(state, others + mine.length);
+  const alone = 1 + overheadFor(state, others);
+  const running = fresh ? (cost * load) / (1 + overheadFor(state, mine.length)) : cost;
+  const profit = revenue - cogs - running;
   const before = player.purchaseDiscount ?? 0;
   const after = Math.min(TAKEOVER.discountCap, before + (TAKEOVER.discountPerShare * revenue) / Math.max(1, allRevenue));
   // Ekranda %0 yazacak fark yok sayılıyor: kart ve haber olmayan ucuzluğu söylemesin.
@@ -175,14 +179,14 @@ export function takeoverOptions(state: GameState, unitId: string): TakeoverOptio
 
   return {
     buildings: mine.length,
-    keep: { profit: revenue - cogs - base * (1 + rate(mine.length, true)) },
+    keep: { profit },
     merge: {
-      profit: revenue - cogs - base * (1 + together) - coreCost * ((1 + together) / (1 + rate(coreCount)) - 1) + (discount * shopCogs) / (1 - before),
+      profit: profit + (discount * shopCogs) / (1 - before),
       cost: mergeCost,
       discount,
       affordable: player.cash >= mergeCost,
     },
-    sell: { cash: book * multiple - loans, loans },
+    sell: { cash: book * multiple - loans, loans, relief: (othersCost * (load - alone)) / (fresh ? alone : load) },
   };
 }
 
@@ -253,6 +257,8 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
 
     case 'sell':
       sellUnit(state, player, lotsOf(state, mine));
+      // Yönetim yükü ekranda da bugün hafiflesin.
+      recountBuildings(state);
       pushNews(
         state,
         'good',
@@ -265,8 +271,6 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
       return { ok: false, reason: tc('core.takeover.unknownChoice') };
   }
 
-  // Binalar el değiştirdi: yönetim yükü ekranda da bugün değişsin.
-  recountBuildings(state);
   delete player.units![unitId];
   if (Object.keys(player.units!).length === 0) delete player.units;
   return { ok: true };

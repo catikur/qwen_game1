@@ -121,7 +121,7 @@ function wagesFor(state: GameState, building: BuildingInstance): number {
   return (
     wageFor(state, building.companyId, building.defId, building.districtId) *
     buildingStrikeFactor(state, building.companyId, def) *
-    overheadMultiplier(state, building.companyId, building.unit) *
+    overheadMultiplier(state, building.companyId) *
     boostMultiplier(state, building.companyId, 'wages')
   );
 }
@@ -141,7 +141,7 @@ function upkeepFor(state: GameState, building: BuildingInstance): number {
     def.upkeepPerDay *
     cityUpkeepScale(state, def) *
     ceo.upkeep *
-    overheadMultiplier(state, building.companyId, building.unit) *
+    overheadMultiplier(state, building.companyId) *
     boostMultiplier(state, building.companyId, 'upkeep') *
     projectUpkeep(state, building.companyId, building.districtId);
   // İnşaattaki proje (Tur 58): bakımın şantiye payı.

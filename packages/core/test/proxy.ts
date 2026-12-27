@@ -832,7 +832,7 @@ export function settleUnits(engine: GameEngine, policy: SettlePolicy): void {
     let choice = policy === 'estimate' ? 'keep' : policy;
     if (policy === 'estimate') {
       const book = merge.cost / TAKEOVER.mergeCostRatio;
-      const values = { keep: book + keep.profit * SETTLE_HORIZON, merge: book - merge.cost + merge.profit * SETTLE_HORIZON, sell: sell.cash + sell.loans };
+      const values = { keep: book + keep.profit * SETTLE_HORIZON, merge: book - merge.cost + merge.profit * SETTLE_HORIZON, sell: sell.cash + sell.loans + sell.relief * SETTLE_HORIZON };
       choice = (Object.keys(values) as Array<keyof typeof values>).sort((a, b) => values[b] - values[a])[0]!;
     }
     if (choice === 'merge' && !merge.affordable) continue;

@@ -21,6 +21,10 @@ Bugünkü kural: devralınan binalar oyuncunun yönetim yüküne biniyor, Nova'n
 
 (Zafer günü; devralmayan oyuncu ~570.) Erken ve küçük rakip katılınca, geç ve büyük rakip yaşatılınca önde; satış ancak zafere az kala başa baş.
 
+> **Uygulamada değişti (27 Aralık).** Ayrı yönetim (`officeRate`) kalktı: yaşatılan şirket eskisi
+> gibi oyuncunun yönetim yüküne sayılıyor. İndirim 0,3 katı, en çok %9 (`discountPerShare: 0.3`,
+> `discountCap: 0.09`). Boşalan koltuk boşaldığı günden sayılıyor. Nedeni ve ölçümü: DURUM, Tur 132.
+
 ## Global Constraints
 
 - Sayılar `packages/content/src/economy.ts` → `TAKEOVER`: ayrı yönetim +%10 bakım ve ücret (`officeRate: 0.1`), kendi 30 binasından sonrası aynı kuralla, tavan aynı (+%60); birleştirme gideri defterin %10'u (`mergeCostRatio: 0.1`); kalıcı alış indirimi ciro payının 0,4 katı (`discountPerShare: 0.4`), toplam tavan %12 (`discountCap: 0.12`); parça satış borsanın değerinden %15 eksik (`partsRatio: 0.85`).
