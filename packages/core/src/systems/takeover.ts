@@ -1,16 +1,13 @@
-import { BUILDING_BY_ID, STRUCTURE_BY_ID, TAKEOVER, TRADED_GOODS, formatPercent, localizeDecimal } from '@capital/content';
+import { BUILDING_BY_ID, STRUCTURE_BY_ID, TAKEOVER, formatPercent, localizeDecimal } from '@capital/content';
 import type { BuildingDef } from '@capital/content';
 import { formatMoney } from '../format';
 import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
 import type { BuildingInstance, CommandResult, CompanyState, GameState, Tile } from '../types';
-import { boostMultiplier } from './cards';
 import { BUILDING_BOOK_RATIO } from './city';
-import { overheadFor, recountBuildings } from './economy';
+import { recountBuildings } from './economy';
 import { confidenceFor } from './equity';
-import { collectEventModifiers } from './events';
-import { SURPLUS_HAIRCUT, goodFlows } from './supply';
 
 /**
  * Devralınan şirketin kararı (Tur 132).
@@ -43,14 +40,10 @@ export interface TakeoverUnit {
   buildings: number;
 }
 
-/** Üç yolun bugünkü defterle tahmini. Kârlar günlük ve ₺. */
-export interface TakeoverOptions {
+/** Kararın bugünkü bedeli ve karşılığı, ₺. Günlük kârlar ayrı: `takeoverOptions`. */
+export interface TakeoverTerms {
   buildings: number;
-  /** Binalarının defteri ve oyuncunun öbür binalarıyla paylaştığı malın değeri (`sharedSupply`). */
-  keep: { profit: number };
   merge: {
-    /** Birimin kârı + bütün mağazalardaki alış indiriminin kazancı. */
-    profit: number;
     /** Bir defalık birleştirme gideri. */
     cost: number;
     /** Eklenecek kalıcı alış indirimi (0..1). */
@@ -62,8 +55,6 @@ export interface TakeoverOptions {
     cash: number;
     /** Satılan arsaların kapattığı kredi. */
     loans: number;
-    /** Yönetim yükü hafifleyince kalan binaların günlük tasarrufu. */
-    relief: number;
   };
 }
 
@@ -135,110 +126,32 @@ function owedBy(company: CompanyState, lots: readonly Lot[], multiple: number): 
   return owed;
 }
 
-/** Bir malın bir gününde binaların bir kısmı: ürettiği, rafının ve tesislerinin istediği. */
-interface GoodSide {
-  made: number;
-  shelf: number;
-  input: number;
-}
-
-/**
- * Birimin öbür binalarla paylaştığı malın günlük değeri (Codex #169).
- *
- * Şirket içi mal akışı deftere yazılmıyor: oyuncunun mağazalarını besleyen
- * fabrika kendi defterinde zararda, onun malını satan mağaza olduğundan
- * kârlı. Birim satılınca kalanlar eksiği pazardan alıyor, fazlayı pazara
- * satıyor. Değer, satışla şirketin pazardaki hesabının değişeni; birimin
- * defterinde zaten yazanı düşülüyor.
- *
- * Bugünkü fiyatla; şehirler arası hattın getirdiği mal sayılmıyor.
- */
-function sharedSupply(state: GameState, player: CompanyState, unitId: string, fresh: boolean): number {
-  const cost = collectEventModifiers(state).costMultiplier;
-  const rate = boostMultiplier(state, player.id, 'cogs') * purchaseMultiplier(state, player.id);
-  const flows = (unit: boolean, shop: boolean): ReturnType<typeof goodFlows> =>
-    goodFlows(state, player.id, (building, def) => (building.unit === unitId) === unit && (def.role === 'outlet') === shop);
-  const [unitShops, unitRest, ownShops, ownRest] = [flows(true, true), flows(true, false), flows(false, true), flows(false, false)];
-
-  let value = 0;
-  for (const good of TRADED_GOODS) {
-    const spot = state.market.spot[good.id] ?? good.basePrice;
-    const side = (shops: typeof unitShops, rest: typeof unitShops): GoodSide => ({
-      made: rest.produced[good.id] ?? 0,
-      shelf: shops.consumed[good.id] ?? 0,
-      input: rest.consumed[good.id] ?? 0,
-    });
-    const unit = side(unitShops, unitRest);
-    const own = side(ownShops, ownRest);
-    const all: GoodSide = { made: unit.made + own.made, shelf: unit.shelf + own.shelf, input: unit.input + own.input };
-    // `pool`un pazardaki hesabından `part`ın payı: eksik pazardan alınıyor, fazla pazara satılıyor.
-    const booked = (part: GoodSide, pool: GoodSide): number => {
-      const need = pool.shelf + pool.input;
-      if (need > pool.made) return -(1 - pool.made / need) * (part.shelf * rate + part.input) * cost * spot;
-      return pool.made > 0 ? (pool.made - need) * (part.made / pool.made) * spot * SURPLUS_HAIRCUT : 0;
-    };
-    // Devralındığı gün iki şirketin havuzu ayrıydı: birimin defteri yalnız kendi malını biliyor.
-    value += booked(all, all) - booked(own, own) - booked(unit, fresh ? unit : all);
-  }
-  return value;
-}
-
-export function takeoverOptions(state: GameState, unitId: string): TakeoverOptions | null {
+/** Üç yolun bugünkü şartları; komutun kullandığı hesap. */
+export function takeoverTerms(state: GameState, unitId: string): TakeoverTerms | null {
   const player = state.companies[state.playerCompanyId];
-  const unit = player?.units?.[unitId];
   const mine = unitBuildings(state, unitId);
-  if (!player || !unit || mine.length === 0) return null;
+  if (!player?.units?.[unitId] || mine.length === 0) return null;
 
   let revenue = 0;
-  let cogs = 0;
-  let cost = 0;
-  let others = 0;
-  let othersCost = 0;
   let allRevenue = 0;
-  let shopCogs = 0;
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== player.id) continue;
-    const { last } = building;
-    allRevenue += last.revenue;
-    // Alış indirimi yalnız rafta: mağazanın sattığı malda.
-    if (BUILDING_BY_ID[building.defId]?.role === 'outlet') shopCogs += last.cogs;
-    if (building.unit === unitId) {
-      revenue += last.revenue;
-      cogs += last.cogs;
-      cost += last.upkeep + last.wages;
-    } else {
-      others++;
-      othersCost += last.upkeep + last.wages;
-    }
+    allRevenue += building.last.revenue;
+    if (building.unit === unitId) revenue += building.last.revenue;
   }
-
-  // Devralındığı günün defterini iki şirket ayrı yazdı: herkes kendi büyüklüğünün yüküyle.
-  const fresh = unit.day === state.time.day;
-  const load = 1 + overheadFor(state, others + mine.length);
-  const alone = 1 + overheadFor(state, others);
-  const running = fresh ? (cost * load) / (1 + overheadFor(state, mine.length)) : cost;
-  const profit = revenue - cogs - running + sharedSupply(state, player, unitId, fresh);
   const before = player.purchaseDiscount ?? 0;
   const after = Math.min(TAKEOVER.discountCap, before + (TAKEOVER.discountPerShare * revenue) / Math.max(1, allRevenue));
-  // Ekranda %0 yazacak fark yok sayılıyor: kart ve haber olmayan ucuzluğu söylemesin.
-  const discount = after - before >= 0.0005 ? after - before : 0;
 
   const lots = lotsOf(state, mine);
   const book = lots.reduce((sum, lot) => sum + lot.book, 0);
-  const mergeCost = book * TAKEOVER.mergeCostRatio;
+  const cost = book * TAKEOVER.mergeCostRatio;
   const multiple = partsMultiple(lots);
   const loans = owedBy(player, lots, multiple);
-
   return {
     buildings: mine.length,
-    keep: { profit },
-    merge: {
-      profit: profit + (discount * shopCogs) / (1 - before),
-      cost: mergeCost,
-      discount,
-      affordable: player.cash >= mergeCost,
-    },
-    sell: { cash: book * multiple - loans, loans, relief: (othersCost * (load - alone)) / (fresh ? alone : load) },
+    // Ekranda %0 yazacak fark yok sayılıyor: kart ve haber olmayan ucuzluğu söylemesin.
+    merge: { cost, discount: after - before >= 0.0005 ? after - before : 0, affordable: player.cash >= cost },
+    sell: { cash: book * multiple - loans, loans },
   };
 }
 
@@ -281,8 +194,8 @@ function sellUnit(state: GameState, player: CompanyState, lots: readonly Lot[]):
 export function settleTakeover(state: GameState, companyId: string, unitId: string, choice: 'keep' | 'merge' | 'sell'): CommandResult {
   const player = state.companies[companyId];
   const unit = player?.units?.[unitId];
-  const options = takeoverOptions(state, unitId);
-  if (!player || !unit || !options) return { ok: false, reason: tc('core.takeover.unitMissing') };
+  const terms = takeoverTerms(state, unitId);
+  if (!player || !unit || !terms) return { ok: false, reason: tc('core.takeover.unitMissing') };
 
   const mine = unitBuildings(state, unitId);
   switch (choice) {
@@ -291,18 +204,18 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
       return { ok: true };
 
     case 'merge':
-      if (!options.merge.affordable) {
-        return { ok: false, reason: tc('core.takeover.mergeNoCash', { name: unit.name, cost: formatMoney(options.merge.cost) }) };
+      if (!terms.merge.affordable) {
+        return { ok: false, reason: tc('core.takeover.mergeNoCash', { name: unit.name, cost: formatMoney(terms.merge.cost) }) };
       }
-      player.cash -= options.merge.cost;
-      player.purchaseDiscount = (player.purchaseDiscount ?? 0) + options.merge.discount;
+      player.cash -= terms.merge.cost;
+      player.purchaseDiscount = (player.purchaseDiscount ?? 0) + terms.merge.discount;
       for (const building of mine) delete building.unit;
       pushNews(
         state,
         'good',
         tc('core.takeover.mergedTitle', { name: unit.name, player: player.name }),
-        options.merge.discount > 0
-          ? tc('core.takeover.mergedBody', { buildings: mine.length, discount: discountLabel(options.merge.discount) })
+        terms.merge.discount > 0
+          ? tc('core.takeover.mergedBody', { buildings: mine.length, discount: discountLabel(terms.merge.discount) })
           : tc('core.takeover.mergedFlat', { buildings: mine.length }),
       );
       break;
@@ -315,7 +228,7 @@ export function settleTakeover(state: GameState, companyId: string, unitId: stri
         state,
         'good',
         tc('core.takeover.soldTitle', { name: unit.name }),
-        tc('core.takeover.soldBody', { buildings: mine.length, amount: formatMoney(options.sell.cash) }),
+        tc('core.takeover.soldBody', { buildings: mine.length, amount: formatMoney(terms.sell.cash) }),
       );
       break;
 

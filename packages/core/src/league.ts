@@ -6,7 +6,7 @@ import { LEAGUE_DAILY_DAYS, LEAGUE_RULES_FROM, LEAGUE_RULE_ROTATION, LEAGUE_SAMP
 import { build, buyTile } from './actions';
 import { isDistrictOpen, isPurchasable, recomputeNetWorth } from './systems/city';
 import { bookValue, buyShares, runTakeoverTick, sellShares, sharePrice, sharesOutstanding } from './systems/equity';
-import { settleTakeover, takeoverOptions, takeoverUnits } from './systems/takeover';
+import { settleTakeover, takeoverTerms, takeoverUnits } from './systems/takeover';
 import { runConsortiumTick } from './systems/consortium';
 import { fadSchedule, livingDemand, seasonMultiplier, trendAt } from './systems/living';
 import { goodShares } from './systems/demand';
@@ -938,9 +938,9 @@ function takeoverProbe(clone: () => GameState): string[] {
   me.shares[target] = sharesOutstanding(world, target);
   runTakeoverTick(world, () => {});
   const unit = takeoverUnits(world)[0];
-  const options = takeoverOptions(world, target);
-  if (!unit || !options) return [`probe-takeover:${target}:-`];
-  const told = [options.keep.profit, options.merge.profit, options.merge.cost, options.merge.discount, options.sell.cash, options.sell.loans, options.sell.relief];
+  const terms = takeoverTerms(world, target);
+  if (!unit || !terms) return [`probe-takeover:${target}:-`];
+  const told = [terms.merge.cost, terms.merge.discount, terms.sell.cash, terms.sell.loans];
   const parts = [`probe-takeover:unit:${target}:${unit.buildings}:${unit.day}:${told.map((value) => value.toFixed(4)).join('/')}`];
   for (const choice of ['keep', 'merge', 'sell'] as const) {
     const copy = JSON.parse(JSON.stringify(world)) as GameState;

@@ -13,7 +13,8 @@ import { headquarters } from '../src/headquarters';
 import { isLoggable } from '../src/systems/league';
 import { overheadRate } from '../src/systems/economy';
 import { estimateInvestment } from '../src/systems/market';
-import { purchaseMultiplier, takeoverOptions, takeoverUnits } from '../src/systems/takeover';
+import { purchaseMultiplier, takeoverUnits } from '../src/systems/takeover';
+import { takeoverOptions } from '../src/systems/takeoverOptions';
 import { createNewGame } from '../src/worldgen';
 import type { BuildingInstance, CompanyState, GameState } from '../src/types';
 
@@ -236,7 +237,7 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     assert.ok(!body.includes('%0') && !body.includes('ucuzlat'), body);
   });
 
-  test('satış yönetim yükünü hemen hafifletiyor; kartın söylediği tasarruf ertesi günün defterinde', () => {
+  test('satış yönetim yükünü hemen hafifletiyor, öbür binalar ertesi gün az harcıyor', () => {
     const w = world(7, 150);
     // Yükün başladığı büyüklük: ikinci rakibin binaları oyuncunun kendi binası.
     for (const building of owned(w.state, rival(w.state, 1).id)) building.companyId = w.me.id;
@@ -245,7 +246,6 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     const total = owned(w.state, w.me.id).length;
     const over = (count: number): number => Math.max(0, count - LATE_COSTS.overheadFreeBuildings) * LATE_COSTS.overheadPerBuilding;
     assert.ok(over(total) > over(total - buildings), `test anlamlı: ${total} bina, ${buildings} birimde`);
-    const { sell } = takeoverOptions(w.state, id)!;
     const rest = (engine: GameEngine): number =>
       Object.values(engine.getState().buildings).reduce((sum, b) => sum + (b.companyId === w.me.id && b.unit !== id ? b.last.upkeep + b.last.wages : 0), 0);
     const kept = new GameEngine(structuredClone(w.state));
@@ -254,8 +254,8 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     assert.ok(near(overheadRate(sold.getState(), w.me.id), over(total - buildings)), 'yük aynı gün güncel');
     kept.runDay();
     sold.runDay();
-    const real = rest(kept) - rest(sold);
-    assert.ok(real > 0 && Math.abs(real - sell.relief) < real * 0.05, `gerçek ${real.toFixed(0)}, kart ${sell.relief.toFixed(0)}`);
+    const share = (1 + over(total - buildings)) / (1 + over(total));
+    assert.ok(near(rest(sold), rest(kept) * share, 0.01), `${rest(kept).toFixed(0)} → ${rest(sold).toFixed(0)}, beklenen ×${share.toFixed(4)}`);
   });
 
   test('kat: nakit yetmezse ret, hiçbir şey değişmiyor', () => {
@@ -346,37 +346,80 @@ describe('yaşat, kat ya da sat (Tur 132)', () => {
     }
   });
 
-  test('birimin kârı satınca kaybedileni söylüyor: öbür binalarla paylaştığı mal pazar fiyatıyla (Codex #169)', () => {
-    // İç mal akışı deftere yazılmıyor: mağazaları besleyen fabrika kendi defterinde zararda.
-    const makes = (building: BuildingInstance): boolean => ['extract', 'process'].includes(BUILDING_BY_ID[building.defId]!.role);
-    for (const kind of ['fabrikalar birimde', 'mağazalar birimde'] as const) {
-      for (const when of ['devralındığı gün', 'ertesi gün'] as const) {
+  /*
+   * Şirketin varlığı oyuncunun öbür binalarını da değiştiriyor (Codex #169): kart
+   * defterin toplamını değil, satınca günlük kârdan eksileni söylüyor. Kararı
+   * gerçekten oynayıp ertesi günün kârıyla karşılaştırıyoruz.
+   */
+  describe('kartın kârı satınca eksilen kâr', () => {
+    const role = (building: BuildingInstance): string => BUILDING_BY_ID[building.defId]!.role;
+    const makes = (building: BuildingInstance): boolean => ['extract', 'process'].includes(role(building));
+    const move = (w: World, building: BuildingInstance): void => {
+      building.companyId = w.me.id;
+      w.state.map.tiles[building.tileId]!.ownerId = w.me.id;
+    };
+    const maker = (w: World): CompanyState => Object.values(w.state.companies).find((c) => !c.isPlayer && owned(w.state, c.id).filter(makes).length >= 3)!;
+    /** Devralmadan önce şehri kuruyor; devralınacak rakibi döndürüyor. */
+    const cases: Record<string, (w: World) => CompanyState> = {
+      'fabrikaları oyuncunun mağazalarını besliyor': (w) => {
+        const target = maker(w);
+        for (const building of owned(w.state, target.id)) if (!makes(building)) move(w, building);
+        return target;
+      },
+      'mağazaları malı oyuncunun fabrikalarından alıyor': (w) => {
+        const target = maker(w);
+        for (const building of owned(w.state, target.id)) if (makes(building)) move(w, building);
+        return target;
+      },
+      'mağazaları oyuncununkilerle aynı müşterinin peşinde': (w) => {
+        for (const building of owned(w.state, rival(w.state, 1).id)) move(w, building);
+        return rival(w.state);
+      },
+      'otelleri oyuncunun otelinin odasını boş bırakıyor': (w) => {
+        const target = rival(w.state);
+        const shops = owned(w.state, target.id).filter((building) => role(building) === 'outlet').slice(0, 4);
+        for (const building of shops) Object.assign(building, { defId: 'boutique_hotel', stocked: [] });
+        for (const building of shops.slice(0, 2)) move(w, building);
+        return target;
+      },
+    };
+    for (const [name, build] of Object.entries(cases)) {
+      test(name, () => {
         const w = world(7, 150);
-        const target = Object.values(w.state.companies).find((c) => !c.isPlayer && owned(w.state, c.id).filter(makes).length >= 3)!;
-        // Zincirin öbür yarısı devralmadan önce oyuncunun.
-        for (const building of owned(w.state, target.id)) {
-          if (makes(building) === (kind === 'fabrikalar birimde')) continue;
-          building.companyId = w.me.id;
-          w.state.map.tiles[building.tileId]!.ownerId = w.me.id;
-        }
+        const target = build(w);
         w.engine.runDay();
         const { id } = take(w, target);
-        if (when === 'ertesi gün') w.engine.runDay();
-        const { keep, sell } = takeoverOptions(w.state, id)!;
-        const total = (choice: 'keep' | 'sell'): number => {
-          const engine = new GameEngine(structuredClone(w.state));
-          assert.ok(engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice }).ok);
-          engine.runDay();
-          return owned(engine.getState(), w.me.id).reduce((sum, b) => sum + b.last.profit, 0);
-        };
-        const real = total('keep') - total('sell');
-        const told = keep.profit - sell.relief;
-        const booked = owned(w.state, w.me.id).reduce((sum, b) => sum + (b.unit === id ? b.last.profit : 0), 0);
-        const label = `${kind}, ${when}: gerçek ${real.toFixed(0)}, kart ${told.toFixed(0)}, defter ${booked.toFixed(0)}`;
-        if (when === 'ertesi gün') assert.ok(Math.abs(booked - real) > Math.abs(real) * 0.3, `test anlamlı · ${label}`);
-        assert.ok(Math.abs(told - real) < Math.abs(real) * 0.1, label);
-      }
+        for (const when of ['devralındığı gün', 'ertesi gün']) {
+          const told = takeoverOptions(w.state, id)!.keep.profit;
+          const total = (choice: 'keep' | 'sell'): number => {
+            const engine = new GameEngine(structuredClone(w.state));
+            assert.ok(engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: id, choice }).ok);
+            engine.runDay();
+            return owned(engine.getState(), w.me.id).reduce((sum, b) => sum + b.last.profit, 0);
+          };
+          const real = total('keep') - total('sell');
+          const booked = owned(w.state, w.me.id).reduce((sum, b) => sum + (b.unit === id ? b.last.profit : 0), 0);
+          const label = `${when}: gerçek ${real.toFixed(0)}, kart ${told.toFixed(0)}, defter ${booked.toFixed(0)}`;
+          if (when === 'ertesi gün') assert.ok(Math.abs(booked - real) > Math.abs(real) * 0.05, `test anlamlı · ${label}`);
+          assert.ok(Math.abs(told - real) < Math.abs(real) * 0.02, label);
+          w.engine.runDay();
+        }
+      });
     }
+  });
+
+  test('tahmin şehre dokunmuyor ve gün değişince yenileniyor', () => {
+    const w = world(7, 150);
+    const { id } = take(w, rival(w.state));
+    const before = JSON.stringify(w.state);
+    const first = takeoverOptions(w.state, id)!;
+    assert.equal(JSON.stringify(w.state), before);
+    assert.deepEqual(takeoverOptions(w.state, id), first);
+    // Bugünkü nakit ve şartlar bellekte değil.
+    w.me.cash = 0;
+    assert.equal(takeoverOptions(w.state, id)!.merge.affordable, false);
+    w.engine.runDay();
+    assert.notEqual(takeoverOptions(w.state, id)!.keep.profit, first.keep.profit);
   });
 });
 

@@ -79,10 +79,7 @@ function chipsOf(options: TakeoverOptions): Record<TakeoverChoice, Chip[]> {
   }
   const sold: Chip[] = [{ text: `+${formatMoney(sell.cash)}`, tone: 'good' }];
   if (sell.loans > 0) sold.push({ text: t('hud.takeover.loans', { amount: formatMoney(sell.loans) }), tone: 'neutral' });
-  if (sell.relief > 0) sold.push({ text: t('hud.takeover.relief', { amount: formatMoney(sell.relief) }), tone: 'good' });
-  // Satınca gerçekten kaybedilen: şirketin kârı eksi hafifleyen yük.
-  const lost = keep.profit - sell.relief;
-  if (lost > 0) sold.push({ text: t('hud.takeover.saleDays', { days: Math.round((sell.cash + sell.loans) / lost) }), tone: 'neutral' });
+  if (keep.profit > 0) sold.push({ text: t('hud.takeover.saleDays', { days: Math.round((sell.cash + sell.loans) / keep.profit) }), tone: 'neutral' });
   return { keep: [perDay(keep.profit)], merge: merged, sell: sold };
 }
 
