@@ -15484,6 +15484,12 @@ yarıya yavaştı (5368 sn, önceki 3540), bildirim de testin beklediği 10 sani
 ekrandan değil sekmenin günlüğünden okuyor ve bir dakika bekliyor. Tarayıcı 60 kat yavaşlatılınca eski kontrol
 kalıyor, yenisi geçiyor.
 
+Sonraki koşuda (`3f2bc35`) o kontrol geçti, bu kez lig sunucusu bölümünde bir tıklama 60 saniyede bitmedi. CI'da
+iki tür makine var: biri tam koşuyu yaklaşık 60, öbürü 85–90 dakikada bitiriyor (Tur 136'dan önceki `1f8c4c0` de
+85 dakika sürmüştü; yereldeki süre artmadı). Hesabını silen sayfa, otomatik kayıt yetişmişse 360. günün dolu
+şehriyle açılıyordu; yazılımsal grafikte o şehrin bir karesi 1,5–3 saniye. Sayfa artık her zaman yeni şehirle
+açılıyor: aynı yavaşlıkta eski hâli iki kontrolden kalıyor, yenisi 24 kontrolün hepsini geçiyor.
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):
