@@ -34,8 +34,9 @@ Birleşmek kendiliğinden dağıtmıyor; canlıya geçiş elle.
    - değişken adı `DB`;
    - veritabanı `capitalforge-lite-league`;
    - **Add binding**.
-5. İsteğe bağlı: **Settings → Trigger events → Add → Cron**, `5 0 * * 1`
-   (pazartesi bölüm değişimi; yapılmazsa ilk istekte yapılıyor).
+5. İsteğe bağlı: **Settings → Trigger events → Add → Cron**, `5 0 * * MON`
+   (pazartesi bölüm değişimi; yapılmazsa ilk istekte yapılıyor). Gün adıyla
+   yaz: Cloudflare'de `1` pazar demek.
 6. Worker'ın adresi (`https://capitalforge-lite-league.<alt-alan>.workers.dev`)
    `packages/lite-league/address.txt`'ye yazılıyor; oyunlar, paketler ve denetim
    oradan okuyor.
@@ -114,7 +115,7 @@ canlıdaki `apps/lite-web/public/privacy.html`) bir cümle ekle.
 **Denetim kırmızıysa.**
 
 1. **Geçiş gecikti:** Worker'ın **Settings → Trigger events**'inde
-   `5 0 * * 1` var mı bak, yoksa ekle. Oyuncunun ilk isteği geçişi zaten
+   `5 0 * * MON` var mı bak, yoksa ekle (`1` yazıyorsa pazar çalışıyor). Oyuncunun ilk isteği geçişi zaten
    yapıyor; kırmızı, cron'un çalışmadığını ve o günden beri kimsenin
    gelmediğini söylüyor.
 2. **Dün hata oldu:** D1 konsolunda `packages/lite-league/ops.sql`'in

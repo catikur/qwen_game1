@@ -15490,6 +15490,16 @@ iki tür makine var: biri tam koşuyu yaklaşık 60, öbürü 85–90 dakikada b
 şehriyle açılıyordu; yazılımsal grafikte o şehrin bir karesi 1,5–3 saniye. Sayfa artık her zaman yeni şehirle
 açılıyor: aynı yavaşlıkta eski hâli iki kontrolden kalıyor, yenisi 24 kontrolün hepsini geçiyor.
 
+**Lig sunucusunun haftalık görevi yanlış gündeydi (28 Aralık).** Pazartesi denetimi ikinci kez kırmızı: W52'nin
+bölüm değişimi yapılmamış (Tur 114'te W51 için de aynısıydı, neden bulunamamıştı). Görev pazara kuruluymuş:
+`wrangler.toml`'daki `5 0 * * 1`'de 1, Cloudflare'in takviminde pazar (1 = pazar … 7 = cumartesi). Pazar
+00.05'te içinde bulunulan hafta daha bitmemiş oluyor; görev bir önceki haftayı, altı gün geç kapatıyor.
+- *Zararı olmadı:* geçişi ilk hesaplı istek de yapıyor. Yalnız kimsenin gelmediği haftalarda gecikiyor.
+- *Düzeltme:* `5 0 * * MON`. Test, ifadeyi Cloudflare'in takvimiyle iki hafta oynatıp o sabahki denetimi koşuyor;
+  eski ifadeyle canlıdaki iletinin aynısını veriyor.
+- *Yürürlüğe girmesi için sunucunun dağıtılması gerekiyor.* Oyunun ve sunucunun kuralları değişmedi. Yeni
+  Lite'ın 4 Ocak'taki açılışı bu göreve bağlı değil, tarihe bakıyor.
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):

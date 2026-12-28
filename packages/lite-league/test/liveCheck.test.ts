@@ -6,6 +6,7 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { cron, handle, type Options } from '../src/app';
 import type { Db } from '../src/db';
 import { recordError } from '../src/watch';
@@ -89,4 +90,45 @@ test('Uçtan uca: sunucunun sağlık ucuyla cron kaçınca kırmızı, cron sonr
   assert.equal(after.lines[0], 'Haftalık geçiş yapıldı: 2026-W42.');
   assert.match(after.lines[1]!, /^::error::Dün 1 beklenmedik/);
   assert.equal(after.code, 1);
+});
+
+/** Yayındaki sunucunun zamanlanmış görevi (`wrangler.toml`). */
+function liveCron(): string {
+  const crons = readFileSync('packages/lite-league/wrangler.toml', 'utf8').match(/^crons = \["([^"]+)"\]$/m);
+  assert.ok(crons, 'wrangler.toml: tek cron');
+  return crons[1]!;
+}
+
+/**
+ * Cloudflare'in bir haftada ateşlediği anlar (dakika, saat ve gün belli bir ifade). Gün sayısı orada
+ * 1 = pazar … 7 = cumartesi (developers.cloudflare.com/workers/configuration/cron-triggers); başka
+ * cron'lardaki gibi 1 = pazartesi değil. Adı da yazılabiliyor.
+ */
+function cloudflareFires(expression: string, from: number): number[] {
+  const [minute, hour, date, month, day] = expression.split(' ');
+  assert.deepEqual([date, month], ['*', '*']);
+  const names = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const weekday = /^[1-7]$/.test(day!) ? Number(day) - 1 : names.indexOf(day!.toUpperCase());
+  assert.ok(weekday >= 0, `gün: ${day}`);
+  return [0, 1, 2, 3, 4, 5, 6]
+    .map((n) => from + n * DAY)
+    .filter((at) => new Date(at).getUTCDay() === weekday)
+    .map((at) => at + Number(hour) * HOUR + Number(minute) * 60_000);
+}
+
+test('Zamanlanmış görev Cloudflare\'in takvimiyle pazartesi çalışıyor: o sabahki denetim yeşil', async () => {
+  const db = memoryDb();
+  // Hiç oyuncu isteği yok; iki hafta boyunca yalnız görev koşuyor.
+  const fires = [MONDAY - 7 * DAY, MONDAY].flatMap((week) => cloudflareFires(liveCron(), week));
+  const audit = MONDAY + 6 * HOUR + 17 * 60_000;
+  for (const at of fires.filter((at) => at < audit)) await cron(db, at);
+  const report = watchReport(await readWatch('https://lig.test', server(db, audit)), audit, DAILY);
+  assert.deepEqual(report, { lines: ['Haftalık geçiş yapıldı: 2026-W42.', 'Dün beklenmedik sunucu hatası yok.'], code: 0 });
+});
+
+test('Görevin ifadesi denetimin iletisinde ve kurulum yazılarında aynı', () => {
+  const late = watchReport(ok({ rollover: '2026-W41' }), MONDAY + 6 * HOUR, STRICT);
+  assert.ok(late.lines[0]!.includes(`"${liveCron()}"`), late.lines[0]);
+  const readme = readFileSync('packages/lite-league/README.md', 'utf8');
+  assert.deepEqual([...readme.matchAll(/`(5 0 \* \* [^`]+)`/g)].map((m) => m[1]), [liveCron(), liveCron()]);
 });

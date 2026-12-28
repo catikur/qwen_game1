@@ -55,7 +55,7 @@ girilmediğini iş akışının günlüğü söylüyor.
 | Kanal | Bugün | Depoda hazır | Eksik |
 |---|---|---|---|
 | Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
-| Lig sunucusu | Ayakta, 22 Aralık'ta dağıtıldı: simülasyon izi ana dalla aynı (`40aa1c17a47b417d`), Lite modeli aynı, hata yok | Dağıtım tek düğme (§4) | Haftalık cron'un çalıştığını 28 Aralık pazartesinin denetimi söyleyecek (21 Aralık'ta çalışmamış görünüyordu; geçiş ilk kimlikli istekte yapılıyor, veri doğru). Kırmızıysa Cloudflare'daki tetikleyiciye bak (adım 1) |
+| Lig sunucusu | Ayakta, 27 Aralık'ta dağıtıldı: simülasyon izi ana dalla aynı (`3f45c67d2801111f`), iki Lite modeli aynı, hata yok | Dağıtım tek düğme (§4) | Haftalık görev pazartesi yerine pazara kuruluydu; 28 Aralık'ta düzeltildi, bir sonraki dağıtımla yürürlüğe giriyor (geçiş ilk kimlikli istekte de yapılıyor, veri doğru) |
 | Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). Tur 114'te yeniden koştu: üç depo tar'la, yükleme işinin içerik denetimi temiz, ~12 dk. 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
 | Lite · iPhone | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Tur 130c'den beri yeni oyun (`apps/lite2-app`, 0.8.0): mağaza metni, sürüm ve test notu, gizlilik ve yaş yanıtları üç dilde, sayıları modele testle bağlı. 6,9" iPhone ve 13" iPad görselleri CI'da. Cihaz derlemesi her değişiklikte, imzasız | App Store Connect kaydı ve üç sır (§9) |
 | Lite · Android | Mağazada değil | Aynı oyun ve metin; Play telefonu ve öne çıkan görsel üç dilde. AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
@@ -87,11 +87,12 @@ koşusundan alınmalı.
 
 Önce ücretsiz ve beklemekte olan, sonra takvimi en uzun süren:
 
-1. **Lig sunucusu** 21 Aralık'ta dağıtıldı (Tur 115). Simülasyonu
-   değiştiren bir sonraki tur yine onay isteyecek. 28 Aralık pazartesinin
+1. **Lig sunucusu** 27 Aralık'ta dağıtıldı. Haftalık görevin günü 28
+   Aralık'ta düzeltildi ve bir dağıtım bekliyor; simülasyonu değiştiren bir
+   sonraki tur da onay isteyecek. O dağıtımdan sonraki bir pazartesinin
    günlük denetimi kırmızıysa Cloudflare → Workers →
-   capitalforge-lite-league → Settings → Trigger events'te `5 0 * * 1` var
-   mı bak (Tur 114).
+   capitalforge-lite-league → Settings → Trigger events'te `5 0 * * MON`
+   var mı bak.
 2. **Steamworks hesabı ve uygulama kimliği** (`docs/STEAM.md` adım 1–2;
    oyun başına 100 $, geri dönmüyor). Takvimi en uzun adım bu: mağaza
    sayfası en az iki hafta "Coming Soon" kalmadan oyun yayımlanamıyor,

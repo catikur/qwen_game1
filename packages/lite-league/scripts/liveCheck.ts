@@ -64,7 +64,7 @@ export function watchReport(read: WatchRead, now: number, options: WatchOptions)
     lines.push(
       `${options.strict ? '::error::' : '::warning::'}Geçen haftanın (${expected}) bölüm değişimi yapılmamış (son: ${health.rollover ?? 'hiç'}): ` +
         `pazartesi cron'u çalışmamış, o günden beri de hesaplı istek gelmemiş. Cloudflare panelinde Workers → capitalforge-lite-league → ` +
-        `Settings → Trigger events'te "5 0 * * 1" var mı bak; hata sayacı: ${OPS}, "Sunucu hataları".`,
+        `Settings → Trigger events'te "5 0 * * MON" var mı bak; hata sayacı: ${OPS}, "Sunucu hataları".`,
     );
     if (options.strict) code = 1;
   }
