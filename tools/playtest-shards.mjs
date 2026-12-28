@@ -100,6 +100,6 @@ export function selection(argv) {
   if (words.length === 0) return { names: new Set(all), shard: null };
   const lower = (text) => text.toLocaleLowerCase('tr');
   const names = all.filter((name) => words.some((word) => lower(name).includes(lower(word))));
-  if (names.length === 0) throw new Error(`"${words.join('", "')}" ile eşleşen bölüm yok.`);
+  for (const word of words) if (!names.some((name) => lower(name).includes(lower(word)))) throw new Error(`"${word}" ile eşleşen bölüm yok.`);
   return { names: new Set(names), shard: null };
 }

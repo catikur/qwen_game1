@@ -50,5 +50,7 @@ describe('Tarayıcı testinin parçaları', () => {
   test('yanlış bağımsız değişken açık hata: "0 geçti" ile yeşil bitmiyor', () => {
     for (const wrong of ['--shard=7/6', '--shard=0/6', '--shard=2', '--shard=', '--shrad=1/6']) assert.throws(() => selection([wrong]), /Kullanım/, wrong);
     assert.throws(() => selection(['böyle bir bölüm yok']), /eşleşen bölüm yok/);
+    // Adlardan biri yanlış yazılmışsa öbürü koşup yeşil bitmesin.
+    assert.throws(() => selection(['Şehir kartı', 'Lonca yok']), /"Lonca yok" ile eşleşen bölüm yok/);
   });
 });
