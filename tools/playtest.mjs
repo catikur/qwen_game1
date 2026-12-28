@@ -1,14 +1,18 @@
 // Tarayıcıda uçtan uca oynanabilirlik testi.
-// Çalıştırma: pnpm build && node tools/playtest.mjs [--smoke]
+// Çalıştırma: pnpm build && node tools/playtest.mjs [--smoke | --shard=K/N | bölüm adı…]
 //
-// --smoke (ya da PLAYTEST=smoke): yalnızca açılış, şehir, döngü, parsel,
-// inşa, harita, görünüm ve panel bölümleri — birkaç dakikada "oyun açılıyor
-// ve oynanıyor" cevabı. Tam koşu birleştirmeden önce; duman her değişiklikte.
+// --shard=K/N: bölümlerin K. makineye düşen payı (`playtest-shards.mjs`);
+// CI tam testi böyle, PR'da ve ana dalda birkaç makinede koşuyor. Yerelde de
+// yan yana koşabiliyorlar: her parçanın kapısı ayrı.
+// bölüm adı…: yalnız adında bu sözlerden biri geçen bölümler ("mobil").
+// --smoke: açılış, şehir, döngü, parsel, inşa, harita, görünüm ve panel
+// bölümleri; birkaç dakikada "oyun açılıyor ve oynanıyor" cevabı.
 import http from 'node:http';
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { CITY, SECONDS, selection } from './playtest-shards.mjs';
 
 // Playwright projenin bağımlılığı değil (yalnızca test aracı). Yerelde
 // kuruluysa oradan, değilse global kurulumdan çözülür.
@@ -55,6 +59,8 @@ let serverDown = false;
 let pass = 0;
 let fail = 0;
 const failures = [];
+/** Ana şehrin sayfasındaki konsol hataları. */
+const consoleErrors = [];
 function check(name, ok, detail = '') {
   if (ok) {
     pass++;
@@ -111,7 +117,19 @@ function startLeagueServer(port) {
 
 const startedAt = Date.now();
 const section = (t) => console.log(`\n=== ${t} === (${Math.round((Date.now() - startedAt) / 1000)} sn)`);
-const SMOKE = process.argv.includes('--smoke') || process.env.PLAYTEST === 'smoke';
+const SMOKE = process.argv.includes('--smoke');
+/** Bu koşunun bölümleri (Tur 138); koşan her biri buradan düşüyor. */
+const { names: PENDING, shard: SHARD } = selection(process.argv.slice(2));
+/** Kendi sayfasını açan bölüm bu koşuda mı; öyleyse başlığını yazıyor. */
+function part(name) {
+  if (!(name in SECONDS)) throw new Error(`Bölümün süresi yazılmamış: "${name}" (tools/playtest-shards.mjs)`);
+  if (!PENDING.delete(name)) return false;
+  section(name);
+  return true;
+}
+/** Oyunun adresi. Parçaların kapısı ayrı: aynı makinede yan yana koşabilsinler. */
+const PORT = 8811 + 100 * ((SHARD?.k ?? 1) - 1);
+const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 // Kapta önceden kurulmuş Chromium varsa o; yoksa (CI) Playwright'ın kendi
 // indirdiği tarayıcı. Yol elle de verilebilir.
@@ -252,7 +270,7 @@ async function tutorialWalk(context, label) {
     if ((await ringFree()) === false) covered.push(step);
   };
 
-  await p.goto('http://127.0.0.1:8811/');
+  await p.goto(`${ORIGIN}/`);
   await p.waitForSelector('.newgame', { timeout: 20000 });
   check(`${label}: ilk oyunda rehber seçeneği açık geliyor`, await p.locator('[data-newgame-tutorial] input').isChecked());
   await p.fill('.newgame-field input[type="text"]', 'Rehber AŞ');
@@ -328,9 +346,11 @@ async function tutorialWalk(context, label) {
   return { p, gameStarted };
 }
 
-async function finish(browser, consoleErrors) {
+async function finish(browser) {
+  // Seçilen ama koşmayan bölüm: test yarıda kalmış demek, yeşil olmasın.
+  if (PENDING.size > 0) check('Seçilen bütün bölümler koştu', false, [...PENDING].join(', '));
   console.log('\n================================');
-  console.log(`TOPLAM: ${pass} geçti, ${fail} kaldı${SMOKE ? ' (duman koşusu)' : ''}`);
+  console.log(`TOPLAM: ${pass} geçti, ${fail} kaldı${SMOKE ? ' (duman koşusu)' : SHARD ? ` (parça ${SHARD.k}/${SHARD.n})` : ''}`);
   if (fail) console.log('Kalanlar:\n - ' + failures.join('\n - '));
   console.log(`Konsol hataları: ${consoleErrors.length}`);
   console.log(`Süre: ${Math.round((Date.now() - startedAt) / 1000)} sn`);
@@ -341,23 +361,8 @@ async function finish(browser, consoleErrors) {
   process.exit(fail ? 1 : 0);
 }
 
-(async () => {
-  await new Promise((r) => server.listen(8811, r));
-  const browser = await chromium.launch({
-    ...(CHROMIUM ? { executablePath: CHROMIUM } : {}),
-    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
-  });
-  /*
-   * Hizmet çalışanı (Tur 48) varsayılan olarak kapalı. Açıkken yenilenen
-   * sayfa önbellekten açılıyor ve bağlamın istek yakalaması (`route`)
-   * çalışanın cevapladığı istekleri görmüyor; bölümler Tur 47'ye kadar
-   * nasıl koşuyorsa öyle koşsun. Çalışanı "Kurulabilir ve çevrimdışı oyun"
-   * bölümü açıkça açıyor.
-   */
-  const openContext = browser.newContext.bind(browser);
-  browser.newContext = (options = {}) => openContext({ serviceWorkers: 'block', ...options });
-  const openPage = browser.newPage.bind(browser);
-  browser.newPage = (options = {}) => openPage({ serviceWorkers: 'block', ...options });
+/** İlk 36 bölüm: aynı sayfada, sırayla, aynı şehir (`CITY`; Tur 138). */
+async function sharedCity(browser) {
   /*
    * REHBER EN BAŞTA, ana sayfa açılmadan (Tur 26). İkinci bir bağlamda
    * yeni oyun kurmak, ana sayfanın WebGL bağlamı canlıyken yazılımsal
@@ -387,13 +392,12 @@ async function finish(browser, consoleErrors) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await page.addInitScript(veteran, TUTORIAL_KEY);
 
-  const consoleErrors = [];
   page.on('console', (m) => {
     if (m.type() === 'error') consoleErrors.push(m.text());
   });
   page.on('pageerror', (e) => consoleErrors.push('pageerror: ' + e.message));
 
-  await page.goto('http://127.0.0.1:8811/');
+  await page.goto(`${ORIGIN}/`);
 
   // ---------- Açılış ekranı ----------
   section('Şirket kurulumu');
@@ -1739,7 +1743,7 @@ async function finish(browser, consoleErrors) {
       const vContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
       const vp = await vContext.newPage();
       watch(vp);
-      const response = await vp.goto(`http://127.0.0.1:8811${url}`);
+      const response = await vp.goto(`${ORIGIN}${url}`);
       await vp.evaluate(() => document.fonts.ready);
       // Tembel kareler: sayfanın sonuna kadar inip hepsinin inmesini bekle.
       await vp.evaluate(async () => {
@@ -1780,7 +1784,7 @@ async function finish(browser, consoleErrors) {
   }
 
   if (SMOKE) {
-    await finish(browser, consoleErrors);
+    await finish(browser);
     return;
   }
 
@@ -3358,12 +3362,6 @@ async function finish(browser, consoleErrors) {
     window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
   });
 
-  // ---------- Tohum Ligi ----------
-  //
-  // Ayrı bir bağlamda: lig yeni oyun ekranından başlıyor ve ana sayfanın
-  // kayıtlarına dokunmamalı. Koşu GERÇEK — 360 gün motorun kendi gün
-  // adımıyla koşturuluyor (arayüzün hızıyla üç dakika sürerdi), komutlar
-  // arayüzden veriliyor, doğrulama tarayıcıda baştan tekrar oynuyor.
   // Buradan sonraki bölümler kendi bağlamlarında yeni sayfa açıyor; ana
   // sayfa bir daha kullanılmıyor ama çizim döngüsü, WebGL bağlamı ve
   // büyük çizim hedefleri (gölge haritası, bloom zinciri) duruyordu. GPU'suz
@@ -3372,16 +3370,42 @@ async function finish(browser, consoleErrors) {
   // koşunca 8,5 sn). Ana sayfa kapatılıyor: konsol hataları zaten toplandı,
   // uygulamanın davranışı değişmiyor, yalnızca düzeneğin kendi yükü kalkıyor.
   await page.close();
+}
 
-  section('Tohum Ligi');
-  {
+(async () => {
+  await new Promise((r) => server.listen(PORT, r));
+  const browser = await chromium.launch({
+    ...(CHROMIUM ? { executablePath: CHROMIUM } : {}),
+    args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--disable-dev-shm-usage'],
+  });
+  /*
+   * Hizmet çalışanı (Tur 48) varsayılan olarak kapalı. Açıkken yenilenen
+   * sayfa önbellekten açılıyor ve bağlamın istek yakalaması (`route`)
+   * çalışanın cevapladığı istekleri görmüyor; bölümler Tur 47'ye kadar
+   * nasıl koşuyorsa öyle koşsun. Çalışanı "Kurulabilir ve çevrimdışı oyun"
+   * bölümü açıkça açıyor.
+   */
+  const openContext = browser.newContext.bind(browser);
+  browser.newContext = (options = {}) => openContext({ serviceWorkers: 'block', ...options });
+  const openPage = browser.newPage.bind(browser);
+  browser.newPage = (options = {}) => openPage({ serviceWorkers: 'block', ...options });
+
+  if (part(CITY)) await sharedCity(browser);
+
+  // ---------- Tohum Ligi ----------
+  //
+  // Ayrı bir bağlamda: lig yeni oyun ekranından başlıyor ve ana sayfanın
+  // kayıtlarına dokunmamalı. Koşu GERÇEK — 360 gün motorun kendi gün
+  // adımıyla koşturuluyor (arayüzün hızıyla üç dakika sürerdi), komutlar
+  // arayüzden veriliyor, doğrulama tarayıcıda baştan tekrar oynuyor.
+  if (part('Tohum Ligi')) {
     const leagueContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await leagueContext.addInitScript(veteran, TUTORIAL_KEY);
     const lp = await leagueContext.newPage();
     const leagueErrors = [];
     lp.on('pageerror', (e) => leagueErrors.push(e.message));
     lp.on('console', (m) => { if (m.type() === 'error') leagueErrors.push(m.text()); });
-    await lp.goto('http://127.0.0.1:8811/');
+    await lp.goto(`${ORIGIN}/`);
     await lp.waitForSelector('.newgame', { timeout: 20000 });
     await lp.locator('.mode-picker [data-mode="league"]').click();
     check('Kurulumda Tohum Ligi seçilebiliyor', (await lp.locator('.mode-picker [data-mode="league"][aria-checked="true"]').count()) === 1,
@@ -3571,8 +3595,7 @@ async function finish(browser, consoleErrors) {
   // gönderiyor, biri aynı tabloyu görüyor, biri bağlantısızken gönderiyor,
   // biri sunucuya önce ulaşamıyor, sonra ulaşıyor, biri art arda iki oyun
   // açıyor. Koşular gerçek (360 gün motorun gün adımıyla).
-  section('Tohum Ligi: lig sunucusu');
-  {
+  if (part('Tohum Ligi: lig sunucusu')) {
     const LEAGUE_PORT = 8789;
     const leagueUrl = `http://127.0.0.1:${LEAGUE_PORT}`;
     let leagueServer = null;
@@ -3597,7 +3620,7 @@ async function finish(browser, consoleErrors) {
       p.on('console', (m) => {
         if (m.type() === 'error' && !network(m.text())) errors.push(`${label}: ${m.text()}`);
       });
-      await p.goto(`http://127.0.0.1:8811/${search}`);
+      await p.goto(`${ORIGIN}/${search}`);
       await p.waitForSelector('.newgame, .topbar', { timeout: 30000 });
       return p;
     };
@@ -4033,8 +4056,7 @@ async function finish(browser, consoleErrors) {
   //
   // Kurulumun dördüncü türü: bugünün şehri, 90 gün, kuralsız. Koşu yerel lig
   // sunucusunun gün tablosuna gidiyor; sunucu yeniden oynatıyor.
-  section('Günün koşusu');
-  {
+  if (part('Günün koşusu')) {
     const DAILY_PORT = 8793;
     const dailyUrl = `http://127.0.0.1:${DAILY_PORT}`;
     let dailyServer = null;
@@ -4054,7 +4076,7 @@ async function finish(browser, consoleErrors) {
     dp.on('pageerror', (e) => dailyErrors.push(e.message));
     dp.on('console', (m) => { if (m.type() === 'error' && !network(m.text())) dailyErrors.push(m.text()); });
     if (dailyServer) try {
-      await dp.goto('http://127.0.0.1:8811/');
+      await dp.goto(`${ORIGIN}/`);
       await dp.waitForSelector('.newgame', { timeout: 30000 });
       await dp.locator('.mode-picker [data-mode="daily"]').click();
       const setup = await dp.evaluate(() => ({
@@ -4132,15 +4154,14 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Senaryo modu (Tur 39) ----------
-  section('Senaryo modu');
-  {
+  if (part('Senaryo modu')) {
     const scenarioContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await scenarioContext.addInitScript(veteran, TUTORIAL_KEY);
     const sp = await scenarioContext.newPage();
     const scenarioErrors = [];
     sp.on('pageerror', (e) => scenarioErrors.push(e.message));
     sp.on('console', (m) => { if (m.type() === 'error') scenarioErrors.push(m.text()); });
-    await sp.goto('http://127.0.0.1:8811/');
+    await sp.goto(`${ORIGIN}/`);
     await sp.waitForSelector('.newgame', { timeout: 20000 });
     await sp.locator('.mode-picker [data-mode="scenario"]').click();
     const cards = await sp.locator('[data-scenario]').count();
@@ -4567,7 +4588,7 @@ async function finish(browser, consoleErrors) {
       await phoneContext.addInitScript(veteran, TUTORIAL_KEY);
       const pp = await phoneContext.newPage();
       pp.on('pageerror', (e) => scenarioErrors.push(e.message));
-      await pp.goto('http://127.0.0.1:8811/');
+      await pp.goto(`${ORIGIN}/`);
       await pp.waitForSelector('.newgame', { timeout: 20000 });
       await pp.locator('.mode-picker [data-mode="scenario"]').click();
       await pp.locator('[data-scenario="holding"]').click();
@@ -4592,8 +4613,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Cila (Tur 40) ----------
-  section('Cila: glifler, konsol, telefon taraması, senaryo sonları');
-  {
+  if (part('Cila: glifler, konsol, telefon taraması, senaryo sonları')) {
     const appWarnings = [];
     const polishErrors = [];
     const phone = await browser.newContext({ ...devices['iPhone SE'] });
@@ -4609,7 +4629,7 @@ async function finish(browser, consoleErrors) {
         appWarnings.push(m.text());
       }
     });
-    await pp.goto('http://127.0.0.1:8811/');
+    await pp.goto(`${ORIGIN}/`);
     await pp.waitForSelector('.newgame', { timeout: 20000 });
     // Fredoka Türkçe'nin beş harfini taşımıyordu; harf Nunito'ya düşüyordu.
     const glyphs = await pp.evaluate(async () => {
@@ -4729,8 +4749,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Kariyer (Tur 41) ----------
-  section('Kariyer: rozetler, bildirim, kalıcılık, telefon');
-  {
+  if (part('Kariyer: rozetler, bildirim, kalıcılık, telefon')) {
     const careerErrors = [];
     const watch = (page) => {
       page.on('pageerror', (e) => careerErrors.push(e.message));
@@ -4763,7 +4782,7 @@ async function finish(browser, consoleErrors) {
     await ctx.addInitScript(toastLog);
     const cp = await ctx.newPage();
     watch(cp);
-    await cp.goto('http://127.0.0.1:8811/');
+    await cp.goto(`${ORIGIN}/`);
     await cp.waitForSelector('.newgame', { timeout: 20000 });
     const setupButton = (await cp.locator('.newgame [data-career-open]').textContent()) ?? '';
     await cp.locator('.newgame [data-career-open]').click();
@@ -4841,7 +4860,7 @@ async function finish(browser, consoleErrors) {
     await enCtx.addInitScript(veteran, TUTORIAL_KEY);
     const ep = await enCtx.newPage();
     watch(ep);
-    await ep.goto('http://127.0.0.1:8811/?lang=en');
+    await ep.goto(`${ORIGIN}/?lang=en`);
     await ep.waitForSelector('.newgame', { timeout: 20000 });
     const enButton = (await ep.locator('.newgame [data-career-open]').textContent()) ?? '';
     await ep.locator('.newgame [data-career-open]').click();
@@ -4859,7 +4878,7 @@ async function finish(browser, consoleErrors) {
     await phoneCtx.addInitScript(veteran, TUTORIAL_KEY);
     const pp = await phoneCtx.newPage();
     watch(pp);
-    await pp.goto('http://127.0.0.1:8811/');
+    await pp.goto(`${ORIGIN}/`);
     await pp.waitForSelector('.newgame', { timeout: 20000 });
     await pp.locator('.newgame [data-career-open]').click();
     await pp.waitForSelector('.career-overlay [data-career]');
@@ -4887,8 +4906,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Açılış (Tur 42) ----------
-  section('Açılış: gölgelendiriciler');
-  {
+  if (part('Açılış: gölgelendiriciler')) {
     const openErrors = [];
     const qualityLog = [];
     /*
@@ -4999,7 +5017,7 @@ async function finish(browser, consoleErrors) {
       if (m.type() === 'error') openErrors.push(m.text());
       if (m.text().includes('kademesine')) qualityLog.push(m.text());
     });
-    await op.goto('http://127.0.0.1:8811/');
+    await op.goto(`${ORIGIN}/`);
     await op.waitForSelector('.newgame', { timeout: 20000 });
     await op.evaluate(() => (window.__programLog = []));
     await op.locator('button:has-text("Şirketi kur")').click();
@@ -5095,7 +5113,7 @@ async function finish(browser, consoleErrors) {
     pp.on('console', (m) => {
       if (m.type() === 'error') openErrors.push(m.text());
     });
-    await pp.goto('http://127.0.0.1:8811/');
+    await pp.goto(`${ORIGIN}/`);
     await pp.waitForSelector('.newgame', { timeout: 20000 });
     await pp.locator('button:has-text("Şirketi kur")').click();
     await pp.waitForFunction(() => (window.__capital?.renderInfo()?.frameCount ?? 0) >= 2, null, { timeout: 60000 });
@@ -5150,8 +5168,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Akıcılık (Tur 43) ----------
-  section('Akıcılık: kare ve gün');
-  {
+  if (part('Akıcılık: kare ve gün')) {
     const flowErrors = [];
     /*
      * Kare başına GPU'ya yüklenen tampon verisi: WebGL'in `bufferSubData`'sı
@@ -5176,7 +5193,7 @@ async function finish(browser, consoleErrors) {
     fp.on('console', (m) => {
       if (m.type() === 'error') flowErrors.push(m.text());
     });
-    await fp.goto('http://127.0.0.1:8811/');
+    await fp.goto(`${ORIGIN}/`);
     await fp.waitForSelector('.newgame', { timeout: 20000 });
     await fp.locator('button:has-text("Şirketi kur")').click();
     await fp.waitForFunction(() => (window.__capital?.renderInfo()?.frameCount ?? 0) >= 4, null, { timeout: 60000 });
@@ -5221,8 +5238,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Değerlendirme (Tur 44) ----------
-  section('Değerlendirme: yardım, sayılar, İngilizce ekranlar');
-  {
+  if (part('Değerlendirme: yardım, sayılar, İngilizce ekranlar')) {
     const evalErrors = [];
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await ctx.addInitScript(veteran, TUTORIAL_KEY);
@@ -5231,7 +5247,7 @@ async function finish(browser, consoleErrors) {
     ep.on('console', (m) => {
       if (m.type() === 'error') evalErrors.push(m.text());
     });
-    await ep.goto('http://127.0.0.1:8811/');
+    await ep.goto(`${ORIGIN}/`);
     await ep.waitForSelector('.newgame', { timeout: 20000 });
     await ep.locator('button:has-text("Şirketi kur")').click();
     await ep.waitForSelector('.topbar', { timeout: 20000 });
@@ -5299,7 +5315,7 @@ async function finish(browser, consoleErrors) {
     });
     const TURKISH_UI = /\b(Şirket|Nakit|Kapat|bölge|Mağaza|Rakip|Hisse|Kredi|günlük|Kâr|Meclis|Senaryo|Hedef|Rozet|Kariyer|gün içinde|yıldız|Başla|Henüz)/;
     const leftovers = {};
-    await en.goto('http://127.0.0.1:8811/');
+    await en.goto(`${ORIGIN}/`);
     await en.waitForSelector('.newgame', { timeout: 20000 });
     await en.locator('.mode-picker [data-mode="scenario"]').click();
     leftovers.scenarios = ((await en.locator('.newgame').textContent()) ?? '').match(TURKISH_UI)?.[0];
@@ -5334,8 +5350,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Ek kurallar (Tur 45) ----------
-  section('Ek kurallar: kurulum, oyun, zafer, kariyer');
-  {
+  if (part('Ek kurallar: kurulum, oyun, zafer, kariyer')) {
     const ruleErrors = [];
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await ctx.addInitScript(veteran, TUTORIAL_KEY);
@@ -5344,7 +5359,7 @@ async function finish(browser, consoleErrors) {
     rp.on('console', (m) => {
       if (m.type() === 'error') ruleErrors.push(m.text());
     });
-    await rp.goto('http://127.0.0.1:8811/');
+    await rp.goto(`${ORIGIN}/`);
     await rp.waitForSelector('.newgame', { timeout: 20000 });
     const empty = ((await rp.locator('[data-detail="modifiers"]').textContent()) ?? '').trim();
     await rp.locator('[data-modifier="storms"]').click();
@@ -5406,7 +5421,7 @@ async function finish(browser, consoleErrors) {
     await phone.addInitScript(() => localStorage.setItem('capitalforge.locale', 'en'));
     const pp = await phone.newPage();
     pp.on('pageerror', (e) => ruleErrors.push(e.message));
-    await pp.goto('http://127.0.0.1:8811/');
+    await pp.goto(`${ORIGIN}/`);
     await pp.waitForSelector('.newgame', { timeout: 20000 });
     await pp.locator('[data-modifier="tight_credit"]').tap();
     const phoneView = await pp.evaluate(() => {
@@ -5437,15 +5452,14 @@ async function finish(browser, consoleErrors) {
   // ölçülüyor ve jestler gerçek dokunuş olaylarıyla sürülüyor.
   //
   // ---------- Büyük şehir (Tur 21) ----------
-  section('Büyük şehir');
-  {
+  if (part('Büyük şehir')) {
     const bigContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await bigContext.addInitScript(veteran, TUTORIAL_KEY);
     const bp = await bigContext.newPage();
     const bigErrors = [];
     bp.on('pageerror', (e) => bigErrors.push(e.message));
     bp.on('console', (m) => { if (m.type() === 'error') bigErrors.push(m.text()); });
-    await bp.goto('http://127.0.0.1:8811/');
+    await bp.goto(`${ORIGIN}/`);
     await bp.waitForSelector('.newgame', { timeout: 20000 });
     await bp.locator('[data-city-size="large"]').click();
     check('Kurulumda büyük şehir seçilebiliyor', (await bp.locator('[data-city-size="large"][aria-checked="true"]').count()) === 1);
@@ -5503,15 +5517,14 @@ async function finish(browser, consoleErrors) {
 
   //
   // ---------- Holding: birden çok şehir (Tur 22) ----------
-  section('Holding');
-  {
+  if (part('Holding')) {
     const hContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await hContext.addInitScript(veteran, TUTORIAL_KEY);
     const hp = await hContext.newPage();
     const hErrors = [];
     hp.on('pageerror', (e) => hErrors.push(e.message));
     hp.on('console', (m) => { if (m.type() === 'error') hErrors.push(m.text()); });
-    await hp.goto('http://127.0.0.1:8811/');
+    await hp.goto(`${ORIGIN}/`);
     await hp.waitForSelector('.newgame', { timeout: 20000 });
     await hp.fill('.newgame-field input[type="text"]', 'Holding AŞ');
     await hp.locator('button:has-text("Şirketi kur")').click();
@@ -5696,80 +5709,80 @@ async function finish(browser, consoleErrors) {
   // ---------- Açılış paketi (Tur 46) ----------
   // Kurulum ekranı küçük bir parçayla geliyor; oyun ekranı (three, HUD,
   // paneller) kurulum açıkken iniyor, İngilizce sözlük yalnız seçilince.
-  section('Açılış paketi: geç parçalar');
-  {
-    const bContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await bContext.addInitScript(veteran, TUTORIAL_KEY);
-    const bp = await bContext.newPage();
-    const fetched = [];
-    bp.on('request', (r) => fetched.push(new URL(r.url()).pathname.replace(/^.*\//, '')));
-    const bErrors = [];
-    bp.on('pageerror', (e) => bErrors.push(e.message));
-    await bp.goto('http://127.0.0.1:8811/');
-    await bp.waitForSelector('.newgame', { timeout: 20000 });
-    const scripts = () => fetched.filter((f) => f.endsWith('.js'));
-    for (let i = 0; i < 100 && !scripts().some((f) => /^three-/.test(f)); i++) await bp.waitForTimeout(100);
-    check('Türkçe açılış İngilizce sözlüğü indirmiyor; oyun ekranı ve şehir sahnesi kurulum açıkken iniyor',
-      !scripts().some((f) => /^locale-en-/.test(f)) && scripts().some((f) => /^GameRoot-/.test(f)) && scripts().some((f) => /^three-/.test(f)),
-      scripts().join(' '));
-    await bp.locator('.newgame [data-locale="en"]').click();
-    await bp.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 10000 });
-    const english = scripts().filter((f) => /^locale-en-/.test(f));
-    check('İngilizceye geçince sözlük tek parça olarak iniyor, kurulum İngilizce',
-      english.length === 1 && (await bp.locator('button:has-text("Found the company")').count()) === 1, english.join(' '));
-    check('Geç parçalarda yakalanmamış hata yok', bErrors.length === 0, bErrors.slice(0, 2).join(' | '));
-    await bContext.close();
-  }
-  {
-    // Bağlantıyla İngilizce: ilk çizim İngilizce, Türkçe kurulum bir an bile görünmüyor.
-    const fContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await fContext.addInitScript(veteran, TUTORIAL_KEY);
-    await fContext.addInitScript(() => {
-      new MutationObserver((_records, observer) => {
-        const setup = document.querySelector('.newgame');
-        if (!setup) return;
-        window.__firstSetup = setup.textContent ?? '';
-        observer.disconnect();
-      }).observe(document, { childList: true, subtree: true });
-    });
-    const fp = await fContext.newPage();
-    await fp.goto('http://127.0.0.1:8811/?lang=en');
-    await fp.waitForSelector('.newgame', { timeout: 20000 });
-    const first = await fp.evaluate(() => window.__firstSetup ?? '');
-    check('?lang=en ile kurulumun ilk çizimi İngilizce', first.includes('Found the company') && !first.includes('Şirketi kur'), first.slice(0, 60));
-    await fContext.close();
-  }
-  {
-    // Oyun parçası inmezse (yayından sonra eski sayfa, kopan bağlantı): kurulum
-    // açılıyor, başlatınca açık bir mesaj ve yenile düğmesi; bağlantı dönünce oyun açılıyor.
-    const xContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await xContext.addInitScript(veteran, TUTORIAL_KEY);
-    const block = /\/GameRoot-[^/]*\.js$/;
-    await xContext.route(block, (route) => route.abort());
-    const xp = await xContext.newPage();
-    const xErrors = [];
-    xp.on('pageerror', (e) => xErrors.push(e.message));
-    await xp.goto('http://127.0.0.1:8811/');
-    await xp.waitForSelector('.newgame', { timeout: 20000 });
-    await xp.locator('button:has-text("Şirketi kur")').click();
-    await xp.waitForSelector('[data-boot-failed]', { timeout: 20000 });
-    const message = ((await xp.locator('[data-boot-failed]').textContent()) ?? '').trim();
-    check('Oyun parçası inmezse kurulum açılıyor, başlatınca açık mesaj ve yenile düğmesi',
-      message.includes('inmedi') && (await xp.locator('[data-boot-failed] button').count()) === 1 && xErrors.length === 0,
-      `${message.slice(0, 70)}${xErrors.length ? ` · ${xErrors[0]}` : ''}`);
-    await xContext.unroute(block);
-    await xp.locator('[data-boot-failed] button').click();
-    await xp.waitForSelector('.newgame', { timeout: 20000 });
-    await xp.locator('button:has-text("Şirketi kur")').click();
-    await xp.waitForSelector('.topbar', { timeout: 30000 });
-    check('Bağlantı dönünce yenile düğmesi oyunu açıyor', (await xp.locator('.topbar').count()) === 1 && xErrors.length === 0, xErrors.slice(0, 2).join(' | '));
-    await xContext.close();
+  if (part('Açılış paketi: geç parçalar')) {
+    {
+      const bContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await bContext.addInitScript(veteran, TUTORIAL_KEY);
+      const bp = await bContext.newPage();
+      const fetched = [];
+      bp.on('request', (r) => fetched.push(new URL(r.url()).pathname.replace(/^.*\//, '')));
+      const bErrors = [];
+      bp.on('pageerror', (e) => bErrors.push(e.message));
+      await bp.goto(`${ORIGIN}/`);
+      await bp.waitForSelector('.newgame', { timeout: 20000 });
+      const scripts = () => fetched.filter((f) => f.endsWith('.js'));
+      for (let i = 0; i < 100 && !scripts().some((f) => /^three-/.test(f)); i++) await bp.waitForTimeout(100);
+      check('Türkçe açılış İngilizce sözlüğü indirmiyor; oyun ekranı ve şehir sahnesi kurulum açıkken iniyor',
+        !scripts().some((f) => /^locale-en-/.test(f)) && scripts().some((f) => /^GameRoot-/.test(f)) && scripts().some((f) => /^three-/.test(f)),
+        scripts().join(' '));
+      await bp.locator('.newgame [data-locale="en"]').click();
+      await bp.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 10000 });
+      const english = scripts().filter((f) => /^locale-en-/.test(f));
+      check('İngilizceye geçince sözlük tek parça olarak iniyor, kurulum İngilizce',
+        english.length === 1 && (await bp.locator('button:has-text("Found the company")').count()) === 1, english.join(' '));
+      check('Geç parçalarda yakalanmamış hata yok', bErrors.length === 0, bErrors.slice(0, 2).join(' | '));
+      await bContext.close();
+    }
+    {
+      // Bağlantıyla İngilizce: ilk çizim İngilizce, Türkçe kurulum bir an bile görünmüyor.
+      const fContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await fContext.addInitScript(veteran, TUTORIAL_KEY);
+      await fContext.addInitScript(() => {
+        new MutationObserver((_records, observer) => {
+          const setup = document.querySelector('.newgame');
+          if (!setup) return;
+          window.__firstSetup = setup.textContent ?? '';
+          observer.disconnect();
+        }).observe(document, { childList: true, subtree: true });
+      });
+      const fp = await fContext.newPage();
+      await fp.goto(`${ORIGIN}/?lang=en`);
+      await fp.waitForSelector('.newgame', { timeout: 20000 });
+      const first = await fp.evaluate(() => window.__firstSetup ?? '');
+      check('?lang=en ile kurulumun ilk çizimi İngilizce', first.includes('Found the company') && !first.includes('Şirketi kur'), first.slice(0, 60));
+      await fContext.close();
+    }
+    {
+      // Oyun parçası inmezse (yayından sonra eski sayfa, kopan bağlantı): kurulum
+      // açılıyor, başlatınca açık bir mesaj ve yenile düğmesi; bağlantı dönünce oyun açılıyor.
+      const xContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await xContext.addInitScript(veteran, TUTORIAL_KEY);
+      const block = /\/GameRoot-[^/]*\.js$/;
+      await xContext.route(block, (route) => route.abort());
+      const xp = await xContext.newPage();
+      const xErrors = [];
+      xp.on('pageerror', (e) => xErrors.push(e.message));
+      await xp.goto(`${ORIGIN}/`);
+      await xp.waitForSelector('.newgame', { timeout: 20000 });
+      await xp.locator('button:has-text("Şirketi kur")').click();
+      await xp.waitForSelector('[data-boot-failed]', { timeout: 20000 });
+      const message = ((await xp.locator('[data-boot-failed]').textContent()) ?? '').trim();
+      check('Oyun parçası inmezse kurulum açılıyor, başlatınca açık mesaj ve yenile düğmesi',
+        message.includes('inmedi') && (await xp.locator('[data-boot-failed] button').count()) === 1 && xErrors.length === 0,
+        `${message.slice(0, 70)}${xErrors.length ? ` · ${xErrors[0]}` : ''}`);
+      await xContext.unroute(block);
+      await xp.locator('[data-boot-failed] button').click();
+      await xp.waitForSelector('.newgame', { timeout: 20000 });
+      await xp.locator('button:has-text("Şirketi kur")').click();
+      await xp.waitForSelector('.topbar', { timeout: 30000 });
+      check('Bağlantı dönünce yenile düğmesi oyunu açıyor', (await xp.locator('.topbar').count()) === 1 && xErrors.length === 0, xErrors.slice(0, 2).join(' | '));
+      await xContext.close();
+    }
   }
 
   // ---------- Dil (Tur 23) ----------
   // Kendi bağlamında: seçim tarayıcıda hatırlanıyor, diğer bölümler Türkçe kalmalı.
-  section('Dil');
-  {
+  if (part('Dil')) {
     const lContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await lContext.addInitScript(veteran, TUTORIAL_KEY);
     // Otomatik kaydın 30 sn'si bu sekmede 1,5 sn: yenileme oyunu ancak kayıttan açabiliyor.
@@ -5786,7 +5799,7 @@ async function finish(browser, consoleErrors) {
     const PLACEHOLDER = /\{[a-zA-Z]+\}/;
     const TURKISH_WORDS = /\b(Şirket|Nakit|Borç|Kapat|bölge|Mağaza|Rakip|Hisse|Kredi|günlük|Kâr|İşgücü|Meclis)/;
     const leftovers = (text) => [RAW_KEY, PLACEHOLDER, TURKISH_WORDS].map((re) => text.match(re)?.[0]).filter(Boolean);
-    await lp.goto('http://127.0.0.1:8811/');
+    await lp.goto(`${ORIGIN}/`);
     await lp.waitForSelector('.newgame', { timeout: 20000 });
     // Üç dil (Tur 69): Türkçe, English, Deutsch.
     check('Kurulumda dil seçici var, Türkçe seçili',
@@ -5863,12 +5876,12 @@ async function finish(browser, consoleErrors) {
     }, dayAfter);
     check('Otomatik kayıt oyunun gününe geliyor', savedDay === dayAfter, `kayıt ${savedDay} · oyun ${dayAfter}`);
     const reloadStart = Date.now();
-    await lp.goto('http://127.0.0.1:8811/?lang=en');
+    await lp.goto(`${ORIGIN}/?lang=en`);
     await lp.waitForSelector('.topbar', { timeout: 20000 });
     const viaLink = ((await lp.locator('.topbar').textContent()) ?? '').trim();
     const linkSeconds = (Date.now() - reloadStart) / 1000;
     const rememberStart = Date.now();
-    await lp.goto('http://127.0.0.1:8811/');
+    await lp.goto(`${ORIGIN}/`);
     await lp.waitForSelector('.topbar', { timeout: 20000 });
     const remembered = ((await lp.locator('.topbar').textContent()) ?? '').trim();
     const rememberSeconds = (Date.now() - rememberStart) / 1000;
@@ -5883,8 +5896,7 @@ async function finish(browser, consoleErrors) {
   // Bağlantıyla açılış, kurulum, üst bar, haberler, paneller, lens adları,
   // sayı biçimi ve telefon. Kalıntı: ham anahtar, doldurulmamış yer tutucu,
   // Türkçe ya da İngilizce arayüz sözcüğü.
-  section('Üçüncü dil: Almanca');
-  {
+  if (part('Üçüncü dil: Almanca')) {
     const gContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await gContext.addInitScript(veteran, TUTORIAL_KEY);
     const gp = await gContext.newPage();
@@ -5899,7 +5911,7 @@ async function finish(browser, consoleErrors) {
     // Dil adları kendi dillerinde yazıyor; seçicinin "Türkçe" ve "English"i kalıntı değil.
     const leftovers = (text) =>
       [RAW_KEY, PLACEHOLDER, TURKISH_WORDS, ENGLISH_WORDS].map((re) => text.replace(/Türkçe|English/g, '').match(re)?.[0]).filter(Boolean);
-    await gp.goto('http://127.0.0.1:8811/?lang=de');
+    await gp.goto(`${ORIGIN}/?lang=de`);
     await gp.waitForSelector('.newgame', { timeout: 20000 });
     await gp.waitForFunction(() => document.documentElement.lang === 'de', null, { timeout: 10000 });
     const setupText = ((await gp.locator('.newgame').textContent()) ?? '').trim();
@@ -6000,8 +6012,7 @@ async function finish(browser, consoleErrors) {
 
   // ---------- Görünüm (Tur 35) ----------
   // Kendi bağlamında: seçim tarayıcıda hatırlanıyor, diğer bölümler Otomatik kalmalı.
-  section('Görünüm');
-  {
+  if (part('Görünüm')) {
     const aContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: 'light' });
     await aContext.addInitScript(veteran, TUTORIAL_KEY);
     const ap = await aContext.newPage();
@@ -6020,7 +6031,7 @@ async function finish(browser, consoleErrors) {
         .catch(() => null);
       return ap.evaluate(() => getComputedStyle(document.querySelector('.topbar')).backgroundColor);
     };
-    await ap.goto('http://127.0.0.1:8811/');
+    await ap.goto(`${ORIGIN}/`);
     await ap.waitForSelector('.newgame', { timeout: 20000 });
     check('Açık modlu cihazda kurulum gündüz camı', (await look()) === 'day', await look());
     await ap.fill('.newgame-field input[type="text"]', 'Cam Holding');
@@ -6070,7 +6081,7 @@ async function finish(browser, consoleErrors) {
     const dContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: 'dark' });
     await dContext.addInitScript(veteran, TUTORIAL_KEY);
     const dp = await dContext.newPage();
-    await dp.goto('http://127.0.0.1:8811/');
+    await dp.goto(`${ORIGIN}/`);
     await dp.waitForSelector('.newgame', { timeout: 20000 });
     const darkLook = await dp.evaluate(() => document.documentElement.dataset.appearance ?? '');
     check('Koyu modlu cihazda Otomatik gece camı', darkLook === 'night', darkLook);
@@ -6079,202 +6090,202 @@ async function finish(browser, consoleErrors) {
 
   // ---------- Ayarlar ve erişilebilirlik (Tur 47) ----------
   // Kendi bağlamında: seçimler tarayıcıda hatırlanıyor, diğer bölümler varsayılanda kalmalı.
-  section('Ayarlar ve erişilebilirlik');
-  {
-    const sContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await sContext.addInitScript(veteran, TUTORIAL_KEY);
-    const sp = await sContext.newPage();
-    const sErrors = [];
-    sp.on('pageerror', (e) => sErrors.push(e.message));
-    sp.on('console', (m) => { if (m.type() === 'error') sErrors.push(m.text()); });
-    await sp.goto('http://127.0.0.1:8811/?appearance=day');
-    await sp.waitForSelector('.newgame', { timeout: 20000 });
-    await sp.locator('[data-settings-open]').focus();
-    await sp.keyboard.press('Enter');
-    await sp.waitForSelector('.settings-overlay .settings', { timeout: 5000 });
-    const setupFocus = await sp.evaluate(() => Boolean(document.activeElement?.closest('.settings-overlay')));
-    await sp.keyboard.press('Escape');
-    await sp.waitForTimeout(150);
-    const backOnButton = await sp.evaluate(() => document.activeElement?.hasAttribute('data-settings-open') ?? false);
-    check('Kurulumda Ayarlar açılıyor; odak pencerede, Escape kapatıp odağı düğmeye veriyor',
-      setupFocus && backOnButton && (await sp.locator('.settings-overlay').count()) === 0, `odak ${setupFocus} · geri ${backOnButton}`);
+  if (part('Ayarlar ve erişilebilirlik')) {
+    {
+      const sContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await sContext.addInitScript(veteran, TUTORIAL_KEY);
+      const sp = await sContext.newPage();
+      const sErrors = [];
+      sp.on('pageerror', (e) => sErrors.push(e.message));
+      sp.on('console', (m) => { if (m.type() === 'error') sErrors.push(m.text()); });
+      await sp.goto(`${ORIGIN}/?appearance=day`);
+      await sp.waitForSelector('.newgame', { timeout: 20000 });
+      await sp.locator('[data-settings-open]').focus();
+      await sp.keyboard.press('Enter');
+      await sp.waitForSelector('.settings-overlay .settings', { timeout: 5000 });
+      const setupFocus = await sp.evaluate(() => Boolean(document.activeElement?.closest('.settings-overlay')));
+      await sp.keyboard.press('Escape');
+      await sp.waitForTimeout(150);
+      const backOnButton = await sp.evaluate(() => document.activeElement?.hasAttribute('data-settings-open') ?? false);
+      check('Kurulumda Ayarlar açılıyor; odak pencerede, Escape kapatıp odağı düğmeye veriyor',
+        setupFocus && backOnButton && (await sp.locator('.settings-overlay').count()) === 0, `odak ${setupFocus} · geri ${backOnButton}`);
 
-    await sp.locator('button:has-text("Şirketi kur")').click();
-    await sp.waitForSelector('.topbar', { timeout: 30000 });
-    await sp.waitForFunction(() => (window.__capital?.renderInfo?.()?.frameCount ?? 0) >= 2, null, { timeout: 60000 });
-    await sp.evaluate(() => {
-      window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-      document.activeElement?.blur?.();
-    });
-    await sp.keyboard.press('Digit2');
-    const speedTwo = await sp.evaluate(() => window.__capital.getState().time.speed);
-    await sp.keyboard.press('Digit3');
-    const speedThree = await sp.evaluate(() => window.__capital.getState().time.speed);
-    await sp.keyboard.press('Digit1');
-    const speedOne = await sp.evaluate(() => window.__capital.getState().time.speed);
-    await sp.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));
-    check('1, 2 ve 3 tuşları hızı seçiyor', speedTwo === 2 && speedThree === 3 && speedOne === 1, `${speedTwo} · ${speedThree} · ${speedOne}`);
+      await sp.locator('button:has-text("Şirketi kur")').click();
+      await sp.waitForSelector('.topbar', { timeout: 30000 });
+      await sp.waitForFunction(() => (window.__capital?.renderInfo?.()?.frameCount ?? 0) >= 2, null, { timeout: 60000 });
+      await sp.evaluate(() => {
+        window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+        document.activeElement?.blur?.();
+      });
+      await sp.keyboard.press('Digit2');
+      const speedTwo = await sp.evaluate(() => window.__capital.getState().time.speed);
+      await sp.keyboard.press('Digit3');
+      const speedThree = await sp.evaluate(() => window.__capital.getState().time.speed);
+      await sp.keyboard.press('Digit1');
+      const speedOne = await sp.evaluate(() => window.__capital.getState().time.speed);
+      await sp.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));
+      check('1, 2 ve 3 tuşları hızı seçiyor', speedTwo === 2 && speedThree === 3 && speedOne === 1, `${speedTwo} · ${speedThree} · ${speedOne}`);
 
-    // Üst bardaki dişli: pencere odağı alıyor, Tab ve Shift+Tab içeride dönüyor.
-    await sp.locator('.speeds [data-panel="settings"]').focus();
-    await sp.keyboard.press('Enter');
-    await sp.waitForSelector('.modal .settings', { timeout: 5000 });
-    const opened = await sp.evaluate(() => ({
-      inside: Boolean(document.activeElement?.closest('.modal')),
-      // Uygulama bölümü (Tur 48) yalnız hizmet çalışanı olan sayfada; burada kapalı.
-      groups: document.querySelectorAll('.settings .settings-group:not([data-settings-app])').length,
-      title: document.getElementById(document.querySelector('.modal')?.getAttribute('aria-labelledby') ?? '')?.textContent ?? '',
-    }));
-    await sp.keyboard.press('Tab');
-    await sp.keyboard.press('Shift+Tab');
-    const wrappedBack = await sp.evaluate(() => document.activeElement?.getAttribute('data-settings-page-open') ?? document.activeElement?.getAttribute('data-volume') ?? document.activeElement?.className ?? '');
-    await sp.keyboard.press('Tab');
-    const wrappedForward = await sp.evaluate(() => Boolean(document.activeElement?.closest('.modal-head')));
-    // Sekizinci bölüm Sürüm (Tur 74), pencerenin sonunda: son düğmesi "Hata bildir".
-    check('Ayarlar penceresi: sekiz bölüm, odak içeride, Tab ve Shift+Tab pencerede dönüyor',
-      opened.inside && opened.groups === 8 && opened.title === 'Ayarlar' && wrappedBack === 'report' && wrappedForward,
-      `${JSON.stringify(opened)} · geri ${wrappedBack} · ileri ${wrappedForward}`);
+      // Üst bardaki dişli: pencere odağı alıyor, Tab ve Shift+Tab içeride dönüyor.
+      await sp.locator('.speeds [data-panel="settings"]').focus();
+      await sp.keyboard.press('Enter');
+      await sp.waitForSelector('.modal .settings', { timeout: 5000 });
+      const opened = await sp.evaluate(() => ({
+        inside: Boolean(document.activeElement?.closest('.modal')),
+        // Uygulama bölümü (Tur 48) yalnız hizmet çalışanı olan sayfada; burada kapalı.
+        groups: document.querySelectorAll('.settings .settings-group:not([data-settings-app])').length,
+        title: document.getElementById(document.querySelector('.modal')?.getAttribute('aria-labelledby') ?? '')?.textContent ?? '',
+      }));
+      await sp.keyboard.press('Tab');
+      await sp.keyboard.press('Shift+Tab');
+      const wrappedBack = await sp.evaluate(() => document.activeElement?.getAttribute('data-settings-page-open') ?? document.activeElement?.getAttribute('data-volume') ?? document.activeElement?.className ?? '');
+      await sp.keyboard.press('Tab');
+      const wrappedForward = await sp.evaluate(() => Boolean(document.activeElement?.closest('.modal-head')));
+      // Sekizinci bölüm Sürüm (Tur 74), pencerenin sonunda: son düğmesi "Hata bildir".
+      check('Ayarlar penceresi: sekiz bölüm, odak içeride, Tab ve Shift+Tab pencerede dönüyor',
+        opened.inside && opened.groups === 8 && opened.title === 'Ayarlar' && wrappedBack === 'report' && wrappedForward,
+        `${JSON.stringify(opened)} · geri ${wrappedBack} · ileri ${wrappedForward}`);
 
-    const headSize = () => sp.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.settings-group h3')).fontSize));
-    const before = await headSize();
-    await sp.locator('[data-setting="text"][data-choice="xlarge"]').click();
-    const after = await headSize();
-    check('Çok büyük metin: yazılar %130', Math.abs(after / before - 1.3) < 0.02, `${before} → ${after} px`);
+      const headSize = () => sp.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.settings-group h3')).fontSize));
+      const before = await headSize();
+      await sp.locator('[data-setting="text"][data-choice="xlarge"]').click();
+      const after = await headSize();
+      check('Çok büyük metin: yazılar %130', Math.abs(after / before - 1.3) < 0.02, `${before} → ${after} px`);
 
-    await sp.locator('[data-setting="palette"][data-choice="safe"]').click();
-    await sp.waitForTimeout(200);
-    const palette = await sp.evaluate(() => ({
-      good: getComputedStyle(document.documentElement).getPropertyValue('--good').trim(),
-      bad: getComputedStyle(document.documentElement).getPropertyValue('--bad').trim(),
-      scene: window.__capital.renderInfo().palette,
-    }));
-    check('Renk körlüğüne uygun palet: yükseliş camgöbeği, düşüş turuncu, şehir de değişiyor',
-      palette.good === '#0b7f86' && palette.bad === '#c2410c' && palette.scene === 'safe', JSON.stringify(palette));
+      await sp.locator('[data-setting="palette"][data-choice="safe"]').click();
+      await sp.waitForTimeout(200);
+      const palette = await sp.evaluate(() => ({
+        good: getComputedStyle(document.documentElement).getPropertyValue('--good').trim(),
+        bad: getComputedStyle(document.documentElement).getPropertyValue('--bad').trim(),
+        scene: window.__capital.renderInfo().palette,
+      }));
+      check('Renk körlüğüne uygun palet: yükseliş camgöbeği, düşüş turuncu, şehir de değişiyor',
+        palette.good === '#0b7f86' && palette.bad === '#c2410c' && palette.scene === 'safe', JSON.stringify(palette));
 
-    await sp.locator('[data-setting="motion"][data-choice="reduced"]').click();
-    await sp.waitForTimeout(100);
-    const motion = await sp.evaluate(() => ({
-      root: document.documentElement.dataset.motion ?? '',
-      transition: getComputedStyle(document.querySelector('.settings-option')).transitionDuration,
-      scene: window.__capital.renderInfo().reducedMotion,
-    }));
-    check('Azaltılmış hareket: geçişler kapalı, sahne biliyor', motion.root === 'reduced' && /^0s(, 0s)*$/.test(motion.transition) && motion.scene, JSON.stringify(motion));
+      await sp.locator('[data-setting="motion"][data-choice="reduced"]').click();
+      await sp.waitForTimeout(100);
+      const motion = await sp.evaluate(() => ({
+        root: document.documentElement.dataset.motion ?? '',
+        transition: getComputedStyle(document.querySelector('.settings-option')).transitionDuration,
+        scene: window.__capital.renderInfo().reducedMotion,
+      }));
+      check('Azaltılmış hareket: geçişler kapalı, sahne biliyor', motion.root === 'reduced' && /^0s(, 0s)*$/.test(motion.transition) && motion.scene, JSON.stringify(motion));
 
-    // Ses düzeyleri klavyeyle: ok tuşu adımı %5.
-    await sp.locator('[data-volume="effects"]').focus();
-    for (let i = 0; i < 12; i++) await sp.keyboard.press('ArrowLeft');
-    await sp.locator('[data-volume="master"]').focus();
-    for (let i = 0; i < 10; i++) await sp.keyboard.press('ArrowLeft');
-    const buses = await sp.evaluate(() => window.__capital.audio().buses);
-    const effectsText = ((await sp.locator('[data-volume="effects"] + output').textContent()) ?? '').trim();
-    check('Ses düzeyleri klavyeyle iniyor; ses yolları ayarı izliyor',
-      Math.abs(buses.effects - 0.4) < 1e-9 && Math.abs(buses.master - 0.55 * 0.5) < 1e-9 && buses.ambience === 1 && effectsText === '%40',
-      `${JSON.stringify(buses)} · ${effectsText}`);
-    await sp.locator('[data-settings-sound]').click();
-    const mutedState = await sp.evaluate(() => ({
-      muted: window.__capital.audio().muted,
-      master: window.__capital.audio().buses.master,
-      toggle: document.querySelector('.sound-toggle')?.getAttribute('aria-pressed'),
-      disabled: document.querySelector('[data-volume="master"]')?.disabled,
-    }));
-    check('Ses kapatılınca üst bardaki düğme de kapalı, kaydırıcılar pasif',
-      mutedState.muted && mutedState.master === 0 && mutedState.toggle === 'false' && mutedState.disabled === true, JSON.stringify(mutedState));
-    await sp.locator('[data-settings-sound]').click();
+      // Ses düzeyleri klavyeyle: ok tuşu adımı %5.
+      await sp.locator('[data-volume="effects"]').focus();
+      for (let i = 0; i < 12; i++) await sp.keyboard.press('ArrowLeft');
+      await sp.locator('[data-volume="master"]').focus();
+      for (let i = 0; i < 10; i++) await sp.keyboard.press('ArrowLeft');
+      const buses = await sp.evaluate(() => window.__capital.audio().buses);
+      const effectsText = ((await sp.locator('[data-volume="effects"] + output').textContent()) ?? '').trim();
+      check('Ses düzeyleri klavyeyle iniyor; ses yolları ayarı izliyor',
+        Math.abs(buses.effects - 0.4) < 1e-9 && Math.abs(buses.master - 0.55 * 0.5) < 1e-9 && buses.ambience === 1 && effectsText === '%40',
+        `${JSON.stringify(buses)} · ${effectsText}`);
+      await sp.locator('[data-settings-sound]').click();
+      const mutedState = await sp.evaluate(() => ({
+        muted: window.__capital.audio().muted,
+        master: window.__capital.audio().buses.master,
+        toggle: document.querySelector('.sound-toggle')?.getAttribute('aria-pressed'),
+        disabled: document.querySelector('[data-volume="master"]')?.disabled,
+      }));
+      check('Ses kapatılınca üst bardaki düğme de kapalı, kaydırıcılar pasif',
+        mutedState.muted && mutedState.master === 0 && mutedState.toggle === 'false' && mutedState.disabled === true, JSON.stringify(mutedState));
+      await sp.locator('[data-settings-sound]').click();
 
-    // Odak onay kutusundayken de Escape kapatıyor (ilk sürümde kısayol
-    // işleyicisi alanları atlıyordu, pencere açık kalıyordu).
-    await sp.keyboard.press('Escape');
-    await sp.waitForTimeout(150);
-    const gearFocused = await sp.evaluate(() => document.activeElement?.getAttribute('data-panel') === 'settings');
-    // Olay yerine gitmek: azaltılmış harekette kamera atlıyor, Tam'da süzülüyor.
-    const jump = async (fx, fz) => sp.evaluate(([x, z]) => {
-      window.__capital.focusWorld(x, z);
-      const now = window.__capital.renderInfo().cameraCurrent;
-      const goal = window.__capital.cameraTarget();
-      return Math.hypot(now.x - goal.x, now.z - goal.z);
-    }, [fx, fz]);
-    const size = await sp.evaluate(() => ({ w: window.__capital.getState().map.width, h: window.__capital.getState().map.height }));
-    const reducedGap = await jump(3, 3);
-    await sp.waitForTimeout(300);
-    await sp.locator('.speeds [data-panel="settings"]').click();
-    await sp.locator('[data-setting="motion"][data-choice="full"]').click();
-    await sp.keyboard.press('Escape');
-    await sp.waitForTimeout(150);
-    const fullGap = await jump(size.w - 4, size.h - 4);
-    check('Onay kutusundan Escape kapatıyor, odak dişliye dönüyor; azaltılmış harekette kamera atlıyor, Tam\'da süzülüyor',
-      gearFocused && reducedGap < 0.01 && fullGap > 1, `odak ${gearFocused} · atlama ${reducedGap.toFixed(3)} · süzülme ${fullGap.toFixed(2)}`);
+      // Odak onay kutusundayken de Escape kapatıyor (ilk sürümde kısayol
+      // işleyicisi alanları atlıyordu, pencere açık kalıyordu).
+      await sp.keyboard.press('Escape');
+      await sp.waitForTimeout(150);
+      const gearFocused = await sp.evaluate(() => document.activeElement?.getAttribute('data-panel') === 'settings');
+      // Olay yerine gitmek: azaltılmış harekette kamera atlıyor, Tam'da süzülüyor.
+      const jump = async (fx, fz) => sp.evaluate(([x, z]) => {
+        window.__capital.focusWorld(x, z);
+        const now = window.__capital.renderInfo().cameraCurrent;
+        const goal = window.__capital.cameraTarget();
+        return Math.hypot(now.x - goal.x, now.z - goal.z);
+      }, [fx, fz]);
+      const size = await sp.evaluate(() => ({ w: window.__capital.getState().map.width, h: window.__capital.getState().map.height }));
+      const reducedGap = await jump(3, 3);
+      await sp.waitForTimeout(300);
+      await sp.locator('.speeds [data-panel="settings"]').click();
+      await sp.locator('[data-setting="motion"][data-choice="full"]').click();
+      await sp.keyboard.press('Escape');
+      await sp.waitForTimeout(150);
+      const fullGap = await jump(size.w - 4, size.h - 4);
+      check('Onay kutusundan Escape kapatıyor, odak dişliye dönüyor; azaltılmış harekette kamera atlıyor, Tam\'da süzülüyor',
+        gearFocused && reducedGap < 0.01 && fullGap > 1, `odak ${gearFocused} · atlama ${reducedGap.toFixed(3)} · süzülme ${fullGap.toFixed(2)}`);
 
-    await sp.locator('.topbar-actions [data-panel="help"]').click();
-    await sp.locator('[data-open-settings]').click();
-    await sp.waitForTimeout(200);
-    const redirected = (await sp.locator('.modal .settings').count()) === 1 && (await sp.locator('.help .locale-option').count()) === 0;
-    await sp.keyboard.press('Escape');
-    await sp.waitForTimeout(150);
-    // Yardım'ın içindeki düğme pencereyle birlikte gidiyor; odak yine Yardım'ı
-    // açan rıhtım düğmesine dönmeli, sayfanın başına düşmemeli (Codex #76).
-    const backTo = await sp.evaluate(() => document.activeElement?.getAttribute('data-panel') ?? document.activeElement?.tagName);
-    check('Yardım, dil ve görünümü Ayarlar\'a yönlendiriyor; Ayarlar kapanınca odak Yardım düğmesinde',
-      redirected && backTo === 'help', `odak ${backTo}`);
+      await sp.locator('.topbar-actions [data-panel="help"]').click();
+      await sp.locator('[data-open-settings]').click();
+      await sp.waitForTimeout(200);
+      const redirected = (await sp.locator('.modal .settings').count()) === 1 && (await sp.locator('.help .locale-option').count()) === 0;
+      await sp.keyboard.press('Escape');
+      await sp.waitForTimeout(150);
+      // Yardım'ın içindeki düğme pencereyle birlikte gidiyor; odak yine Yardım'ı
+      // açan rıhtım düğmesine dönmeli, sayfanın başına düşmemeli (Codex #76).
+      const backTo = await sp.evaluate(() => document.activeElement?.getAttribute('data-panel') ?? document.activeElement?.tagName);
+      check('Yardım, dil ve görünümü Ayarlar\'a yönlendiriyor; Ayarlar kapanınca odak Yardım düğmesinde',
+        redirected && backTo === 'help', `odak ${backTo}`);
 
-    // Yenilemeden sonra: seçimler yerinde (oyun ya da kurulum, otomatik kayda göre).
-    await sp.goto('http://127.0.0.1:8811/?appearance=day&lang=en');
-    await sp.waitForSelector('.topbar, .newgame', { timeout: 30000 });
-    const kept = await sp.evaluate(() => ({
-      size: document.documentElement.dataset.textSize,
-      palette: document.documentElement.dataset.palette,
-      motion: document.documentElement.dataset.motion ?? '',
-      stored: JSON.parse(localStorage.getItem('capitalforge.settings.v1') ?? '{}'),
-    }));
-    check('Seçimler yenilemeden sonra hatırlanıyor',
-      kept.size === 'xlarge' && kept.palette === 'safe' && kept.motion === '' && kept.stored.volume?.effects === 0.4 && kept.stored.motion === 'full',
-      JSON.stringify({ ...kept, stored: undefined }));
-    const opener = (await sp.locator('.newgame').count()) > 0 ? '[data-settings-open]' : '.speeds [data-panel="settings"]';
-    await sp.locator(opener).click();
-    await sp.waitForSelector('.settings', { timeout: 5000 });
-    const english = ((await sp.locator('.settings').textContent()) ?? '').replace('Türkçe', '');
-    const turkish = english.match(/\b(Ayarlar|Metin|Renkler|Hareket|Genel|Şehir|Olaylar|Kamerayı|Duraklat|Yükseliş|Düşüş|Azaltılmış)\b/g) ?? [];
-    check('İngilizce Ayarlar\'da Türkçe kalıntı yok', english.includes('Text size') && english.includes('Color-blind friendly') && turkish.length === 0,
-      turkish.join(', ') || english.slice(0, 60));
-    check('Ayarlar akışında konsol temiz', sErrors.length === 0, sErrors.slice(0, 2).join(' | '));
-    await sContext.close();
-  }
-  {
-    // Telefon, Çok büyük yazı: kurulum, oyun ve Ayarlar yana taşmıyor.
-    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-    await phone.addInitScript(veteran, TUTORIAL_KEY);
-    await phone.addInitScript(() => localStorage.setItem('capitalforge.settings.v1', JSON.stringify({ textSize: 'xlarge' })));
-    const pp = await phone.newPage();
-    await pp.goto('http://127.0.0.1:8811/');
-    await pp.waitForSelector('.newgame', { timeout: 20000 });
-    const overflow = () => pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    const setupOverflow = await overflow();
-    await pp.locator('button:has-text("Şirketi kur")').click();
-    await pp.waitForSelector('.topbar', { timeout: 30000 });
-    await pp.waitForTimeout(500);
-    const gameOverflow = await overflow();
-    // Dar telefonda ses düğmesi Ayarlar'da: dişliyle hız grubu ikinci satıra
-    // sığıyor (ilk sürümde üst bar üç satıra bölündü, Mobil bölümü yakaladı).
-    const soundShown = await pp.locator('.sound-toggle').isVisible();
-    await pp.locator('.speeds [data-panel="settings"]').click();
-    await pp.waitForSelector('.modal .settings', { timeout: 5000 });
-    const modalOverflow = await pp.evaluate(() => {
-      const body = document.querySelector('.modal-body');
-      return body ? body.scrollWidth - body.clientWidth : -1;
-    });
-    const soundSwitch = await pp.locator('.modal [data-settings-sound]').count();
-    check('Telefonda ses düğmesi Ayarlar\'da: üst barda dişli var, ses anahtarı pencerede', !soundShown && soundSwitch === 1,
-      `üst barda ses ${soundShown} · pencerede ${soundSwitch}`);
-    await pp.screenshot({ path: `${OUT}/settings-phone-xlarge.png` });
-    check('Telefonda Çok büyük yazı: kurulum, oyun ve Ayarlar yana taşmıyor', setupOverflow <= 0 && gameOverflow <= 0 && modalOverflow === 0,
-      `kurulum ${setupOverflow} · oyun ${gameOverflow} · pencere ${modalOverflow}`);
-    await phone.close();
+      // Yenilemeden sonra: seçimler yerinde (oyun ya da kurulum, otomatik kayda göre).
+      await sp.goto(`${ORIGIN}/?appearance=day&lang=en`);
+      await sp.waitForSelector('.topbar, .newgame', { timeout: 30000 });
+      const kept = await sp.evaluate(() => ({
+        size: document.documentElement.dataset.textSize,
+        palette: document.documentElement.dataset.palette,
+        motion: document.documentElement.dataset.motion ?? '',
+        stored: JSON.parse(localStorage.getItem('capitalforge.settings.v1') ?? '{}'),
+      }));
+      check('Seçimler yenilemeden sonra hatırlanıyor',
+        kept.size === 'xlarge' && kept.palette === 'safe' && kept.motion === '' && kept.stored.volume?.effects === 0.4 && kept.stored.motion === 'full',
+        JSON.stringify({ ...kept, stored: undefined }));
+      const opener = (await sp.locator('.newgame').count()) > 0 ? '[data-settings-open]' : '.speeds [data-panel="settings"]';
+      await sp.locator(opener).click();
+      await sp.waitForSelector('.settings', { timeout: 5000 });
+      const english = ((await sp.locator('.settings').textContent()) ?? '').replace('Türkçe', '');
+      const turkish = english.match(/\b(Ayarlar|Metin|Renkler|Hareket|Genel|Şehir|Olaylar|Kamerayı|Duraklat|Yükseliş|Düşüş|Azaltılmış)\b/g) ?? [];
+      check('İngilizce Ayarlar\'da Türkçe kalıntı yok', english.includes('Text size') && english.includes('Color-blind friendly') && turkish.length === 0,
+        turkish.join(', ') || english.slice(0, 60));
+      check('Ayarlar akışında konsol temiz', sErrors.length === 0, sErrors.slice(0, 2).join(' | '));
+      await sContext.close();
+    }
+    {
+      // Telefon, Çok büyük yazı: kurulum, oyun ve Ayarlar yana taşmıyor.
+      const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await phone.addInitScript(veteran, TUTORIAL_KEY);
+      await phone.addInitScript(() => localStorage.setItem('capitalforge.settings.v1', JSON.stringify({ textSize: 'xlarge' })));
+      const pp = await phone.newPage();
+      await pp.goto(`${ORIGIN}/`);
+      await pp.waitForSelector('.newgame', { timeout: 20000 });
+      const overflow = () => pp.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      const setupOverflow = await overflow();
+      await pp.locator('button:has-text("Şirketi kur")').click();
+      await pp.waitForSelector('.topbar', { timeout: 30000 });
+      await pp.waitForTimeout(500);
+      const gameOverflow = await overflow();
+      // Dar telefonda ses düğmesi Ayarlar'da: dişliyle hız grubu ikinci satıra
+      // sığıyor (ilk sürümde üst bar üç satıra bölündü, Mobil bölümü yakaladı).
+      const soundShown = await pp.locator('.sound-toggle').isVisible();
+      await pp.locator('.speeds [data-panel="settings"]').click();
+      await pp.waitForSelector('.modal .settings', { timeout: 5000 });
+      const modalOverflow = await pp.evaluate(() => {
+        const body = document.querySelector('.modal-body');
+        return body ? body.scrollWidth - body.clientWidth : -1;
+      });
+      const soundSwitch = await pp.locator('.modal [data-settings-sound]').count();
+      check('Telefonda ses düğmesi Ayarlar\'da: üst barda dişli var, ses anahtarı pencerede', !soundShown && soundSwitch === 1,
+        `üst barda ses ${soundShown} · pencerede ${soundSwitch}`);
+      await pp.screenshot({ path: `${OUT}/settings-phone-xlarge.png` });
+      check('Telefonda Çok büyük yazı: kurulum, oyun ve Ayarlar yana taşmıyor', setupOverflow <= 0 && gameOverflow <= 0 && modalOverflow === 0,
+        `kurulum ${setupOverflow} · oyun ${gameOverflow} · pencere ${modalOverflow}`);
+      await phone.close();
+    }
   }
 
   // ---------- Kurulabilir ve çevrimdışı oyun (Tur 48) ----------
   // Tek bölüm hizmet çalışanıyla koşuyor (varsayılan kapalı, yukarıda):
   // manifest ve simgeler, önbellek, çevrimdışı açılış ve yeni sürüm akışı.
-  section('Kurulabilir ve çevrimdışı oyun');
-  {
+  if (part('Kurulabilir ve çevrimdışı oyun')) {
     const wContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, serviceWorkers: 'allow' });
     await wContext.addInitScript(veteran, TUTORIAL_KEY);
     const wp = await wContext.newPage();
@@ -6282,7 +6293,7 @@ async function finish(browser, consoleErrors) {
     wp.on('pageerror', (e) => wErrors.push(e.message));
     // Çevrimdışıyken tarayıcının kendi "ağ yok" kayıtları sayılmıyor; oyunun hatası sayılıyor.
     wp.on('console', (m) => { if (m.type() === 'error' && !/ERR_(INTERNET_DISCONNECTED|CONNECTION|EMPTY_RESPONSE)|Failed to load resource|Failed to update a ServiceWorker/.test(m.text())) wErrors.push(m.text()); });
-    await wp.goto('http://127.0.0.1:8811/');
+    await wp.goto(`${ORIGIN}/`);
     await wp.waitForSelector('.newgame', { timeout: 20000 });
     const app = await wp.evaluate(async () => {
       const link = document.querySelector('link[rel="manifest"]');
@@ -6377,15 +6388,14 @@ async function finish(browser, consoleErrors) {
 
   // ---------- Müzik (Tur 49) ----------
   // Dosyasız, üretilmiş müzik: ruh hâlini şehir seçiyor, ölçü başında dönüyor.
-  section('Müzik');
-  {
+  if (part('Müzik')) {
     const mContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await mContext.addInitScript(veteran, TUTORIAL_KEY);
     const mp = await mContext.newPage();
     const mErrors = [];
     mp.on('pageerror', (e) => mErrors.push(e.message));
     mp.on('console', (m) => { if (m.type() === 'error') mErrors.push(m.text()); });
-    await mp.goto('http://127.0.0.1:8811/');
+    await mp.goto(`${ORIGIN}/`);
     await mp.waitForSelector('.newgame', { timeout: 20000 });
     await mp.fill('.newgame-field input[type="text"]', 'Nota AŞ');
     await mp.locator('button:has-text("Şirketi kur")').click();
@@ -6477,8 +6487,7 @@ async function finish(browser, consoleErrors) {
 
   // ---------- Değerlendirme: Faz 1 sonu (Tur 50) ----------
   // Yeni oyuncunun gözünden telefon: dört genişlik, üç dil (Tur 69), dört metin boyutu.
-  section('Değerlendirme: Faz 1 sonu');
-  {
+  if (part('Değerlendirme: Faz 1 sonu')) {
     const cut = [];
     const eErrors = [];
     /*
@@ -6508,7 +6517,7 @@ async function finish(browser, consoleErrors) {
         const ep = await eContext.newPage();
         ep.on('pageerror', (e) => eErrors.push(e.message));
         ep.on('console', (m) => { if (m.type() === 'error') eErrors.push(m.text()); });
-        await ep.goto('http://127.0.0.1:8811/');
+        await ep.goto(`${ORIGIN}/`);
         await ep.waitForSelector('[data-newgame-start]', { timeout: 20000 });
         await ep.locator('[data-newgame-start]').click();
         await ep.waitForSelector('.topbar-actions .dock-label', { timeout: 30000 });
@@ -6562,15 +6571,14 @@ async function finish(browser, consoleErrors) {
   // akış oyuncunun yolu: terminal kurulur, teklif gündemde çıkar, çip
   // terminalin paneline götürür, kabul sözleşmeyi açar, ücret deftere düşer,
   // kamyonlar rakibin vitrinine gider, iki adımda bitirmek cayma bedelini keser.
-  section('Lojistik: nakliye terminali ve taşıma sözleşmeleri');
-  {
+  if (part('Lojistik: nakliye terminali ve taşıma sözleşmeleri')) {
     const fContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await fContext.addInitScript(veteran, TUTORIAL_KEY);
     const fp = await fContext.newPage();
     const fErrors = [];
     fp.on('pageerror', (e) => fErrors.push(e.message));
     fp.on('console', (m) => { if (m.type() === 'error') fErrors.push(m.text()); });
-    await fp.goto('http://127.0.0.1:8811/');
+    await fp.goto(`${ORIGIN}/`);
     await fp.waitForSelector('.newgame', { timeout: 20000 });
     await fp.fill('.newgame-field input[type="text"]', 'Nakliye AŞ');
     await fp.locator('button:has-text("Şirketi kur")').click();
@@ -6677,15 +6685,14 @@ async function finish(browser, consoleErrors) {
     await fContext.close();
   }
 
-  section('Enerji: santraller, şebeke fiyatı ve yakıt sabitleme');
-  {
+  if (part('Enerji: santraller, şebeke fiyatı ve yakıt sabitleme')) {
     const eContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await eContext.addInitScript(veteran, TUTORIAL_KEY);
     const ep = await eContext.newPage();
     const eErrors = [];
     ep.on('pageerror', (e) => eErrors.push(e.message));
     ep.on('console', (m) => { if (m.type() === 'error') eErrors.push(m.text()); });
-    await ep.goto('http://127.0.0.1:8811/');
+    await ep.goto(`${ORIGIN}/`);
     await ep.waitForSelector('.newgame', { timeout: 20000 });
     await ep.fill('.newgame-field input[type="text"]', 'Enerji AŞ');
     await ep.locator('button:has-text("Şirketi kur")').click();
@@ -6850,15 +6857,14 @@ async function finish(browser, consoleErrors) {
     await eContext.close();
   }
 
-  section('Gayrimenkul: proje, kira ve kentsel dönüşüm');
-  {
+  if (part('Gayrimenkul: proje, kira ve kentsel dönüşüm')) {
     const rContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await rContext.addInitScript(veteran, TUTORIAL_KEY);
     const rp = await rContext.newPage();
     const rErrors = [];
     rp.on('pageerror', (e) => rErrors.push(e.message));
     rp.on('console', (m) => { if (m.type() === 'error') rErrors.push(m.text()); });
-    await rp.goto('http://127.0.0.1:8811/');
+    await rp.goto(`${ORIGIN}/`);
     await rp.waitForSelector('.newgame', { timeout: 20000 });
     await rp.fill('.newgame-field input[type="text"]', 'Gayrimenkul AŞ');
     await rp.locator('button:has-text("Şirketi kur")').click();
@@ -7050,15 +7056,14 @@ async function finish(browser, consoleErrors) {
     await rContext.close();
   }
 
-  section('Turizm: otel ve ziyaretçi');
-  {
+  if (part('Turizm: otel ve ziyaretçi')) {
     const hContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await hContext.addInitScript(veteran, TUTORIAL_KEY);
     const hp = await hContext.newPage();
     const hErrors = [];
     hp.on('pageerror', (e) => hErrors.push(e.message));
     hp.on('console', (m) => { if (m.type() === 'error') hErrors.push(m.text()); });
-    await hp.goto('http://127.0.0.1:8811/');
+    await hp.goto(`${ORIGIN}/`);
     await hp.waitForSelector('.newgame', { timeout: 20000 });
     await hp.fill('.newgame-field input[type="text"]', 'Otel AŞ');
     await hp.locator('button:has-text("Şirketi kur")').click();
@@ -7139,15 +7144,14 @@ async function finish(browser, consoleErrors) {
     await hContext.close();
   }
 
-  section('İnşaat müdürü');
-  {
+  if (part('İnşaat müdürü')) {
     const iContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await iContext.addInitScript(veteran, TUTORIAL_KEY);
     const ip = await iContext.newPage();
     const iErrors = [];
     ip.on('pageerror', (e) => iErrors.push(e.message));
     ip.on('console', (m) => { if (m.type() === 'error') iErrors.push(m.text()); });
-    await ip.goto('http://127.0.0.1:8811/');
+    await ip.goto(`${ORIGIN}/`);
     await ip.waitForSelector('.newgame', { timeout: 20000 });
     await ip.fill('.newgame-field input[type="text"]', 'Müdür AŞ');
     await ip.locator('button:has-text("Şirketi kur")').click();
@@ -7238,15 +7242,14 @@ async function finish(browser, consoleErrors) {
     await iContext.close();
   }
   // ---------- Kuşatma (Tur 136) ----------
-  section('Kuşatma: en güçlü rakibin karşı hamlesi');
-  {
+  if (part('Kuşatma: en güçlü rakibin karşı hamlesi')) {
     const kContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await kContext.addInitScript(veteran, TUTORIAL_KEY);
     const kp = await kContext.newPage();
     const kErrors = [];
     kp.on('pageerror', (e) => kErrors.push(e.message));
     kp.on('console', (m) => { if (m.type() === 'error') kErrors.push(m.text()); });
-    await kp.goto('http://127.0.0.1:8811/');
+    await kp.goto(`${ORIGIN}/`);
     await kp.waitForSelector('.newgame', { timeout: 20000 });
     await kp.fill('.newgame-field input[type="text"]', 'Kuşatılan AŞ');
     await kp.locator('button:has-text("Şirketi kur")').click();
@@ -7345,15 +7348,14 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Erken zafer (Tur 137) ----------
-  section('Erken zafer: hak, ilan ve tam hedef');
-  {
+  if (part('Erken zafer: hak, ilan ve tam hedef')) {
     const eContext = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await eContext.addInitScript(veteran, TUTORIAL_KEY);
     const ep = await eContext.newPage();
     const eErrors = [];
     ep.on('pageerror', (e) => eErrors.push(e.message));
     ep.on('console', (m) => { if (m.type() === 'error') eErrors.push(m.text()); });
-    await ep.goto('http://127.0.0.1:8811/');
+    await ep.goto(`${ORIGIN}/`);
     await ep.waitForSelector('.newgame', { timeout: 20000 });
     await ep.fill('.newgame-field input[type="text"]', 'Erken AŞ');
     await ep.locator('button:has-text("Şirketi kur")').click();
@@ -7448,15 +7450,14 @@ async function finish(browser, consoleErrors) {
     await eContext.close();
   }
 
-  section('Rakipler 2.0: husumet, ittifak ve tepkiler');
-  {
+  if (part('Rakipler 2.0: husumet, ittifak ve tepkiler')) {
     const vContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await vContext.addInitScript(veteran, TUTORIAL_KEY);
     const vp = await vContext.newPage();
     const vErrors = [];
     vp.on('pageerror', (e) => vErrors.push(e.message));
     vp.on('console', (m) => { if (m.type() === 'error') vErrors.push(m.text()); });
-    await vp.goto('http://127.0.0.1:8811/');
+    await vp.goto(`${ORIGIN}/`);
     await vp.waitForSelector('.newgame', { timeout: 20000 });
     await vp.fill('.newgame-field input[type="text"]', 'Hafıza AŞ');
     await vp.locator('button:has-text("Şirketi kur")').click();
@@ -7624,15 +7625,14 @@ async function finish(browser, consoleErrors) {
     await vContext.close();
   }
 
-  section('Senaryo paketi II: nakliye, enerji ve dönüşüm');
-  {
+  if (part('Senaryo paketi II: nakliye, enerji ve dönüşüm')) {
     const xContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await xContext.addInitScript(veteran, TUTORIAL_KEY);
     const xp = await xContext.newPage();
     const xErrors = [];
     xp.on('pageerror', (e) => xErrors.push(e.message));
     xp.on('console', (m) => { if (m.type() === 'error') xErrors.push(m.text()); });
-    await xp.goto('http://127.0.0.1:8811/');
+    await xp.goto(`${ORIGIN}/`);
     await xp.waitForSelector('.newgame', { timeout: 20000 });
     await xp.locator('.mode-picker [data-mode="scenario"]').click();
     const cards = await xp.locator('[data-scenario]').count();
@@ -7786,15 +7786,14 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Değerlendirme: şirketin yolu (Tur 61) ----------
-  section('Değerlendirme: şirketin yolu');
-  {
+  if (part('Değerlendirme: şirketin yolu')) {
     const yContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await yContext.addInitScript(veteran, TUTORIAL_KEY);
     const yp = await yContext.newPage();
     const yErrors = [];
     yp.on('pageerror', (e) => yErrors.push(e.message));
     yp.on('console', (m) => { if (m.type() === 'error') yErrors.push(m.text()); });
-    await yp.goto('http://127.0.0.1:8811/');
+    await yp.goto(`${ORIGIN}/`);
     await yp.waitForSelector('.newgame', { timeout: 20000 });
     await yp.fill('.newgame-field input[type="text"]', 'Yol AŞ');
     await yp.locator('button:has-text("Şirketi kur")').click();
@@ -7920,7 +7919,7 @@ async function finish(browser, consoleErrors) {
     const ymErrors = [];
     ym.on('pageerror', (e) => ymErrors.push(e.message));
     ym.on('console', (m) => { if (m.type() === 'error') ymErrors.push(m.text()); });
-    await ym.goto('http://127.0.0.1:8811/');
+    await ym.goto(`${ORIGIN}/`);
     await ym.waitForSelector('.newgame', { timeout: 20000 });
     await ym.locator('[data-newgame-start]').click();
     await ym.waitForSelector('.topbar', { timeout: 30000 });
@@ -7989,15 +7988,14 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Mevsim ve hava (Tur 62) ----------
-  section('Mevsim ve hava');
-  {
+  if (part('Mevsim ve hava')) {
     const wContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await wContext.addInitScript(veteran, TUTORIAL_KEY);
     const wp = await wContext.newPage();
     const wErrors = [];
     wp.on('pageerror', (e) => wErrors.push(e.message));
     wp.on('console', (m) => { if (m.type() === 'error') wErrors.push(m.text()); });
-    await wp.goto('http://127.0.0.1:8811/');
+    await wp.goto(`${ORIGIN}/`);
     await wp.waitForSelector('.newgame', { timeout: 20000 });
     await wp.locator('button:has-text("Şirketi kur")').click();
     await wp.waitForSelector('.topbar', { timeout: 30000 });
@@ -8123,7 +8121,7 @@ async function finish(browser, consoleErrors) {
     const wm = await wPhone.newPage();
     const wmErrors = [];
     wm.on('pageerror', (e) => wmErrors.push(e.message));
-    await wm.goto('http://127.0.0.1:8811/');
+    await wm.goto(`${ORIGIN}/`);
     await wm.waitForSelector('.newgame', { timeout: 20000 });
     await wm.locator('[data-newgame-start]').click();
     await wm.waitForSelector('.topbar .brand-weather', { timeout: 30000 });
@@ -8144,15 +8142,14 @@ async function finish(browser, consoleErrors) {
     await wPhone.close();
   }
 
-  section('Önemli anlar');
-  {
+  if (part('Önemli anlar')) {
     const mContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await mContext.addInitScript(veteran, TUTORIAL_KEY);
     const mp = await mContext.newPage();
     const mErrors = [];
     mp.on('pageerror', (e) => mErrors.push(e.message));
     mp.on('console', (m) => { if (m.type() === 'error') mErrors.push(m.text()); });
-    await mp.goto('http://127.0.0.1:8811/');
+    await mp.goto(`${ORIGIN}/`);
     await mp.waitForSelector('.newgame', { timeout: 20000 });
     await mp.locator('button:has-text("Şirketi kur")').click();
     await mp.waitForSelector('.topbar', { timeout: 30000 });
@@ -8634,7 +8631,7 @@ async function finish(browser, consoleErrors) {
     const pm = await mPhone.newPage();
     const pmErrors = [];
     pm.on('pageerror', (e) => pmErrors.push(e.message));
-    await pm.goto('http://127.0.0.1:8811/');
+    await pm.goto(`${ORIGIN}/`);
     await pm.waitForSelector('.newgame', { timeout: 20000 });
     await pm.locator('[data-newgame-start]').click();
     await pm.waitForSelector('.topbar', { timeout: 30000 });
@@ -8679,15 +8676,14 @@ async function finish(browser, consoleErrors) {
     await mPhone.close();
   }
 
-  section('Şehir kartı');
-  {
+  if (part('Şehir kartı')) {
     const kContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
     await kContext.addInitScript(veteran, TUTORIAL_KEY);
     const kp = await kContext.newPage();
     const kErrors = [];
     kp.on('pageerror', (e) => kErrors.push(e.message));
     kp.on('console', (m) => { if (m.type() === 'error') kErrors.push(m.text()); });
-    await kp.goto('http://127.0.0.1:8811/');
+    await kp.goto(`${ORIGIN}/`);
     await kp.waitForSelector('.newgame', { timeout: 20000 });
     await kp.fill('.newgame-field input[type="text"]', 'Kart AŞ');
     await kp.locator('button:has-text("Şirketi kur")').click();
@@ -8871,7 +8867,7 @@ async function finish(browser, consoleErrors) {
     const pk = await kPhone.newPage();
     const pkErrors = [];
     pk.on('pageerror', (e) => pkErrors.push(e.message));
-    await pk.goto('http://127.0.0.1:8811/');
+    await pk.goto(`${ORIGIN}/`);
     await pk.waitForSelector('.newgame', { timeout: 20000 });
     await pk.locator('[data-newgame-start]').click();
     await pk.waitForSelector('.topbar', { timeout: 30000 });
@@ -8906,8 +8902,7 @@ async function finish(browser, consoleErrors) {
     await kPhone.close();
   }
 
-  section('Değerlendirme: Faz 4 sonu');
-  {
+  if (part('Değerlendirme: Faz 4 sonu')) {
     const eContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await eContext.addInitScript(veteran, TUTORIAL_KEY);
     // Tuvalin yerinin kaç kez okunduğu: sahnenin tuvalinde `getBoundingClientRect` sayacı.
@@ -8923,7 +8918,7 @@ async function finish(browser, consoleErrors) {
     const eErrors = [];
     ep.on('pageerror', (e) => eErrors.push(e.message));
     ep.on('console', (m) => { if (m.type() === 'error') eErrors.push(m.text()); });
-    await ep.goto('http://127.0.0.1:8811/');
+    await ep.goto(`${ORIGIN}/`);
     await ep.waitForSelector('.newgame', { timeout: 20000 });
     await ep.locator('button:has-text("Şirketi kur")').click();
     await ep.waitForSelector('.topbar', { timeout: 30000 });
@@ -8991,16 +8986,15 @@ async function finish(browser, consoleErrors) {
     await eContext.close();
   }
 
-  section('İçerik paketleri');
-  {
+  if (part('İçerik paketleri')) {
     const pContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
-    await pContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:8811' });
+    await pContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
     await pContext.addInitScript(veteran, TUTORIAL_KEY);
     const pp = await pContext.newPage();
     const pErrors = [];
     pp.on('pageerror', (e) => pErrors.push(e.message));
     pp.on('console', (m) => { if (m.type() === 'error') pErrors.push(m.text()); });
-    await pp.goto('http://127.0.0.1:8811/');
+    await pp.goto(`${ORIGIN}/`);
     await pp.waitForSelector('.newgame', { timeout: 20000 });
     await pp.locator('.mode-picker [data-mode="scenario"]').click();
     await pp.waitForSelector('[data-pack-shelf]', { timeout: 10000 });
@@ -9094,7 +9088,7 @@ async function finish(browser, consoleErrors) {
     await pp.waitForFunction(() => /Bağlantı kopyalandı/.test(document.querySelector('[data-pack-actions] [data-pack-notice]')?.textContent ?? ''), null, { timeout: 5000 }).catch(() => null);
     const link = await pp.evaluate(() => navigator.clipboard.readText());
     check('Kodu kopyala: CF1. ile başlayan kısa kod; bağlantı ?paket= ile',
-      /^CF1\.[A-Za-z0-9_-]+$/.test(code) && code.length < example.length && link === `http://127.0.0.1:8811/?paket=${code}`,
+      /^CF1\.[A-Za-z0-9_-]+$/.test(code) && code.length < example.length && link === `${ORIGIN}/?paket=${code}`,
       `kod ${code.length} karakter (JSON ${example.length}) · ${link.slice(0, 60)}`);
 
     // Paketin senaryosu oynanıyor: ön tarih, açılış, kural ayarı.
@@ -9217,15 +9211,14 @@ async function finish(browser, consoleErrors) {
     await lContext.close();
   }
 
-  section('Senaryo editörü');
-  {
+  if (part('Senaryo editörü')) {
     const eContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
     await eContext.addInitScript(veteran, TUTORIAL_KEY);
     const ep = await eContext.newPage();
     const eErrors = [];
     ep.on('pageerror', (e) => eErrors.push(e.message));
     ep.on('console', (m) => { if (m.type() === 'error') eErrors.push(m.text()); });
-    await ep.goto('http://127.0.0.1:8811/');
+    await ep.goto(`${ORIGIN}/`);
     await ep.waitForSelector('.newgame', { timeout: 20000 });
     await ep.locator('.mode-picker [data-mode="scenario"]').click();
     await ep.waitForSelector('[data-editor-open]', { timeout: 10000 });
@@ -9452,8 +9445,7 @@ async function finish(browser, consoleErrors) {
     await eContext.close();
   }
 
-  section('Pencere boyları ve Steam Deck');
-  {
+  if (part('Pencere boyları ve Steam Deck')) {
     /*
      * Masaüstünün pencereleri (Tur 71). 1100 pikselin altında paneller tek
      * sütuna iniyor ve üst üste biniyordu: masaüstünün en küçük penceresi
@@ -9507,7 +9499,7 @@ async function finish(browser, consoleErrors) {
       const wErrors = [];
       wp.on('pageerror', (e) => wErrors.push(e.message));
       wp.on('console', (m) => { if (m.type() === 'error') wErrors.push(m.text()); });
-      await wp.goto(`http://127.0.0.1:8811/?lang=${size.lang}`);
+      await wp.goto(`${ORIGIN}/?lang=${size.lang}`);
       await wp.waitForSelector('.newgame', { timeout: 20000 });
       const setupText = size.textSize ? await smallestText(wp) : null;
       await wp.locator('[data-newgame-start]').click();
@@ -9581,8 +9573,7 @@ async function finish(browser, consoleErrors) {
     }
   }
 
-  section('Kumanda ve yalnız klavye');
-  {
+  if (part('Kumanda ve yalnız klavye')) {
     /*
      * Steam Deck ve kumanda (Tur 72). Oyun fare olmadan oynanıyor: kumandada
      * yön tuşu arayüzde geziyor, A basıyor, B geri dönüyor; haritada
@@ -9669,7 +9660,7 @@ async function finish(browser, consoleErrors) {
     const pErrors = [];
     pp.on('pageerror', (e) => pErrors.push(e.message));
     pp.on('console', (m) => { if (m.type() === 'error') pErrors.push(m.text()); });
-    await pp.goto('http://127.0.0.1:8811/?lang=tr');
+    await pp.goto(`${ORIGIN}/?lang=tr`);
     await pp.waitForSelector('.newgame', { timeout: 20000 });
     // Kumandanın modülü ayrı parça (giriş paketinde yok; bütçeyi `bundle-check` sınıyor). Oyun ekranının
     // parçası arka planda iniyor ama kumandanınkini getirmiyor: kumanda bağlanınca iniyor (Codex #102).
@@ -9902,7 +9893,7 @@ async function finish(browser, consoleErrors) {
     const sp2 = await sContext.newPage();
     sp2.on('pageerror', (e) => pErrors.push(e.message));
     sp2.on('console', (m) => { if (m.type() === 'error') pErrors.push(m.text()); });
-    await sp2.goto('http://127.0.0.1:8811/?lang=tr');
+    await sp2.goto(`${ORIGIN}/?lang=tr`);
     await sp2.waitForSelector('.newgame', { timeout: 20000 });
     await sp2.locator('[data-settings-open]').click();
     await sp2.waitForSelector('.settings', { timeout: 5000 });
@@ -9930,7 +9921,7 @@ async function finish(browser, consoleErrors) {
     const dp = await dContext.newPage();
     dp.on('pageerror', (e) => pErrors.push(e.message));
     dp.on('console', (m) => { if (m.type() === 'error') pErrors.push(m.text()); });
-    await dp.goto('http://127.0.0.1:8811/?lang=tr');
+    await dp.goto(`${ORIGIN}/?lang=tr`);
     await dp.waitForSelector('.newgame', { timeout: 20000 });
     await dp.locator('[data-mode="scenario"]').click();
     await dp.waitForSelector('[data-pack-add] > summary', { timeout: 20000 });
@@ -9961,7 +9952,7 @@ async function finish(browser, consoleErrors) {
     const kErrors = [];
     kp.on('pageerror', (e) => kErrors.push(e.message));
     kp.on('console', (m) => { if (m.type() === 'error') kErrors.push(m.text()); });
-    await kp.goto('http://127.0.0.1:8811/?lang=tr');
+    await kp.goto(`${ORIGIN}/?lang=tr`);
     await kp.waitForSelector('.newgame', { timeout: 20000 });
     let tabs = 0;
     while (tabs < 60 && !(await active(kp)).start) {
@@ -10037,8 +10028,7 @@ async function finish(browser, consoleErrors) {
     await kContext.close();
   }
 
-  section('Steam: Workshop ve skor tabloları');
-  {
+  if (part('Steam: Workshop ve skor tabloları')) {
     /*
      * Masaüstü paketi (Tur 73) sahte bir kabukla: `window.__TAURI__`'nin
      * komutları bellekte, Steam açık. Abone olunan paket rafta salt okunur,
@@ -10445,8 +10435,7 @@ async function finish(browser, consoleErrors) {
   // Ayarlar'ın başında duyuru, "Yenilikler" açılınca kalkıyor. Hata raporu:
   // not, kayıt ve günlük; ön izleme, dosya, adres. Oyunun Türkçe sözlükleri
   // (komutlar, piyasalar, finans) oyun ekranıyla iniyor: panellerde ham anahtar yok.
-  section('Sürüm 1.0: yenilikler, hata bildirme, sözlükler');
-  {
+  if (part('Sürüm 1.0: yenilikler, hata bildirme, sözlükler')) {
     const appVersion = JSON.parse(fs.readFileSync(new URL('../apps/web/package.json', import.meta.url), 'utf8')).version;
     const WHATS_NEW_KEY = 'capitalforge.whatsnew.v1';
     const vErrors = [];
@@ -10459,7 +10448,7 @@ async function finish(browser, consoleErrors) {
     const nContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     const np = await nContext.newPage();
     watch(np);
-    await np.goto('http://127.0.0.1:8811/');
+    await np.goto(`${ORIGIN}/`);
     await np.waitForSelector('.newgame', { timeout: 20000 });
     const fresh = await np.evaluate((key) => ({
       marked: document.querySelector('[data-settings-open]')?.hasAttribute('data-whats-new') ?? null,
@@ -10478,13 +10467,13 @@ async function finish(browser, consoleErrors) {
 
     // Eski sürümden gelen oyuncu: rehberi görmüş, "Yenilikler" işareti hiç yok (işaret 1.0'la geldi).
     const rContext = await browser.newContext({ viewport: { width: 1280, height: 860 }, acceptDownloads: true });
-    await rContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://127.0.0.1:8811' });
+    await rContext.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: ORIGIN });
     await rContext.addInitScript((key) => {
       if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ seen: true, games: {} }));
     }, TUTORIAL_KEY);
     const rp = await rContext.newPage();
     watch(rp);
-    await rp.goto('http://127.0.0.1:8811/');
+    await rp.goto(`${ORIGIN}/`);
     await rp.waitForSelector('.newgame', { timeout: 20000 });
     const marked = await rp.evaluate(() => {
       const button = document.querySelector('[data-settings-open]');
@@ -10613,7 +10602,7 @@ async function finish(browser, consoleErrors) {
     await vPhone.addInitScript(veteran, TUTORIAL_KEY);
     const vp = await vPhone.newPage();
     watch(vp);
-    await vp.goto('http://127.0.0.1:8811/');
+    await vp.goto(`${ORIGIN}/`);
     await vp.waitForSelector('.newgame', { timeout: 20000 });
     await vp.locator('[data-settings-open]').click();
     const spill = () => vp.evaluate(() => [...document.querySelectorAll('.settings-overlay .settings *')]
@@ -10637,8 +10626,7 @@ async function finish(browser, consoleErrors) {
     check('Sürüm bölümünde konsol temiz', vErrors.length === 0, vErrors.slice(0, 3).join(' | '));
   }
 
-  section('Değerlendirme: Faz 6 sonu');
-  {
+  if (part('Değerlendirme: Faz 6 sonu')) {
     /*
      * Tur 75. Faz 6'nın ekranları klavyeyle ve kumandayla: Ayarlar'ın alt
      * sayfasında Escape ve B bir adım geri (bütün pencere kapanıyordu, hata
@@ -10708,7 +10696,7 @@ async function finish(browser, consoleErrors) {
     await fContext.addInitScript(fakePad);
     const fp = await fContext.newPage();
     watch(fp);
-    await fp.goto('http://127.0.0.1:8811/?lang=tr');
+    await fp.goto(`${ORIGIN}/?lang=tr`);
     await fp.waitForSelector('.newgame', { timeout: 20000 });
     await fp.fill('.newgame-field input[type="text"]', 'Faz Altı');
     await fp.locator('button:has-text("Şirketi kur")').click();
@@ -10863,7 +10851,7 @@ async function finish(browser, consoleErrors) {
     }), [op, value]);
     const np = await nContext.newPage();
     watch(np);
-    await np.goto('http://127.0.0.1:8811/?lang=tr');
+    await np.goto(`${ORIGIN}/?lang=tr`);
     await np.waitForSelector('.newgame', { timeout: 20000 });
     await idb(np, 'put', future);
     await np.reload();
@@ -10903,8 +10891,7 @@ async function finish(browser, consoleErrors) {
     check('Faz 6 değerlendirme bölümünde konsol temiz', fErrors.length === 0, fErrors.slice(0, 3).join(' | '));
   }
 
-  section('Şehrin kimliği');
-  {
+  if (part('Şehrin kimliği')) {
     /*
      * Tur 76. Şehrin türü: kurulumda dört tür ve ayrıntısı (ligde seçici
      * yok), liman kentinde üst barda rozet, üç üretim bölgesi, ucuz kahve ve
@@ -10917,7 +10904,7 @@ async function finish(browser, consoleErrors) {
     const tErrors = [];
     tp.on('pageerror', (e) => tErrors.push(e.message));
     tp.on('console', (m) => { if (m.type() === 'error') tErrors.push(m.text()); });
-    await tp.goto('http://127.0.0.1:8811/');
+    await tp.goto(`${ORIGIN}/`);
     await tp.waitForSelector('.newgame', { timeout: 20000 });
     const picker = await tp.evaluate(() => ({
       types: [...document.querySelectorAll('.newgame [data-city-type]')].map((el) => el.getAttribute('data-city-type')),
@@ -11049,7 +11036,7 @@ async function finish(browser, consoleErrors) {
     await bContext.addInitScript(veteran, TUTORIAL_KEY);
     const bp = await bContext.newPage();
     bp.on('pageerror', (e) => tErrors.push(e.message));
-    await bp.goto('http://127.0.0.1:8811/');
+    await bp.goto(`${ORIGIN}/`);
     await bp.waitForSelector('.newgame', { timeout: 20000 });
     await bp.fill('.newgame-field input[type="text"]', 'Dengeli AŞ');
     await bp.locator('button:has-text("Şirketi kur")').click();
@@ -11064,15 +11051,14 @@ async function finish(browser, consoleErrors) {
   // Kurucu şehirde buğday çiftliği ve terminal; zafer ve sermaye elle, yeni
   // şehre açılış komutla. Yeni şehirde un değirmeni (buğdayı pazardan alıyor)
   // ve terminal. Hat Şehirler panelinin formundan açılıyor.
-  section('Şehirler arası hat');
-  {
+  if (part('Şehirler arası hat')) {
     const lContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await lContext.addInitScript(veteran, TUTORIAL_KEY);
     const lp = await lContext.newPage();
     const lErrors = [];
     lp.on('pageerror', (e) => lErrors.push(e.message));
     lp.on('console', (m) => { if (m.type() === 'error') lErrors.push(m.text()); });
-    await lp.goto('http://127.0.0.1:8811/');
+    await lp.goto(`${ORIGIN}/`);
     await lp.waitForSelector('.newgame', { timeout: 20000 });
     await lp.fill('.newgame-field input[type="text"]', 'Hat AŞ');
     await lp.locator('button:has-text("Şirketi kur")').click();
@@ -11228,15 +11214,14 @@ async function finish(browser, consoleErrors) {
   // kenti (%15 pahalı); iki şehirde yalnız terminal, üretim yok. Olaylar
   // kapalı: fiyatı yalnız hat ve rakip oynatsın. Fiyat tablosu, pazardan alan
   // hat, birim kâr, rakibin kopyası, ayarın kapanışı, telefon genişliği.
-  section('Ticaretin fiyatı');
-  {
+  if (part('Ticaretin fiyatı')) {
     const pContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await pContext.addInitScript(veteran, TUTORIAL_KEY);
     const pp = await pContext.newPage();
     const pErrors = [];
     pp.on('pageerror', (e) => pErrors.push(e.message));
     pp.on('console', (m) => { if (m.type() === 'error') pErrors.push(m.text()); });
-    await pp.goto('http://127.0.0.1:8811/');
+    await pp.goto(`${ORIGIN}/`);
     await pp.waitForSelector('.newgame', { timeout: 20000 });
     await pp.fill('.newgame-field input[type="text"]', 'Tüccar AŞ');
     await pp.locator('.newgame [data-city-type="port"]').click();
@@ -11398,15 +11383,14 @@ async function finish(browser, consoleErrors) {
   // terminali, hat, bugünkü kâr), boş giden hattın gündem çipi ve Şehirler
   // paneli, eşiği geçen gün zafer. Editörde ticaret hedefi ikinci şehirle,
   // şehrin türü seçiliyor.
-  section('Ticaretle zafer');
-  {
+  if (part('Ticaretle zafer')) {
     const tContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await tContext.addInitScript(veteran, TUTORIAL_KEY);
     const tp = await tContext.newPage();
     const tErrors = [];
     tp.on('pageerror', (e) => tErrors.push(e.message));
     tp.on('console', (m) => { if (m.type() === 'error') tErrors.push(m.text()); });
-    await tp.goto('http://127.0.0.1:8811/');
+    await tp.goto(`${ORIGIN}/`);
     await tp.waitForSelector('.newgame', { timeout: 20000 });
     await tp.locator('.mode-picker [data-mode="scenario"]').click();
     const list = await tp.evaluate(() => ({
@@ -11566,15 +11550,14 @@ async function finish(browser, consoleErrors) {
   // metinleri oyun ekranıyla iniyor (Tur 80): panellerde, göstergede ve
   // haberlerde ham anahtar yok. Yardımda hattın adımı.
   // ---------- Senaryo paketi III: turizm (Tur 94) ----------
-  section('Senaryo paketi III: turizm');
-  {
+  if (part('Senaryo paketi III: turizm')) {
     const gContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await gContext.addInitScript(veteran, TUTORIAL_KEY);
     const gp = await gContext.newPage();
     const gErrors = [];
     gp.on('pageerror', (e) => gErrors.push(e.message));
     gp.on('console', (m) => { if (m.type() === 'error') gErrors.push(m.text()); });
-    await gp.goto('http://127.0.0.1:8811/');
+    await gp.goto(`${ORIGIN}/`);
     await gp.waitForSelector('.newgame', { timeout: 20000 });
     await gp.locator('.mode-picker [data-mode="scenario"]').click();
     const list = await gp.evaluate(() => ({
@@ -11624,15 +11607,14 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Senaryo paketi IV: sağlık (Tur 103) ----------
-  section('Senaryo paketi IV: sağlık');
-  {
+  if (part('Senaryo paketi IV: sağlık')) {
     const hContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await hContext.addInitScript(veteran, TUTORIAL_KEY);
     const hp = await hContext.newPage();
     const hErrors = [];
     hp.on('pageerror', (e) => hErrors.push(e.message));
     hp.on('console', (m) => { if (m.type() === 'error') hErrors.push(m.text()); });
-    await hp.goto('http://127.0.0.1:8811/');
+    await hp.goto(`${ORIGIN}/`);
     await hp.waitForSelector('.newgame', { timeout: 20000 });
     await hp.locator('.mode-picker [data-mode="scenario"]').click();
     const list = await hp.evaluate(() => ({
@@ -11686,8 +11668,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Kampanya (Tur 105) ----------
-  section('Kampanya: bölümler, kilit, sıradaki');
-  {
+  if (part('Kampanya: bölümler, kilit, sıradaki')) {
     const kContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await kContext.addInitScript(veteran, TUTORIAL_KEY);
     // Kurtarma daha önce iki yıldızla kazanılmış: ilk bölümde 2 yıldız, ikinci bölümün eşiği 3.
@@ -11700,7 +11681,7 @@ async function finish(browser, consoleErrors) {
     const kErrors = [];
     kp.on('pageerror', (e) => kErrors.push(e.message));
     kp.on('console', (m) => { if (m.type() === 'error') kErrors.push(m.text()); });
-    await kp.goto('http://127.0.0.1:8811/');
+    await kp.goto(`${ORIGIN}/`);
     await kp.waitForSelector('.newgame', { timeout: 20000 });
     await kp.locator('.mode-picker [data-mode="campaign"]').click();
     await kp.waitForSelector('[data-detail="campaign"]', { timeout: 5000 });
@@ -11882,8 +11863,7 @@ async function finish(browser, consoleErrors) {
   }
 
   // ---------- Kampanyanın sonu (Tur 109: bitişin tarayıcıda sınanması) ----------
-  section('Kampanya: son senaryo, kampanya tamam ve final');
-  {
+  if (part('Kampanya: son senaryo, kampanya tamam ve final')) {
     const fContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
     await fContext.addInitScript(veteran, TUTORIAL_KEY);
     // Krizden başka on altı senaryo iki yıldızla kazanılmış: bütün bölümler açık, kampanya tam değil.
@@ -11897,7 +11877,7 @@ async function finish(browser, consoleErrors) {
     const fErrors = [];
     fp.on('pageerror', (e) => fErrors.push(e.message));
     fp.on('console', (m) => { if (m.type() === 'error') fErrors.push(m.text()); });
-    await fp.goto('http://127.0.0.1:8811/');
+    await fp.goto(`${ORIGIN}/`);
     await fp.waitForSelector('.newgame', { timeout: 20000 });
     await fp.locator('.mode-picker [data-mode="campaign"]').click();
     await fp.waitForSelector('[data-detail="campaign"]', { timeout: 5000 });
@@ -11955,8 +11935,7 @@ async function finish(browser, consoleErrors) {
     await fContext.close();
   }
 
-  section('Değerlendirme: Faz 7 sonu');
-  {
+  if (part('Değerlendirme: Faz 7 sonu')) {
     const zErrors = [];
     const watch = (page) => {
       page.on('pageerror', (e) => zErrors.push(e.message));
@@ -11998,7 +11977,7 @@ async function finish(browser, consoleErrors) {
     await zContext.addInitScript(fakePad);
     const zp = await zContext.newPage();
     watch(zp);
-    await zp.goto('http://127.0.0.1:8811/?lang=tr');
+    await zp.goto(`${ORIGIN}/?lang=tr`);
     await zp.waitForSelector('.newgame', { timeout: 20000 });
     await zp.evaluate(() => { window.__fakePad.connected = true; window.dispatchEvent(new Event('gamepadconnected')); });
     await zp.waitForTimeout(500);
@@ -12243,7 +12222,7 @@ async function finish(browser, consoleErrors) {
       });
       const dp = await dContext.newPage();
       watch(dp);
-      await dp.goto(`http://127.0.0.1:8811/?lang=${lang}`);
+      await dp.goto(`${ORIGIN}/?lang=${lang}`);
       await dp.waitForSelector('.newgame', { timeout: 20000 });
       await dp.locator('.mode-picker [data-mode="scenario"]').click();
       await dp.locator('[data-scenario="coffee"]').click();
@@ -12315,653 +12294,654 @@ async function finish(browser, consoleErrors) {
     check('Değerlendirme: Faz 7 sonu konsolu kirletmiyor', zErrors.length === 0, zErrors.slice(0, 2).join(' | '));
   }
 
-  section('Mobil');
-  for (const deviceName of ['iPhone 13', 'Pixel 7']) {
-    const mobileContext = await browser.newContext({ ...devices[deviceName] });
-    await mobileContext.addInitScript(veteran, TUTORIAL_KEY);
-    const m = await mobileContext.newPage();
-    const mobileErrors = [];
-    m.on('console', (msg) => {
-      if (msg.type() === 'error') mobileErrors.push(msg.text());
-    });
-    m.on('pageerror', (e) => mobileErrors.push('pageerror: ' + e.message));
+  if (part('Mobil')) {
+    for (const deviceName of ['iPhone 13', 'Pixel 7']) {
+      const mobileContext = await browser.newContext({ ...devices[deviceName] });
+      await mobileContext.addInitScript(veteran, TUTORIAL_KEY);
+      const m = await mobileContext.newPage();
+      const mobileErrors = [];
+      m.on('console', (msg) => {
+        if (msg.type() === 'error') mobileErrors.push(msg.text());
+      });
+      m.on('pageerror', (e) => mobileErrors.push('pageerror: ' + e.message));
 
-    await m.goto('http://127.0.0.1:8811/');
-    await m.waitForSelector('.newgame', { timeout: 20000 });
-    await m.fill('.newgame-field input[type="text"]', 'Mobil Holding');
-    await m.locator('button:has-text("Şirketi kur")').click();
-    await m.waitForSelector('.topbar', { timeout: 20000 });
-    await m.waitForTimeout(1200);
+      await m.goto(`${ORIGIN}/`);
+      await m.waitForSelector('.newgame', { timeout: 20000 });
+      await m.fill('.newgame-field input[type="text"]', 'Mobil Holding');
+      await m.locator('button:has-text("Şirketi kur")').click();
+      await m.waitForSelector('.topbar', { timeout: 20000 });
+      await m.waitForTimeout(1200);
 
-    // Ulaşılabilirlik: kaydırılabilir bir şeridin içinde ekran dışında
-    // kalan düğme ULAŞILABİLİR sayılır; başka türlü taşma hatadır.
-    const reach = await m.evaluate(() => {
-      const vw = window.innerWidth;
-      const scrollableAncestor = (el) => {
-        for (let p = el.parentElement; p; p = p.parentElement) {
-          const ox = getComputedStyle(p).overflowX;
-          if ((ox === 'auto' || ox === 'scroll') && p.scrollWidth - p.clientWidth > 2) return true;
+      // Ulaşılabilirlik: kaydırılabilir bir şeridin içinde ekran dışında
+      // kalan düğme ULAŞILABİLİR sayılır; başka türlü taşma hatadır.
+      const reach = await m.evaluate(() => {
+        const vw = window.innerWidth;
+        const scrollableAncestor = (el) => {
+          for (let p = el.parentElement; p; p = p.parentElement) {
+            const ox = getComputedStyle(p).overflowX;
+            if ((ox === 'auto' || ox === 'scroll') && p.scrollWidth - p.clientWidth > 2) return true;
+          }
+          return false;
+        };
+        const stranded = [];
+        for (const el of document.querySelectorAll('body *')) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) continue;
+          if (r.right - vw <= 4) continue;
+          if (scrollableAncestor(el)) continue;
+          stranded.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 24)} +${Math.round(r.right - vw)}px`);
+        }
+        return stranded.slice(0, 5);
+      });
+      check(`${deviceName}: ulaşılamayan taşma yok`, reach.length === 0, reach.join(', ') || 'temiz');
+
+      // RIHTIM: HER DÜĞME EKRANDA MI?
+      //
+      // Bu kontrol uzun süre `scrollIntoViewIfNeeded()` çağırıyordu ve tam
+      // da yakalaması gereken hatayı gizliyordu: yedi düğme 516 px istiyor,
+      // ekran 390 px, son ikisi ekranın dışında kalıyordu. Test onları
+      // önce görünür yapıp sonra tıklıyor ve yeşil yanıyordu — oysa gerçek
+      // oyuncu için o iki panele ulaşmanın görünür bir yolu yoktu.
+      //
+      // Artık önce KONUM ölçülüyor, sonra kaydırmadan tıklanıyor.
+      const dock = await m.evaluate(() => {
+        const nav = document.querySelector('.topbar-actions');
+        if (!nav) return null;
+        const vw = innerWidth;
+        const vh = innerHeight;
+        const buttons = [...nav.querySelectorAll('button')].map((b) => {
+          const r = b.getBoundingClientRect();
+          return {
+            panel: b.dataset.panel ?? '?',
+            inside: r.left >= -1 && r.right <= vw + 1 && r.top >= -1 && r.bottom <= vh + 1,
+            width: Math.round(r.width),
+            height: Math.round(r.height),
+            right: Math.round(r.right),
+          };
+        });
+        return { vw, vh, bottom: Math.round(nav.getBoundingClientRect().bottom), overflow: nav.scrollWidth - nav.clientWidth, buttons };
+      });
+      // Karar kartı (Tur 37b) rıhtımın ÜSTÜNDE ve ekranda; ölçümden sonra masadan kalkıyor.
+      const mobileCard = await m.evaluate(async () => {
+        const s = window.__capital.getState();
+        s.card = { defId: 'inspection', offeredDay: s.time.day, deadlineDay: s.time.day + 12, amount: 50000, category: 'retail' };
+        window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+        await new Promise((resolve) => setTimeout(resolve, 400));
+        const card = document.querySelector('.decision-card')?.getBoundingClientRect();
+        const nav = document.querySelector('.topbar-actions')?.getBoundingClientRect();
+        const result = card && nav ? { top: Math.round(card.top), bottom: Math.round(card.bottom), dock: Math.round(nav.top), vw: innerWidth, right: Math.round(card.right), left: Math.round(card.left) } : null;
+        delete s.card;
+        window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return result;
+      });
+      check(
+        `${deviceName}: karar kartı rıhtımın üstünde ve ekranda`,
+        Boolean(mobileCard) && mobileCard.bottom <= mobileCard.dock && mobileCard.top >= 0 && mobileCard.left >= 0 && mobileCard.right <= mobileCard.vw,
+        mobileCard ? `kart ${mobileCard.top}–${mobileCard.bottom} · rıhtım ${mobileCard.dock}` : 'kart yok',
+      );
+      // Fırsat balonu (Tur 37c): bina nerede olursa olsun balon ekranda ve rıhtımın üstünde.
+      const mobileBubble = await m.evaluate(async () => {
+        const cap = window.__capital;
+        const s = cap.getState();
+        // Telefon oyunu yeni kurulmuş olabilir: balon herhangi bir kareye bağlanabiliyor, köşeden uzak bir kare.
+        // Kamera yerinde kalıyor (sonraki dokunma kontrolleri ona bağlı): balon karede de olsa kenara
+        // yapışmış da olsa ekranda ve rıhtımın üstünde olmalı.
+        const tile = s.map.tiles[(s.map.height - 2) * s.map.width + (s.map.width - 2)];
+        s.bubble = { kind: 'parcel', tileId: tile.id, offeredDay: s.time.day, untilDay: s.time.day + 5, amount: 96000 };
+        cap.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        const r = document.querySelector('.opportunity-bubble')?.getBoundingClientRect();
+        const nav = document.querySelector('.topbar-actions')?.getBoundingClientRect();
+        const result = r && nav ? { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), dock: Math.round(nav.top), vw: innerWidth } : null;
+        delete s.bubble;
+        cap.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return result;
+      });
+      check(
+        `${deviceName}: fırsat balonu ekranda ve rıhtımın üstünde`,
+        Boolean(mobileBubble) && mobileBubble.left >= 0 && mobileBubble.right <= mobileBubble.vw && mobileBubble.top >= 0 && mobileBubble.bottom <= mobileBubble.dock,
+        mobileBubble ? `balon ${mobileBubble.left}–${mobileBubble.right} × ${mobileBubble.top}–${mobileBubble.bottom} · rıhtım ${mobileBubble.dock}` : 'balon yok',
+      );
+      // KATLANABİLİR PANELLER — dar ekranın dikey bütçesi.
+      //
+      // Ölçüm: lens çubuğu 104 px, yapı menüsü 292 px, haber akışı 102 px.
+      // HUD içeriği 967 px olduğu için 664 px'lik ekranda 303 px kaydırma
+      // gerekiyordu ve haritaya kesintisiz kalan pay %38'e düşüyordu.
+      //
+      // Kontrol üç şeyi birden tutuyor: paneller katlanabiliyor, katlıyken
+      // kaydırma gerekmiyor, ve harita ekranın yarısına yakınını alıyor.
+      const hud = await m.evaluate(() => {
+        const el = document.querySelector('.hud');
+        const vh = innerHeight;
+        const vw = innerWidth;
+        const heads = [...document.querySelectorAll('.collapse-head')].map((b) => ({
+          kind: b.dataset.collapse,
+          h: Math.round(b.getBoundingClientRect().height),
+          expanded: b.getAttribute('aria-expanded') === 'true',
+          labelled: b.textContent.trim().length > 0,
+        }));
+        // Haritanın görünen payı: opak kutuların kaplamadığı ALAN.
+        //
+        // Bu ölçüt önce satır bazlıydı ve paneller tam genişlikteyken
+        // doğru cevabı veriyordu. Kapalı paneller 44 px'lik ikonlara
+        // inince yanlış oldu: 44 px genişliğindeki bir ikon, bulunduğu
+        // satırın TAMAMINI kapalı sayıyor ve harita payını %68 yerine %5
+        // gösteriyordu. Genişlik önemli hale geldiği anda ölçüt de
+        // genişliği görmek zorunda.
+        const STEP = 4;
+        const cols = Math.ceil(vw / STEP);
+        const rowCount = Math.ceil(vh / STEP);
+        const grid = new Array(cols * rowCount).fill(false);
+        for (const box of document.querySelectorAll(
+          '.topbar, .lensbar, .buildpanel, .news, .inspector.has-selection, .topbar-actions',
+        )) {
+          const r = box.getBoundingClientRect();
+          if (r.height <= 0 || r.width <= 0) continue;
+          for (let y = Math.max(0, Math.floor(r.top / STEP)); y < Math.min(rowCount, Math.ceil(r.bottom / STEP)); y++) {
+            for (let x = Math.max(0, Math.floor(r.left / STEP)); x < Math.min(cols, Math.ceil(r.right / STEP)); x++) {
+              grid[y * cols + x] = true;
+            }
+          }
+        }
+        const free = grid.filter((on) => !on).length;
+        return {
+          scrollNeeded: Math.round(el.scrollHeight - el.clientHeight),
+          heads,
+          mapShare: free / grid.length,
+        };
+      });
+
+      check(
+        `${deviceName}: lens, yapı ve haber panelleri katlanabiliyor`,
+        hud.heads.length === 3 && hud.heads.every((h) => !h.expanded && h.labelled),
+        hud.heads.map((h) => `${h.kind}${h.expanded ? ' AÇIK' : ''}`).join(', ') || 'başlık yok',
+      );
+      check(
+        `${deviceName}: katlı panellerin dokunma hedefi yeterli`,
+        hud.heads.every((h) => h.h >= 44),
+        `en kısa başlık ${Math.min(...hud.heads.map((h) => h.h))}px`,
+      );
+      check(
+        `${deviceName}: paneller katlıyken HUD kaydırma istemiyor`,
+        hud.scrollNeeded <= 8,
+        `gereken kaydırma ${hud.scrollNeeded}px`,
+      );
+      check(
+        `${deviceName}: harita ekranın en az %60'ını alıyor`,
+        hud.mapShare >= 0.6,
+        `harita payı %${Math.round(hud.mapShare * 100)}`,
+      );
+
+      // ---- Üst bar: kaç satır, kaç piksel ----
+      //
+      // Ölçüm, ilk turda neyi optimize etmediğimizi gösterdi: bar 128 px ve
+      // bunun yalnızca 18 px'i metriklerdi. Kalanı marka bloğu (boyunu CEO
+      // portresi belirliyordu) ve hız düğmeleriydi — üç ayrı satır.
+      //
+      // Kontrol satır SAYISINI de tutuyor, çünkü asıl kural o: iki satır.
+      // Yalnız yüksekliğe bakan bir eşik, satırlardan biri sessizce üçe
+      // bölünüp diğeri kısalınca aynı sayıyı vermeye devam ederdi.
+      const barRows = () =>
+        m.evaluate(() => {
+          const el = document.querySelector('.topbar');
+          const kids = [...el.children].filter((c) => !c.classList.contains('topbar-actions'));
+          // Satırları ÜST KENARA göre saymak yanlış olur.
+          //
+          // Aynı satırdaki öğeler dikeyde ortalandığı için boyları farklıysa
+          // üst kenarları da farklı çıkıyor: 34 px'lik hız düğmeleri 48'de,
+          // 22 px'lik portre 54'te başlıyor. Üst kenarları sayan ilk sürüm
+          // bu yüzden tek satıra "3 satır" dedi. Doğru ölçüt kenar değil,
+          // dikey aralıkların ÇAKIŞMASI.
+          const spans = [...kids]
+            .map((c) => c.getBoundingClientRect())
+            .filter((r) => r.height > 0)
+            .map((r) => [r.top, r.bottom])
+            .sort((a, b) => a[0] - b[0]);
+          let rows = 0;
+          let end = -Infinity;
+          for (const [top, bottom] of spans) {
+            if (top >= end) rows++;
+            end = Math.max(end, bottom);
+          }
+          return { h: Math.round(el.getBoundingClientRect().height), rows };
+        });
+
+      const bar = await barRows();
+      check(`${deviceName}: üst bar iki satır`, bar.rows === 2, `${bar.rows} satır`);
+      check(`${deviceName}: üst bar 80px'i geçmiyor`, bar.h <= 80, `${bar.h}px`);
+
+      // ---- En kötü durum: milyarder ve borçlu ----
+      //
+      // "Bar hiç uzamasın" TUTULAMAZ bir söz: para dizgeleri oyun ilerledikçe
+      // uzuyor ("250 B ₺" 7 karakter, "999.99 Mr ₺" 11) ve beş metrik en geniş
+      // hâlleriyle 390 px'lik bir ekrana tek satıra sığmıyor. Sığdırmaya
+      // çalışmak ya yazıyı okunmaz küçültmek ya da rakamı kırpmak olurdu.
+      //
+      // Tutulabilir söz şu: metrikler EN FAZLA iki satıra çıkar, yani bar üç
+      // satırlık bir bloğa dönüşmez. Kontrol de tam bunu sınıyor.
+      const rich = await m.evaluate(async () => {
+        const s = window.__capital.getState();
+        // Bu sondaj yalnızca rakamların genişliğini ölçüyor; 999 milyar ₺
+        // gerçek bir zafer koşulu ve zafer kartı alttaki her şeyi örterdi.
+        // Zafer "görülmüş" sayılıyor ki ekran inmesin.
+        s.victory = { day: s.time.day, kind: 'tycoon', dismissed: true };
+        s.companies.player.cash = 999_000_000_000;
+        s.companies.player.netWorth = 999_000_000_000;
+        s.companies.player.debt = 123_000_000_000;
+        // DURAKLAT, oynatma değil. Burada hız 1 vardı ve 600 ms'de bir gün
+        // dönerse kredili hesap (Tur 18) borcu kasadan kapatıyordu: "Borç"
+        // metriği kayboluyor, kontrol 5 yerine 4 metrik sayıp kırmızı
+        // yanıyordu (main'de 10da3af). Komut zaten yeniden çizdiriyor.
+        window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+        await new Promise((r) => setTimeout(r, 600));
+        const el = document.querySelector('.topbar');
+        return {
+          h: Math.round(el.getBoundingClientRect().height),
+          metrics: document.querySelectorAll('.metric').length,
+          widest: [...document.querySelectorAll('.metric-value')]
+            .map((v) => v.textContent.trim())
+            .sort((a, b) => b.length - a.length)[0],
+        };
+      });
+      const richRows = await barRows();
+      check(
+        `${deviceName}: en geniş rakamlarda bile bar iki satır`,
+        rich.metrics === 5 && richRows.rows === 2,
+        `${rich.metrics} metrik, ${richRows.rows} satır, en uzun değer "${rich.widest}"`,
+      );
+      // Eşik 100, ölçülen 96 — arada bilerek pay var. İki metrik satırının
+      // geometrisi 96 px veriyor (6 dolgu + 18 + 6 + 18 metrik + 6 + 34 hız
+      // + 6 dolgu + 2 kenarlık); üçüncü bir satır çıksaydı ~118 px olurdu.
+      // Tam 96'ya kurulmuş bir eşik, font metriği bir piksel oynadığında
+      // gerçek bir bozulma olmadan kırmızı yanardı — kontrolün işi şekli
+      // korumak, pikseli değil.
+      check(
+        `${deviceName}: en geniş rakamlarda bar 100px'i geçmiyor`,
+        rich.h <= 100,
+        `${rich.h}px (normalde ${bar.h}px)`,
+      );
+      await m.evaluate(() => {
+        const s = window.__capital.getState();
+        s.companies.player.debt = 0;
+        window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      });
+
+      // Katlama gerçekten açıyor mu — ve açılan içerik ekranda mı?
+      const lensHead = m.locator('.collapse-head[data-collapse="lens"]');
+      await lensHead.click();
+      const lensOpen = await m.evaluate(() => {
+        const body = document.querySelector('.lens-body');
+        if (!body) return null;
+        const r = body.getBoundingClientRect();
+        return {
+          visible: r.height > 0,
+          onScreen: r.top >= 0 && r.bottom <= innerHeight + 1,
+          buttons: document.querySelectorAll('.lens-buttons .lens').length,
+        };
+      });
+      check(
+        `${deviceName}: lens katmanı açılıyor ve ekranda kalıyor`,
+        Boolean(lensOpen && lensOpen.visible && lensOpen.onScreen && lensOpen.buttons === 6),
+        lensOpen ? `${lensOpen.buttons} lens, ${lensOpen.onScreen ? 'ekranda' : 'TAŞIYOR'}` : 'açılmadı',
+      );
+
+      // Lens seçince katman kendini kapatmalı: seçtikten sonra elle
+      // kapatmak zorunda bırakmak fazladan bir dokunuş.
+      await m.locator('.lens-buttons .lens').nth(1).click();
+      const afterPick = await m.evaluate(() => ({
+        closed: document.querySelector('.lensbar')?.classList.contains('closed') ?? false,
+        title: document.querySelector('[data-collapse="lens"] .collapse-title')?.textContent ?? '',
+      }));
+      check(
+        `${deviceName}: lens seçilince katman kapanıyor ve seçimi yazıyor`,
+        afterPick.closed && afterPick.title.includes('Fırsat'),
+        `${afterPick.closed ? 'kapandı' : 'AÇIK KALDI'} · başlık "${afterPick.title.trim()}"`,
+      );
+      await m.evaluate(() => {
+        document.querySelector('.lens-buttons .lens')?.click();
+      });
+
+      const outside = dock.buttons.filter((b) => !b.inside);
+      check(
+        `${deviceName}: rıhtımdaki her düğme ekranda`,
+        outside.length === 0 && dock.buttons.length > 0,
+        outside.length
+          ? outside.map((b) => `${b.panel} sağ kenarı ${b.right} > ${dock.vw}`).join(', ')
+          : `${dock.buttons.length} düğme, taşma ${dock.overflow}px`,
+      );
+      // Cam panellerin `backdrop-filter`'ı sabit konumlu rıhtıma kapsayıcı
+      // blok olursa rıhtım üst bara yapışıyor — düğmeler yine "ekranda"
+      // sayılırdı (Tur 35 önizlemesinde tam olarak bu oldu).
+      check(
+        `${deviceName}: rıhtım ekranın altında`,
+        Math.abs(dock.bottom - dock.vh) <= 2,
+        `alt kenar ${dock.bottom} / ekran ${dock.vh}`,
+      );
+      const smallest = Math.min(...dock.buttons.map((b) => b.height));
+      check(
+        `${deviceName}: rıhtım dokunma hedefleri yeterli`,
+        smallest >= 44,
+        `en kısa düğme ${smallest}px`,
+      );
+
+      // Her panel düğmesi gerçekten bir panel açıyor mu — KAYDIRMADAN.
+      const buttonCount = dock.buttons.length;
+      let opened = 0;
+      for (let i = 0; i < buttonCount; i++) {
+        const button = m.locator('.topbar-actions button').nth(i);
+        await button.click();
+        if (await m.locator('.modal').count()) {
+          opened++;
+          await m.locator('.modal-head button.icon').click();
+        }
+      }
+      check(`${deviceName}: bütün panel düğmeleri açılıyor`, opened === buttonCount && buttonCount > 0,
+        `${opened}/${buttonCount}`);
+
+      // Açılan panel görünen ekranda mı? Kullanıcının istediği tam buydu:
+      // "ekranın görünen kısmında açılsın".
+      await m.locator('.topbar-actions [data-panel="bourse"]').click();
+      const openSheet = await m.evaluate(() => {
+        const modal = document.querySelector('.modal');
+        if (!modal) return null;
+        const r = modal.getBoundingClientRect();
+        const head = modal.querySelector('.modal-head')?.getBoundingClientRect();
+        return {
+          visible: Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, r.height),
+          headInside: Boolean(head && head.top >= 0 && head.bottom <= innerHeight),
+        };
+      });
+      check(
+        `${deviceName}: açılan panel görünen ekranda`,
+        Boolean(openSheet && openSheet.visible > 0.95 && openSheet.headInside),
+        openSheet ? `görünür %${Math.round(openSheet.visible * 100)}, başlık ${openSheet.headInside ? 'ekranda' : 'DIŞARIDA'}` : 'panel açılmadı',
+      );
+      // PANEL GERÇEKTEN KAPANDI MI — jestlerden önce zorunlu.
+      //
+      // Kapatmaya tıklamak yetmiyor: React yeniden çizene kadar alt sayfa
+      // hâlâ DOM'da ve ekranın büyük kısmını kaplıyor. Sürükleme o aralıkta
+      // başlarsa ilk dokunuş paneli kapatmakla harcanıyor, kamera hiç
+      // hareket etmiyor ve ölçüm "kaydırma bozuk" diyor. Sapma iki koşumda
+      // da tam 6,75 çıkmıştı — rastgele değil, testin kendi bıraktığı durum.
+      await m.locator('.modal-head button.icon').click();
+      await m.locator('.modal').waitFor({ state: 'detached' });
+
+      // Jestler: CDP ile GERÇEK dokunuş olayları. Sentetik PointerEvent
+      // üretmek yerine tarayıcının kendi dokunuş → pointer çevirisini
+      // kullanıyoruz, yani test edilen şey gerçek akışın aynısı.
+      const cdp = await mobileContext.newCDPSession(m);
+      const touch = (type, points) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: points.map(([x, y], i) => ({ x, y, id: i })),
+        });
+      const info = () => m.evaluate(() => window.__capital.renderInfo());
+      const canvasBox = await m.locator('canvas.scene').boundingBox();
+      const mx = canvasBox.x + canvasBox.width / 2;
+      const my = canvasBox.y + canvasBox.height * 0.42;
+
+      // Kaydırma YÖNÜ. Doğru kaydırmanın tanımı: parmağın tuttuğu zemin
+      // noktası, sürükleme boyunca parmağın altında kalır. Kameranın ne
+      // kadar hareket ettiğine bakmak yönü doğrulamaz — eski formül
+      // hareket ediyordu ama yanlış yöne, 120px'lik sürüklemede tutulan
+      // nokta 7,7–8,4 birim kayıyordu.
+      //
+      // BU KONTROL PINCH'TEN ÖNCE. Yakınlaştırma sonrası kamera 9 birime
+      // iniyor ve eğimle birlikte ekranın üstü ufka yaklaşıyor; orada
+      // zemin izdüşümü kötü koşullu (ışın yere neredeyse paralel) ve
+      // ölçüm kaydırmayı değil ufku ölçüyor. Kameranın merkezli ve
+      // varsayılan uzaklıktaki hali, jestin doğruluğunu sınamak için
+      // gereken iyi koşullu durum.
+      const groundAt = (x, y) =>
+        m.evaluate(([px, py]) => {
+          const c = document.querySelector('canvas.scene');
+          const r = c.getBoundingClientRect();
+          return window.__capital.groundAt(
+            ((px - r.left) / r.width) * 2 - 1,
+            -((py - r.top) / r.height) * 2 + 1,
+          );
+        }, [x, y]);
+
+      //
+      // KAMERANIN DURMASINI BEKLE, SABİT SÜREYİ DEĞİL.
+      //
+      // Burada `waitForTimeout(700)` vardı ve bu ortamda arada sırada
+      // kırmızı yanıyordu: kamera hedefe yumuşatılarak gidiyor, 4 FPS'te
+      // 700 ms yalnızca üç kare demek ve hareket henüz bitmemiş oluyor.
+      // Ölçüm o zaman kaydırmanın doğruluğunu değil, yumuşatmanın ortasını
+      // okuyor. Koşul zamanla değil DURUMLA kurulmalı.
+      const cameraSettled = async () => {
+        let previous = null;
+        const deadline = Date.now() + 8000;
+        while (Date.now() < deadline) {
+          const target = await m.evaluate(() => window.__capital.renderInfo()?.cameraTarget ?? null);
+          if (previous && target && Math.abs(target.x - previous.x) < 1e-4 && Math.abs(target.z - previous.z) < 1e-4) {
+            return true;
+          }
+          previous = target;
+          await m.waitForTimeout(120);
         }
         return false;
       };
-      const stranded = [];
-      for (const el of document.querySelectorAll('body *')) {
-        const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0) continue;
-        if (r.right - vw <= 4) continue;
-        if (scrollableAncestor(el)) continue;
-        stranded.push(`${el.tagName.toLowerCase()}.${String(el.className).slice(0, 24)} +${Math.round(r.right - vw)}px`);
-      }
-      return stranded.slice(0, 5);
-    });
-    check(`${deviceName}: ulaşılamayan taşma yok`, reach.length === 0, reach.join(', ') || 'temiz');
 
-    // RIHTIM: HER DÜĞME EKRANDA MI?
-    //
-    // Bu kontrol uzun süre `scrollIntoViewIfNeeded()` çağırıyordu ve tam
-    // da yakalaması gereken hatayı gizliyordu: yedi düğme 516 px istiyor,
-    // ekran 390 px, son ikisi ekranın dışında kalıyordu. Test onları
-    // önce görünür yapıp sonra tıklıyor ve yeşil yanıyordu — oysa gerçek
-    // oyuncu için o iki panele ulaşmanın görünür bir yolu yoktu.
-    //
-    // Artık önce KONUM ölçülüyor, sonra kaydırmadan tıklanıyor.
-    const dock = await m.evaluate(() => {
-      const nav = document.querySelector('.topbar-actions');
-      if (!nav) return null;
-      const vw = innerWidth;
-      const vh = innerHeight;
-      const buttons = [...nav.querySelectorAll('button')].map((b) => {
-        const r = b.getBoundingClientRect();
-        return {
-          panel: b.dataset.panel ?? '?',
-          inside: r.left >= -1 && r.right <= vw + 1 && r.top >= -1 && r.bottom <= vh + 1,
-          width: Math.round(r.width),
-          height: Math.round(r.height),
-          right: Math.round(r.right),
-        };
-      });
-      return { vw, vh, bottom: Math.round(nav.getBoundingClientRect().bottom), overflow: nav.scrollWidth - nav.clientWidth, buttons };
-    });
-    // Karar kartı (Tur 37b) rıhtımın ÜSTÜNDE ve ekranda; ölçümden sonra masadan kalkıyor.
-    const mobileCard = await m.evaluate(async () => {
-      const s = window.__capital.getState();
-      s.card = { defId: 'inspection', offeredDay: s.time.day, deadlineDay: s.time.day + 12, amount: 50000, category: 'retail' };
-      window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      const card = document.querySelector('.decision-card')?.getBoundingClientRect();
-      const nav = document.querySelector('.topbar-actions')?.getBoundingClientRect();
-      const result = card && nav ? { top: Math.round(card.top), bottom: Math.round(card.bottom), dock: Math.round(nav.top), vw: innerWidth, right: Math.round(card.right), left: Math.round(card.left) } : null;
-      delete s.card;
-      window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      return result;
-    });
-    check(
-      `${deviceName}: karar kartı rıhtımın üstünde ve ekranda`,
-      Boolean(mobileCard) && mobileCard.bottom <= mobileCard.dock && mobileCard.top >= 0 && mobileCard.left >= 0 && mobileCard.right <= mobileCard.vw,
-      mobileCard ? `kart ${mobileCard.top}–${mobileCard.bottom} · rıhtım ${mobileCard.dock}` : 'kart yok',
-    );
-    // Fırsat balonu (Tur 37c): bina nerede olursa olsun balon ekranda ve rıhtımın üstünde.
-    const mobileBubble = await m.evaluate(async () => {
-      const cap = window.__capital;
-      const s = cap.getState();
-      // Telefon oyunu yeni kurulmuş olabilir: balon herhangi bir kareye bağlanabiliyor, köşeden uzak bir kare.
-      // Kamera yerinde kalıyor (sonraki dokunma kontrolleri ona bağlı): balon karede de olsa kenara
-      // yapışmış da olsa ekranda ve rıhtımın üstünde olmalı.
-      const tile = s.map.tiles[(s.map.height - 2) * s.map.width + (s.map.width - 2)];
-      s.bubble = { kind: 'parcel', tileId: tile.id, offeredDay: s.time.day, untilDay: s.time.day + 5, amount: 96000 };
-      cap.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      const r = document.querySelector('.opportunity-bubble')?.getBoundingClientRect();
-      const nav = document.querySelector('.topbar-actions')?.getBoundingClientRect();
-      const result = r && nav ? { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), dock: Math.round(nav.top), vw: innerWidth } : null;
-      delete s.bubble;
-      cap.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      return result;
-    });
-    check(
-      `${deviceName}: fırsat balonu ekranda ve rıhtımın üstünde`,
-      Boolean(mobileBubble) && mobileBubble.left >= 0 && mobileBubble.right <= mobileBubble.vw && mobileBubble.top >= 0 && mobileBubble.bottom <= mobileBubble.dock,
-      mobileBubble ? `balon ${mobileBubble.left}–${mobileBubble.right} × ${mobileBubble.top}–${mobileBubble.bottom} · rıhtım ${mobileBubble.dock}` : 'balon yok',
-    );
-    // KATLANABİLİR PANELLER — dar ekranın dikey bütçesi.
-    //
-    // Ölçüm: lens çubuğu 104 px, yapı menüsü 292 px, haber akışı 102 px.
-    // HUD içeriği 967 px olduğu için 664 px'lik ekranda 303 px kaydırma
-    // gerekiyordu ve haritaya kesintisiz kalan pay %38'e düşüyordu.
-    //
-    // Kontrol üç şeyi birden tutuyor: paneller katlanabiliyor, katlıyken
-    // kaydırma gerekmiyor, ve harita ekranın yarısına yakınını alıyor.
-    const hud = await m.evaluate(() => {
-      const el = document.querySelector('.hud');
-      const vh = innerHeight;
-      const vw = innerWidth;
-      const heads = [...document.querySelectorAll('.collapse-head')].map((b) => ({
-        kind: b.dataset.collapse,
-        h: Math.round(b.getBoundingClientRect().height),
-        expanded: b.getAttribute('aria-expanded') === 'true',
-        labelled: b.textContent.trim().length > 0,
-      }));
-      // Haritanın görünen payı: opak kutuların kaplamadığı ALAN.
-      //
-      // Bu ölçüt önce satır bazlıydı ve paneller tam genişlikteyken
-      // doğru cevabı veriyordu. Kapalı paneller 44 px'lik ikonlara
-      // inince yanlış oldu: 44 px genişliğindeki bir ikon, bulunduğu
-      // satırın TAMAMINI kapalı sayıyor ve harita payını %68 yerine %5
-      // gösteriyordu. Genişlik önemli hale geldiği anda ölçüt de
-      // genişliği görmek zorunda.
-      const STEP = 4;
-      const cols = Math.ceil(vw / STEP);
-      const rowCount = Math.ceil(vh / STEP);
-      const grid = new Array(cols * rowCount).fill(false);
-      for (const box of document.querySelectorAll(
-        '.topbar, .lensbar, .buildpanel, .news, .inspector.has-selection, .topbar-actions',
-      )) {
-        const r = box.getBoundingClientRect();
-        if (r.height <= 0 || r.width <= 0) continue;
-        for (let y = Math.max(0, Math.floor(r.top / STEP)); y < Math.min(rowCount, Math.ceil(r.bottom / STEP)); y++) {
-          for (let x = Math.max(0, Math.floor(r.left / STEP)); x < Math.min(cols, Math.ceil(r.right / STEP)); x++) {
-            grid[y * cols + x] = true;
-          }
+      /**
+       * Sürüklemenin başladığı noktada ne var?
+       *
+       * Bu ölçüm iki kez kırmızı yandı ve iki kez "kamera hiç hareket
+       * etmedi" anlamına gelen aynı sayıyı verdi (6,75). Birincisinde sebep
+       * açık kalmış bir paneldi. Sebebi her seferinde elle aramak yerine
+       * sondaj artık çarptığı şeyi rapor ediyor: bir daha kırmızı yanarsa
+       * hangi öğenin dokunuşu yediğini kendisi söyleyecek.
+       */
+      const hitAt = (x, y) =>
+        m.evaluate(([px, py]) => {
+          const el = document.elementFromPoint(px, py);
+          if (!el) return 'yok';
+          return `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0] || '-'}`;
+        }, [x, y]);
+
+      const dragDrift = async (fromX, fromY, toX, toY) => {
+        await cameraSettled();
+        const hit = await hitAt(fromX, fromY);
+        if (!hit.startsWith('canvas')) {
+          return { drift: null, hit };
         }
-      }
-      const free = grid.filter((on) => !on).length;
-      return {
-        scrollNeeded: Math.round(el.scrollHeight - el.clientHeight),
-        heads,
-        mapShare: free / grid.length,
-      };
-    });
-
-    check(
-      `${deviceName}: lens, yapı ve haber panelleri katlanabiliyor`,
-      hud.heads.length === 3 && hud.heads.every((h) => !h.expanded && h.labelled),
-      hud.heads.map((h) => `${h.kind}${h.expanded ? ' AÇIK' : ''}`).join(', ') || 'başlık yok',
-    );
-    check(
-      `${deviceName}: katlı panellerin dokunma hedefi yeterli`,
-      hud.heads.every((h) => h.h >= 44),
-      `en kısa başlık ${Math.min(...hud.heads.map((h) => h.h))}px`,
-    );
-    check(
-      `${deviceName}: paneller katlıyken HUD kaydırma istemiyor`,
-      hud.scrollNeeded <= 8,
-      `gereken kaydırma ${hud.scrollNeeded}px`,
-    );
-    check(
-      `${deviceName}: harita ekranın en az %60'ını alıyor`,
-      hud.mapShare >= 0.6,
-      `harita payı %${Math.round(hud.mapShare * 100)}`,
-    );
-
-    // ---- Üst bar: kaç satır, kaç piksel ----
-    //
-    // Ölçüm, ilk turda neyi optimize etmediğimizi gösterdi: bar 128 px ve
-    // bunun yalnızca 18 px'i metriklerdi. Kalanı marka bloğu (boyunu CEO
-    // portresi belirliyordu) ve hız düğmeleriydi — üç ayrı satır.
-    //
-    // Kontrol satır SAYISINI de tutuyor, çünkü asıl kural o: iki satır.
-    // Yalnız yüksekliğe bakan bir eşik, satırlardan biri sessizce üçe
-    // bölünüp diğeri kısalınca aynı sayıyı vermeye devam ederdi.
-    const barRows = () =>
-      m.evaluate(() => {
-        const el = document.querySelector('.topbar');
-        const kids = [...el.children].filter((c) => !c.classList.contains('topbar-actions'));
-        // Satırları ÜST KENARA göre saymak yanlış olur.
-        //
-        // Aynı satırdaki öğeler dikeyde ortalandığı için boyları farklıysa
-        // üst kenarları da farklı çıkıyor: 34 px'lik hız düğmeleri 48'de,
-        // 22 px'lik portre 54'te başlıyor. Üst kenarları sayan ilk sürüm
-        // bu yüzden tek satıra "3 satır" dedi. Doğru ölçüt kenar değil,
-        // dikey aralıkların ÇAKIŞMASI.
-        const spans = [...kids]
-          .map((c) => c.getBoundingClientRect())
-          .filter((r) => r.height > 0)
-          .map((r) => [r.top, r.bottom])
-          .sort((a, b) => a[0] - b[0]);
-        let rows = 0;
-        let end = -Infinity;
-        for (const [top, bottom] of spans) {
-          if (top >= end) rows++;
-          end = Math.max(end, bottom);
+        const before = await groundAt(fromX, fromY);
+        await touch('touchStart', [[fromX, fromY]]);
+        for (let i = 1; i <= 6; i++) {
+          await touch('touchMove', [[fromX + ((toX - fromX) * i) / 6, fromY + ((toY - fromY) * i) / 6]]);
         }
-        return { h: Math.round(el.getBoundingClientRect().height), rows };
-      });
-
-    const bar = await barRows();
-    check(`${deviceName}: üst bar iki satır`, bar.rows === 2, `${bar.rows} satır`);
-    check(`${deviceName}: üst bar 80px'i geçmiyor`, bar.h <= 80, `${bar.h}px`);
-
-    // ---- En kötü durum: milyarder ve borçlu ----
-    //
-    // "Bar hiç uzamasın" TUTULAMAZ bir söz: para dizgeleri oyun ilerledikçe
-    // uzuyor ("250 B ₺" 7 karakter, "999.99 Mr ₺" 11) ve beş metrik en geniş
-    // hâlleriyle 390 px'lik bir ekrana tek satıra sığmıyor. Sığdırmaya
-    // çalışmak ya yazıyı okunmaz küçültmek ya da rakamı kırpmak olurdu.
-    //
-    // Tutulabilir söz şu: metrikler EN FAZLA iki satıra çıkar, yani bar üç
-    // satırlık bir bloğa dönüşmez. Kontrol de tam bunu sınıyor.
-    const rich = await m.evaluate(async () => {
-      const s = window.__capital.getState();
-      // Bu sondaj yalnızca rakamların genişliğini ölçüyor; 999 milyar ₺
-      // gerçek bir zafer koşulu ve zafer kartı alttaki her şeyi örterdi.
-      // Zafer "görülmüş" sayılıyor ki ekran inmesin.
-      s.victory = { day: s.time.day, kind: 'tycoon', dismissed: true };
-      s.companies.player.cash = 999_000_000_000;
-      s.companies.player.netWorth = 999_000_000_000;
-      s.companies.player.debt = 123_000_000_000;
-      // DURAKLAT, oynatma değil. Burada hız 1 vardı ve 600 ms'de bir gün
-      // dönerse kredili hesap (Tur 18) borcu kasadan kapatıyordu: "Borç"
-      // metriği kayboluyor, kontrol 5 yerine 4 metrik sayıp kırmızı
-      // yanıyordu (main'de 10da3af). Komut zaten yeniden çizdiriyor.
-      window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-      await new Promise((r) => setTimeout(r, 600));
-      const el = document.querySelector('.topbar');
-      return {
-        h: Math.round(el.getBoundingClientRect().height),
-        metrics: document.querySelectorAll('.metric').length,
-        widest: [...document.querySelectorAll('.metric-value')]
-          .map((v) => v.textContent.trim())
-          .sort((a, b) => b.length - a.length)[0],
+        await touch('touchEnd', []);
+        await cameraSettled();
+        const after = await groundAt(toX, toY);
+        if (!before || !after) return { drift: null, hit };
+        return { drift: Math.hypot(after.x - before.x, after.z - before.z), hit };
       };
-    });
-    const richRows = await barRows();
-    check(
-      `${deviceName}: en geniş rakamlarda bile bar iki satır`,
-      rich.metrics === 5 && richRows.rows === 2,
-      `${rich.metrics} metrik, ${richRows.rows} satır, en uzun değer "${rich.widest}"`,
-    );
-    // Eşik 100, ölçülen 96 — arada bilerek pay var. İki metrik satırının
-    // geometrisi 96 px veriyor (6 dolgu + 18 + 6 + 18 metrik + 6 + 34 hız
-    // + 6 dolgu + 2 kenarlık); üçüncü bir satır çıksaydı ~118 px olurdu.
-    // Tam 96'ya kurulmuş bir eşik, font metriği bir piksel oynadığında
-    // gerçek bir bozulma olmadan kırmızı yanardı — kontrolün işi şekli
-    // korumak, pikseli değil.
-    check(
-      `${deviceName}: en geniş rakamlarda bar 100px'i geçmiyor`,
-      rich.h <= 100,
-      `${rich.h}px (normalde ${bar.h}px)`,
-    );
-    await m.evaluate(() => {
-      const s = window.__capital.getState();
-      s.companies.player.debt = 0;
-      window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
-    });
 
-    // Katlama gerçekten açıyor mu — ve açılan içerik ekranda mı?
-    const lensHead = m.locator('.collapse-head[data-collapse="lens"]');
-    await lensHead.click();
-    const lensOpen = await m.evaluate(() => {
-      const body = document.querySelector('.lens-body');
-      if (!body) return null;
-      const r = body.getBoundingClientRect();
-      return {
-        visible: r.height > 0,
-        onScreen: r.top >= 0 && r.bottom <= innerHeight + 1,
-        buttons: document.querySelectorAll('.lens-buttons .lens').length,
-      };
-    });
-    check(
-      `${deviceName}: lens katmanı açılıyor ve ekranda kalıyor`,
-      Boolean(lensOpen && lensOpen.visible && lensOpen.onScreen && lensOpen.buttons === 6),
-      lensOpen ? `${lensOpen.buttons} lens, ${lensOpen.onScreen ? 'ekranda' : 'TAŞIYOR'}` : 'açılmadı',
-    );
+      // Harita bandının içinde kal: üst bar ve paneller dışında bir şerit.
+      const py = canvasBox.y + canvasBox.height * 0.3;
+      const rightDrift = await dragDrift(mx - 55, py, mx + 55, py);
+      const downDrift = await dragDrift(mx, py - 40, mx, py + 40);
+      check(
+        `${deviceName}: yatay sürüklemede tutulan kare kaymıyor`,
+        rightDrift.drift !== null && rightDrift.drift < 0.5,
+        `sapma ${rightDrift.drift?.toFixed(2) ?? '—'} birim · dokunulan: ${rightDrift.hit}`,
+      );
+      check(
+        `${deviceName}: dikey sürüklemede tutulan kare kaymıyor`,
+        downDrift.drift !== null && downDrift.drift < 0.5,
+        `sapma ${downDrift.drift?.toFixed(2) ?? '—'} birim · dokunulan: ${downDrift.hit}`,
+      );
 
-    // Lens seçince katman kendini kapatmalı: seçtikten sonra elle
-    // kapatmak zorunda bırakmak fazladan bir dokunuş.
-    await m.locator('.lens-buttons .lens').nth(1).click();
-    const afterPick = await m.evaluate(() => ({
-      closed: document.querySelector('.lensbar')?.classList.contains('closed') ?? false,
-      title: document.querySelector('[data-collapse="lens"] .collapse-title')?.textContent ?? '',
-    }));
-    check(
-      `${deviceName}: lens seçilince katman kapanıyor ve seçimi yazıyor`,
-      afterPick.closed && afterPick.title.includes('Fırsat'),
-      `${afterPick.closed ? 'kapandı' : 'AÇIK KALDI'} · başlık "${afterPick.title.trim()}"`,
-    );
-    await m.evaluate(() => {
-      document.querySelector('.lens-buttons .lens')?.click();
-    });
-
-    const outside = dock.buttons.filter((b) => !b.inside);
-    check(
-      `${deviceName}: rıhtımdaki her düğme ekranda`,
-      outside.length === 0 && dock.buttons.length > 0,
-      outside.length
-        ? outside.map((b) => `${b.panel} sağ kenarı ${b.right} > ${dock.vw}`).join(', ')
-        : `${dock.buttons.length} düğme, taşma ${dock.overflow}px`,
-    );
-    // Cam panellerin `backdrop-filter`'ı sabit konumlu rıhtıma kapsayıcı
-    // blok olursa rıhtım üst bara yapışıyor — düğmeler yine "ekranda"
-    // sayılırdı (Tur 35 önizlemesinde tam olarak bu oldu).
-    check(
-      `${deviceName}: rıhtım ekranın altında`,
-      Math.abs(dock.bottom - dock.vh) <= 2,
-      `alt kenar ${dock.bottom} / ekran ${dock.vh}`,
-    );
-    const smallest = Math.min(...dock.buttons.map((b) => b.height));
-    check(
-      `${deviceName}: rıhtım dokunma hedefleri yeterli`,
-      smallest >= 44,
-      `en kısa düğme ${smallest}px`,
-    );
-
-    // Her panel düğmesi gerçekten bir panel açıyor mu — KAYDIRMADAN.
-    const buttonCount = dock.buttons.length;
-    let opened = 0;
-    for (let i = 0; i < buttonCount; i++) {
-      const button = m.locator('.topbar-actions button').nth(i);
-      await button.click();
-      if (await m.locator('.modal').count()) {
-        opened++;
-        await m.locator('.modal-head button.icon').click();
-      }
-    }
-    check(`${deviceName}: bütün panel düğmeleri açılıyor`, opened === buttonCount && buttonCount > 0,
-      `${opened}/${buttonCount}`);
-
-    // Açılan panel görünen ekranda mı? Kullanıcının istediği tam buydu:
-    // "ekranın görünen kısmında açılsın".
-    await m.locator('.topbar-actions [data-panel="bourse"]').click();
-    const openSheet = await m.evaluate(() => {
-      const modal = document.querySelector('.modal');
-      if (!modal) return null;
-      const r = modal.getBoundingClientRect();
-      const head = modal.querySelector('.modal-head')?.getBoundingClientRect();
-      return {
-        visible: Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, r.height),
-        headInside: Boolean(head && head.top >= 0 && head.bottom <= innerHeight),
-      };
-    });
-    check(
-      `${deviceName}: açılan panel görünen ekranda`,
-      Boolean(openSheet && openSheet.visible > 0.95 && openSheet.headInside),
-      openSheet ? `görünür %${Math.round(openSheet.visible * 100)}, başlık ${openSheet.headInside ? 'ekranda' : 'DIŞARIDA'}` : 'panel açılmadı',
-    );
-    // PANEL GERÇEKTEN KAPANDI MI — jestlerden önce zorunlu.
-    //
-    // Kapatmaya tıklamak yetmiyor: React yeniden çizene kadar alt sayfa
-    // hâlâ DOM'da ve ekranın büyük kısmını kaplıyor. Sürükleme o aralıkta
-    // başlarsa ilk dokunuş paneli kapatmakla harcanıyor, kamera hiç
-    // hareket etmiyor ve ölçüm "kaydırma bozuk" diyor. Sapma iki koşumda
-    // da tam 6,75 çıkmıştı — rastgele değil, testin kendi bıraktığı durum.
-    await m.locator('.modal-head button.icon').click();
-    await m.locator('.modal').waitFor({ state: 'detached' });
-
-    // Jestler: CDP ile GERÇEK dokunuş olayları. Sentetik PointerEvent
-    // üretmek yerine tarayıcının kendi dokunuş → pointer çevirisini
-    // kullanıyoruz, yani test edilen şey gerçek akışın aynısı.
-    const cdp = await mobileContext.newCDPSession(m);
-    const touch = (type, points) =>
-      cdp.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints: points.map(([x, y], i) => ({ x, y, id: i })),
-      });
-    const info = () => m.evaluate(() => window.__capital.renderInfo());
-    const canvasBox = await m.locator('canvas.scene').boundingBox();
-    const mx = canvasBox.x + canvasBox.width / 2;
-    const my = canvasBox.y + canvasBox.height * 0.42;
-
-    // Kaydırma YÖNÜ. Doğru kaydırmanın tanımı: parmağın tuttuğu zemin
-    // noktası, sürükleme boyunca parmağın altında kalır. Kameranın ne
-    // kadar hareket ettiğine bakmak yönü doğrulamaz — eski formül
-    // hareket ediyordu ama yanlış yöne, 120px'lik sürüklemede tutulan
-    // nokta 7,7–8,4 birim kayıyordu.
-    //
-    // BU KONTROL PINCH'TEN ÖNCE. Yakınlaştırma sonrası kamera 9 birime
-    // iniyor ve eğimle birlikte ekranın üstü ufka yaklaşıyor; orada
-    // zemin izdüşümü kötü koşullu (ışın yere neredeyse paralel) ve
-    // ölçüm kaydırmayı değil ufku ölçüyor. Kameranın merkezli ve
-    // varsayılan uzaklıktaki hali, jestin doğruluğunu sınamak için
-    // gereken iyi koşullu durum.
-    const groundAt = (x, y) =>
-      m.evaluate(([px, py]) => {
-        const c = document.querySelector('canvas.scene');
-        const r = c.getBoundingClientRect();
-        return window.__capital.groundAt(
-          ((px - r.left) / r.width) * 2 - 1,
-          -((py - r.top) / r.height) * 2 + 1,
-        );
-      }, [x, y]);
-
-    //
-    // KAMERANIN DURMASINI BEKLE, SABİT SÜREYİ DEĞİL.
-    //
-    // Burada `waitForTimeout(700)` vardı ve bu ortamda arada sırada
-    // kırmızı yanıyordu: kamera hedefe yumuşatılarak gidiyor, 4 FPS'te
-    // 700 ms yalnızca üç kare demek ve hareket henüz bitmemiş oluyor.
-    // Ölçüm o zaman kaydırmanın doğruluğunu değil, yumuşatmanın ortasını
-    // okuyor. Koşul zamanla değil DURUMLA kurulmalı.
-    const cameraSettled = async () => {
-      let previous = null;
-      const deadline = Date.now() + 8000;
-      while (Date.now() < deadline) {
-        const target = await m.evaluate(() => window.__capital.renderInfo()?.cameraTarget ?? null);
-        if (previous && target && Math.abs(target.x - previous.x) < 1e-4 && Math.abs(target.z - previous.z) < 1e-4) {
-          return true;
-        }
-        previous = target;
-        await m.waitForTimeout(120);
-      }
-      return false;
-    };
-
-    /**
-     * Sürüklemenin başladığı noktada ne var?
-     *
-     * Bu ölçüm iki kez kırmızı yandı ve iki kez "kamera hiç hareket
-     * etmedi" anlamına gelen aynı sayıyı verdi (6,75). Birincisinde sebep
-     * açık kalmış bir paneldi. Sebebi her seferinde elle aramak yerine
-     * sondaj artık çarptığı şeyi rapor ediyor: bir daha kırmızı yanarsa
-     * hangi öğenin dokunuşu yediğini kendisi söyleyecek.
-     */
-    const hitAt = (x, y) =>
-      m.evaluate(([px, py]) => {
-        const el = document.elementFromPoint(px, py);
-        if (!el) return 'yok';
-        return `${el.tagName.toLowerCase()}.${String(el.className).split(' ')[0] || '-'}`;
-      }, [x, y]);
-
-    const dragDrift = async (fromX, fromY, toX, toY) => {
-      await cameraSettled();
-      const hit = await hitAt(fromX, fromY);
-      if (!hit.startsWith('canvas')) {
-        return { drift: null, hit };
-      }
-      const before = await groundAt(fromX, fromY);
-      await touch('touchStart', [[fromX, fromY]]);
-      for (let i = 1; i <= 6; i++) {
-        await touch('touchMove', [[fromX + ((toX - fromX) * i) / 6, fromY + ((toY - fromY) * i) / 6]]);
+      const zoomBefore = await info();
+      await touch('touchStart', [[mx - 50, my], [mx + 50, my]]);
+      for (let i = 1; i <= 8; i++) {
+        await touch('touchMove', [[mx - 50 - i * 14, my], [mx + 50 + i * 14, my]]);
       }
       await touch('touchEnd', []);
-      await cameraSettled();
-      const after = await groundAt(toX, toY);
-      if (!before || !after) return { drift: null, hit };
-      return { drift: Math.hypot(after.x - before.x, after.z - before.z), hit };
-    };
+      await m.waitForTimeout(400);
+      const zoomAfter = await info();
+      check(`${deviceName}: pinch yakınlaştırıyor`,
+        zoomAfter.cameraDistance < zoomBefore.cameraDistance - 0.5,
+        `uzaklık ${zoomBefore.cameraDistance.toFixed(1)} → ${zoomAfter.cameraDistance.toFixed(1)}`);
 
-    // Harita bandının içinde kal: üst bar ve paneller dışında bir şerit.
-    const py = canvasBox.y + canvasBox.height * 0.3;
-    const rightDrift = await dragDrift(mx - 55, py, mx + 55, py);
-    const downDrift = await dragDrift(mx, py - 40, mx, py + 40);
-    check(
-      `${deviceName}: yatay sürüklemede tutulan kare kaymıyor`,
-      rightDrift.drift !== null && rightDrift.drift < 0.5,
-      `sapma ${rightDrift.drift?.toFixed(2) ?? '—'} birim · dokunulan: ${rightDrift.hit}`,
-    );
-    check(
-      `${deviceName}: dikey sürüklemede tutulan kare kaymıyor`,
-      downDrift.drift !== null && downDrift.drift < 0.5,
-      `sapma ${downDrift.drift?.toFixed(2) ?? '—'} birim · dokunulan: ${downDrift.hit}`,
-    );
-
-    const zoomBefore = await info();
-    await touch('touchStart', [[mx - 50, my], [mx + 50, my]]);
-    for (let i = 1; i <= 8; i++) {
-      await touch('touchMove', [[mx - 50 - i * 14, my], [mx + 50 + i * 14, my]]);
-    }
-    await touch('touchEnd', []);
-    await m.waitForTimeout(400);
-    const zoomAfter = await info();
-    check(`${deviceName}: pinch yakınlaştırıyor`,
-      zoomAfter.cameraDistance < zoomBefore.cameraDistance - 0.5,
-      `uzaklık ${zoomBefore.cameraDistance.toFixed(1)} → ${zoomAfter.cameraDistance.toFixed(1)}`);
-
-    const spinBefore = await info();
-    await touch('touchStart', [[mx - 60, my], [mx + 60, my]]);
-    for (let i = 1; i <= 8; i++) {
-      await touch('touchMove', [[mx - 60 + i * 10, my], [mx + 60 + i * 10, my]]);
-    }
-    await touch('touchEnd', []);
-    await m.waitForTimeout(400);
-    const spinAfter = await info();
-    check(`${deviceName}: iki parmak kamerayı döndürüyor`,
-      Math.abs(spinAfter.cameraAzimuth - spinBefore.cameraAzimuth) > 0.05,
-      `azimut ${spinBefore.cameraAzimuth.toFixed(3)} → ${spinAfter.cameraAzimuth.toFixed(3)}`);
-
-    // Tek dokunuşla seçim. Bu eskiden çalışmıyordu: seçim `hoveredTile`'a
-    // bakıyor, o da yalnızca `pointermove`'da güncelleniyordu — parmakla
-    // dokunmakta hareket olmadığı için hep boş kalıyordu.
-    const inspectorBefore = (await m.locator('.inspector').textContent()) ?? '';
-    await touch('touchStart', [[mx, my]]);
-    await touch('touchEnd', []);
-    await m.waitForTimeout(400);
-    const inspectorAfter = (await m.locator('.inspector').textContent()) ?? '';
-    check(`${deviceName}: dokunmak parsel seçiyor`,
-      inspectorAfter !== inspectorBefore && /Arsa \d+-\d+/.test(inspectorAfter),
-      (/Arsa \d+-\d+/.exec(inspectorAfter) ?? ['seçim yok'])[0]);
-
-    // Çift dokunuş: saat bağımsız iki yönlü kontrol. Yazılım
-    // rasterizasyonunda ana iş parçacığı kare başına yüzlerce ms bloke
-    // olduğu için iki dokunuş arası 1 saniyeyi bulabiliyor; o yüzden
-    // GÖZLENEN aralığa göre doğru davranışı bekliyoruz. İki dal da sert
-    // bir iddia — hiçbiri kontrolü sessizce kapatmıyor.
-    const fx = canvasBox.x + canvasBox.width * 0.3;
-    const fy = canvasBox.y + canvasBox.height * 0.52;
-    // Kameranın çift dokunuştan ÖNCEKİ hedefi. Negatif dalın ölçütü bu:
-    // "odaklanmadı" demek "kamera kareden uzak" değil, "kamera HAREKET
-    // ETMEDİ" demek. Kamera zaten tesadüfen o karenin üstündeyse uzaklığa
-    // bakan bir kontrol yanlış kırmızı yakar.
-    const beforeTapTarget = (await info()).cameraTarget;
-    await touch('touchStart', [[fx, fy]]);
-    await touch('touchEnd', []);
-    await touch('touchStart', [[fx, fy]]);
-    await touch('touchEnd', []);
-    await m.waitForTimeout(800);
-    const tapped = (await m.locator('.inspector').textContent()) ?? '';
-    const coords = /Arsa (\d+)-(\d+)/.exec(tapped);
-    const focusInfo = await info();
-    if (!coords) {
-      check(`${deviceName}: çift dokunuş`, false, 'dokunulan nokta haritaya düşmedi');
-    } else {
-      const off = Math.hypot(
-        focusInfo.cameraTarget.x - Number(coords[1]),
-        focusInfo.cameraTarget.z - Number(coords[2]),
-      );
-      const gap = focusInfo.lastTapGapMs;
-      const windowMs = focusInfo.doubleTapWindowMs;
-      if (gap < windowMs) {
-        check(`${deviceName}: pencere içinde çift dokunuş odaklanıyor`, off < 0.6,
-          `ara ${Math.round(gap)}ms < ${windowMs}ms · sapma ${off.toFixed(2)}`);
-      } else {
-        const moved = Math.hypot(
-          focusInfo.cameraTarget.x - beforeTapTarget.x,
-          focusInfo.cameraTarget.z - beforeTapTarget.z,
-        );
-        check(`${deviceName}: pencere dışında ikinci dokunuş kamerayı oynatmıyor`, moved < 0.2,
-          `ara ${Math.round(gap)}ms ≥ ${windowMs}ms · kamera ${moved.toFixed(2)} birim oynadı`);
+      const spinBefore = await info();
+      await touch('touchStart', [[mx - 60, my], [mx + 60, my]]);
+      for (let i = 1; i <= 8; i++) {
+        await touch('touchMove', [[mx - 60 + i * 10, my], [mx + 60 + i * 10, my]]);
       }
+      await touch('touchEnd', []);
+      await m.waitForTimeout(400);
+      const spinAfter = await info();
+      check(`${deviceName}: iki parmak kamerayı döndürüyor`,
+        Math.abs(spinAfter.cameraAzimuth - spinBefore.cameraAzimuth) > 0.05,
+        `azimut ${spinBefore.cameraAzimuth.toFixed(3)} → ${spinAfter.cameraAzimuth.toFixed(3)}`);
+
+      // Tek dokunuşla seçim. Bu eskiden çalışmıyordu: seçim `hoveredTile`'a
+      // bakıyor, o da yalnızca `pointermove`'da güncelleniyordu — parmakla
+      // dokunmakta hareket olmadığı için hep boş kalıyordu.
+      const inspectorBefore = (await m.locator('.inspector').textContent()) ?? '';
+      await touch('touchStart', [[mx, my]]);
+      await touch('touchEnd', []);
+      await m.waitForTimeout(400);
+      const inspectorAfter = (await m.locator('.inspector').textContent()) ?? '';
+      check(`${deviceName}: dokunmak parsel seçiyor`,
+        inspectorAfter !== inspectorBefore && /Arsa \d+-\d+/.test(inspectorAfter),
+        (/Arsa \d+-\d+/.exec(inspectorAfter) ?? ['seçim yok'])[0]);
+
+      // Çift dokunuş: saat bağımsız iki yönlü kontrol. Yazılım
+      // rasterizasyonunda ana iş parçacığı kare başına yüzlerce ms bloke
+      // olduğu için iki dokunuş arası 1 saniyeyi bulabiliyor; o yüzden
+      // GÖZLENEN aralığa göre doğru davranışı bekliyoruz. İki dal da sert
+      // bir iddia — hiçbiri kontrolü sessizce kapatmıyor.
+      const fx = canvasBox.x + canvasBox.width * 0.3;
+      const fy = canvasBox.y + canvasBox.height * 0.52;
+      // Kameranın çift dokunuştan ÖNCEKİ hedefi. Negatif dalın ölçütü bu:
+      // "odaklanmadı" demek "kamera kareden uzak" değil, "kamera HAREKET
+      // ETMEDİ" demek. Kamera zaten tesadüfen o karenin üstündeyse uzaklığa
+      // bakan bir kontrol yanlış kırmızı yakar.
+      const beforeTapTarget = (await info()).cameraTarget;
+      await touch('touchStart', [[fx, fy]]);
+      await touch('touchEnd', []);
+      await touch('touchStart', [[fx, fy]]);
+      await touch('touchEnd', []);
+      await m.waitForTimeout(800);
+      const tapped = (await m.locator('.inspector').textContent()) ?? '';
+      const coords = /Arsa (\d+)-(\d+)/.exec(tapped);
+      const focusInfo = await info();
+      if (!coords) {
+        check(`${deviceName}: çift dokunuş`, false, 'dokunulan nokta haritaya düşmedi');
+      } else {
+        const off = Math.hypot(
+          focusInfo.cameraTarget.x - Number(coords[1]),
+          focusInfo.cameraTarget.z - Number(coords[2]),
+        );
+        const gap = focusInfo.lastTapGapMs;
+        const windowMs = focusInfo.doubleTapWindowMs;
+        if (gap < windowMs) {
+          check(`${deviceName}: pencere içinde çift dokunuş odaklanıyor`, off < 0.6,
+            `ara ${Math.round(gap)}ms < ${windowMs}ms · sapma ${off.toFixed(2)}`);
+        } else {
+          const moved = Math.hypot(
+            focusInfo.cameraTarget.x - beforeTapTarget.x,
+            focusInfo.cameraTarget.z - beforeTapTarget.z,
+          );
+          check(`${deviceName}: pencere dışında ikinci dokunuş kamerayı oynatmıyor`, moved < 0.2,
+            `ara ${Math.round(gap)}ms ≥ ${windowMs}ms · kamera ${moved.toFixed(2)} birim oynadı`);
+        }
+      }
+
+      // Parsel detayı ve satın alma butonu ekrana geliyor mu.
+      //
+      // Bildirilen hata: "arsaya tıklayınca detayını görüp alamıyorsun, o
+      // butonun olduğu yer gelmiyor bile ekrana". Ölçüldüğünde panel
+      // 664px'lik bir ekranda 913px'te başlıyordu ve butona ulaşmak için
+      // HUD'u ~645px kaydırmak gerekiyordu.
+      const vacantTile = await m.evaluate(() => {
+        const state = window.__capital.getState();
+        // Açık bölge şartı — masaüstündeki findTile ile aynı gerekçe.
+        const tile = state.map.tiles.find((t) => {
+          if (t.kind !== 'plot' || t.structureId || t.ownerId) return false;
+          const district = state.districts[t.districtId];
+          return !district || district.opensOnDay === undefined || state.time.day >= district.opensOnDay;
+        });
+        if (tile) window.__capital.selectTile(tile.id);
+        return tile ? tile.id : null;
+      });
+      await m.waitForTimeout(500);
+      const sheet = await m.evaluate(() => {
+        const vh = window.innerHeight;
+        const onScreen = (el) => {
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.top >= 0 && r.bottom <= vh && r.height > 0;
+        };
+        const buy = [...document.querySelectorAll('button')].find((b) =>
+          /Parseli satın al/.test(b.textContent || ''),
+        );
+        const close = document.querySelector('.inspector .inspector-head button.icon');
+        const closeRect = close?.getBoundingClientRect();
+        return {
+          buyExists: Boolean(buy),
+          buyOnScreen: onScreen(buy),
+          headOnScreen: onScreen(document.querySelector('.inspector .inspector-head')),
+          // Kapatma düğmesi olmadan alt sayfa haritayı kilitler.
+          closeBigEnough: Boolean(closeRect && closeRect.width >= 40 && closeRect.height >= 40),
+          scrollNeeded: buy ? Math.max(0, Math.round(buy.getBoundingClientRect().bottom - vh)) : -1,
+        };
+      });
+      check(`${deviceName}: boş parselde satın alma butonu çıkıyor`, sheet.buyExists,
+        `kare ${vacantTile}`);
+      check(`${deviceName}: satın alma butonu KAYDIRMADAN görünüyor`, sheet.buyOnScreen,
+        `gereken kaydırma ${sheet.scrollNeeded}px`);
+      check(`${deviceName}: detay başlığı ve kapatma düğmesi erişilebilir`,
+        sheet.headOnScreen && sheet.closeBigEnough, '44px dokunma hedefi');
+      await m.evaluate(() => window.__capital.selectTile(null));
+      await m.waitForTimeout(300);
+
+      check(`${deviceName}: konsol temiz`, mobileErrors.length === 0, mobileErrors.slice(0, 2).join(' | '));
+      await m.screenshot({ path: `${OUT}/mobile-${deviceName.replace(/\W+/g, '')}.png` });
+      await mobileContext.close();
     }
 
-    // Parsel detayı ve satın alma butonu ekrana geliyor mu.
-    //
-    // Bildirilen hata: "arsaya tıklayınca detayını görüp alamıyorsun, o
-    // butonun olduğu yer gelmiyor bile ekrana". Ölçüldüğünde panel
-    // 664px'lik bir ekranda 913px'te başlıyordu ve butona ulaşmak için
-    // HUD'u ~645px kaydırmak gerekiyordu.
-    const vacantTile = await m.evaluate(() => {
-      const state = window.__capital.getState();
-      // Açık bölge şartı — masaüstündeki findTile ile aynı gerekçe.
-      const tile = state.map.tiles.find((t) => {
-        if (t.kind !== 'plot' || t.structureId || t.ownerId) return false;
-        const district = state.districts[t.districtId];
-        return !district || district.opensOnDay === undefined || state.time.day >= district.opensOnDay;
-      });
-      if (tile) window.__capital.selectTile(tile.id);
-      return tile ? tile.id : null;
-    });
-    await m.waitForTimeout(500);
-    const sheet = await m.evaluate(() => {
-      const vh = window.innerHeight;
-      const onScreen = (el) => {
-        if (!el) return false;
-        const r = el.getBoundingClientRect();
-        return r.top >= 0 && r.bottom <= vh && r.height > 0;
-      };
-      const buy = [...document.querySelectorAll('button')].find((b) =>
-        /Parseli satın al/.test(b.textContent || ''),
-      );
-      const close = document.querySelector('.inspector .inspector-head button.icon');
-      const closeRect = close?.getBoundingClientRect();
-      return {
-        buyExists: Boolean(buy),
-        buyOnScreen: onScreen(buy),
-        headOnScreen: onScreen(document.querySelector('.inspector .inspector-head')),
-        // Kapatma düğmesi olmadan alt sayfa haritayı kilitler.
-        closeBigEnough: Boolean(closeRect && closeRect.width >= 40 && closeRect.height >= 40),
-        scrollNeeded: buy ? Math.max(0, Math.round(buy.getBoundingClientRect().bottom - vh)) : -1,
-      };
-    });
-    check(`${deviceName}: boş parselde satın alma butonu çıkıyor`, sheet.buyExists,
-      `kare ${vacantTile}`);
-    check(`${deviceName}: satın alma butonu KAYDIRMADAN görünüyor`, sheet.buyOnScreen,
-      `gereken kaydırma ${sheet.scrollNeeded}px`);
-    check(`${deviceName}: detay başlığı ve kapatma düğmesi erişilebilir`,
-      sheet.headOnScreen && sheet.closeBigEnough, '44px dokunma hedefi');
-    await m.evaluate(() => window.__capital.selectTile(null));
-    await m.waitForTimeout(300);
-
-    check(`${deviceName}: konsol temiz`, mobileErrors.length === 0, mobileErrors.slice(0, 2).join(' | '));
-    await m.screenshot({ path: `${OUT}/mobile-${deviceName.replace(/\W+/g, '')}.png` });
-    await mobileContext.close();
+    // Rehber telefonda: kart üst barın altında; parsel detayı açıkken yapı
+    // listesi "Buraya ne kurulur?" ile öne geliyor (Tur 26'nın bulduğu boşluk).
+    {
+      const phone = await browser.newContext({ ...devices['iPhone 13'] });
+      const { p: tp } = await tutorialWalk(phone, 'iPhone 13');
+      /*
+       * Yenileme burada, ana sayfa kapandıktan SONRA: yazılımsal GPU'da iki
+       * canlı WebGL bağlamıyla yenilemek açılışı 20 saniyenin ötesine
+       * itiyordu (Tur 24'ün "Dil" dersi).
+       */
+      await tp.locator('[data-panel="help"]').click();
+      await tp.locator('[data-coach-restart]').click();
+      await tp.waitForSelector('.coach[data-coach-step="welcome"]', { timeout: 5000 });
+      await tp.locator('[data-coach="next"]').click();
+      /*
+       * Oyuncu zaten mağaza kurmuş: yeniden başlayan rehber tamamlanmış
+       * adımları atlıyor ve "zamanı başlat"ta duruyor (karşılama zamanı
+       * durdurdu). Beklenen adım sabit bir ad değil, yenilemeden ÖNCEKİ adım.
+       * Açılış otomatik kayıttan dönüyor (30 sn aralık); yeniden başlatmadan
+       * sonra bir kayıt düşsün ki yenilenen oyun da durmuş olsun.
+       */
+      await tp.waitForTimeout(500);
+      const beforeReload = await tp.evaluate(() => window.__capital.tutorialStep());
+      await tp.waitForTimeout(31_000);
+      await tp.reload();
+      await tp.waitForSelector('.topbar', { timeout: 30000 });
+      await tp.waitForTimeout(800);
+      const afterReload = await tp.evaluate(() => window.__capital.tutorialStep());
+      check('Sayfa yenilenince rehber kaldığı adımdan sürüyor',
+        beforeReload !== null && afterReload === beforeReload, `${beforeReload} → ${afterReload}`);
+      await tp.close();
+      await phone.close();
+    }
   }
 
-  // Rehber telefonda: kart üst barın altında; parsel detayı açıkken yapı
-  // listesi "Buraya ne kurulur?" ile öne geliyor (Tur 26'nın bulduğu boşluk).
-  {
-    const phone = await browser.newContext({ ...devices['iPhone 13'] });
-    const { p: tp } = await tutorialWalk(phone, 'iPhone 13');
-    /*
-     * Yenileme burada, ana sayfa kapandıktan SONRA: yazılımsal GPU'da iki
-     * canlı WebGL bağlamıyla yenilemek açılışı 20 saniyenin ötesine
-     * itiyordu (Tur 24'ün "Dil" dersi).
-     */
-    await tp.locator('[data-panel="help"]').click();
-    await tp.locator('[data-coach-restart]').click();
-    await tp.waitForSelector('.coach[data-coach-step="welcome"]', { timeout: 5000 });
-    await tp.locator('[data-coach="next"]').click();
-    /*
-     * Oyuncu zaten mağaza kurmuş: yeniden başlayan rehber tamamlanmış
-     * adımları atlıyor ve "zamanı başlat"ta duruyor (karşılama zamanı
-     * durdurdu). Beklenen adım sabit bir ad değil, yenilemeden ÖNCEKİ adım.
-     * Açılış otomatik kayıttan dönüyor (30 sn aralık); yeniden başlatmadan
-     * sonra bir kayıt düşsün ki yenilenen oyun da durmuş olsun.
-     */
-    await tp.waitForTimeout(500);
-    const beforeReload = await tp.evaluate(() => window.__capital.tutorialStep());
-    await tp.waitForTimeout(31_000);
-    await tp.reload();
-    await tp.waitForSelector('.topbar', { timeout: 30000 });
-    await tp.waitForTimeout(800);
-    const afterReload = await tp.evaluate(() => window.__capital.tutorialStep());
-    check('Sayfa yenilenince rehber kaldığı adımdan sürüyor',
-      beforeReload !== null && afterReload === beforeReload, `${beforeReload} → ${afterReload}`);
-    await tp.close();
-    await phone.close();
-  }
-
-  await finish(browser, consoleErrors);
+  await finish(browser);
 })().catch((e) => {
   console.error('TEST ÇÖKTÜ:', e);
   process.exit(2);
