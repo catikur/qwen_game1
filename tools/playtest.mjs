@@ -3922,12 +3922,16 @@ async function finish(browser, consoleErrors) {
 
       // A: lig hesabını siliyor; koşusu tablodan gidiyor, öbürü kalıyor. Aynı
       // tarayıcı (bağlam), yeni sayfa ve yeni bir lig koşusu: anahtar yerinde.
+      // Eski koşunun kaydı siliniyor: otomatik kayıt yetişmişse sayfa kurulum yerine 360. günün
+      // şehriyle açılıyordu. Yazılımsal GPU'da karesi saniyeler süren o şehirde gündeme tıklamak CI'ın
+      // yavaş makinesinde 60 sn'yi aştı (ana dal, 27 Aralık). Biten koşuya dönüş yukarıdaki bölümde sınanıyor.
+      await a.context.addInitScript(() => {
+        indexedDB.deleteDatabase('capital-game');
+      });
       a.p = await page(a.context, 'A2');
-      if ((await a.p.locator('.newgame').count()) > 0) await startLeague(a.p, 'Sunucu Holding');
+      await startLeague(a.p, 'Sunucu Holding');
       await a.p.waitForSelector('.agenda [data-agenda="league"]', { timeout: 30000 });
       await a.p.evaluate(() => window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 }));
-      // Geri yüklenen bitmiş koşu (360. gün, ~175 bina): yazılımsal GPU'da bir kare bir saniyeye
-      // yaklaşıyor, bu tıklama 9–10 sn sürebiliyor (ana dalda da).
       await a.p.locator('.agenda [data-agenda="league"] button').first().click({ timeout: 60000 });
       await serverBoard(a.p);
       // Tur 55: A'nın arkadaş ligi panelde (B de üyesi).
@@ -4015,7 +4019,10 @@ async function finish(browser, consoleErrors) {
       await e.context.close();
     } catch (error) {
       // Bölüm yarıda kalırsa koşunun geri kalanı sürsün; kalan bir kontrol olarak yazılıyor.
-      check('Lig sunucusu bölümü sonuna kadar koşuyor', false, String(error).split('\n')[0]);
+      // Tıklamayı yavaşlık mı, üstüne binen bir pencere mi durdurdu: Playwright'ın günlüğü ikincisini söylüyor.
+      const lines = String(error).replace(/\u001b\[\d+m/g, '').split('\n').map((line) => line.trim()).filter(Boolean);
+      const blocker = lines.find((line) => line.includes('intercepts pointer events'));
+      check('Lig sunucusu bölümü sonuna kadar koşuyor', false, blocker ? `${lines[0]} · ${blocker.slice(0, 300)}` : lines[0]);
     }
     check('Lig sunucusu akışında konsol temiz', errors.length === 0, errors.slice(0, 2).join(' | '));
     for (const context of contexts) await context.close().catch(() => undefined);
