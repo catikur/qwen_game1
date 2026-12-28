@@ -6,6 +6,7 @@ import { useGame } from './useGame';
 import type { FriendLeague, FriendLeagues, FriendOutcome, FriendTable } from './useGame';
 import { clearInvite, inviteCode, inviteLink } from './invite';
 import { t } from './i18n';
+import './i18n/playTr';
 import type { MessageKey } from './i18n';
 
 /**

@@ -25,6 +25,24 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.28.1',
+    date: '2026-12-28',
+    notes: {
+      tr: [
+        'Kaydın varken bağlantı koparsa ve oyunun dosyaları inmezse artık yeni oyun ekranı değil, "Yenile" düğmesi geliyor. Eskiden orada kurulan yeni şirket, duran kaydının üstüne yazıyordu.',
+        'Açılış biraz daha hafif: ilk ekran için inen dosyalar yaklaşık onda bir küçüldü.',
+      ],
+      en: [
+        'If you have a save and the game files fail to load because the connection drops, you now get a "Reload" button instead of the new game screen. Before, a new company founded there replaced your save.',
+        'A slightly lighter start: the files needed for the first screen are about a tenth smaller.',
+      ],
+      de: [
+        'Hast du einen Spielstand und die Spieldateien laden wegen einer Verbindungsstörung nicht, erscheint jetzt der Knopf „Neu laden“ statt des Startbildschirms. Bisher überschrieb eine dort gegründete Firma deinen Spielstand.',
+        'Etwas schlankerer Start: Die Dateien für den ersten Bildschirm sind rund ein Zehntel kleiner.',
+      ],
+    },
+  },
+  {
     version: '1.28.0',
     date: '2026-12-28',
     notes: {

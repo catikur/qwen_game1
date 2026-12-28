@@ -15517,6 +15517,22 @@ koşuyor. Depo herkese açık, ek makinenin ücreti yok.
 - *Yerelde:* her parçanın kapısı ayrı, yan yana koşuyorlar. Tek bölüm de adıyla koşuyor
   (`node tools/playtest.mjs "Şehir kartı"`).
 
+**138b · Ana dosya.** 59,1 KB'tan **46,7 KB**'a (bütçe 60'tan 50'ye); kurulum ekranının bütün yolu 137,3'ten
+124,9 KB'a (bütçe 140'tan 130'a). Ana dosyanın içi kaynak haritasından modül modül ölçüldü.
+- *Kayıt okuyucusu* (~10 KB). Açılışın ilk işi "kayıt var mı" sorusu; cevabı veren dosya göçler yüzünden bütün bina
+  ve ürün tablolarını da getiriyordu. `packages/persistence` üçe ayrıldı: depo (`index.ts`), biçim (`format.ts`),
+  göçler ve doğrulama (`open.ts`). Sonuncusu yalnız açılacak bir kayıt varsa iniyor.
+- *Lig, zincir, rekabet ve rehber metinleri* (~3 KB, 221 anahtar): `appPlay.ts`, oyun ekranıyla.
+- *Bulunan hata, 1.28.0'da da vardı:* kaydı olan oyuncunun oyun dosyaları inmezse (kopan bağlantı) kurulum ekranı
+  açılıyordu. Orada kurulan yeni şirket duran kaydın üstüne yazıyordu; denemede "Eski Şirket, 50. gün" yerine "Yeni
+  Şirket, 0. gün" kaldı. Artık "Yenile" düğmesi geliyor, kayıt duruyor (1.28.1). Tarayıcı kontrolü eski derlemede kırmızı.
+- *Bulunan ikinci boşluk:* Almanca denetimi (`tools/i18n-check.mjs`) Tur 80'de ayrılan oyun içi sözlüklere hiç
+  bakmıyordu (962 anahtar). Şimdi bakıyor; hata çıkmadı.
+- *Hız:* telefon işlemcisi (4 kat yavaş) ve 1,6 Mbit/s ile kurulum ekranı 1639 ms yerine 1565 ms'de (yedişer açılış,
+  ortanca). Kazanç küçük; asıl fayda, bütçede yeniden yer olması.
+- *Yapılmadı:* Ayarlar ve Kariyer pencerelerini de geç indirmek ~4 KB daha kazandırırdı, ama ilk açılışlarında
+  oyuncuyu bekletirdi. Bütçede yer varken gerekmiyor.
+
 ## 3. Ölçülen durum
 
 `pnpm bench` çıktısından (360 gün, 3 tohum):

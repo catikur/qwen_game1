@@ -7,6 +7,7 @@ import { useGame, useGameState } from './useGame';
 import type { LeagueBoard, LeagueEntry, LeagueFeedInfo, LeagueSubmitOutcome } from './useGame';
 import { progressFor, useLeagueStanding, verdictFor } from './leagueVerify';
 import { t } from './i18n';
+import './i18n/playTr';
 import { CareerRunLine } from './CareerPanel';
 import { GhostChart, GhostMoves } from './LeagueGhosts';
 import { LeagueFriends } from './LeagueFriends';

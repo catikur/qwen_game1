@@ -15,6 +15,7 @@ import {
 import type { CompetitionArm, CompetitionCard, CompetitionMove, GameState } from '@capital/core';
 import { useGame, useGameState } from './useGame';
 import { t } from './i18n';
+import './i18n/playTr';
 
 /**
  * Rekabet paneli.

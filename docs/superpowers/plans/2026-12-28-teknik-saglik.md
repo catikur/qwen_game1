@@ -35,6 +35,6 @@ duman koşusu var; son iki kırmızı (Tur 136, 137) birleşmeden sonra görüld
 
 ## 138b · Ana dosya (PR 2)
 
-- [ ] Ana parçanın içeriğini modül modül ölç.
-- [ ] İlk boyamada gerekmeyeni geç parçaya taşı; bütçeyi yeni boya göre sıkılaştır.
-- [ ] Denetim: `tools/bundle-check.mjs`, "Açılış paketi: geç parçalar" bölümü, açılış süresi.
+- [x] Ana parçanın içeriğini modül modül ölç.
+- [x] İlk boyamada gerekmeyeni geç parçaya taşı; bütçeyi yeni boya göre sıkılaştır.
+- [x] Denetim: `tools/bundle-check.mjs`, "Açılış paketi: geç parçalar" bölümü, açılış süresi.
