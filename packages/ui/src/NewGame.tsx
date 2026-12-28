@@ -509,8 +509,8 @@ export function NewGameScreen({
           <label className="newgame-tutorial" data-newgame-tutorial>
             <input type="checkbox" checked={tutorial} onChange={(e) => setTutorialOption(e.target.checked)} />
             <span>
-              <strong>{t('app.coach.newGameOption')}</strong>
-              <span className="muted">{t('app.coach.newGameHint')}</span>
+              <strong>{t('app.start.guide')}</strong>
+              <span className="muted">{t('app.start.guideHint')}</span>
             </span>
           </label>
         )}

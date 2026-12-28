@@ -5778,6 +5778,61 @@ async function sharedCity(browser) {
       check('Bağlantı dönünce yenile düğmesi oyunu açıyor', (await xp.locator('.topbar').count()) === 1 && xErrors.length === 0, xErrors.slice(0, 2).join(' | '));
       await xContext.close();
     }
+    {
+      // Kayıt okuyucusu (Tur 138): kaydı olmayan oyuncu göçleri ve bina tablolarını
+      // yalnız oyun ekranıyla alıyor. Kaydı olan oyuncunun oyun dosyaları inmezse
+      // kurulum açılmıyor: orada kurulan yeni şirket duran kaydın üstüne yazıyordu.
+      const kContext = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      await kContext.addInitScript(veteran, TUTORIAL_KEY);
+      // Otomatik kaydın 30 sn'si bu sekmede 1,5 sn.
+      await kContext.addInitScript(() => {
+        const interval = window.setInterval;
+        window.setInterval = (fn, ms, ...rest) => interval(fn, ms === 30_000 ? 1500 : ms, ...rest);
+      });
+      const kp = await kContext.newPage();
+      const kErrors = [];
+      kp.on('pageerror', (e) => kErrors.push(e.message));
+      const saved = () => kp.evaluate(() => new Promise((resolve) => {
+        const open = indexedDB.open('capital-game', 1);
+        open.onsuccess = () => {
+          const get = open.result.transaction('saves').objectStore('saves').get(0);
+          get.onsuccess = () => { open.result.close(); resolve(get.result?.meta ? { name: get.result.meta.companyName, day: get.result.meta.day } : null); };
+        };
+      }));
+      await kp.goto(`${ORIGIN}/`);
+      await kp.waitForSelector('.newgame', { timeout: 20000 });
+      await kp.fill('.newgame-field input[type="text"]', 'Duran Kayıt');
+      await kp.locator('button:has-text("Şirketi kur")').click();
+      await kp.waitForSelector('.topbar', { timeout: 30000 });
+      await kp.evaluate(() => {
+        for (let i = 0; i < 40; i++) window.__capital.engine.runDay();
+        window.__capital.engine.dispatch({ type: 'SET_SPEED', speed: 0 });
+      });
+      let record = await saved();
+      for (let i = 0; i < 60 && !(record?.day >= 40); i++) {
+        await kp.waitForTimeout(250);
+        record = await saved();
+      }
+      const missing = /\/(GameRoot|open)-[^/]*\.js$/;
+      await kContext.route(missing, (route) => route.abort());
+      await kp.reload();
+      await kp.waitForSelector('.newgame, [data-boot-failed]', { timeout: 20000 });
+      const setupShown = await kp.locator('.newgame').count();
+      const text = (await kp.locator('[data-boot-failed]').count()) === 1 ? ((await kp.locator('[data-boot-failed]').textContent()) ?? '') : '';
+      check('Kaydı olan oyuncunun oyun dosyaları inmezse kurulum değil, açık mesaj ve yenile düğmesi',
+        record?.day >= 40 && setupShown === 0 && text.includes('inmedi'), `kayıt gün ${record?.day} · ${setupShown ? 'kurulum açıldı' : text.slice(0, 60)}`);
+      await kContext.unroute(missing);
+      if (setupShown === 0) await kp.locator('[data-boot-failed] button').click();
+      else await kp.reload();
+      await kp.waitForSelector('.topbar', { timeout: 30000 });
+      const back = await kp.evaluate(() => {
+        const state = window.__capital.getState();
+        return { name: state.companies[state.playerCompanyId].name, day: state.time.day };
+      });
+      check('Bağlantı dönünce oyun duran kayıttan sürüyor',
+        back.name === 'Duran Kayıt' && back.day >= 40 && kErrors.length === 0, `${back.name} · gün ${back.day}${kErrors.length ? ` · ${kErrors[0]}` : ''}`);
+      await kContext.close();
+    }
   }
 
   // ---------- Dil (Tur 23) ----------

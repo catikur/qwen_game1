@@ -6,6 +6,7 @@ import type { GhostMove, GhostMoveKind, LoggedCommand } from '@capital/core';
 import { codeOf, keyOf } from './leagueVerify';
 import type { LeagueEntry } from './useGame';
 import { t } from './i18n';
+import './i18n/playTr';
 import type { MessageKey } from './i18n';
 
 /**

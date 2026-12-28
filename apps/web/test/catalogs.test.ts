@@ -13,6 +13,8 @@ import { panelsPlay as trPanelsPlay } from '../../../packages/ui/src/i18n/tr/pan
 import { hudPlay as trHudPlay } from '../../../packages/ui/src/i18n/tr/hudPlay';
 import { panels as trPanels } from '../../../packages/ui/src/i18n/tr/panels';
 import { hud as trHud } from '../../../packages/ui/src/i18n/tr/hud';
+import { app as trApp } from '../../../packages/ui/src/i18n/tr/app';
+import { appPlay as trAppPlay } from '../../../packages/ui/src/i18n/tr/appPlay';
 /** Depo kökü: testler derlenip başka klasörden koşuyor, `pnpm-workspace.yaml`'a kadar çıkılıyor. */
 function repoRoot(): string {
   let dir = process.cwd();
@@ -78,13 +80,13 @@ describe('geç inen Türkçe sözlükler (Tur 74)', () => {
     // Önek iki parçalı ('panels.build.', 'hud.agenda.'): kurulum ekranının
     // grupları ('panels.settings.', 'hud.scenario.') giriş sözlüğünde kalıyor.
     const prefixes = (keys: string[]) => new Set(keys.map((key) => key.split('.').slice(0, 2).join('.') + '.'));
-    const play = prefixes(Object.keys({ ...trPanelsPlay, ...trHudPlay }));
-    const setup = prefixes(Object.keys({ ...trPanels, ...trHud }));
+    const play = prefixes(Object.keys({ ...trPanelsPlay, ...trHudPlay, ...trAppPlay }));
+    const setup = prefixes(Object.keys({ ...trPanels, ...trHud, ...trApp }));
     assert.deepEqual([...play].filter((prefix) => setup.has(prefix)), [], 'bir grup iki sözlüğe bölünmemeli');
-    assert.ok(play.size >= 38, [...play].join(' '));
+    assert.ok(play.size >= 42, [...play].join(' '));
     const playUse = (text: string) => [...play].some((prefix) => new RegExp(`['"\`]${prefix.replace(/\./g, '\\.')}`).test(text));
     const users = sources('packages/ui/src').filter(([, text]) => playUse(text));
-    assert.ok(users.length >= 17, `${users.length} kullanan modül`);
+    assert.ok(users.length >= 22, `${users.length} kullanan modül`);
     const missing = users.filter(([, text]) => !/^import '\.\/i18n\/playTr';$/m.test(text)).map(([file]) => file);
     assert.deepEqual(missing, [], 'playTr.ts içe aktarılmalı');
     assert.deepEqual(sources('apps/web/src').filter(([, text]) => playUse(text)).map(([file]) => file), []);
@@ -103,7 +105,7 @@ describe('geç inen Türkçe sözlükler (Tur 74)', () => {
     const entry = readFileSync(join(repoRoot(), 'packages/core/src/i18n/index.ts'), 'utf8');
     assert.ok(!/^import \{[^}]*\} from '\.\/tr\/(commands|markets|worldPlay)';$/m.test(entry), 'giriş sözlüğü komut, piyasa ve oyunun dünya metinlerini değer olarak içe aktarmamalı');
     const ui = readFileSync(join(repoRoot(), 'packages/ui/src/i18n/index.ts'), 'utf8');
-    assert.ok(!/^import \{[^}]*\} from '\.\/tr(\/finance|\/trade|\/panelsPlay|\/hudPlay)?';$/m.test(ui), 'arayüzün giriş sözlüğü finans, hat ve oyunun panel gruplarını değer olarak içe aktarmamalı');
+    assert.ok(!/^import \{[^}]*\} from '\.\/tr(\/finance|\/trade|\/panelsPlay|\/hudPlay|\/appPlay)?';$/m.test(ui), 'arayüzün giriş sözlüğü finans, hat ve oyunun panel gruplarını değer olarak içe aktarmamalı');
     assert.equal(translate('core.scenario.scoreDays', { days: 3 }).includes('core.'), false);
   });
 });

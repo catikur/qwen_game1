@@ -4,6 +4,7 @@ import { useGame, useGameState } from './useGame';
 import { TUTORIAL_STEPS, advance, setTutorial, tutorialKey, useTutorial } from './tutorial';
 import type { TutorialProgress, TutorialStepId } from './tutorial';
 import { t } from './i18n';
+import './i18n/playTr';
 import type { MessageKey } from './i18n';
 
 /** Dar ekran: `collapse.ts` ve stil sayfasıyla aynı kırılım. */
