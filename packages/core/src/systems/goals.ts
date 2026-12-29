@@ -4,9 +4,12 @@ import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
 import { formatMoney } from '../selectors';
-import { founderLockFor, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './equity';
+import { defendsByIssue } from './issuance';
+import { orderEstimate } from './orders';
+import { founderLockFor, freeFloat, sharesHeld, sharesOutstanding } from './equity';
 import type { CompanyState, GameState, VictoryKind } from '../types';
 import { difficultyOf } from './rules';
+import { askPrice, besieges, shieldClaim, underSiege } from './siege';
 import { companyPath } from './paths';
 import { cityVictoryScale } from './cityType';
 
@@ -44,7 +47,7 @@ function countRoles(state: GameState, roles: string[]): number {
 }
 
 /** En güçlü rakip; rakip kalmadıysa null. */
-function leaderRival(state: GameState): CompanyState | null {
+export function leaderRival(state: GameState): CompanyState | null {
   let best: CompanyState | null = null;
   for (const company of Object.values(state.companies)) {
     if (company.isPlayer) continue;
@@ -86,7 +89,7 @@ export function victoryNetWorth(state: GameState): number {
  * kurduğuyla ulaşmalı; bekleyen şehirlerin kasaya akan kârı da şehre
  * aktarılınca bu yüzden zafere sayılmıyor.
  */
-function createdValue(state: GameState): number {
+export function createdValue(state: GameState): number {
   return playerOf(state).netWorth - (state.importedCapital ?? 0);
 }
 
@@ -106,6 +109,16 @@ export interface VictoryChase {
   lockedDays: number;
 }
 
+/** Oyuncu zafere mi oynuyor: oyun sürüyor, tam zafer yok, senaryonun hedefi de başka bir şey değil. */
+function towardVictory(state: GameState): boolean {
+  // Erken ilandan (Tur 137) sonra tam hedef hâlâ açık.
+  if (state.gameOver || (state.victory && state.victory.kind !== 'declared')) return false;
+  const run = state.scenario;
+  if (!run || run.finishedDay !== undefined) return true;
+  const kind = scenarioDefFor(run)?.goal.kind;
+  return kind === 'victory' || kind === 'holding' || kind === 'monopoly';
+}
+
 /**
  * Zafer eşiğini geçip birinci olamayan oyuncu (Tur 118).
  *
@@ -120,19 +133,14 @@ export interface VictoryChase {
  * oyuncuyu hedefinden saptırırdı.
  */
 export function victoryChase(state: GameState): VictoryChase | null {
-  if (state.gameOver || state.victory) return null;
-  const run = state.scenario;
-  if (run && run.finishedDay === undefined) {
-    const kind = scenarioDefFor(run)?.goal.kind;
-    if (kind !== 'victory' && kind !== 'holding' && kind !== 'monopoly') return null;
-  }
+  if (!towardVictory(state)) return null;
   const player = playerOf(state);
   const leader = leaderRival(state);
   if (!leader || createdValue(state) < victoryNetWorth(state) || player.netWorth > leader.netWorth) return null;
   const lock = founderLockFor(state, leader, player.id);
   const lockedDays = lock === undefined ? 0 : Math.max(0, lock - state.time.day);
   const outstanding = sharesOutstanding(state, leader.id);
-  const price = sharePrice(state, leader.id);
+  const price = askPrice(state, player.id, leader.id);
   const count = lockedDays > 0 || price <= 0 ? 0 : Math.min(freeFloat(state, leader.id), Math.floor(Math.max(0, player.cash) / price));
   return {
     leaderId: leader.id,
@@ -143,6 +151,50 @@ export function victoryChase(state: GameState): VictoryChase | null {
     affordable: count / outstanding,
     lockedDays,
   };
+}
+
+export interface TakeoverTarget {
+  companyId: string;
+  name: string;
+  /** Kontrole kalan hissenin bugünkü bedeli (₺). */
+  cost: number;
+  /** Günlük tavanla en az kaç gün. */
+  days: number;
+}
+
+/**
+ * Parasını karşılayabileceği en büyük rakip (Tur 132).
+ *
+ * Geç oyunda ağırlığı olan tek hamle rakibin hissesi (Tur 131), ama oyun onu
+ * ancak zafer eşiği geçilince öneriyordu (`victoryChase`); nakdin beşte biri
+ * o güne kadar kasada bekliyordu. Emir günlere yayılıyor, bu yüzden bütçe
+ * kasadaki nakit (borç düşülmüş) + emir sürerken bugünkü kârla kazanılacak
+ * para. En pahalısı: küçüğü almak büyüğün parasını bağlamasın. Baskına yeni
+ * hisseyle cevap verebilen rakip sayılmıyor: bugünkü bedeli yetmiyor. Süren
+ * bir emir varken susuyor. Yalnız okuyor.
+ */
+export function takeoverTarget(state: GameState): TakeoverTarget | null {
+  if (!towardVictory(state) || victoryChase(state)) return null;
+  const player = playerOf(state);
+  if (player.orders && player.orders.length > 0) return null;
+  // Kuşatmaya (Tur 136) cevap vermeden para başka rakibe bağlanmasın; açık kalkanın parası da boşta değil.
+  if (underSiege(state) && !state.siege!.shield) return null;
+  const idle = player.cash - player.debt - shieldClaim(state);
+  if (idle <= 0) return null;
+  const income = Math.max(0, player.today.profit);
+  let best: TakeoverTarget | null = null;
+  for (const company of Object.values(state.companies)) {
+    if (company.isPlayer) continue;
+    const lock = founderLockFor(state, company, player.id);
+    if (lock !== undefined && state.time.day < lock) continue;
+    if (defendsByIssue(state, company.id)) continue;
+    // Kuşatanın hissesi primli (Tur 136): onu almak kuşatma kartının kararı.
+    if (underSiege(state) && besieges(state, company.id)) continue;
+    const { need, days, cost, floatShort } = orderEstimate(state, player.id, company.id);
+    if (need <= 0 || floatShort || cost <= 0 || cost > idle + days * income) continue;
+    if (!best || cost > best.cost) best = { companyId: company.id, name: company.name, cost, days };
+  }
+  return best;
 }
 
 /** Zafer koşulu sağlanıyor mu, sağlanıyorsa hangi yoldan. */
@@ -247,6 +299,24 @@ export function nextGoal(state: GameState): GoalStatus | null {
 }
 
 /**
+ * Zaferi bugünün günüyle kaydeder. Zafere hangi yoldan gidildiği (Tur 61) o
+ * günkü defterle donuyor, payları da. Erken ilan edilmiş zafer (Tur 137) tam
+ * hedefte aynı kayıtta dönüyor: şehir bir kez kazanılıyor, yolu ilk zaferinki.
+ */
+export function writeVictory(state: GameState, kind: VictoryKind): void {
+  const declared = state.victory;
+  const path = companyPath(state);
+  state.victory = {
+    day: state.time.day,
+    kind,
+    ...(declared ? { declaredDay: declared.day } : {}),
+    path: declared?.path ?? path.path.id,
+    shares: declared?.shares ?? path.shares,
+    acquisitions: declared?.acquisitions ?? path.acquisitions,
+  };
+}
+
+/**
  * Günlük değerlendirme: yeni tamamlanan basamakları kaydeder, zaferi ilan
  * eder. Zafer oyunu DURAKLATIR ama bitirmez — ekran açılınca oyuncu
  * serbest oyuna devam edebilir.
@@ -271,21 +341,12 @@ export function runGoalTick(state: GameState): void {
     );
   }
 
-  if (!state.victory) {
+  if (!state.victory || state.victory.kind === 'declared') {
     const kind = victoryReached(state);
     if (kind) {
-      const deferred = victoryDeferred(state);
-      // Zafere hangi yoldan gidildi (Tur 61): o günkü defterle donuyor, payları da.
-      const path = companyPath(state);
-      state.victory = {
-        day: state.time.day,
-        kind,
-        path: path.path.id,
-        shares: path.shares,
-        acquisitions: path.acquisitions,
-        ...(deferred ? { dismissed: true } : {}),
-      };
-      if (!deferred) state.time.speed = 0;
+      writeVictory(state, kind);
+      if (victoryDeferred(state)) state.victory!.dismissed = true;
+      else state.time.speed = 0;
       pushNews(
         state,
         'good',

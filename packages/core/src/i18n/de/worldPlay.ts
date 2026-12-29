@@ -61,6 +61,15 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.goals.tycoonTitle': 'Die Stadt gehört dir',
   'core.goals.tycoonBody': 'Du hast das Ziel von {target} übertroffen und liegst vor allen Rivalen.',
 
+  // claim.ts — zaferin erken ilanı (Tur 137)
+  'core.claim.earnedTitle': 'Du kannst den Sieg ausrufen',
+  'core.claim.earnedBody': 'Du hast die Hälfte des Siegziels überschritten und bist mindestens anderthalbmal so viel wert wie dein stärkster Rivale, {rival}. Beende die Stadt heute oder spiele auf das volle Ziel weiter; das Recht verfällt nicht. Zu finden im Ziele-Panel.',
+  'core.claim.none': 'Du hast das Recht, den Sieg auszurufen, noch nicht.',
+  'core.claim.threat': 'Während eines gemeinsamen Angriffs auf deine Firma kannst du den Sieg nicht ausrufen.',
+  'core.claim.behind': 'Um den Sieg auszurufen, musst du auf Platz eins stehen; gerade liegt {rival} vor dir.',
+  'core.claim.declaredTitle': 'Du hast den Sieg ausgerufen',
+  'core.claim.declaredBody': 'Du bist die Nummer eins der Stadt. Bis zum vollen Ziel fehlen {left}; wenn du weiterspielst, kannst du es noch erreichen.',
+
   // contracts.ts — contract refusal reasons, titles and news
   'core.contracts.noOffer': 'Kein Angebot auf dem Tisch.',
   'core.contracts.alreadyActive': 'Du hast schon einen aktiven Vertrag.',
@@ -230,6 +239,18 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.projects.youLeadBody': 'Bleib vorn, bis die Beitragsfrist endet, dann trägt {project} deinen Namen.',
   'core.projects.rivalLeadTitle': '{name} übernimmt die Führung bei {project}',
   'core.projects.rivalLeadBody': 'Bleibt der Rivale vorn, bis die Beitragsfrist endet, trägt {project} seinen Namen, und seine Läden im Viertel werden stärker.',
+  'core.siege.declaredTitle': '{name} will dein Unternehmen übernehmen',
+  'core.siege.declaredBody': '{name} kauft deine Aktien mit einem Bankkredit auf. Der Kauf beginnt in {days|# Tag|# Tagen} und dauert {length|# Tag|# Tage}; ab der Hälfte gehört das Unternehmen dem Rivalen. Wähl deine Antwort auf der Belagerungskarte.',
+  'core.siege.buyingTitle': '{name} kauft jetzt deine Aktien auf',
+  'core.siege.buyingBody': 'Der Kredit wird in {days|# Tag|# Tagen} fällig. Hat der Rivale bis dahin nicht die Hälfte deiner Aktien, zieht er sich zurück.',
+  'core.siege.heldTitle': 'Du hast standgehalten: {name} zieht sich zurück',
+  'core.siege.heldBody': 'Die Bank hat die verpfändeten Aktien wieder freigegeben, {name} hat {fine} verloren. {days|# Tag|# Tage} lang fehlt das Geld zur Verteidigung, und die Aktie kostet wieder so viel wie vorher.',
+  'core.siege.closedTitle': '{name} hat sich erholt',
+  'core.siege.closedBody': '{name} kann die eigenen Aktien wieder verteidigen.',
+  'core.siege.overTitle': 'Belagerung durch {name} beendet',
+  'core.siege.overGone': '{name} ist kein eigenständiges Unternehmen mehr. Die an die Bank verpfändeten Aktien sind wieder am Markt.',
+  'core.siege.overVictory': 'Du bist die Nummer eins der Stadt, {name} hat sich zurückgezogen. Die an die Bank verpfändeten Aktien sind wieder am Markt.',
+  'core.siege.none': 'Du wirst gerade nicht belagert.',
   'core.consortium.formedTitle': 'Konsortium unter Führung von {leader}: Du bist das Ziel',
   'core.consortium.formedBody':
     '{members} haben sich zusammengetan. Die Aktionäre werden unruhig: Ungenutztes Bargeld liegt in deiner Kasse ({share} des Nettovermögens), und seit {idle|# Tag|# Tagen} stehen die Investitionen still. In {days|# Tag|# Tagen} beginnen sie gemeinsam, deine Aktien zu kaufen. Abwehr: wieder investieren ({builds|# neues Gebäude|# neue Gebäude}), Aktien zurückkaufen oder mit einer Kapitalerhöhung Investoren hereinholen.',

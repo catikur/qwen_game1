@@ -1,5 +1,5 @@
 # Her PR'da ve main'e her girişte: tipler, birim testleri, paket, denge (iki
-# makinede) ve tarayıcıda oynanabilirlik. PR'da duman koşusu (~2 dk), main'de tam koşu.
+# makinede) ve tarayıcıda oynanabilirlik (altı makinede, PR'da da tam koşu).
 name: CI
 
 on:
@@ -70,16 +70,21 @@ jobs:
         run: pnpm balance --shard=${{ matrix.shard }}/2 --workers=4
 
   playtest:
-    name: Tarayıcıda oynanış
+    name: Tarayıcıda oynanış · ${{ matrix.shard }}/6
     needs: check
     # Playwright 1.56.1'in Chromium'u Ubuntu 26.04'te kurulamıyor ("does not
     # support chromium on ubuntu26.04-x64"); ubuntu-latest Aralık 2026'da oraya
     # geçti. Masaüstü işi gibi 24.04'te (Tur 82).
     runs-on: ubuntu-24.04
-    # Tam koşu Tur 50'de 27 dk; sonra her tur bölüm ekledi. Tur 68'den beri
-    # 45 dk'yı aşıp iptal oluyordu: main'de son bölümler hiç koşmuyordu
-    # (iptal edilen koşu kırmızı değil gri görünüyor). PR'da duman koşusu.
-    timeout-minutes: 120
+    # Tur 138: tam koşu altı makinede, PR'da da. Tek makinede 60–90 dk
+    # sürüyordu ve yalnız main'de koşuyordu; Tur 136 ve 137'nin kırmızıları
+    # birleşmeden sonra görüldü. Bölümler süreye göre paylaşılıyor
+    # (`tools/playtest-shards.mjs`), parça ~12 dk; yavaş makinede ~1,5 katı.
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v5
       # Tur 51: tarayıcı testi yerel lig sunucusunu açıyor (TypeScript,
@@ -95,20 +100,17 @@ jobs:
           name: web-dist
           path: apps/web/dist
       - name: Playwright ve Chromium
-        run: |
-          npm install -g playwright@1.56.1
-          npx -y playwright@1.56.1 install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+        run: bash tools/ci-browser.sh
       - name: Oynanış testi
         env:
           SHOTS: ${{ runner.temp }}/shots
         run: |
           mkdir -p "$SHOTS"
-          node tools/playtest.mjs ${{ github.event_name == 'pull_request' && '--smoke' || '' }}
+          node tools/playtest.mjs --shard=${{ matrix.shard }}/6
       - if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: playtest-shots
+          name: playtest-shots-${{ matrix.shard }}
           path: ${{ runner.temp }}/shots
           retention-days: 7
 
@@ -126,10 +128,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright ve Chromium
-        run: |
-          npm install -g playwright@1.56.1
-          npx -y playwright@1.56.1 install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+        run: bash tools/ci-browser.sh
       # Yerel lig sunucusu (bellekte SQLite) + web sürümü: hesap, eşitleme,
       # lig, cihaz taşıma, hile; ardından senaryo kareleri.
       - name: Uçtan uca test
@@ -157,10 +156,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright ve Chromium
-        run: |
-          npm install -g playwright@1.56.1
-          npx -y playwright@1.56.1 install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+        run: bash tools/ci-browser.sh
       # Üç ekran boyunda dokunarak bir şehir baştan sona; ölçüler, çevrimdışı
       # açılış, iki sekme, klavye, çizim yükü.
       - name: Uçtan uca test

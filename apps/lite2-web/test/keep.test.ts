@@ -128,6 +128,63 @@ describe('yedek', () => {
     assert.deepEqual([...shelf.map], [['oyun', 'a']]);
   });
 
+  describe('kayıt yerinde, yedek geç yanıtlıyor', () => {
+    const save = (step: number, by = ''): string => JSON.stringify({ root: 7, step, by });
+    /** Oyun yedeği beklemeden açıldı; `answer` yedeğin yanıtını bırakıyor. */
+    const open = async (kept: string) => {
+      const shelf = new FakeShelf({ oyun: save(40), hesap: 'kod' });
+      const vault = new FakeVault({ oyun: kept, hesap: 'yeni kod' });
+      let answer = (): void => undefined;
+      const gate = new Promise<void>((done) => (answer = done));
+      const slow: Vault = { get: (key) => gate.then(() => vault.get(key)), set: vault.set, remove: vault.remove };
+      let late: Promise<boolean> | null = null;
+      assert.equal(await restore(shelf, slow, KEYS, 50, (taken) => (late = taken)), true);
+      assert.ok(late, 'geç yanıt bekleniyor');
+      const keeper = new Keeper(shelf, slow, KEYS, late);
+      return { shelf, vault, keeper, late: late as Promise<boolean>, answer };
+    };
+    const writes = (vault: FakeVault): string[] => vault.log.filter((line) => !line.startsWith('oku'));
+
+    test('yedek ilerideyse son hamleler geliyor; okunana kadar üstüne yazılmıyor', async () => {
+      const { shelf, vault, keeper, late, answer } = await open(save(43));
+      const saving = keeper.save();
+      await new Promise((done) => setTimeout(done, 5));
+      assert.deepEqual(writes(vault), [], 'okunmamış yedeğin üstüne yazılmadı');
+      answer();
+      assert.equal(await late, true);
+      assert.deepEqual(KEYS.map(shelf.getItem), [save(43), 'yeni kod']);
+      await saving;
+      assert.equal(vault.map.get('oyun'), save(43));
+    });
+
+    test('oyuncu o arada oynadıysa ekrandaki kalıyor', async () => {
+      const { shelf, vault, keeper, late, answer } = await open(save(43));
+      shelf.setItem('oyun', save(41, 'yeni hamle'));
+      answer();
+      assert.equal(await late, false);
+      await keeper.save();
+      assert.deepEqual(KEYS.map(shelf.getItem), [save(41, 'yeni hamle'), 'kod']);
+      assert.deepEqual([...vault.map], [['oyun', save(41, 'yeni hamle')], ['hesap', 'kod']]);
+    });
+
+    test('yedek gerideyse hiçbir şey değişmiyor', async () => {
+      const { shelf, late, answer } = await open(save(39));
+      answer();
+      assert.equal(await late, false);
+      assert.deepEqual(KEYS.map(shelf.getItem), [save(40), 'kod']);
+    });
+
+    test('hiç yanıtlamazsa bekleyiş bitiyor, geç kalan yanıt da oyuna dokunmuyor', async () => {
+      const { shelf, vault, keeper, late, answer } = await open(save(43));
+      assert.equal(await late, false);
+      await keeper.save();
+      assert.equal(vault.map.get('oyun'), save(40));
+      answer();
+      await new Promise((done) => setTimeout(done, 5));
+      assert.equal(shelf.getItem('oyun'), save(40));
+    });
+  });
+
   test('yedekteki hesap yedekteki oyundan eski kalmıyor: önce hesap yazılıyor, o yazılamadıysa oyun da', async () => {
     const shelf = new FakeShelf({ oyun: 'a', hesap: 'kod' });
     const vault = new FakeVault();

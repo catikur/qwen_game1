@@ -20,6 +20,10 @@ export type GhostMoveKind =
   | 'issue'
   | 'trade'
   | 'takeover'
+  | 'settle'
+  | 'work'
+  | 'manager'
+  | 'shield'
   | 'city'
   | 'project'
   | 'bid'
@@ -47,6 +51,10 @@ const KIND: Partial<Record<GameCommand['type'], GhostMoveKind>> = {
   BUY_SHARES: 'trade',
   SELL_SHARES: 'trade',
   PLACE_TAKEOVER_ORDER: 'takeover',
+  SETTLE_TAKEOVER: 'settle',
+  START_WORK: 'work',
+  SET_MANAGER: 'manager',
+  SET_SHIELD: 'shield',
   OPEN_CITY: 'city',
   CONTRIBUTE_PROJECT: 'project',
   PLACE_BID: 'bid',
@@ -98,9 +106,19 @@ function amountOf(command: GameCommand): number | undefined {
  */
 export function ghostMoves(log: readonly LoggedCommand[], from: number, to: number): GhostMove[] {
   const groups = new Map<string, GhostMove>();
+  let manager = false;
   for (const row of log) {
     const [day, command] = row;
-    if (typeof day !== 'number' || day < from || day >= to || !command) continue;
+    if (typeof day !== 'number' || day >= to || !command) continue;
+    // Müdürü tutmak hamle (Tur 134); işbaşındakinin kuralını değiştirmek ve durdurmak değil.
+    if (command.type === 'SET_MANAGER') {
+      const had = manager;
+      manager = command.on === true;
+      if (had || !manager) continue;
+    }
+    // Kalkanı kapatmak da hamle değil (Tur 136).
+    if (command.type === 'SET_SHIELD' && command.on !== true) continue;
+    if (day < from) continue;
     const kind = KIND[command.type];
     if (!kind) continue;
     const defId = command.type === 'BUILD' && typeof command.defId === 'string' ? command.defId : undefined;
@@ -134,15 +152,18 @@ export interface GhostTally {
   /** Çekilen kredi ve toplamı. */
   loans: number;
   borrowed: number;
+  /** İnşaat müdürü tuttu (Tur 134): onun kurdukları komut değil, `built`te yok. */
+  manager: boolean;
   /** Bütün hamleler (yukarıdaki türlerin hepsi). */
   moves: number;
 }
 
 export function ghostTally(log: readonly LoggedCommand[], throughDay: number): GhostTally {
-  const tally: GhostTally = { built: 0, land: 0, loans: 0, borrowed: 0, moves: 0 };
+  const tally: GhostTally = { built: 0, land: 0, loans: 0, borrowed: 0, manager: false, moves: 0 };
   for (const move of ghostMoves(log, Number.NEGATIVE_INFINITY, throughDay + 1)) {
     tally.moves += move.count;
     if (move.kind === 'build') tally.built += move.count;
+    else if (move.kind === 'manager') tally.manager = true;
     else if (move.kind === 'land') tally.land += move.count;
     else if (move.kind === 'loan') {
       tally.loans += move.count;

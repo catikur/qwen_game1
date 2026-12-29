@@ -42,6 +42,8 @@ export interface ViewState {
    * "önündeki rakip" bağlantısı. Satır görünür olunca panel siliyor.
    */
   focusCompanyId?: string | null;
+  /** Şirket paneli müdürün bölümünde açılsın (Tur 134): gündem çipi. Görünür olunca bölüm siliyor. */
+  focusManager?: boolean;
 }
 
 export interface ToastMessage {

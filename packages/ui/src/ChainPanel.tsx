@@ -4,6 +4,7 @@ import { chainCards, formatMoney, getPlayer, tilePrice } from '@capital/core';
 import type { ChainCard, ChainMove, ChainSlot } from '@capital/core';
 import { useGame, useGameState } from './useGame';
 import { t } from './i18n';
+import './i18n/playTr';
 
 
 /**

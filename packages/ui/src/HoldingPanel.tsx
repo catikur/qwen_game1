@@ -232,6 +232,11 @@ function CityDirectiveControls({ city, index }: { city: DormantCity; index: numb
       <p className="muted" data-defense-line>
         {defenseLine(city)}
       </p>
+      {city.state.companies[city.state.playerCompanyId]?.manager?.on && (
+        <p className="muted" data-away-manager={index}>
+          {t('hud.holding.manager')}
+        </p>
+      )}
     </div>
   );
 }

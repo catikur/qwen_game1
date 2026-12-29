@@ -20,6 +20,9 @@ import { AuctionChip } from './AuctionPanel';
 import { ghostValueAt, useGhost } from './LeaguePanel';
 import { useCollapsible } from './collapse';
 import { reopenDecisionCard } from './DecisionCard';
+import { askSiege } from './siegeDesk';
+import { askTakeover } from './TakeoverCard';
+import { askWorks } from './WorksCard';
 import { useGame, useGameState } from './useGame';
 import type { ViewState } from './useGame';
 import { t } from './i18n';
@@ -877,6 +880,26 @@ function ContractChip(): ReactElement | null {
  */
 const AGENDA_VISIBLE_NARROW = 3;
 
+/**
+ * Şeridin alt kenarı `--agenda-end`'de: karar kartları onun altında başlıyor
+ * (styles.css, Tur 139). Yeri üst barın boyuna da bağlı. `offsetTop`, çünkü
+ * telefonda HUD kaydırılınca şerit ekrandan çıkıyor ama kart yerinde.
+ */
+function trackAgendaEnd(strip: HTMLElement | null): (() => void) | undefined {
+  if (!strip) return undefined;
+  const root = document.documentElement;
+  const measure = (): void => root.style.setProperty('--agenda-end', `${strip.offsetTop + strip.offsetHeight}px`);
+  measure();
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+  observer?.observe(strip);
+  const bar = strip.parentElement?.querySelector('.topbar');
+  if (bar) observer?.observe(bar);
+  return () => {
+    observer?.disconnect();
+    root.style.removeProperty('--agenda-end');
+  };
+}
+
 export function ActiveEvents(): ReactElement | null {
   const state = useGameState();
   const { view, setView, focusOn } = useGame();
@@ -1028,6 +1051,45 @@ export function ActiveEvents(): ReactElement | null {
           </button>
         );
         break;
+      case 'siege':
+        // Kuşatma (Tur 136): küçültülmüş kartı yeniden açıyor; çubuk rakibin payı, dolunca şirket onun.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip raid-chip${item.tone === 'good' ? ' siege-open-chip' : ''} urgency-${item.urgency}`}
+            onClick={() => {
+              setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+              askSiege(state);
+            }}
+            title={t('hud.agenda.siegeTitle')}
+            data-agenda-siege
+          >
+            <span className="agenda-label">{t('hud.agenda.siege')}</span>
+            {item.label}
+            {days}
+            {item.progress !== undefined && (
+              <span className="goal-chip-bar" aria-hidden="true">
+                <span style={{ width: `${Math.round(item.progress * 100)}%` }} />
+              </span>
+            )}
+          </button>
+        );
+        break;
+      case 'claim':
+        // Zaferi ilan etme hakkı (Tur 137): düğmesi Hedefler panelinin başında.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip work-chip urgency-${item.urgency}`}
+            onClick={() => setView({ selectedTileId: null, ghostDefId: null, openPanel: 'goals' })}
+            title={t('hud.agenda.claimTitle')}
+            data-agenda-claim
+          >
+            <span className="agenda-label">{t('hud.agenda.claim')}</span>
+            {item.label}
+          </button>
+        );
+        break;
       case 'chase':
         // Zaferin tek eksiği birincilik (Tur 118): Borsa önündeki rakibin satırında açılıyor.
         chip = (
@@ -1042,6 +1104,76 @@ export function ActiveEvents(): ReactElement | null {
             <span className="goal-chip-bar" aria-hidden="true">
               <span style={{ width: `${Math.round((item.progress ?? 0) * 100)}%` }} />
             </span>
+          </button>
+        );
+        break;
+      case 'target':
+        // Parasının yettiği rakip (Tur 132): Borsa o şirketin satırında açılıyor.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip target-chip urgency-${item.urgency}`}
+            onClick={() => setView({ openPanel: 'bourse', focusCompanyId: item.companyId ?? null })}
+            title={t('hud.agenda.targetTitle')}
+          >
+            <span className="agenda-label">{t('hud.agenda.target')}</span>
+            {item.label}
+          </button>
+        );
+        break;
+      case 'unit':
+        // Devralınan şirketin sorusu (Tur 132): küçültülmüş kartı yeniden açıyor.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip unit-chip urgency-${item.urgency}`}
+            onClick={() => {
+              setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+              askTakeover(state, item.companyId!);
+            }}
+            title={t('hud.agenda.unitTitle')}
+            data-agenda-unit={item.companyId}
+          >
+            <span className="agenda-label">{t('hud.agenda.unit')}</span>
+            {item.label}
+          </button>
+        );
+        break;
+      case 'manager':
+        // İnşaat müdürü teklifi (Tur 134): şirket panelinin bölümünü açıyor.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip work-chip urgency-${item.urgency}`}
+            onClick={() => setView({ selectedTileId: null, ghostDefId: null, openPanel: 'company', focusManager: true })}
+            title={t('hud.agenda.managerTitle')}
+            data-agenda-manager
+          >
+            <span className="agenda-label">{t('hud.agenda.manager')}</span>
+            {item.label}
+          </button>
+        );
+        break;
+      case 'work':
+        // Büyük yatırımın hakkı (Tur 133): kartı açıyor; para yetmiyorsa ne kadarı hazır.
+        chip = (
+          <button
+            type="button"
+            className={`event-chip card-chip work-chip urgency-${item.urgency}`}
+            onClick={() => {
+              setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
+              askWorks(state);
+            }}
+            title={t('hud.agenda.workTitle')}
+            data-agenda-work
+          >
+            <span className="agenda-label">{t('hud.agenda.work')}</span>
+            {item.label}
+            {item.progress !== undefined && (
+              <span className="goal-chip-bar" aria-hidden="true">
+                <span style={{ width: `${Math.round(item.progress * 100)}%` }} />
+              </span>
+            )}
           </button>
         );
         break;
@@ -1073,7 +1205,7 @@ export function ActiveEvents(): ReactElement | null {
             onClick={() => {
               // Kartı gizleyen işi bırak (seçili arsa, yerleştirme, açık panel), sonra aç.
               setView({ selectedTileId: null, ghostDefId: null, openPanel: 'none' });
-              reopenDecisionCard();
+              reopenDecisionCard(state);
             }}
             title={t('hud.agenda.cardTitle')}
           >
@@ -1276,7 +1408,7 @@ export function ActiveEvents(): ReactElement | null {
   });
 
   return (
-    <div className="active-events agenda" aria-label={t('hud.agenda.label')}>
+    <div ref={trackAgendaEnd} className="active-events agenda" aria-label={t('hud.agenda.label')}>
       {chips}
       {extra > 0 && (
         <button

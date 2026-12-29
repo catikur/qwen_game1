@@ -11,8 +11,10 @@ import './style.css';
 
 /** Telefon paketi. Web yapımında bu satırın içi derlenmiyor. */
 const shell = __LITE2_SHELL__ ? await import('./shell').then(({ openShell }) => openShell()).catch(() => null) : null;
+/** Yavaş telefonda yedeğin geç gelen yanıtı; true: kayıt artık yedekteki. */
+let late = Promise.resolve(false);
 /** Yedeğin ne tuttuğu okunana kadar yedek alınmıyor: üstüne boş oyun yazılmasın. */
-const keeper = __LITE2_SHELL__ && shell && (await restore(localStorage, shell.vault, [SAVE, ACCOUNT])) ? new Keeper(localStorage, shell.vault, [SAVE, ACCOUNT]) : null;
+const keeper = __LITE2_SHELL__ && shell && (await restore(localStorage, shell.vault, [SAVE, ACCOUNT], undefined, (taken) => (late = taken))) ? new Keeper(localStorage, shell.vault, [SAVE, ACCOUNT], late) : null;
 let soon = 0;
 /** Art arda hamlelerde bir kez, son hamleden iki saniye sonra. */
 const stash = (): void => {
@@ -52,6 +54,7 @@ function speak(): void {
 }
 speak();
 session.subscribe(speak);
+if (__LITE2_SHELL__) void late.then((taken) => taken && session.reload());
 if (__LITE2_SHELL__ && shell) {
   let named = '';
   const name = (): void => {
@@ -105,7 +108,8 @@ if (__LITE2_SHELL__ && shell) {
 if (__LITE2_LEAGUE__) {
   const load = (): void =>
     void import('./league').then(({ start }) => draw(start(__LITE2_LEAGUE__, session, shell?.platform))).catch(() => addEventListener('online', load, { once: true }));
-  load();
+  // Yedekten başka hesap da gelebiliyor: sunucuyla konuşma ondan sonra.
+  void late.then(load);
 }
 
 // Paketin dosyaları zaten telefonda.

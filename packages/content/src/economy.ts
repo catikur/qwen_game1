@@ -37,6 +37,29 @@ export const LATE_COSTS = {
 } as const;
 
 /**
+ * Devralma bir karar (Tur 132).
+ *
+ * Yaşatmak bedelsiz ve hiçbir şeyi değiştirmiyor; katmak bugün ödenen,
+ * günlerle dönen bir yatırım; satmak bugünün parası ve hafifleyen yönetim yükü.
+ *
+ * ÖLÇÜM (DURUM, Tur 132). İlk sürümde yaşatılan şirket oyuncunun yönetim
+ * yüküne sayılmıyordu ve indirim ciro payının 0,4 katı, en çok %12'ydi:
+ * devralma yolu öbür yolların %79'una indi (sınır %80). Yük ortak sayılınca
+ * karar vermeyen oyuncu eskisiyle birebir aynı; 0,3 ve %9 ile karar veren
+ * 20 gün erken kazanıyor ve yolu baskın değil.
+ */
+export const TAKEOVER = {
+  /** Birleştirme gideri: birimin defter değerinin oranı. */
+  mergeCostRatio: 0.1,
+  /** Katılan birimin ciro payı başına kalıcı alış indirimi. */
+  discountPerShare: 0.3,
+  /** Alış indiriminin toplam tavanı. */
+  discountCap: 0.09,
+  /** Parça parça satışta borsanın biçtiği değerin ele geçen kısmı. */
+  partsRatio: 0.85,
+} as const;
+
+/**
  * Kriz (Tur 37a): dönemlerden sert, olaylardan uzun.
  *
  * Mevcut "Durgunluk" olayı 30 gün sürüyordu ve dönemlerin etkisi ±%8–12;

@@ -25,6 +25,162 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.28.2',
+    date: '2026-12-29',
+    notes: {
+      tr: [
+        'Karar kartı kısa ekranda artık gündemin altında başlıyor, onu örtmüyor. Sığmayan seçenekler kartın içinde kayıyor.',
+        'Telefonda hava simgesi tarihin üstüne binmiyor; şehrin adı uzun olunca da CEO\'nun portresinin köşesinde kalıyor.',
+      ],
+      en: [
+        'On short screens the decision card now starts below the agenda instead of covering it. Choices that do not fit scroll inside the card.',
+        'On phones the weather icon no longer sits on top of the date, and with a long city name it stays at the corner of the CEO portrait.',
+      ],
+      de: [
+        'Auf niedrigen Bildschirmen beginnt die Entscheidungskarte jetzt unter der Agenda, statt sie zu verdecken. Was nicht passt, lässt sich in der Karte scrollen.',
+        'Auf dem Handy liegt das Wettersymbol nicht mehr über dem Datum; auch bei langen Stadtnamen bleibt es an der Ecke des CEO-Porträts.',
+      ],
+    },
+  },
+  {
+    version: '1.28.1',
+    date: '2026-12-28',
+    notes: {
+      tr: [
+        'Kaydın varken bağlantı koparsa ve oyunun dosyaları inmezse artık yeni oyun ekranı değil, "Yenile" düğmesi geliyor. Eskiden orada kurulan yeni şirket, duran kaydının üstüne yazıyordu.',
+        'Açılış biraz daha hafif: ilk ekran için inen dosyalar yaklaşık onda bir küçüldü.',
+      ],
+      en: [
+        'If you have a save and the game files fail to load because the connection drops, you now get a "Reload" button instead of the new game screen. Before, a new company founded there replaced your save.',
+        'A slightly lighter start: the files needed for the first screen are about a tenth smaller.',
+      ],
+      de: [
+        'Hast du einen Spielstand und die Spieldateien laden wegen einer Verbindungsstörung nicht, erscheint jetzt der Knopf „Neu laden“ statt des Startbildschirms. Bisher überschrieb eine dort gegründete Firma deinen Spielstand.',
+        'Etwas schlankerer Start: Die Dateien für den ersten Bildschirm sind rund ein Zehntel kleiner.',
+      ],
+    },
+  },
+  {
+    version: '1.28.0',
+    date: '2026-12-28',
+    notes: {
+      tr: [
+        'Erken zafer: hedefin yarısına varır, en güçlü rakibinin bir buçuk katı değere ulaşırsan ve şirketine süren ortak bir saldırı yoksa zaferi tam hedefi beklemeden ilan edebilirsin.',
+        'Hedefler paneli, hedefin üçte birinden sonra bu üç koşulu tek tek yazıyor: hangisi tamam, hangisi eksik. Hak bir kez gelince sende kalıyor; düğmesi panelin başında, haberi gündemde.',
+        'Erken zafer kariyerine ve rozetlerine geçiyor, yeni bir şehir açtırıyor. İstersen oynamayı sürdür: tam hedefe varınca erken zaferin tam zafere dönüyor.',
+        'Yıldırım rozeti yalnız tam hedefle geliyor. Senaryolarda ve ligde erken ilan yok.',
+      ],
+      en: [
+        'Early victory: once you reach half of the target, are worth one and a half times as much as your strongest rival and no joint attack on your company is under way, you can declare victory without waiting for the full target.',
+        'From a third of the target on, the Goals panel lists these three conditions and shows which are met. Once you earn the right, you keep it; its button is at the top of the panel and the agenda tells you.',
+        'An early victory goes on your career record and badges and lets you open a new city. You can keep playing: reach the full target and it becomes a full victory.',
+        'The Blitz badge still needs the full target. There is no early declaration in scenarios or in the league.',
+      ],
+      de: [
+        'Vorzeitiger Sieg: Hast du die Hälfte des Ziels erreicht, bist anderthalbmal so viel wert wie dein stärkster Rivale und läuft kein gemeinsamer Angriff auf deine Firma, kannst du den Sieg ausrufen, ohne auf das volle Ziel zu warten.',
+        'Ab einem Drittel des Ziels zeigt das Ziele-Fenster diese drei Bedingungen und welche davon erfüllt sind. Das Recht bleibt dir, sobald du es hast; der Knopf steht oben im Fenster, die Tagesordnung sagt Bescheid.',
+        'Ein vorzeitiger Sieg geht in deine Karriere und deine Abzeichen ein und lässt dich eine neue Stadt eröffnen. Du kannst weiterspielen: Erreichst du das volle Ziel, wird daraus ein voller Sieg.',
+        'Das Abzeichen „Blitzsieg“ verlangt weiterhin das volle Ziel. In Szenarien und in der Liga gibt es kein vorzeitiges Ausrufen.',
+      ],
+    },
+  },
+  {
+    version: '1.27.0',
+    date: '2026-12-27',
+    notes: {
+      tr: [
+        'Kuşatma: şirketin zafer hedefinin üçte birine varınca en güçlü rakip banka kredisiyle hisselerini topluyor. Yirmi gün hazırlığın, sonra altmış gün dayanman var; yarıyı geçerse şirket onun.',
+        'Üç yolun var. Kalkan her gün gerektiği kadar hisse geri alıyor. Karşı saldırı rakibi önce sana alıyor; kuşatma sürerken hissesi %75 pahalı. Halka arzla yatırımcı getirirsen rakibin toplaması gereken hisse artıyor.',
+        'Kart her yolun bedelini ve bugünkü gidişle nasıl biteceğini yazıyor. Kalkanın parasını büyük yatırım, inşaat müdürü ve devralma önerisi de ayrı tutuyor.',
+        'Dayanırsan rakip kredisini zararla kapatıyor ve 45 gün savunmasız kalıyor: onu bildik fiyattan alabilirsin. Kuşatma şehir başına bir kez geliyor; senaryolarda ve Rahat zorlukta yok.',
+      ],
+      en: [
+        'Siege: when your company reaches a third of the victory target, the strongest rival buys up your shares with a bank loan. You have twenty days to prepare, then sixty days to hold out; if it passes half, the company is theirs.',
+        'You have three ways out. The shield buys back as many shares as needed each day. The counterattack takes the rival over first; during the siege its shares cost 75% more. A share issue brings in investors, so the rival has to collect more shares.',
+        'The card shows what each way costs and how it ends at your current pace. Major projects, the construction manager and takeover advice also leave the shield\'s money alone.',
+        'If you hold out, the rival closes its loan at a loss and is left without defenses for 45 days: you can buy it at the usual price. A siege comes once per city; there is none in scenarios or on Relaxed difficulty.',
+      ],
+      de: [
+        'Belagerung: Erreicht deine Firma ein Drittel des Siegziels, kauft der stärkste Rivale mit einem Bankkredit deine Aktien auf. Du hast zwanzig Tage zur Vorbereitung und musst dann sechzig Tage durchhalten; kommt er über die Hälfte, gehört die Firma ihm.',
+        'Du hast drei Wege. Der Schutzschild kauft jeden Tag so viele Aktien zurück wie nötig. Der Gegenangriff übernimmt den Rivalen zuerst; während der Belagerung kosten seine Aktien 75 % mehr. Eine Aktienausgabe holt Investoren dazu, der Rivale muss dann mehr Aktien sammeln.',
+        'Die Karte zeigt, was jeder Weg kostet und wie er beim heutigen Tempo endet. Auch Großprojekte, die Bauleitung und Übernahmevorschläge lassen das Geld für den Schutzschild unangetastet.',
+        'Hältst du durch, löst der Rivale seinen Kredit mit Verlust ab und steht 45 Tage ohne Verteidigung da: Du kannst ihn zum üblichen Preis kaufen. Eine Belagerung kommt einmal pro Stadt; in Szenarien und auf „Entspannt“ gibt es keine.',
+      ],
+    },
+  },
+  {
+    version: '1.26.0',
+    date: '2026-12-27',
+    notes: {
+      tr: [
+        'İnşaat müdürü: şirketin 30 binaya varınca rutin inşaatı bir müdüre bırakabilirsin. Her gün bir bölgeye bakıp en ucuz arsaya en çok kazandıran binayı kuruyor; ücreti yapı bedelinin %10\'u.',
+        'Kuralı sen koyuyorsun: kasada şirket değerinin ne kadarı kalsın, bir bina en geç kaç günde kendini ödesin. Kuralına bugün uyan en kazançlı bina hemen altında yazıyor.',
+        'Üretim, depo, Ar-Ge, sanayi ve liman sende kalıyor. Büyük yatırım yapabiliyorsan, süren bir devralma emrin ya da öndeki bir ihale teklifin varsa müdür onun parasını ayırıyor.',
+        'Her gün kendin bakarsan yine daha iyi sonuç alırsın; müdür, işi ara sıra yapan oyuncunun yerini tutuyor. Başka bir şehre geçtiğinde de kurmayı sürdürüyor. Senaryo sürerken müdür yok.',
+      ],
+      en: [
+        'Construction manager: once your company has 30 buildings, you can leave routine construction to a manager. Each day the manager looks at one district and puts the best-earning building on its cheapest plot; the fee is 10% of the construction cost.',
+        'You set the rule: what share of your net worth stays in the bank, and how many days a building may take to pay back. The panel shows the most profitable building that fits your rule today.',
+        'Production, depots, research, industrial areas and the port stay with you. If you can start a major project, or have a takeover order or a leading auction bid open, the manager sets that money aside.',
+        'Looking after it yourself every day still gives a better result; the manager fills in for a player who builds now and then, and keeps building when you move to another city. There is no manager while a scenario runs.',
+      ],
+      de: [
+        'Bauleitung: Ab 30 Gebäuden kannst du das Bauen einer Bauleitung überlassen. Sie sieht sich jeden Tag ein Viertel an und baut auf dem günstigsten Grundstück das ertragreichste Gebäude; das Honorar beträgt 10 % der Baukosten.',
+        'Die Regel legst du fest: welcher Anteil deines Nettovermögens in der Kasse bleibt und in wie vielen Tagen sich ein Gebäude amortisieren muss. Darunter steht das ertragreichste Gebäude, das heute zu deiner Regel passt.',
+        'Produktion, Lager, Forschung, Industrie und Hafen bleiben bei dir. Kannst du ein Großprojekt beginnen oder läuft ein Übernahmeauftrag oder ein führendes Gebot, legt die Bauleitung das Geld dafür zurück.',
+        'Wer sich jeden Tag selbst kümmert, erzielt weiterhin das bessere Ergebnis; die Bauleitung ersetzt, wer nur ab und zu baut. Sie baut auch weiter, wenn du in eine andere Stadt wechselst. Solange ein Szenario läuft, gibt es keine Bauleitung.',
+      ],
+    },
+  },
+  {
+    version: '1.25.0',
+    date: '2026-12-27',
+    notes: {
+      tr: [
+        'Büyük yatırım: şirketin büyüyünce üç büyük işten birini seçiyorsun, daha da büyüyünce bir tane daha. Üçüncüsünden o şehirde vazgeçiyorsun.',
+        'Genel Merkez Kulesi yönetim yükünü kaldırıyor. İnşaat Şirketi o şehirde her yeni binayı %20 ucuzlatıyor. Mağaza Yenileme mağazalarının %15 daha çok müşteriye bakmasını sağlıyor.',
+        'Hangisinin iyi olduğu nasıl oynadığına bağlı. Kart her işin bedelini, senin son 60 gündeki hızınla 200 günde ne getireceğini ve günlük kârını nasıl değiştireceğini yazıyor.',
+        'İş otuz günde bitiyor ve genel merkezinin çatısında görünüyor: önce iskele, sonra kule, vinç ya da tabela. Senaryo sürerken büyük iş yok; onun kuralları ve süresi kendi hedefine göre kurulu.',
+      ],
+      en: [
+        'Major projects: once your company has grown, you pick one of three, and a second one when it has grown further. You give up the third in that city.',
+        'The Headquarters Tower removes your overhead. The Construction Company makes every new building in that city 20% cheaper. The Store Renovation lets your stores serve 15% more customers.',
+        'Which one is best depends on how you play. The card shows the cost of each project, what it brings in over 200 days at your pace of the last 60, and how it changes your daily profit.',
+        'A project takes thirty days and shows on the roof of your headquarters: first scaffolding, then a tower, a crane or a sign. There are no major projects while a scenario runs; its rules and time limit are set for its own goal.',
+      ],
+      de: [
+        'Großprojekte: Ist dein Unternehmen gewachsen, wählst du eins von dreien, und ein zweites, wenn es weiter gewachsen ist. Auf das dritte verzichtest du in dieser Stadt.',
+        'Die Firmenzentrale beseitigt deine Gemeinkosten. Das Bauunternehmen macht jedes neue Gebäude in dieser Stadt 20 % billiger. Mit der Ladenmodernisierung bedienen deine Läden 15 % mehr Kunden.',
+        'Welches das beste ist, hängt davon ab, wie du spielst. Die Karte zeigt die Kosten, was das Projekt bei deinem Tempo der letzten 60 Tage in 200 Tagen einbringt und wie es deinen Tagesgewinn ändert.',
+        'Ein Projekt dauert dreißig Tage und ist auf dem Dach deiner Zentrale zu sehen: erst ein Gerüst, dann ein Turm, ein Kran oder ein Schild. Solange ein Szenario läuft, gibt es keine Großprojekte; seine Regeln und Fristen sind auf das eigene Ziel abgestimmt.',
+      ],
+    },
+  },
+  {
+    version: '1.24.0',
+    date: '2026-12-26',
+    notes: {
+      tr: [
+        'Devralma artık bir karar. Aldığın şirket kendi adı ve rengiyle çalışmaya devam ediyor, sen de seçiyorsun: kendi adıyla sürsün, şirketine katılsın ya da parça parça satılsın. Kart her yolun günlük kârını ve parasını yazıyor.',
+        'Kendi adıyla sürmesinin bedeli yok. Katmak bugün para istiyor, karşılığında o şehirdeki bütün mağazalarında mal kalıcı ucuzluyor; kart kaç günde çıkacağını yazıyor. Satılan şirketin parası aynı gün kasada, yönetim yükün de hafifliyor. Acelesi yok: kendi adıyla süren şirketi Borsa\'daki "Şirketlerin" bölümünden sonra da katabilir ya da satabilirsin.',
+        'Paran bir rakibi almaya yettiğinde Gündem adını ve bedelini yazıyor. Eskiden bu yolu ancak zafer eşiğini geçince söylüyordu.',
+        'Devraldığın rakibin yerine gelecek şirket, koltuğun boşaldığı günden sayılıyor. Erken boşalan ilk yer artık 200. günde doluyor; eskiden 245. günü bekliyordu.',
+      ],
+      en: [
+        'A takeover is now a decision. The company you buy keeps running under its own name and color, and you choose: let it run, merge it into yours, or sell it off piece by piece. The card shows the daily profit and the cash of each path.',
+        'Letting it keep its name costs nothing. Merging costs cash today and makes goods cheaper for good in all your stores in that city; the card tells you how many days it takes to pay back. A company you sell off pays you the same day and lowers your overhead. No rush: a company running under its own name can still be merged or sold later, from "Your companies" in the stock market.',
+        'When you can afford to take over a rival, the agenda shows the name and the price. It used to mention this only after you passed the victory threshold.',
+        'The company that replaces a rival you took over is now counted from the day the seat opens. The first seat emptied early now fills on day 200; it used to wait until day 245.',
+      ],
+      de: [
+        'Eine Übernahme ist jetzt eine Entscheidung. Das gekaufte Unternehmen läuft unter eigenem Namen und in eigener Farbe weiter, und du wählst: weiterführen, eingliedern oder in Teilen verkaufen. Die Karte zeigt für jeden Weg den Tagesgewinn und das Geld.',
+        'Unter eigenem Namen weiterführen kostet nichts. Eingliedern kostet heute Geld und macht Waren in allen deinen Läden dieser Stadt dauerhaft billiger; die Karte zeigt, nach wie vielen Tagen es sich amortisiert. Beim Verkauf in Teilen ist das Geld noch am selben Tag da, und deine Gemeinkosten sinken. Es eilt nicht: Ein weitergeführtes Unternehmen kannst du auch später noch in der Börse unter „Deine Unternehmen“ eingliedern oder verkaufen.',
+        'Sobald dein Geld für die Übernahme eines Rivalen reicht, nennt die Agenda Namen und Preis. Bisher tat sie das erst, wenn du die Siegschwelle überschritten hattest.',
+        'Das Unternehmen, das einen übernommenen Rivalen ersetzt, zählt jetzt ab dem Tag, an dem der Platz frei wird. Der erste früh frei gewordene Platz füllt sich an Tag 200, bisher erst an Tag 245.',
+      ],
+    },
+  },
+  {
     version: '1.23.0',
     date: '2026-12-22',
     notes: {

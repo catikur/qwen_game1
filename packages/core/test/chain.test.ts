@@ -49,6 +49,53 @@ describe('zincir kartı', () => {
     assert.ok(compared >= 3, `${compared} hamle karşılaştırıldı`);
   });
 
+  test('toplu alım indirimi kartta yalnız rafın pazardan aldığına: kendi üretiminin maliyeti aynı (Tur 132)', () => {
+    const engine = new GameEngine(createNewGame({ seed: 7, companyName: 'İndirim AŞ' }));
+    for (let day = 1; day <= 240; day++) {
+      if (day % 5 === 0) playerStrategy(engine);
+      engine.runDay();
+    }
+    const state = engine.getState();
+    const me = state.companies[state.playerCompanyId]!;
+    const near = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b));
+    const inputs = chainCards(state, me.id).map((card) => GOOD_BY_ID[card.goodId]!.inputGoodId).filter((id): id is string => !!id);
+    const cards = (ratio: number, discount: number) => {
+      for (const id of inputs) {
+        me.supplyRatio[id] = ratio;
+        me.unitCost[id] = ratio ? 1 : state.market.spot[id]!;
+      }
+      for (const good of Object.values(GOOD_BY_ID)) {
+        if (good.inputGoodId && inputs.includes(good.inputGoodId)) me.unitCost[good.id] = me.unitCost[good.inputGoodId]! + good.retailCost;
+      }
+      me.purchaseDiscount = discount;
+      return new Map(chainCards(state, me.id).map((card) => [card.goodId, card]));
+    };
+    const [bought, boughtCut, made, madeCut] = [cards(0, 0), cards(0, 0.1), cards(1, 0), cards(1, 0.1)];
+    assert.ok(bought.size > 1, 'test anlamlı');
+    for (const [id, card] of bought) {
+      const cut = boughtCut.get(id)!;
+      assert.ok(near(cut.unitCost, card.unitCost * 0.9), `${id}: hepsi pazardan, ${cut.unitCost} · ${card.unitCost}`);
+      assert.ok(near(1 - cut.margin, (1 - card.margin) * 0.9), id);
+      const shop = made.get(id)!.slots.find((slot) => slot.kind === 'distribution')!.unitCost;
+      assert.ok(near(madeCut.get(id)!.unitCost, made.get(id)!.unitCost - shop * 0.1), `${id}: kendi üretimi, ${madeCut.get(id)!.unitCost} · ${made.get(id)!.unitCost}`);
+    }
+    // Hamle: rafa giden ara malı kendin üretmek artık daha az kurtarıyor; fabrikaya giden hammadde aynı.
+    let shelf = 0;
+    let factory = 0;
+    for (const [id, card] of bought) {
+      const move = boughtCut.get(id)!.move;
+      if (!card.move || move?.defId !== card.move.defId) continue;
+      if (GOOD_BY_ID[id]!.inputGoodId === BUILDING_BY_ID[move.defId]!.outputGoodId) {
+        assert.ok(move.costDelta < card.move.costDelta, `${id}: ${move.costDelta} · ${card.move.costDelta}`);
+        shelf++;
+      } else {
+        assert.ok(near(move.costDelta, card.move.costDelta), `${id}: ${move.costDelta} · ${card.move.costDelta}`);
+        factory++;
+      }
+    }
+    assert.ok(shelf > 0 && factory > 0, `${shelf} raf, ${factory} fabrika hamlesi`);
+  });
+
   test('girdi krizinde hamle yerine sebep; taban fiyatta hamle geri geliyor', () => {
     const engine = new GameEngine(createNewGame({ seed: 3, companyName: 'Kriz AŞ' }));
     for (let day = 1; day <= 120; day++) {

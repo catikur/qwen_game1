@@ -104,7 +104,7 @@ import { capRemaining, dailyBuyCap, findOrder, orderEstimate } from '../src/syst
 import { cityTrend, foundCity, holdingNetWorth, raidStatus } from '../src/holding';
 import { createScenarioGame } from '../src/scenario';
 import { CAMPAIGN_MAX_STARS, campaignLegacyFor, campaignOrder } from '../src/campaign';
-import { ACHIEVEMENT_BY_ID, CAMPAIGN_LEGACY, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
+import { ACHIEVEMENT_BY_ID, CAMPAIGN_LEGACY, MANAGER_RULES, PATHS, PROJECT_TIMING, REAL_ESTATE, SCENARIO_BY_ID, TOURISM } from '@capital/content';
 
 /** Senaryolar VI (Tur 94): odanın en ucuz fiyatı ve rozetlerin eşiği. */
 const REAL_ESTATE_RENT_MIN = REAL_ESTATE.rent.min;
@@ -117,6 +117,7 @@ import type { GameState, RemotePayout } from '../src/types';
 import { closeSync, openSync } from 'node:fs';
 import {
   activeProfiles,
+  carelessStrategy,
   defendAgainstRaids,
   developerStrategy,
   expandOutletsVacantOnly,
@@ -131,11 +132,14 @@ import {
   pathStrategy,
   proxyPick,
   rivalryStrategy,
+  settleUnits,
   tradeStrategy,
   tradeTerminals,
 } from './proxy';
-import type { PathProxy, TradeOptions } from './proxy';
-import { median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, rivalsLeftAt, wonMedian } from './claims';
+import type { PathProxy, SettlePolicy, TradeOptions, WorksPolicy } from './proxy';
+import { FULL as LATE_FULL, SEEDS as LATE_SEEDS, SLOW_FROM, play as playLate } from './lateRun';
+import type { Plan as LatePlan } from './lateRun';
+import { commonWonMeans, median, mostlyWon, noneEarlier, pairedWonMeans, pairedWonRatios, rivalsLeftAt, wonMedian } from './claims';
 import { stanceOf, temperamentOf } from '../src/systems/relations';
 
 // Oyuncu vekili ve aktif rakip listesi tek kopya: `./proxy`.
@@ -302,7 +306,7 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   'Senaryolar IV: nakliye, enerji ve dönüşüm': 96,
   'Depo: önerinin dolaylı binası': 66,
   'Ar-Ge ve pazarlama: önerinin dolaylı binaları': 140,
-  'Yollar: zafere farklı yollar': 203,
+  'Yollar: zafere farklı yollar': 232,
   'Şehir türleri: liman, sanayi, başkent': 909,
   'Turizm: otel ve ziyaretçi': 298,
   'Sağlık: klinik ve hastane': 79,
@@ -315,7 +319,15 @@ const SECTION_SECONDS: Readonly<Record<string, number>> = {
   // Tur 108: tahmin (yerelde 63 sn; CI yereldekinin ~2,2 katı).
   'Senaryolar VIII: kampanyanın finali': 140,
   'Hattın kendi etkisi: formun tahmini': 18,
-  'Hava: mevsimin takvimi': 5,};
+  'Hava: mevsimin takvimi': 5,
+  // Tur 132: tahmin (yerelde 94 sn).
+  'Devralma: yaşat, kat ya da sat': 205,
+  // Tur 133: tahmin (yerelde 129 sn).
+  'Büyük yatırım: üç işten ikisi': 280,
+  // Tur 134: tahmin (yerelde ~90 sn).
+  'İnşaat müdürü: rutin inşaatın devri': 200,
+  'Kuşatma: son üçte birin kararı': 60,
+};
 const DEFAULT_SECTION_SECONDS = 60;
 const sectionSeconds = (name: string) => SECTION_SECONDS[name] ?? DEFAULT_SECTION_SECONDS;
 const shardLoad: number[] = SHARD ? new Array<number>(SHARD.n).fill(0) : [];
@@ -3565,13 +3577,19 @@ section('Hedefler, zafer ve zorluk', () => {
    * sıralı; oyun Dengeli ve Acımasız'da kaybedilebilir kalıyor, Rahat'ta
    * yavaş oyuncu affediliyor; uyarıyı okuyup savunan yavaş oyuncu
    * Dengeli'de hayatta kalıyor.
+   *
+   * Tur 136: bilgili oyuncu kuşatma kartında kalkanı açıyor; yavaş oyuncu
+   * karta bakmıyor (savunanı yalnız %20 uyarısına uyuyor). Rahat'ta kuşatma
+   * yok: vardı ve cevapsız bırakan 12 yavaş oyuncunun 12'sini deviriyordu.
    */
   type Outcome = { victoryDay: number | null; lostDay: number | null; ladder: ReturnType<typeof goalLadder> };
-  function play(seed: number, difficulty: 'easy' | 'normal' | 'hard', every: number, defend: boolean, days: number): Outcome {
+  function play(seed: number, difficulty: 'easy' | 'normal' | 'hard', style: 'informed' | 'slow' | 'slow, defends', days: number, siege = true): Outcome {
     const engine = new GameEngine(createNewGame({ seed, difficulty, companyName: 'Hedef AŞ' }));
+    engine.getState().flags.siege = siege;
     for (let day = 1; day <= days; day++) {
-      if (day % every === 0) playerStrategy(engine);
-      if (defend && day % 3 === 0) defendAgainstRaids(engine);
+      if (style === 'informed' && day % 5 === 0) playerStrategy(engine);
+      if (style !== 'informed' && day % 15 === 0) carelessStrategy(engine);
+      if (style === 'slow, defends' && day % 3 === 0) defendAgainstRaids(engine);
       engine.runDay();
       const state = engine.getState();
       if (state.gameOver) return { victoryDay: null, lostDay: day, ladder: goalLadder(state) };
@@ -3606,7 +3624,7 @@ section('Hedefler, zafer ve zorluk', () => {
     const seeds = difficulty === 'normal' ? [1, 42] : difficulty === 'hard' ? HARD_SEEDS : [1];
     victoryDays[difficulty] = [];
     for (const seed of seeds) {
-      const outcome = play(seed, difficulty, 5, false, 1300);
+      const outcome = play(seed, difficulty, 'informed', 1300);
       if (outcome.victoryDay !== null) victoryDays[difficulty]!.push(outcome.victoryDay);
       if (difficulty === 'normal' && seed === 1) {
         const first = outcome.ladder.find((g) => g.def.id === 'first_shop')?.completedDay ?? null;
@@ -3651,14 +3669,19 @@ section('Hedefler, zafer ve zorluk', () => {
    * 10/12 · 10/12). Kontrol artık kalibrasyon notundaki beş tohumu
    * koşuyor; iddia aynı: Dengeli kaybedilebilir, Acımasız daha sık ve daha
    * erken düşürüyor.
+   *
+   * Kuşatma (Tur 136) burada kapalı: ölçülen baskınların ayarı. Açıkken
+   * savunmasız yavaş oyuncuyu iki kademede de çoğu kez baskından önce
+   * kuşatma deviriyor, günü de baskının hızı değil zafer eşiği belirliyor
+   * (eşiğin üçte biri; Acımasız'ın eşiği daha yüksek).
    */
   const SLOW_SEEDS = [1, 7, 42, 101, 202];
   const falls = (difficulty: 'normal' | 'hard'): number[] =>
-    SLOW_SEEDS.map((seed) => play(seed, difficulty, 15, false, 900).lostDay).filter((day): day is number => day !== null);
+    SLOW_SEEDS.map((seed) => play(seed, difficulty, 'slow', 900, false).lostDay).filter((day): day is number => day !== null);
   const normalFalls = falls('normal');
   const hardFalls = falls('hard');
-  const slowEasy = play(7, 'easy', 15, false, 900);
-  const slowDefended = play(7, 'normal', 15, true, 900);
+  const slowEasy = play(7, 'easy', 'slow', 900);
+  const slowDefended = play(7, 'normal', 'slow, defends', 900);
   const list = (days: number[]): string => (days.length > 0 ? days.join(', ') : '—');
   // Tur 38: iddia "düşebilir"den (≥1/5) Tur 17'nin cümlesine döndü —
   // savunmasız yavaş oyuncu Dengeli'de çoğunlukla düşüyor (ölçüm 5/5).
@@ -4050,9 +4073,11 @@ section('Sermaye piyasası: halka arz ve kurucu kilidi', () => {
    * `bare`: savunmasız. `issue`: baskıncı %30'u geçince ihraç. `lock`
    * (Tur 28): aynı ihraç, ihraç kapanınca (kurucu tabanı) kilide yetecek
    * kadar piyasadan geri alım — günlük tavanla, nakdin yettiği kadar.
+   * Kuşatma kapalı (Tur 136): ihracın baskına karşı gücü ölçülüyor.
    */
   function defenseRun(seed: number, mode: 'bare' | 'issue' | 'lock') {
     const engine = new GameEngine(createNewGame({ seed, companyName: 'Kalkan AŞ' }));
+    engine.getState().flags.siege = false;
     let lost: number | null = null;
     let issued = 0;
     let boughtBack = 0;
@@ -4079,7 +4104,7 @@ section('Sermaye piyasası: halka arz ve kurucu kilidi', () => {
           }
         }
       }
-      if (day % 15 === 0) playerStrategy(engine);
+      if (day % 15 === 0) carelessStrategy(engine);
       const labor = getPlayer(engine.getState()).labor;
       if (labor?.demand) engine.dispatch({ type: 'RESPOND_UNION', response: 'compromise' });
       engine.runDay();
@@ -4352,10 +4377,14 @@ section('Devralma emri: günlük tavan ve savunma', () => {
    *   değer zaferi 503/716/634 → 519/793/636. gün
    * Sınanan iddialar: emir tavanı aşmıyor; savunma gerçek (en az bir emir
    * düşüyor) ama aşılmaz değil (her tohumda devralma var).
+   *
+   * Tur 136: kuşatma kapalı. Meridyen kuşatırken ve sonrasındaki pencerede
+   * bilerek savunmuyor; burada ölçülen savunan hedef.
    */
   type Outcome = { id: string; placed: number; minDays: number; end: number | null; defended: boolean };
   function orderRun(seed: number, days: number): Outcome[] {
     const engine = new GameEngine(createNewGame({ seed, companyName: 'Emir AŞ' }));
+    engine.getState().flags.siege = false;
     const outcomes: Outcome[] = [];
     let open: Outcome | null = null;
     let seen = 0;
@@ -4531,12 +4560,18 @@ section('Holding: ikinci şehir', () => {
    * öne geldi (584 ve 613. gün). "İkinci şehir kazanılabilir" iddiası artık
    * üç şehrin en az ikisinde ölçülüyor; "bedava değil" sınırı (400. gün) ve
    * holding mekaniği her tohumda.
+   *
+   * Tur 136: kurucu şehirde kuşatma kapalı, ikinci şehirde açık. Kuşatmaya
+   * dayanan şehirde en güçlü rakip kredisinin cezasıyla geride kalıyor ve üç
+   * tohumda da baskın yapacak büyüklüğe bir daha çıkmıyor; talimatların
+   * baskına etkisi (aşağıda) ancak kuşatma görmemiş şehirde ölçülüyor.
    */
   const results: { seed: number; second: number | null }[] = [];
   const directives: { seed: number; half: number; halfLost: number | null; all: DirectiveRun; allDefended: DirectiveRun; keep: DirectiveRun }[] = [];
   for (const seed of [1, 7, 42]) {
     const engine = new GameEngine(createNewGame({ seed, companyName: 'Holding AŞ' }));
     const state = () => engine.getState();
+    state().flags.siege = false;
     let awayPeak = 0;
     const play = (limit: number) => {
       for (let day = 0; day < limit; day++) {
@@ -4562,6 +4597,7 @@ section('Holding: ikinci şehir', () => {
     if (!opened.ok) continue;
 
     const city = state();
+    city.flags.siege = true;
     // Talimat ölçümü (Tur 32) aynı açılış anından, ayrı motorlarda.
     const snapshot = structuredClone(city);
     const away = city.holding!.dormant[0]!.state;
@@ -5291,6 +5327,9 @@ section('Zorluk değiştiricileri', () => {
    * yerine 991. günde düşünce ortalama 798 → 820 (pay 819). Ortancalar
    * yedi sarsıntıda: kuralsız 790, Fırtınalı yıllar 771–788, Aç gözlü
    * rakipler 717, Sıkı banka 631, dördü 541.
+   *
+   * Tur 136: yavaş vekilin şehrinde kuşatma kapalı. Kuralların baskına
+   * etkisi ölçülüyor; açıkken onu kuralsız koşuda da kuşatma deviriyor.
    */
   const SEEDS = [1, 7, 42, 202, 3, 4, 5, 6, 8, 9, 10, 11];
   const FOUR: ModifierId[] = ['storms', 'hungry_rivals', 'tight_credit', 'scarce_land'];
@@ -5298,9 +5337,11 @@ section('Zorluk değiştiricileri', () => {
   function play(seed: number, modifiers: ModifierId[], every: number): Run {
     const engine = new GameEngine(createNewGame({ seed, difficulty: 'normal', companyName: 'Kural AŞ', modifiers }));
     const state = engine.getState();
+    const slow = every !== 5;
+    if (slow) state.flags.siege = false;
     let crises = 0;
     for (let day = 1; day <= 1000; day++) {
-      if (day % every === 0) playerStrategy(engine);
+      if (day % every === 0) (slow ? carelessStrategy : playerStrategy)(engine);
       const calm = state.crisis === undefined;
       engine.runDay();
       if (calm && state.crisis) crises++;
@@ -6159,8 +6200,9 @@ interface PathRun extends ReturnType<typeof companyPath> {
   reachedDay: number | null;
 }
 const pathRuns = new Map<string, PathRun>();
-function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun {
-  const key = `${cityType ?? 'balanced'}:${path}:${seed}`;
+/** `settle` verilirse vekil devraldığı şirketleri de o kurala göre karara bağlıyor (Tur 132). */
+function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId, settle?: SettlePolicy): PathRun {
+  const key = `${cityType ?? 'balanced'}:${path}:${seed}:${settle ?? '-'}`;
   const cached = pathRuns.get(key);
   if (cached) return cached;
   const engine = new GameEngine(createNewGame({ seed, companyName: 'Yol AŞ', ...(cityType ? { cityType } : {}) }));
@@ -6170,6 +6212,7 @@ function pathRun(seed: number, path: PathProxy, cityType?: CityTypeId): PathRun 
   const occupancy: Partial<Record<SeasonId, { sum: number; days: number }>> = {};
   for (let day = 1; day <= 1400 && !state.victory && !state.gameOver; day++) {
     pathStrategy(engine, path);
+    if (settle) settleUnits(engine, settle);
     engine.runDay();
     if (reachedDay === null && getPlayer(state).netWorth - (state.importedCapital ?? 0) >= victoryNetWorth(state)) reachedDay = state.time.day;
     if (path === 'freight') terminalDays += freightTerminals(state).length;
@@ -6411,6 +6454,16 @@ section('Yollar: zafere farklı yollar', () => {
     "Hiçbir yol baskın değil: en hızlı yolun ortalama zafer günü en yavaşınkinin en az %80'i",
     means[0]!.day >= means[means.length - 1]!.day * 0.8,
     means.map((x) => `${x.path} ${Math.round(x.day)}`).join(' < '),
+  );
+  // Tur 132: devralma vekili hiçbir birimi karara bağlamıyor; kartın rakamına
+  // bakan daha hızlı. İlk sürümde (indirim en çok %12, ayrı yönetim) 0,79.
+  const settled = SEEDS.map((seed) => pathRun(seed, 'takeover', undefined, 'estimate'));
+  const settledDay = settled.reduce((sum, r) => sum + (r.day ?? 1400), 0) / SEEDS.length;
+  const slowest = means[means.length - 1]!;
+  expect(
+    "Devraldığı şirketleri kartın rakamıyla karara bağlayan devralmacı da baskın değil: en yavaş yolun en az %80'i",
+    settledDay >= slowest.day * 0.8,
+    `karara bağlayan ${Math.round(settledDay)} (${settled.map((r) => r.day ?? '—').join('/')}) · bırakan ${Math.round(mean('takeover'))} · ${slowest.path} ${Math.round(slowest.day)}`,
   );
   console.log(
     `  NOT: yan iş kolları kazanıyor ama şirketi taşımıyor: enerji ${of('energy').map((r) => pc(r.shares.energy)).join(', ')}, nakliye ücreti ${of('freight').map((r) => pc(r.shares.freight)).join(', ')} (DURUM Tur 61, açık kalan).`,
@@ -7980,6 +8033,183 @@ section('Hava: mevsimin takvimi', () => {
     'Hava simülasyona sızmıyor: her gün havası okunan 300 günlük koşu okunmayanla birebir aynı',
     quiet.json === watched.json,
     `${watched.storms} gün sahilde fırtına, şehirde fırtına`,
+  );
+});
+
+section('Devralma: yaşat, kat ya da sat', () => {
+  /*
+   * Tur 132. Menüye uyan aynı oyuncu (`pnpm late`) aynı şehirleri beş kez
+   * oynuyor: hiç devralmıyor; Gündem'in söylediği rakibi alıp hep yaşatıyor,
+   * katıyor, satıyor; ya da kartın rakamına bakıyor. İki söz: karar veren
+   * zaferi öne çekiyor ve üç yolun hiçbiri öbürlerini gereksiz kılmıyor.
+   * Yaşatmak bekleme seçeneği: bedelsiz, yalnız başına zaferi öne çekmiyor.
+   */
+  const run = (settle: SettlePolicy | null) => {
+    const plan: LatePlan = settle ? { id: 'advice', settle } : { id: 'build' };
+    return LATE_SEEDS.map((seed) => playLate(plan, seed));
+  };
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const none = run(null);
+  const ways = { yaşat: run('keep'), kat: run('merge'), sat: run('sell'), rakam: run('estimate') };
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? `${r.day}` : `✗${r.day}`)).join(' · ');
+  console.log(`  ${'devralma yok'.padEnd(13)} ${list(none)}`);
+  for (const [name, runs] of Object.entries(ways)) console.log(`  ${name.padEnd(13)} ${list(runs)}  (${runs.map((r) => r.acquisitions).join(' · ')} rakip)`);
+
+  const taken = Object.values(ways).flat();
+  expect(
+    "Gündem'in söylediği rakip gerçekten alınıyor: her koşuda en az bir devralma, şirket kaybedilmiyor",
+    taken.every((r) => r.acquisitions >= 1 && r.won),
+    `en az ${Math.min(...taken.map((r) => r.acquisitions))} rakip · ${taken.filter((r) => r.won).length}/${taken.length} zafer`,
+  );
+  // On iki şehirde ortalama %3,6, ortanca %3,5; altı sarsıntıda bu üç şehirde ×0,969–0,973.
+  const ratios = pairedWonRatios(days(ways.rakam), days(none));
+  expect(
+    'Alıp kartın rakamıyla karara bağlayan, hiç devralmayandan erken kazanıyor (ortanca, %2+)',
+    median(ratios) <= 0.98,
+    `×${median(ratios).toFixed(3)} · ${ratios.filter((r) => r < 1).length}/${ratios.length} koşuda erken`,
+  );
+  const { means } = commonWonMeans([ways.yaşat, ways.kat, ways.sat, ways.rakam].map(days));
+  const fixed = means.slice(0, 3);
+  expect(
+    'Üç yolun hiçbiri öbürlerini gereksiz kılmıyor: en hızlısı en yavaşından en çok %12 erken',
+    Math.min(...fixed) >= Math.max(...fixed) * 0.88,
+    `yaşat ${fixed[0]!.toFixed(0)} · kat ${fixed[1]!.toFixed(0)} · sat ${fixed[2]!.toFixed(0)}`,
+  );
+  expect(
+    'Karar vermek karar vermemekten iyi: kartın rakamına bakan, hep yaşatandan erken kazanıyor',
+    means[3]! < fixed[0]!,
+    `rakam ${means[3]!.toFixed(0)} · yaşat ${fixed[0]!.toFixed(0)}`,
+  );
+  expect(
+    'Kartın rakamına bakan, en iyi ezberden geride kalmıyor (%4 pay)',
+    means[3]! <= Math.min(...fixed) * 1.04,
+    `rakam ${means[3]!.toFixed(0)} · en iyi ezber ${Math.min(...fixed).toFixed(0)}`,
+  );
+});
+
+section('Büyük yatırım: üç işten ikisi', () => {
+  /*
+   * Tur 133. İki söz: kartın rakamına bakan, büyük iş yapmayandan her oyun
+   * tarzında erken kazanıyor; en iyi ilk iş tarza göre değişiyor (çok kuranda
+   * kule, kurmayı bırakanda mağaza yenileme).
+   */
+  const styles: Record<string, LatePlan> = {
+    'beş günde bir bina': { id: 'build' },
+    'her bölgede bina': { id: 'many' },
+    '200. günden sonra ayda bir': { id: 'slow', from: SLOW_FROM },
+  };
+  // Sınır ölçülenin üstünde (dört sarsıntıda ×0,92–0,94; kurmayı yavaşlatanda ×0,96–0,985).
+  const limits: Record<string, number> = { 'beş günde bir bina': 0.975, 'her bölgede bina': 0.975, '200. günden sonra ayda bir': 0.998 };
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const run = (style: string, works?: WorksPolicy) => LATE_SEEDS.map((seed) => playLate({ ...styles[style]!, works }, seed));
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day}${r.works.map((work) => ` ${work.id}@${work.day}`).join('')}`).join(' · ');
+  const none = Object.fromEntries(Object.keys(styles).map((style) => [style, run(style)]));
+  for (const style of Object.keys(styles)) {
+    const card = run(style, 'forecast');
+    const ratio = mean(pairedWonRatios(days(card), days(none[style]!)));
+    console.log(`  ${style.padEnd(27)} ${list(none[style]!)}\n  ${'kartla'.padStart(27)} ${list(card)}`);
+    expect(
+      `Kartın rakamına bakan, büyük iş yapmayandan erken kazanıyor: ${style}`,
+      card.every((r) => r.won && r.works.length === 2) && ratio <= limits[style]!,
+      `×${ratio.toFixed(3)} (sınır ×${limits[style]!})`,
+    );
+  }
+  const first = (style: string) => {
+    const [tower, stores] = (['tower', 'stores'] as const).map((id) => mean(pairedWonRatios(days(run(style, [id])), days(none[style]!))));
+    return { tower: tower!, stores: stores!, detail: `kule ×${tower!.toFixed(3)} · mağaza yenileme ×${stores!.toFixed(3)}` };
+  };
+  const busy = first('her bölgede bina');
+  expect('Çok kuran oyuncuda ilk iş kule: mağaza yenilemeden erken', busy.tower < busy.stores, busy.detail);
+  const calm = first('200. günden sonra ayda bir');
+  expect('Kurmayı bırakan oyuncuda ilk iş mağaza yenileme: kuleden erken', calm.stores < calm.tower, calm.detail);
+});
+
+section('İnşaat müdürü: rutin inşaatın devri', () => {
+  /*
+   * Tur 134. Dört söz: inşaatı müdüre bırakan, ayda bir bina kurandan da beş
+   * günde bir kendisi kurandan da erken kazanıyor; her gün bütün bölgelere
+   * bakan oyuncu devredince geç kalıyor (devretmek bedava değil); kasada ne
+   * kadar para kalacağı gerçek bir karar.
+   *
+   * Hepsi büyük yatırımı da kartla yapıyor (Tur 133): müdür onun parasını
+   * ayırıyor, hiç yapmayan oyuncuda bu para boşa bekliyor ve fark yarıdan
+   * aza iniyor (sekiz şehirde 60 gün yerine 27). Sınırlar ölçülenin üstünde.
+   *
+   * Kuşatma (Tur 136) burada kapalı: dayanan oyuncu savunmasız kalan rakibi
+   * alıyor ve bu en çok kasası boşta duran yavaş oyuncuya yarıyor (on iki
+   * şehirde 84 gün, müdürlüde 18). Onunla müdürün farkı ×0,80'den ×0,90'a
+   * iniyor; bölüm inşaatın devrini ölçüyor, rakibi almayı değil.
+   */
+  const run = (plan: LatePlan) => LATE_SEEDS.map((seed) => playLate({ ...plan, works: 'forecast', siege: 'off' }, seed));
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day} (${r.builds.length} bina)`).join(' · ');
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const manager = MANAGER_RULES.start;
+  const cautious = MANAGER_RULES.keeps.at(-1)!;
+  const runs = {
+    hand: run({ id: 'build' }),
+    managed: run({ id: 'build', manager }),
+    saver: run({ id: 'build', manager: { ...manager, keep: cautious } }),
+    monthly: run({ id: 'slow', from: SLOW_FROM }),
+    daily: run({ id: 'daily' }),
+    handed: run({ id: 'daily', manager }),
+  };
+  const names = { hand: 'beş günde bir elle', managed: 'müdür', saver: `müdür, kasada %${cautious * 100}`, monthly: 'ayda bir elle', daily: 'her gün elle', handed: 'her gün elle, sonra müdür' };
+  for (const key of Object.keys(runs) as (keyof typeof runs)[]) console.log(`  ${names[key].padEnd(26)} ${list(runs[key])}`);
+  const ratio = (a: keyof typeof runs, b: keyof typeof runs) => mean(pairedWonRatios(days(runs[a]), days(runs[b])));
+  const [idle, hand, saved, handed] = [ratio('managed', 'monthly'), ratio('managed', 'hand'), ratio('saver', 'managed'), ratio('handed', 'daily')];
+  expect('İnşaatı müdüre bırakan, ayda bir bina kurandan erken kazanıyor (%10+)', runs.managed.every((r) => r.won) && idle <= 0.9, `×${idle.toFixed(3)} (sınır ×0.90)`);
+  expect('Müdür tutan, beş günde bir kendisi kurandan erken kazanıyor (%3+)', hand <= 0.97, `×${hand.toFixed(3)} (sınır ×0.97)`);
+  expect('Her gün kendisi bakan devredince geç kalıyor: devretmek bedava değil', handed > 1, `×${handed.toFixed(3)}`);
+  expect('Kasada kalan para gerçek bir karar: net değerin yarısını tutan, onda birini tutandan %5+ geç', saved >= 1.05, `×${saved.toFixed(3)} (sınır ×1.05)`);
+});
+
+section('Kuşatma: son üçte birin kararı', () => {
+  /*
+   * Tur 136. Dört söz: kuşatma her şehirde son yarıda geliyor ve cevapsız
+   * bırakan şirketi kaybediyor; kalkan kaybettirmiyor ve dayanan
+   * kuşatılmayandan geç kalmıyor; kartın hesabına bakan (saldırı sığıyorsa
+   * saldırıyor) kalkandan erken kazanıyor; kartın dediği kayıp günü tutuyor.
+   *
+   * Tur 137: zaferi erken ilan etme hakkı yalnız kuşatmayı atlatana geliyor,
+   * hakkı kazanan artık kaybetmiyor ve beklediği günler sayılı: bu koşular
+   * ilan etmeyip tam hedefe oynuyor.
+   */
+  const run = (siege: LatePlan['siege']) => LATE_SEEDS.map((seed) => playLate({ ...LATE_FULL, siege }, seed));
+  const days = (runs: ReturnType<typeof run>) => runs.map((r) => (r.won ? r.day : null));
+  const list = (runs: ReturnType<typeof run>) => runs.map((r) => `${r.won ? '' : '✗'}${r.day}${r.siege ? ` (${r.siege.day}: ${r.siege.how ?? '-'})` : ''}`).join(' · ');
+  const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const runs = { off: run('off'), none: run('none'), shield: run('shield'), card: run('card') };
+  const names = { off: 'kuşatma yok', none: 'cevap yok', shield: 'kalkan', card: 'kartın hesabı' };
+  for (const key of Object.keys(runs) as (keyof typeof runs)[]) console.log(`  ${names[key].padEnd(14)} ${list(runs[key])}`);
+  expect(
+    'Kuşatma her şehirde son yarıda geliyor; cevapsız bırakan şirketi kaybediyor',
+    runs.none.every((r, i) => r.siege?.how === 'lost' && r.siege.day >= runs.off[i]!.day / 2),
+    list(runs.none),
+  );
+  expect(
+    'Kartın dediği kayıp günü tutuyor (±2 gün)',
+    runs.none.every((r) => r.siege?.told != null && Math.abs(r.siege.day + r.siege.told - r.day) <= 2),
+    runs.none.map((r) => `${(r.siege?.day ?? 0) + (r.siege?.told ?? 0)}/${r.day}`).join(' · '),
+  );
+  const [shield, card] = [mean(pairedWonRatios(days(runs.shield), days(runs.off))), mean(pairedWonRatios(days(runs.card), days(runs.shield)))];
+  expect(
+    'Kalkanı açan kaybetmiyor ve kuşatılmayandan geç kazanmıyor',
+    runs.shield.every((r) => r.won && r.siege?.how === 'held') && shield <= 1,
+    `×${shield.toFixed(3)}`,
+  );
+  expect('Kartın hesabına bakan kaybetmiyor ve kalkandan geç kazanmıyor', runs.card.every((r) => r.won) && card <= 1, `×${card.toFixed(3)}`);
+  const held = [...runs.shield, ...runs.card];
+  expect(
+    'Erken zafer hakkı kuşatmayı atlatana geliyor, atlatamayana gelmiyor',
+    runs.none.every((r) => r.claimDay === null) && held.every((r) => r.claimDay !== null && r.siege?.over != null && r.claimDay >= r.siege.over),
+    held.map((r) => `${r.siege?.over}→${r.claimDay}`).join(' · '),
+  );
+  expect(
+    'Hakkı kazanan sonra kaybetmiyor; ilan en az 20 gün kazandırıyor',
+    held.every((r) => r.won && r.claimDay !== null && r.day - r.claimDay >= 20),
+    held.map((r) => `${r.day - (r.claimDay ?? r.day)} gün`).join(' · '),
   );
 });
 

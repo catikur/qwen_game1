@@ -15,6 +15,7 @@ database_id = "a4ad67c2-a232-4ba2-9f7c-08d5ab3185ad"
 [vars]
 LITE2_LEAGUE = "2027-01-04"
 
-# Pazartesi 00:05 UTC: geçen haftanın bölüm değişimi.
+# Pazartesi 00:05 UTC: geçen haftanın bölüm değişimi. Gün adıyla yazılıyor:
+# Cloudflare'de 1 = pazar, pazartesi değil (test/liveCheck.test.ts).
 [triggers]
-crons = ["5 0 * * 1"]
+crons = ["5 0 * * MON"]

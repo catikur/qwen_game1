@@ -161,7 +161,9 @@ Tur 8 de "haritayı büyüt" reçetesinin yanlış olduğunu böyle gördü.
 **Tarayıcı testi** (Playwright gerekir):
 
 ```bash
-pnpm build && node tools/playtest.mjs
+pnpm build && node tools/playtest.mjs                # baştan sona
+node tools/playtest.mjs --shard=1/4                  # dörtte biri; parçalar yan yana koşabiliyor
+node tools/playtest.mjs "Şehir kartı"                # adında bu geçen bölümler
 ```
 
 Doğruladıkları: WebGL sahnesi açılır, zaman akar, duraklatma ve hız

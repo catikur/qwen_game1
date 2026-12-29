@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { QUEST_BY_ID, QUEST_TIMING, getDifficulty, formatPercent } from '@capital/content';
 import {
   companyRanking,
+  createdValue,
   formatDate,
   formatMoney,
   getPlayer,
@@ -29,6 +30,8 @@ import { ModifierLine } from './ModifierLine';
 import { PathSummary } from './PathSummary';
 import { VICTORY_DELAY_MS, useMomentDelay } from './MomentLayers';
 import { CityCardButton } from './CityCard';
+import { ClaimCard } from './ClaimCard';
+import { victoryTitle } from './victoryTitle';
 import './i18n/playTr';
 
 /** Görevin "şu an / hedef" satırı, görevin kendi biriminde. */
@@ -202,6 +205,7 @@ export function GoalsPanel(): ReactElement {
         {/* Şehir kartı (Tur 64): koşunun o anki özeti, oyun sürerken de. */}
         <CityCardButton className="ghost career-open" />
       </div>
+      <ClaimCard place="top" />
       <ScenarioGoalSection />
       <QuestBoardView />
       <h3 className="goals-ladder-title">{t('hud.quests.ladder')}</h3>
@@ -247,6 +251,7 @@ export function GoalsPanel(): ReactElement {
                     {isNext ? ` — ${goal.def.hint}` : ''}
                   </p>
                   {chase && goal.def.kind === 'victory' && <ChaseHint chase={chase} />}
+                  {goal.def.kind === 'victory' && <ClaimCard place="goal" />}
                 </>
               )}
             </li>
@@ -286,11 +291,12 @@ export function VictoryScreen({ onNewGame }: { onNewGame: () => void }): ReactEl
   const runnerUp = ranking.find((row) => !row.company.isPlayer);
   const difficulty = getDifficulty(state.difficulty);
   const buildings = Object.values(state.buildings).filter((b) => b.companyId === player.id).length;
+  const left = victoryNetWorth(state) - createdValue(state);
 
   return (
     <div className="gameover victory" role="alertdialog" aria-label={t('hud.victory.label')}>
       <div className="gameover-card">
-        <h2>{victory.kind === 'monopoly' ? t('hud.victory.titleMonopoly') : t('hud.victory.titleNetWorth')}</h2>
+        <h2>{victoryTitle(victory.kind)}</h2>
         <p>
           {t('hud.victory.summary', {
             day: victory.day,
@@ -308,6 +314,9 @@ export function VictoryScreen({ onNewGame }: { onNewGame: () => void }): ReactEl
         </p>
         <ModifierLine modifiers={state.modifiers} scenario={state.scenario !== undefined} def={scenarioDefOf(state)} />
         <PathSummary state={state} victory={victory} />
+        {victory.kind === 'declared' && left > 0 && (
+          <p>{t('hud.victory.noteDeclared', { left: formatMoney(left) })}</p>
+        )}
         <p className="muted">{t('hud.victory.note')}</p>
         <CareerRunLine state={state} />
         <div className="gameover-actions">

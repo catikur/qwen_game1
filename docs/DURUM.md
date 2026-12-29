@@ -4,7 +4,7 @@
 > `pnpm bench` çıktısından; iddialar `pnpm balance` ve `pnpm playtest`
 > tarafından her koşuda doğrulanıyor.
 >
-> Son güncelleme: şema **v11**, 130 tur (Tur 33 denendi ve geri alındı; Tur 34 eski görünüme canlılık ekledi; Tur 35 arayüzü Lite'ın "Cam & Bulut" diline taşıdı; Tur 36 şehre ayrıntı kattı; Tur 37a geç oyuna yönetim yükü, servet vergisi ve kriz dönemleri getirdi; Tur 37b karar kartlarını ve rakip hikâyelerini ekledi; Tur 37c fırsat balonlarını ve aylık görev panosunu getirdi; Tur 37d canlı pazarı, şehir projesi ihalesini ve rakip konsorsiyumunu getirdi; Tur 38 değerlendirme turuydu: geç oyun hızı, gündem ve haber akışı, zorluk eğrisi; Tur 39a senaryo modunu getirdi: Kurtarma ve Krizin ortasında; Tur 39b Konsorsiyuma karşı, Zincir ustası ve Şehrin sponsoru senaryolarını ekledi; Tur 39c Büyük şehir fethi ve Holding: iki şehir ile listeyi yediye tamamladı; Tur 40 cila ve performans; Tur 41 başarımlar ve kariyer; Tur 42 açılışta gölgelendirici derlemesi; Tur 43 oyun içi akıcılık; Tur 44 değerlendirme turuydu: Türkçe sayı biçimi, yardımın kapsamı, haber akışı; Tur 45 dört ek kural getirdi: Fırtınalı yıllar, Aç gözlü rakipler, Sıkı banka, Kıt arsa; Tur 46 açılış paketini böldü: kurulum ekranı telefonda yarı sürede; Tur 47 tek Ayarlar paneli ve erişilebilirlik getirdi: metin boyutu, renk körlüğüne uygun palet, hareket, ses düzeyleri, pencerelerde klavye; Tur 48 oyunu kurulabilir ve çevrimdışı açılır yaptı, yayından sonra "yeni sürüm hazır" diyor; Tur 49 müziği getirdi: gündüz, gece ve kriz, şehirle birlikte dönüyor; Tur 50 Faz 1'i değerlendirdi ve tanıtım paketini hazırladı; Tur 51 Faz 2'yi açtı: Lite'ın lig sunucusu ana oyunun Tohum Ligi koşularını da alıyor, tablo herkese açık; Tur 52'de sunucu her koşuyu gönderimde yeniden oynatıyor, tabloya yalnız doğrulanmış skor giriyor; Tur 53 ligin her haftasına bir ek kural ve 90 günlük günün koşusunu getirdi; Tur 54 liderlerin eğrisini senin koşunun üstüne koydu ve liderin o günlerde ne yaptığını koşu kodundan anlatıyor; Tur 55 davet kodlu arkadaş liglerini getirdi ve Faz 2'yi kapattı; Tur 56 Faz 3'ü açtı: nakliye terminali rakip mağazalarına taşıma sözleşmesiyle taşıyor; Tur 57 enerjiyi getirdi: şebeke fiyatı, santraller, enerji krizi; Tur 58 gayrimenkul geliştiricisini getirdi: konut ve ofis projeleri, kira ve doluluk, kentsel dönüşüm hakkı ve başvurusu; Tur 59 rakiplere hafıza verdi: CEO'nun mizacı, husumet ve ittifak, fiyat savaşı ve lobiyle tepki, uzlaşma; Tur 60 Faz 3'ün sektörleriyle üç senaryo ekledi: Herkesin nakliyecisi, Karanlık kış, Kentsel dönüşüm, her biri bir ek kuralla; Tur 61 Faz 3'ü değerlendirdi ve kapattı: zafere üç gerçek yol var, şirketin yolu kârın kaynağından okunuyor; Tur 62 Faz 4'ü açtı: mevsim ve hava şehirde görünüyor, ağaçlar mevsimin renginde, yağmur ve kar yağıyor; Tur 63 önemli anları getirdi: inşaatın tozu, devralmanın renk dalgası, çatılardan yükselen kâr, zafer gecesinin havai fişekleri; Tur 64 şehir kartını getirdi: koşunun özeti ve şehrin kuşbakışı tek bir görselde, indirilip paylaşılıyor; Tur 65 Faz 4'ü değerlendirdi ve kapattı: telefonda günün JS'i kısaldı, tuvalin yeri her karede okunmuyor; Tur 66 Faz 5'i açtı: masaüstü sürümü, kayıtlar ve ayarlar dosyada, Steam'e hazırlık; Tur 67 içerik paketlerini getirdi: senaryo ve kurallar dosyadan, senaryolar kodla ve bağlantıyla paylaşılıyor; Tur 68 senaryo editörünü getirdi: paket tarayıcıda alan alan kuruluyor, sınırlar formda, taslak kaydetmeden deneniyor; Tur 69 üçüncü dili getirdi: oyunun her metni Almancada, sayı ve para dil başına biçimde; Tur 70 Steam'i getirdi ve Faz 5'i kapattı: 29 rozet Steam başarımı, tek pencere, üç işletim sisteminin Steam deposu, üç dilde mağaza sayfası; Tur 71 Faz 6'yı açtı: masaüstü bir uygulama gibi davranıyor, dar pencerede paneller üst üste binmiyor, Steam Deck'te metin büyük, lig sunucusunun eski simülasyonu canlı denetimde görünüyor; Tur 72 oyunu kumandayla ve yalnız klavyeyle oynanır yaptı: haritada nişangâh, düğme ipuçları, Deck'in ekran klavyesi; Tur 73 Steam Workshop'u ve skor tablolarını getirdi: paketler Workshop'tan rafa, Tohum Ligi'nin puanı Steam'e; Tur 74 sürüm 1.0'ı getirdi: Yenilikler, oyunun içinden hata bildirme, yayın listesi; Tur 75 Faz 6'yı değerlendirdi ve kapattı: hata raporu oyunda açılıyor, kaydın neden açılmadığı oyuncunun dilinde, yeni sürümün otomatik kaydı ezilmiyor; Tur 76 Faz 7'yi açtı: şehrin türü — liman kenti, sanayi kenti ve başkent, her birinin bölgeleri, hammadde fiyatları, rakipleri ve kuralı; sürüm 1.1.0; Tur 77 şehirler arası hattı getirdi: nakliye terminali iki şehri bir malla bağlıyor, bir şehrin fazlası öbürünün havuzuna giriyor, yoldaki mal bilançoda; sürüm 1.2.0; Tur 78 ticaretin fiyatını getirdi: hat malı çıkışın pazarından da alıyor, şehirlerin fiyatları yan yana, fark alımla ve satışla daralıyor, rakipler kârlı yolu kopyalıyor; sürüm 1.3.0; Tur 79 ticaretle zaferi getirdi: hatların kârıyla kazanılan iki senaryo, Kahve yolu ve Başkentin tedarikçisi, zarar eden hat gündemde; sürüm 1.4.0; Tur 80 Faz 7'yi değerlendirdi ve kapattı: hat formu hattın kendi etkisini 30 gün önceden tahmin ediyor, yardımda şehirler arası hattın adımı, kumandada sayı kutusu, açılışın ana parçası 69,7'den 52,7 KB'a; sürüm 1.5.0; Tur 81 Faz 8'i açtı: Lite'ın bugünü — sunucuyla sözleşmesi bozulmamış, adsız hesap da siliniyor, eksikler sunucunun sözleşmesi ve oyuncunun gözü diye iki listede; Tur 82 sunucunun sözleşmesini kapattı: Lite modelinin izi sunucuda ve isteklerde, uyuşmazlıkta açık hata; App Attest anahtarı cihaz başına, kayıt ucunda saatlik sınır, adsız hesap 180 gün, uygulamaya erişemeyen için silme sayfası; Tur 83 Lite'a erişilebilirliği getirdi: yazı boyu, renk körlüğüne uygun palet, hareketi azalt, ses düzeyi; Tur 84 Lite'a Almancayı getirdi: iOS, web ve Android, mağaza metinleri ve site sayfaları üç dilde, sığmayan metin küçülüyor; Tur 85 Faz 8'i değerlendirdi ve kapattı: iki mağazada aynı gizlilik yanıtları, üç dilde başlıklı mağaza görselleri ve sürüm notu, Lite 0.7.0; Tur 86 Faz 9'u açtı: yayının ve canlı işletimin önü ölçüldü, canlı sunucu her gün salt okunur denetleniyor; Tur 87 sunucunun gözünü getirdi: beklenmedik hatalar kişisel verisiz bir sayaçta, haftalık geçiş sağlık ucunda, günlük denetim ikisinde de kırmızı, işletmecinin hazır sorguları ve uygunsuz adın yordamı; Tur 88 oyuncunun sesini getirdi: Lite'ta Sorun bildir, e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor, ilk oyuncular için TestFlight ve Play kapalı test yönergesi; Tur 89 gönderimi tek düğmeye indirdi: Actions → Lite gönderim, iOS TestFlight'a, Android Play'in iç testine, yapı numarası kendiliğinden; Tur 90 Faz 9'u değerlendirdi ve kapattı: yayın listesi Lite'ı da anlatıyor, depo tarafı hazır, kalan adımlar kullanıcının mağaza hesaplarında; Tur 91 Faz 10'u açtı: içeriğin haritası — kârın %91'i perakendeden, mağazaların %43'ü kafe ve restoran, geç oyunda kurulanların %83–100'ü önceden kurulmuş türlerden, yeni sektör turizm ve konaklama; Tur 92 oteli getirdi: Butik ve Büyük Otel, doluluk mevsime, havaya, şehrin türüne ve çekiciliğine bağlı, oda fiyatı, kârın yeni kaynağı turizm; Tur 93 turistin şehrini getirdi: misafir bölgede harcıyor, turizmin takvimi (festival, fuar, kayıp sezon), rakip oteli, meclisin konaklama önergesi; Tur 94 senaryo paketi III'ü getirdi: Liman kentinde yaz ve Başkentte fuar, geceleme hedefi, Otelci ve Kapalı gişe rozetleri; sürüm 1.8.0; Tur 95 Faz 10'u değerlendirdi ve kapattı: turizm gerçek bir yol ama ekonominin toplamında %1, yapı menüsünün önerisi artık imara bakıyor; sürüm 1.8.1; Tur 96 Faz 11'i açtı: hiç kurulmayan on binanın teşhisi — depo, araştırma ve pazarlama kârlı ama önerilmiyor ya da zararlı görünüyor, dokuma ve deri kolunun rafı dar, residence yeniliyor; Tur 97 yapı menüsüne depoyu getirdi: önerisine uyan oyuncu ortalamada %10 erken kazanıyor; sürüm 1.9.0; Tur 98a denge testinin şansa yaslanan denetimlerini ölçülen iddiaya çevirdi ve sarsıntı ayarını (`--jitter`) getirdi; açık bulgu: liman kentinde enerji yolu, Kentsel dönüşümde proje sayısı; Tur 98a ek `main`'in Tur 92'den beri kırmızı olan tam tarayıcı koşusunu onardı; Tur 98b deri zincirini kâra geçirdi: deri 27, ayakkabının rafı 5,5, tabakhane 18 koşunun 9'unda kuruluyor; dokuma, nişasta ve çiftliklerin nedeni ölçüldü; sürüm 1.10.0, lig izi değişti; Tur 99 Ar-Ge ve pazarlamayı dolu mağazada kârlı yaptı: geri çevrilen müşteri primi fiyata taşıyor, yapı menüsü ikisini öneriyor, tahminin yönü 48 ölçümün 44'ünde tutuyor; sürüm 1.11.0, lig izi değişti; Tur 100 rezidansa zengin bölgede lüks kira getirdi ve Faz 11'i kapattı: rezidans 18 koşunun 17'sinde kuruluyor, Lüks Konut'ta geri ödeme 171 → 126 gün, hiç kurulmayan bina yol vekillerinde 10 → 8; şehir türlerinin kıyası ortancayla, sanayi kentinin zafer eşiği 1,06 katı; sürüm 1.12.0, lig izi değişti; Tur 101 Faz 12'yi açtı: sağlık kendi kategorisi, klinik muayene, Hastane tedavi ve iki bölge öteden hasta, sağlık zafer yolu (kârın %10'u), hastane yalnız oyuncunun, raf yalnız taşıyabildiği ürünün boşluğunu görüyor; sekiz senaryo yeni ekonomiye ayarlandı; sürüm 1.13.0, kayıt şeması v11, lig izi değişti; Tur 102 salgını getirdi: sağlık talebi ×1,5, yeme-içme ve perakendenin kaybı bakım görmeyen hasta payıyla derinleşiyor, meclis salgında sağlığa vergi ya da teşvik getiriyor; krizlerin dörtte biri salgın, öbürlerinin takvimi değişmedi; sürüm 1.14.0, lig izi değişti; Tur 103 senaryo paketi IV'ü getirdi: Salgın kapıda ve Mahalle klinikleri, hasta hedefi, Şifa yurdu ve Salgında ayakta rozetleri; sürüm 1.15.0; Tur 104 Faz 12'yi değerlendirip kapattı: yapı menüsünün tahmini açılıştan sonraki fiyatı ve yeni şubenin kendi şubelerine etkisini gösteriyor, rakipler de bu tahminle kuruyor; sürüm 1.16.0, lig izi değişti; Tur 105 Faz 13'ü açtı: kampanya — on altı senaryo beş bölümde, bölüm öncekinin yıldızlarıyla açılıyor, ilerleme senaryo kaydından; sürüm 1.17.0; Tur 106 kampanyaya hikâyeyi getirdi: bölümün girişi, her senaryonun açılışı ve kapanışı, önceki senaryonun sonucuna göre köprü cümlesi, üç dilde; sürüm 1.18.0; Tur 107 taşınan mirası getirdi: kampanyada önceki senaryonun yıldızı başına açılış kasasının %5'i, bedeli en değerli rakibin husumeti, isteğe bağlı; sürüm 1.19.0; Tur 108 kampanyayı bitirdi: final senaryosu Üç şehrin holdingi (başkent, liman ve sanayi kentinde zafer), kampanyanın üç rozeti ve Steam başarımı, şehir kartında kampanya; sürüm 1.20.0; Tur 109 Faz 13'ü değerlendirip kapattı: tavsiyeye uyan oyuncu kampanyanın her bölümünü açıp sonuna varıyor (28/51 yıldız), miras dokuz senaryoda iyileştiriyor dördünde kötüleştiriyor, kampanyanın bitişi tarayıcıda sınanıyor; sürüm aynı; Tur 110 Faz 14'ü açtı: üç kanalın bugünü ölçüldü, Steam'in mağaza metni ve tanıtım paketi bugünkü oyuna yetişti ve sayıları bir testle oyuna bağlandı, 1.0.0'dan beri koşmayan masaüstü paketlemesinin Steam depolarındaki kırık (Rust 1.100'ün klasör düzeni) düzeltildi ve her PR'da sınanıyor; canlı lig sunucusu Tur 101'in izinde, web'deki ana oyunun lig koşuları 18 Aralık'tan beri bekliyor; oyun ve sürüm aynı; Tur 111 web'in vitrinini getirdi: oyunun tanıtım sayfası üç dilde (`/tanitim/`, `/tanitim/en/`, `/tanitim/de/`), kareler, oyna düğmesi sayfanın dilinde, Steam ve mağazalar açılınca bağlantı, üç dilde paylaşım önizlemesi; sayıları ve adları bir testle oyuna bağlı, oyunun önbelleğine girmiyor; oyun ve sürüm aynı; Tur 112 Steam'e hazırladı: tanıtım şehrinde oyuncunun otelleri ve hastaneleri, zaferden sonra liman kentinde holding; ekran kareleri (üç yenisi otel, hastane ve holding), Steam görselleri ve vitrin bu şehirle; tanıtım videosunun klipleri ve taslağı gerçek oyundan kare kare; SteamPipe yüklemesi CI'da tek düğme, kimlikler ve yükleme hesabı gelince; oyun ve sürüm aynı; Tur 113 Lite'ın ilk oyuncularını hazırladı: test oyuncusuna "ne denensin" notu üç dilde, Play'in kendi tam açıklaması (Game Center ve iPhone satırları olmadan), açıklamanın iddiaları Lite modeline testle bağlı, Android'in Sorun bildir iletisi yapı numarasıyla, oyuncu bildiriminin depoya kişisel bilgisiz yolu; Lite 0.7.0, model aynı; Tur 114 Faz 14'ü değerlendirip kapattı: yayının depo tarafı hazır, üç kanal yeniden ölçüldü, kalan adımlar kullanıcının hesaplarında; lig sunucusunun haftalık cron'u bu pazartesi çalışmamış görünüyor (veri doğru, geçiş ilk istekte); oyun ve sürüm aynı; Tur 115 Faz 15'i (açık tasarım kalemleri) bir teşhisle açtı: santraller zaten %88–95 dolu, terminalin menzilindeki rakip üretimi bugünkü ücretten küçük; "Meridyen kaçıyor" bulgusunun arkasında baskın ve değeri yakan savunma var — geri alınan hisse net değere girmiyor; oyun ve sürüm aynı, lig sunucusu 21 Aralık'ta `aec289efca1d7651`'e dağıtıldı; Tur 116 geri alınan hisseyi net değere ödenen bedelle soktu: savunma nakde mal oluyor, değere değil, kaybedilen üç baskın koşusunda rakibin önü ×2,0'dan ×1,4'e indi; geri alım fiyatı da düşürmediği için Kurtarma'da boşa çalışan binaları yıkmak artık gerekli; sürüm 1.21.0, lig izi `9faadea922398f93`; Tur 117 enerjiye yeni bir müşteri getirdi: şehrin evleri santralin artan gücünü alıyor, talep nüfusla sınırlı, enerji yolu perakendeyle aynı hızda; nakliyenin pazarı ölçüldü ve büyütülmedi, zaten perakendeden 54 gün hızlı; sürüm 1.22.0, lig izi `40aa1c17a47b417d`; Tur 118 zafer eşiğini geçip birinci olamayan oyuncuya yolu gösterdi: Gündem ve Hedefler önündeki rakibi ve farkı yazıyor, Borsa onun satırında açılıyor; boştaki nakitle liderin hissesini alan oyuncu kazanılamayan yedi koşunun yedisini kazanıyor, baskın kaybın nedeni değil sonucuymuş; sürüm 1.23.0, lig izi aynı; Tur 119 Faz 15'i değerlendirip kapattı: iki açık tasarım kalemi de kapandı, Acımasız denenen 11 tohumun 11'inde kazanılıyor, yolların ortalama zaferi 587. günden 581. güne geldi; oyun ve sürüm aynı; Tur 120 Faz 16'yı (Lite'ın yeniden tasarımı) bir teşhisle açtı: her an tek doğru düğme var, ilk saatten sonra yenilik bitiyor, olaylar her oyunda aynı saniyede; yön "Şehri sen kur", önce oynanabilir bir deneme; ilk dokunuşta Değirmen alan yeni oyuncunun kilitlenmesi web'de ve iOS'ta kapandı; ana oyun ve Lite'ın modeli aynı; Tur 121 Lite 2'nin tasarım belgesini yazdı (`docs/LITE-2-TASARIMI.md`): deneme ikinci şehri istetti, on turluk sıra, ortasında oyuncu denemesi; kod aynı; Tur 122 Lite 2'nin kurallarını ekransız bir pakette yazdı (`packages/lite2-model`) ve robotların denge ölçümünü CI'a koydu; iki oyunun davranışı aynı; Tur 123 Lite 2'nin şehir ekranını yazdı (`apps/lite2-web`, `/lite2/`): kart eli, önizleme, gazete, gece, satış ve ilk şehrin dersi üç ekran boyunda dokunarak oynanıyor; iki oyunun davranışı aynı; Tur 124 Lite 2'nin kalan dört ailesini ve dört özel binasını ekledi: 32 binanın hepsi oynanıyor; Tur 125 Lite 2'nin çeşidini getirdi: altı rakip, 24 haber, 12 belediye kuralı, 16 uzmanlık, sekiz gece planı, titreşim; iki oyunun davranışı aynı; Tur 126 Lite 2'nin holdingini getirdi: satılan şehirler haritada kalıp gerçek saatle sermaye kazandırıyor, sermaye 21 yeni oynama yolu açıyor, 16 usta, dönüş olayları, 6×6 büyükşehir; iki oyunun davranışı aynı; Tur 127 oyuncu denemesiydi: kullanıcı oynadı ve devam dedi, kod değişmedi; Tur 128 haftanın şehrini ve Lite 2'nin sunucusunu yazdı: herkese aynı şehir, günde bir hak, gruplar ve özel ligler, cihazlar arasında aynı holding; lig oyunculara Tur 130'a kadar kapalı, iki oyunun davranışı aynı; Tur 129 Lite 2'yi iPhone ve Android paketine koydu: üç dil, üç yerel bildirim, renk körlüğü paleti, kaydın telefondaki yedeği; mağazaya gönderim yok, iki oyunun davranışı aynı; Tur 130'un ilk parçası Lite 2'ye geçişi hazırladı: eski Lite'ın yıldızı, hesabı ve ayarları yeni oyunda, gizlilik ve destek sayfaları, sunucunun açılış günü; mağaza parçası gönderimi yeni pakete bağladı; geçiş günü `/lite/` yeni oyun oldu ve Faz 16 kapandı). Önümüzdeki işin sırası `docs/YOL-HARITASI.md`'de.
+> Son güncelleme: şema **v11**, 139 tur (Tur 33 denendi ve geri alındı; Tur 34 eski görünüme canlılık ekledi; Tur 35 arayüzü Lite'ın "Cam & Bulut" diline taşıdı; Tur 36 şehre ayrıntı kattı; Tur 37a geç oyuna yönetim yükü, servet vergisi ve kriz dönemleri getirdi; Tur 37b karar kartlarını ve rakip hikâyelerini ekledi; Tur 37c fırsat balonlarını ve aylık görev panosunu getirdi; Tur 37d canlı pazarı, şehir projesi ihalesini ve rakip konsorsiyumunu getirdi; Tur 38 değerlendirme turuydu: geç oyun hızı, gündem ve haber akışı, zorluk eğrisi; Tur 39a senaryo modunu getirdi: Kurtarma ve Krizin ortasında; Tur 39b Konsorsiyuma karşı, Zincir ustası ve Şehrin sponsoru senaryolarını ekledi; Tur 39c Büyük şehir fethi ve Holding: iki şehir ile listeyi yediye tamamladı; Tur 40 cila ve performans; Tur 41 başarımlar ve kariyer; Tur 42 açılışta gölgelendirici derlemesi; Tur 43 oyun içi akıcılık; Tur 44 değerlendirme turuydu: Türkçe sayı biçimi, yardımın kapsamı, haber akışı; Tur 45 dört ek kural getirdi: Fırtınalı yıllar, Aç gözlü rakipler, Sıkı banka, Kıt arsa; Tur 46 açılış paketini böldü: kurulum ekranı telefonda yarı sürede; Tur 47 tek Ayarlar paneli ve erişilebilirlik getirdi: metin boyutu, renk körlüğüne uygun palet, hareket, ses düzeyleri, pencerelerde klavye; Tur 48 oyunu kurulabilir ve çevrimdışı açılır yaptı, yayından sonra "yeni sürüm hazır" diyor; Tur 49 müziği getirdi: gündüz, gece ve kriz, şehirle birlikte dönüyor; Tur 50 Faz 1'i değerlendirdi ve tanıtım paketini hazırladı; Tur 51 Faz 2'yi açtı: Lite'ın lig sunucusu ana oyunun Tohum Ligi koşularını da alıyor, tablo herkese açık; Tur 52'de sunucu her koşuyu gönderimde yeniden oynatıyor, tabloya yalnız doğrulanmış skor giriyor; Tur 53 ligin her haftasına bir ek kural ve 90 günlük günün koşusunu getirdi; Tur 54 liderlerin eğrisini senin koşunun üstüne koydu ve liderin o günlerde ne yaptığını koşu kodundan anlatıyor; Tur 55 davet kodlu arkadaş liglerini getirdi ve Faz 2'yi kapattı; Tur 56 Faz 3'ü açtı: nakliye terminali rakip mağazalarına taşıma sözleşmesiyle taşıyor; Tur 57 enerjiyi getirdi: şebeke fiyatı, santraller, enerji krizi; Tur 58 gayrimenkul geliştiricisini getirdi: konut ve ofis projeleri, kira ve doluluk, kentsel dönüşüm hakkı ve başvurusu; Tur 59 rakiplere hafıza verdi: CEO'nun mizacı, husumet ve ittifak, fiyat savaşı ve lobiyle tepki, uzlaşma; Tur 60 Faz 3'ün sektörleriyle üç senaryo ekledi: Herkesin nakliyecisi, Karanlık kış, Kentsel dönüşüm, her biri bir ek kuralla; Tur 61 Faz 3'ü değerlendirdi ve kapattı: zafere üç gerçek yol var, şirketin yolu kârın kaynağından okunuyor; Tur 62 Faz 4'ü açtı: mevsim ve hava şehirde görünüyor, ağaçlar mevsimin renginde, yağmur ve kar yağıyor; Tur 63 önemli anları getirdi: inşaatın tozu, devralmanın renk dalgası, çatılardan yükselen kâr, zafer gecesinin havai fişekleri; Tur 64 şehir kartını getirdi: koşunun özeti ve şehrin kuşbakışı tek bir görselde, indirilip paylaşılıyor; Tur 65 Faz 4'ü değerlendirdi ve kapattı: telefonda günün JS'i kısaldı, tuvalin yeri her karede okunmuyor; Tur 66 Faz 5'i açtı: masaüstü sürümü, kayıtlar ve ayarlar dosyada, Steam'e hazırlık; Tur 67 içerik paketlerini getirdi: senaryo ve kurallar dosyadan, senaryolar kodla ve bağlantıyla paylaşılıyor; Tur 68 senaryo editörünü getirdi: paket tarayıcıda alan alan kuruluyor, sınırlar formda, taslak kaydetmeden deneniyor; Tur 69 üçüncü dili getirdi: oyunun her metni Almancada, sayı ve para dil başına biçimde; Tur 70 Steam'i getirdi ve Faz 5'i kapattı: 29 rozet Steam başarımı, tek pencere, üç işletim sisteminin Steam deposu, üç dilde mağaza sayfası; Tur 71 Faz 6'yı açtı: masaüstü bir uygulama gibi davranıyor, dar pencerede paneller üst üste binmiyor, Steam Deck'te metin büyük, lig sunucusunun eski simülasyonu canlı denetimde görünüyor; Tur 72 oyunu kumandayla ve yalnız klavyeyle oynanır yaptı: haritada nişangâh, düğme ipuçları, Deck'in ekran klavyesi; Tur 73 Steam Workshop'u ve skor tablolarını getirdi: paketler Workshop'tan rafa, Tohum Ligi'nin puanı Steam'e; Tur 74 sürüm 1.0'ı getirdi: Yenilikler, oyunun içinden hata bildirme, yayın listesi; Tur 75 Faz 6'yı değerlendirdi ve kapattı: hata raporu oyunda açılıyor, kaydın neden açılmadığı oyuncunun dilinde, yeni sürümün otomatik kaydı ezilmiyor; Tur 76 Faz 7'yi açtı: şehrin türü — liman kenti, sanayi kenti ve başkent, her birinin bölgeleri, hammadde fiyatları, rakipleri ve kuralı; sürüm 1.1.0; Tur 77 şehirler arası hattı getirdi: nakliye terminali iki şehri bir malla bağlıyor, bir şehrin fazlası öbürünün havuzuna giriyor, yoldaki mal bilançoda; sürüm 1.2.0; Tur 78 ticaretin fiyatını getirdi: hat malı çıkışın pazarından da alıyor, şehirlerin fiyatları yan yana, fark alımla ve satışla daralıyor, rakipler kârlı yolu kopyalıyor; sürüm 1.3.0; Tur 79 ticaretle zaferi getirdi: hatların kârıyla kazanılan iki senaryo, Kahve yolu ve Başkentin tedarikçisi, zarar eden hat gündemde; sürüm 1.4.0; Tur 80 Faz 7'yi değerlendirdi ve kapattı: hat formu hattın kendi etkisini 30 gün önceden tahmin ediyor, yardımda şehirler arası hattın adımı, kumandada sayı kutusu, açılışın ana parçası 69,7'den 52,7 KB'a; sürüm 1.5.0; Tur 81 Faz 8'i açtı: Lite'ın bugünü — sunucuyla sözleşmesi bozulmamış, adsız hesap da siliniyor, eksikler sunucunun sözleşmesi ve oyuncunun gözü diye iki listede; Tur 82 sunucunun sözleşmesini kapattı: Lite modelinin izi sunucuda ve isteklerde, uyuşmazlıkta açık hata; App Attest anahtarı cihaz başına, kayıt ucunda saatlik sınır, adsız hesap 180 gün, uygulamaya erişemeyen için silme sayfası; Tur 83 Lite'a erişilebilirliği getirdi: yazı boyu, renk körlüğüne uygun palet, hareketi azalt, ses düzeyi; Tur 84 Lite'a Almancayı getirdi: iOS, web ve Android, mağaza metinleri ve site sayfaları üç dilde, sığmayan metin küçülüyor; Tur 85 Faz 8'i değerlendirdi ve kapattı: iki mağazada aynı gizlilik yanıtları, üç dilde başlıklı mağaza görselleri ve sürüm notu, Lite 0.7.0; Tur 86 Faz 9'u açtı: yayının ve canlı işletimin önü ölçüldü, canlı sunucu her gün salt okunur denetleniyor; Tur 87 sunucunun gözünü getirdi: beklenmedik hatalar kişisel verisiz bir sayaçta, haftalık geçiş sağlık ucunda, günlük denetim ikisinde de kırmızı, işletmecinin hazır sorguları ve uygunsuz adın yordamı; Tur 88 oyuncunun sesini getirdi: Lite'ta Sorun bildir, e-posta sürüm, cihaz ve hesap kimliğinin ilk 8 hanesiyle hazır açılıyor, ilk oyuncular için TestFlight ve Play kapalı test yönergesi; Tur 89 gönderimi tek düğmeye indirdi: Actions → Lite gönderim, iOS TestFlight'a, Android Play'in iç testine, yapı numarası kendiliğinden; Tur 90 Faz 9'u değerlendirdi ve kapattı: yayın listesi Lite'ı da anlatıyor, depo tarafı hazır, kalan adımlar kullanıcının mağaza hesaplarında; Tur 91 Faz 10'u açtı: içeriğin haritası — kârın %91'i perakendeden, mağazaların %43'ü kafe ve restoran, geç oyunda kurulanların %83–100'ü önceden kurulmuş türlerden, yeni sektör turizm ve konaklama; Tur 92 oteli getirdi: Butik ve Büyük Otel, doluluk mevsime, havaya, şehrin türüne ve çekiciliğine bağlı, oda fiyatı, kârın yeni kaynağı turizm; Tur 93 turistin şehrini getirdi: misafir bölgede harcıyor, turizmin takvimi (festival, fuar, kayıp sezon), rakip oteli, meclisin konaklama önergesi; Tur 94 senaryo paketi III'ü getirdi: Liman kentinde yaz ve Başkentte fuar, geceleme hedefi, Otelci ve Kapalı gişe rozetleri; sürüm 1.8.0; Tur 95 Faz 10'u değerlendirdi ve kapattı: turizm gerçek bir yol ama ekonominin toplamında %1, yapı menüsünün önerisi artık imara bakıyor; sürüm 1.8.1; Tur 96 Faz 11'i açtı: hiç kurulmayan on binanın teşhisi — depo, araştırma ve pazarlama kârlı ama önerilmiyor ya da zararlı görünüyor, dokuma ve deri kolunun rafı dar, residence yeniliyor; Tur 97 yapı menüsüne depoyu getirdi: önerisine uyan oyuncu ortalamada %10 erken kazanıyor; sürüm 1.9.0; Tur 98a denge testinin şansa yaslanan denetimlerini ölçülen iddiaya çevirdi ve sarsıntı ayarını (`--jitter`) getirdi; açık bulgu: liman kentinde enerji yolu, Kentsel dönüşümde proje sayısı; Tur 98a ek `main`'in Tur 92'den beri kırmızı olan tam tarayıcı koşusunu onardı; Tur 98b deri zincirini kâra geçirdi: deri 27, ayakkabının rafı 5,5, tabakhane 18 koşunun 9'unda kuruluyor; dokuma, nişasta ve çiftliklerin nedeni ölçüldü; sürüm 1.10.0, lig izi değişti; Tur 99 Ar-Ge ve pazarlamayı dolu mağazada kârlı yaptı: geri çevrilen müşteri primi fiyata taşıyor, yapı menüsü ikisini öneriyor, tahminin yönü 48 ölçümün 44'ünde tutuyor; sürüm 1.11.0, lig izi değişti; Tur 100 rezidansa zengin bölgede lüks kira getirdi ve Faz 11'i kapattı: rezidans 18 koşunun 17'sinde kuruluyor, Lüks Konut'ta geri ödeme 171 → 126 gün, hiç kurulmayan bina yol vekillerinde 10 → 8; şehir türlerinin kıyası ortancayla, sanayi kentinin zafer eşiği 1,06 katı; sürüm 1.12.0, lig izi değişti; Tur 101 Faz 12'yi açtı: sağlık kendi kategorisi, klinik muayene, Hastane tedavi ve iki bölge öteden hasta, sağlık zafer yolu (kârın %10'u), hastane yalnız oyuncunun, raf yalnız taşıyabildiği ürünün boşluğunu görüyor; sekiz senaryo yeni ekonomiye ayarlandı; sürüm 1.13.0, kayıt şeması v11, lig izi değişti; Tur 102 salgını getirdi: sağlık talebi ×1,5, yeme-içme ve perakendenin kaybı bakım görmeyen hasta payıyla derinleşiyor, meclis salgında sağlığa vergi ya da teşvik getiriyor; krizlerin dörtte biri salgın, öbürlerinin takvimi değişmedi; sürüm 1.14.0, lig izi değişti; Tur 103 senaryo paketi IV'ü getirdi: Salgın kapıda ve Mahalle klinikleri, hasta hedefi, Şifa yurdu ve Salgında ayakta rozetleri; sürüm 1.15.0; Tur 104 Faz 12'yi değerlendirip kapattı: yapı menüsünün tahmini açılıştan sonraki fiyatı ve yeni şubenin kendi şubelerine etkisini gösteriyor, rakipler de bu tahminle kuruyor; sürüm 1.16.0, lig izi değişti; Tur 105 Faz 13'ü açtı: kampanya — on altı senaryo beş bölümde, bölüm öncekinin yıldızlarıyla açılıyor, ilerleme senaryo kaydından; sürüm 1.17.0; Tur 106 kampanyaya hikâyeyi getirdi: bölümün girişi, her senaryonun açılışı ve kapanışı, önceki senaryonun sonucuna göre köprü cümlesi, üç dilde; sürüm 1.18.0; Tur 107 taşınan mirası getirdi: kampanyada önceki senaryonun yıldızı başına açılış kasasının %5'i, bedeli en değerli rakibin husumeti, isteğe bağlı; sürüm 1.19.0; Tur 108 kampanyayı bitirdi: final senaryosu Üç şehrin holdingi (başkent, liman ve sanayi kentinde zafer), kampanyanın üç rozeti ve Steam başarımı, şehir kartında kampanya; sürüm 1.20.0; Tur 109 Faz 13'ü değerlendirip kapattı: tavsiyeye uyan oyuncu kampanyanın her bölümünü açıp sonuna varıyor (28/51 yıldız), miras dokuz senaryoda iyileştiriyor dördünde kötüleştiriyor, kampanyanın bitişi tarayıcıda sınanıyor; sürüm aynı; Tur 110 Faz 14'ü açtı: üç kanalın bugünü ölçüldü, Steam'in mağaza metni ve tanıtım paketi bugünkü oyuna yetişti ve sayıları bir testle oyuna bağlandı, 1.0.0'dan beri koşmayan masaüstü paketlemesinin Steam depolarındaki kırık (Rust 1.100'ün klasör düzeni) düzeltildi ve her PR'da sınanıyor; canlı lig sunucusu Tur 101'in izinde, web'deki ana oyunun lig koşuları 18 Aralık'tan beri bekliyor; oyun ve sürüm aynı; Tur 111 web'in vitrinini getirdi: oyunun tanıtım sayfası üç dilde (`/tanitim/`, `/tanitim/en/`, `/tanitim/de/`), kareler, oyna düğmesi sayfanın dilinde, Steam ve mağazalar açılınca bağlantı, üç dilde paylaşım önizlemesi; sayıları ve adları bir testle oyuna bağlı, oyunun önbelleğine girmiyor; oyun ve sürüm aynı; Tur 112 Steam'e hazırladı: tanıtım şehrinde oyuncunun otelleri ve hastaneleri, zaferden sonra liman kentinde holding; ekran kareleri (üç yenisi otel, hastane ve holding), Steam görselleri ve vitrin bu şehirle; tanıtım videosunun klipleri ve taslağı gerçek oyundan kare kare; SteamPipe yüklemesi CI'da tek düğme, kimlikler ve yükleme hesabı gelince; oyun ve sürüm aynı; Tur 113 Lite'ın ilk oyuncularını hazırladı: test oyuncusuna "ne denensin" notu üç dilde, Play'in kendi tam açıklaması (Game Center ve iPhone satırları olmadan), açıklamanın iddiaları Lite modeline testle bağlı, Android'in Sorun bildir iletisi yapı numarasıyla, oyuncu bildiriminin depoya kişisel bilgisiz yolu; Lite 0.7.0, model aynı; Tur 114 Faz 14'ü değerlendirip kapattı: yayının depo tarafı hazır, üç kanal yeniden ölçüldü, kalan adımlar kullanıcının hesaplarında; lig sunucusunun haftalık cron'u bu pazartesi çalışmamış görünüyor (veri doğru, geçiş ilk istekte); oyun ve sürüm aynı; Tur 115 Faz 15'i (açık tasarım kalemleri) bir teşhisle açtı: santraller zaten %88–95 dolu, terminalin menzilindeki rakip üretimi bugünkü ücretten küçük; "Meridyen kaçıyor" bulgusunun arkasında baskın ve değeri yakan savunma var — geri alınan hisse net değere girmiyor; oyun ve sürüm aynı, lig sunucusu 21 Aralık'ta `aec289efca1d7651`'e dağıtıldı; Tur 116 geri alınan hisseyi net değere ödenen bedelle soktu: savunma nakde mal oluyor, değere değil, kaybedilen üç baskın koşusunda rakibin önü ×2,0'dan ×1,4'e indi; geri alım fiyatı da düşürmediği için Kurtarma'da boşa çalışan binaları yıkmak artık gerekli; sürüm 1.21.0, lig izi `9faadea922398f93`; Tur 117 enerjiye yeni bir müşteri getirdi: şehrin evleri santralin artan gücünü alıyor, talep nüfusla sınırlı, enerji yolu perakendeyle aynı hızda; nakliyenin pazarı ölçüldü ve büyütülmedi, zaten perakendeden 54 gün hızlı; sürüm 1.22.0, lig izi `40aa1c17a47b417d`; Tur 118 zafer eşiğini geçip birinci olamayan oyuncuya yolu gösterdi: Gündem ve Hedefler önündeki rakibi ve farkı yazıyor, Borsa onun satırında açılıyor; boştaki nakitle liderin hissesini alan oyuncu kazanılamayan yedi koşunun yedisini kazanıyor, baskın kaybın nedeni değil sonucuymuş; sürüm 1.23.0, lig izi aynı; Tur 119 Faz 15'i değerlendirip kapattı: iki açık tasarım kalemi de kapandı, Acımasız denenen 11 tohumun 11'inde kazanılıyor, yolların ortalama zaferi 587. günden 581. güne geldi; oyun ve sürüm aynı; Tur 120 Faz 16'yı (Lite'ın yeniden tasarımı) bir teşhisle açtı: her an tek doğru düğme var, ilk saatten sonra yenilik bitiyor, olaylar her oyunda aynı saniyede; yön "Şehri sen kur", önce oynanabilir bir deneme; ilk dokunuşta Değirmen alan yeni oyuncunun kilitlenmesi web'de ve iOS'ta kapandı; ana oyun ve Lite'ın modeli aynı; Tur 121 Lite 2'nin tasarım belgesini yazdı (`docs/LITE-2-TASARIMI.md`): deneme ikinci şehri istetti, on turluk sıra, ortasında oyuncu denemesi; kod aynı; Tur 122 Lite 2'nin kurallarını ekransız bir pakette yazdı (`packages/lite2-model`) ve robotların denge ölçümünü CI'a koydu; iki oyunun davranışı aynı; Tur 123 Lite 2'nin şehir ekranını yazdı (`apps/lite2-web`, `/lite2/`): kart eli, önizleme, gazete, gece, satış ve ilk şehrin dersi üç ekran boyunda dokunarak oynanıyor; iki oyunun davranışı aynı; Tur 124 Lite 2'nin kalan dört ailesini ve dört özel binasını ekledi: 32 binanın hepsi oynanıyor; Tur 125 Lite 2'nin çeşidini getirdi: altı rakip, 24 haber, 12 belediye kuralı, 16 uzmanlık, sekiz gece planı, titreşim; iki oyunun davranışı aynı; Tur 126 Lite 2'nin holdingini getirdi: satılan şehirler haritada kalıp gerçek saatle sermaye kazandırıyor, sermaye 21 yeni oynama yolu açıyor, 16 usta, dönüş olayları, 6×6 büyükşehir; iki oyunun davranışı aynı; Tur 127 oyuncu denemesiydi: kullanıcı oynadı ve devam dedi, kod değişmedi; Tur 128 haftanın şehrini ve Lite 2'nin sunucusunu yazdı: herkese aynı şehir, günde bir hak, gruplar ve özel ligler, cihazlar arasında aynı holding; lig oyunculara Tur 130'a kadar kapalı, iki oyunun davranışı aynı; Tur 129 Lite 2'yi iPhone ve Android paketine koydu: üç dil, üç yerel bildirim, renk körlüğü paleti, kaydın telefondaki yedeği; mağazaya gönderim yok, iki oyunun davranışı aynı; Tur 130'un ilk parçası Lite 2'ye geçişi hazırladı: eski Lite'ın yıldızı, hesabı ve ayarları yeni oyunda, gizlilik ve destek sayfaları, sunucunun açılış günü; iki oyunun davranışı aynı; Tur 131 Faz 17'yi (ana oyunda geç oyun) bir teşhisle açtı: 60 gün bina kurmamak zaferi 60. günde 57, 420. günde hiç gün geciktiriyor, geç oyunda ağırlığı olan tek hamle rakibin hissesi; yalnız ölçüm aracı, oyunun davranışı aynı; Tur 132 devralmayı bir karar yaptı: devralınan şirket kendi adıyla sürüyor, şirkete katılıyor ya da parça parça satılıyor, Gündem parasının yettiği rakibi zafer eşiğinden önce söylüyor; karta bakan oyuncu 24 gün erken kazanıyor; Tur 133 büyük yatırımı getirdi: büyüyen şirket üç işten ikisini yapıyor (genel merkez kulesi, inşaat şirketi, mağaza yenileme), karta bakan oyuncu 40–47 gün erken kazanıyor; sürüm 1.25.0, lig izi `7c065841c3a1ea5b`; Tur 134 rutin inşaatı devretti: otuz binadan sonra inşaat müdürü oyuncunun kuralıyla kendiliğinden kuruyor, inşaatı ona bırakan, ayda bir bina kurandan %17–20 erken kazanıyor; sürüm 1.26.0, lig izi `350d3dd06e7e011a`; Tur 135 Faz 17'yi değerlendirdi: üç aracı kullanan oyuncu 122 gün erken kazanıyor, kararların hepsi oyunun ortasında, son üçte birde yok; Tur 136 Faz 18'i son perdeyle açtı: şirket zafer hedefinin üçte birine varınca en güçlü rakip banka kredisiyle hisselerini topluyor, oyuncu kalkan, karşı saldırı ve halka arz arasında seçiyor; cevap vermeyen 12 şehrin 12'sini kaybediyor, kartın hesabına bakan 20 gün erken kazanıyor; sürüm 1.27.0, lig izi `3f45c67d2801111f`; Tur 137 erken zaferi getirdi: hedefin yarısı, en güçlü rakibin bir buçuk katı ve süren saldırı yoksa oyuncu zaferi ilan edebiliyor; yalnız kuran 86, üç aracı kullanan 41 gün erken bitiriyor; sürüm 1.28.0, lig izi aynı; geçiş günü (Tur 130b) `/lite/` yeni oyun oldu ve Faz 16 kapandı). Önümüzdeki işin sırası `docs/YOL-HARITASI.md`'de.
 
 ---
 
@@ -14990,7 +14990,7 @@ turlarda hazırdı; bu tur yalnız yayının paketini değiştirdi.
 bulmadı. Küçüklerin yedisi düzeldi: denetim ligin adresi boşken ve kökten yol isteyen pakette
 geçiyordu, gizlilik bölümü eski uygulamanın hesabını anlatmıyordu.
 
-**Sınama.** Birim testleri 1885 (1881 → 1885). Geri dönüşün adımları `docs/YAYIN.md` §4'te; 90 gün açık.
+**Sınama.** Birim testleri 2113 (2109 → 2113). Geri dönüşün adımları `docs/YAYIN.md` §4'te; 90 gün açık.
 
 **Faz 16'nın raporu.** Kullanıcının cümlesi şuydu: idle bir oyuna göre bile eğlencesi az ve
 çok tahmin edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
@@ -15031,17 +15031,597 @@ Açık kalanlar:
   yıldız. Ligin puanına dokunmuyor.
 - *Eski Lite'ın kodu* 130d'de kalkıyor; `packages/lite-model` ve `/v1` uçları 90 gün duruyor.
 
-**Faz 17'nin seçenekleri** (sıra kullanıcının):
-- *A · Yayın günü.* TestFlight, Play'in kapalı testi, ilk Steam yüklemesi ve ilk
-  oyuncuların geri bildirimi. Hesaplar gelmeden başlayamaz; gelince öne alınır.
-- *B · Lite'ın ilk ayı.* Beş altı kişinin oynaması ve iki insan ölçüsü, gerçek telefonda
-  kare hızı ve pil, ligin ilk haftaları; çıkan düzeltmeler.
-- *C · Ana oyunda geç oyunun çeşitliliği.* Tur 119'un önerisi hâlâ açık: son üçte birde
-  kurulanların %90–98'i önceden kurulmuş türden.
-- *D · Ana oyunda yeni bir sektör.* Tur 119'un uyarısıyla: son iki sektör tekrarı azaltmadı.
-- *E · Teknik sağlık.* Ana parçanın bütçesi, tarayıcı testinin süresi, sunucunun cron alarmı.
+**Sonrası.** Geçiş gününü beklerken kullanıcı ana oyunu seçti: Faz 17 ve 18 (Tur 131–139).
+Lite'ın ilk ayı (beş altı kişinin oynaması, iki insan ölçüsü, gerçek telefonda kare hızı ve pil,
+ligin ilk haftaları) geçişten sonraya kaldı: `docs/YOL-HARITASI.md`, Faz 18'in C seçeneği.
 
-Varsayılan öneri: B, sonra C; hesaplar gelince A araya girer.
+### Tur 131 — Teşhis: geç oyunda kararın ağırlığı
+
+Faz 17'nin ilk turu. Kullanıcı 4 Ocak'ı beklerken "Ana oyuna başla" dedi; konu Tur 119'dan
+beri açık olan geç oyunun tekrarı. Soru "neden hep aynı kafe" diye başladı, cevabı başka
+yerde çıktı: **son üçte birde kurulan bina oyunun sonucunu değiştirmiyor.**
+Oyunun kuralı değişmedi.
+
+**Nasıl ölçüldü.** `pnpm late` (`packages/core/test/lateRun.ts`). Yapı menüsünün önerisine
+uyan aynı oyuncu (`menuStrategy`) aynı 12 şehri farklı planlarla oynuyor; bir şeyi
+yapmamak zaferi kaç gün geciktiriyor? Kaybedilen koşu (baskınla devralınan şirket)
+ortalamaya girmiyor, ayrı sayılıyor. Üç şehirle bir dakika.
+
+| Plan | Zafer | Kaybedilen |
+|---|---|---|
+| Beş günde bir bina, sona kadar (taban) | ort. 570. gün | 0/12 |
+| Aynı günlerde her bölgede bir bina (iki kat bina) | 18 gün erken | 0/12 |
+| 60–120. günlerde bina yok | **57 gün geç** | 2/12 |
+| 180–240. günlerde bina yok | 29 gün geç | 0/12 |
+| 300–360. günlerde bina yok | 9 gün geç | 0/12 |
+| 420–480. günlerde bina yok | 6 gün **erken** | 0/12 |
+| 385. günden sonra hiç bina yok (40 bina eksik) | 5 gün erken | 3/12 |
+| 385. günden sonra bina yerine rakip hissesi | **32 gün erken** | 0/12 |
+
+**Neden.**
+- *Şirket büyüyor, bina büyümüyor.* Menünün en iyi binası ilk üçte birde şirketin günlük
+  kârının %11'i, son üçte birde %1,6'sı. Nakit o binanın bedelinin 2,8 katından 45 katına çıkıyor.
+- *Geri dönmeye vakti yok.* 480. günde kurulan binanın geri ödemesi 160 gün, zafere ortalama 90 gün var.
+- *Ağırlığı olan hamle görünmüyor.* Boştaki nakitle rakibin hissesini almak zaferi 32 gün öne
+  çekiyor ve kaybı önlüyor (koşu başına bir devralma). Gündem bunu ancak zafer eşiği
+  geçildikten sonra söylüyor (Tur 118). Devralma da bir şey sormuyor: bina, arsa ve kasa
+  kendiliğinden geçiyor.
+
+**Çürüyen varsayımlar.** Son ikisi tek seferlik betiklerle ölçüldü, araca girmedi.
+- *"Oyun hep kafe öneriyor."* Sayımın perakende vekili hastane, otel ve proje kurmuyordu.
+  Son üçte birde kurduğunun %50'si yeme-içme; menüye uyan oyuncununki %29 ve 69 gün erken
+  kazanıyor. Ama çeşit onda da daralıyor: etkin tür sayısı 9,8'den 5,2'ye.
+- *"Menünün tahmini geç oyunda yanıltıyor."* 90 günlük pencerede öyle görünüyordu. 200
+  günlük pencerede sekiz şehirde vaat edilen kârın %75–117'si geliyor.
+- *"Daha büyük bir bina yeter."* Denendi: nakdin yarısını isteyen, 60 günde geri dönen üç
+  dört yatırım zaferi 16 gün öne alıyor; 100 günde dönen geciktiriyor (değeri net değere
+  sayılmadan). Büyük yatırım tek başına yetmez, erken gelmeli ya da başka bir şey de vermeli.
+
+**Sınırı.** Ölçü zafer günü. Bir vekil sıkılmaz; hangi kararın eğlenceli olduğunu bu tablo
+söylemiyor, yalnız hangisinin bir şey değiştirdiğini söylüyor.
+
+**Faz 17'nin taslağı** (`docs/YOL-HARITASI.md`): devralma bir karar olsun, büyük yatırım,
+rutin inşaatın devri, değerlendirme.
+
+**Doğrulama.** Birim testleri 1887/1887, 6'sı yeni; tip denetimi temiz. `apps` ve paketlerin
+kaynağı ana dalla aynı; lig izi `40aa1c17a47b417d`.
+
+### Tur 132 — Devralma bir karar: yaşat, kat ya da sat
+
+Kullanıcı Faz 17'nin taslağından devralmayı seçti ("Devralmayla başla"). Tur 131'e göre geç
+oyunda sonucu değiştiren tek hamle buydu ve oyun hiçbir şey sormuyordu: rakibin binaları
+sessizce oyuncunun oluyordu. Sürüm 1.24.0.
+
+**Devralınan şirket artık bir birim.** Binaları, adı ve rengiyle sürüyor; bir kart ne olacağını
+soruyor. Acelesi yok, "Sonra" gündeme indiriyor, Borsa'daki "Şirketlerin" listesi kararı sonra
+da değiştirtiyor.
+
+| Yol | Ne veriyor | Bedeli |
+|---|---|---|
+| **Kendi adıyla sürsün** | Hiçbir şey değişmiyor; karar sonraya kalıyor | Yok |
+| **Şirketine kat** | Bu şehirdeki bütün mağazalara kalıcı toplu alım indirimi (en çok %9) | Binalarının değerinin %10'u; kart kaç günde çıkacağını yazıyor |
+| **Parça parça sat** | Borsanın binalarına ve arsalarına biçtiği değerin %85'i bugün kasada; öbür binaların yönetim yükü hafifliyor | Günlük kârı gidiyor; teminattaki kredi önce kapanıyor |
+
+Rakamlar kartta. Katmanın ve satmanın dönüşü yok: ikinci bir dokunuş istiyor, çift dokunuş
+onay sayılmıyor. Rakip rakibi devralınca birim oluşmuyor, eski kural sürüyor.
+
+**Gündem parasının yettiği rakibi söylüyor**, zafer eşiğini beklemeden: borçtan sonra kalan
+nakit ve emir süresince kazanılacak kâr bedeli karşılıyorsa. Birkaçı varsa en pahalısı.
+
+**Ölçüm.** Menüye uyan aynı oyuncu (`pnpm late`), 17 şehir. Hepsinin kazandığı 16 şehirde:
+
+| Plan | Zafer (ortalama) |
+|---|---|
+| Hiç devralmıyor | 562. gün |
+| Öneriye uyuyor, hep yaşatıyor | 562. gün |
+| Öneriye uyuyor, hep satıyor | 544. gün |
+| Öneriye uyuyor, hep katıyor | 539. gün |
+| Öneriye uyuyor, kartın rakamına bakıyor | **538. gün** |
+
+Kazanç almakta değil kararda: alıp bırakan, hiç almayandan erken bitirmiyor. Ezberlerin en iyisi
+8 şehirde katmak, 8'inde satmak. Yaşatmak hiçbirinde en iyisi değil: o, para yokken ya da zafer
+yakınken bekleme seçeneği. Altı sarsıntıda da (bir binanın bedeli biraz değişince) karar veren üç
+şehirde %2,7–3,1 erken kazandı ve üç yol birbirine %6'dan yakın kaldı. Denge testinin yeni bölümü
+"Devralma: yaşat, kat ya da sat" bunu CI'da tutuyor.
+
+- *17. şehir (tohum 5):* devralan dört plan da Meridyen'in baskınıyla kaybediyor (satan 515, katan
+  527, yaşatan 632. günde); devralmayan 639'da kazanıyor. İzlendi: Meridyen oyuncudan büyük,
+  oyun 440. ve 468. günde uyarıyor, vekilin kasası boş ve geri alım yapmıyor. Oyuncuya geri
+  alım açık.
+
+**İlk kural CI'da düştü, sadeleşti.** İlk sürümde yaşatılan şirketin yönetim yükü ayrı sayılıyordu
+(kendi genel merkezi için %10 gider) ve indirim %12'ye çıkıyordu. Denge testinin tamamı üç iddiada
+kırıldı: devralma yolu öbür yolların %79,7'sine indi (sınır %80), sanayi kentinde %78'e; büyük
+şehir fethinde acele eden avcı sabırlı olandan önce bitirdi. Sebep tek: yükü ayrı saymak, soruya
+cevap vermeyen oyuncuyu bile 50 gün öne geçiriyordu. On ayar ölçüldü (%20 ve %30 gider, yarım
+yük, tam yük, üç indirim). Yük eskisi gibi birlikte sayılınca karar vermeyen oyuncunun günü
+öncekiyle birebir aynı; kazanç yalnız karardan geliyor. Bugün: devralma yolu 546, karara
+bağlayınca 522, en yavaş yol 619 (%84); sanayi kenti %86.
+
+**Boşalan koltuk boşaldığı günden sayılıyor.** Ölçüm bir açık daha gösterdi: 200. günden önce
+devralınan rakibin yeri 200. günde sayılmaya başlıyor, yenisi en erken 245'te geliyordu. Sanayi
+kentinde dört rakibi 170–240. günlerde alan oyuncu 216–241. günde tekelle kazanıyordu (ana dalda
+sekiz tohumun ikisi; hep satınca beşi). Artık sayım boşaldığı gün başlıyor, giriş yine 200. günden
+önce yok; sekiz tohumun hiçbirinde tekel yok, zafer 481. günden önce gelmiyor. Haber kalan gün
+sayısını doğru söylüyor.
+
+**Bağımsız incelemenin bulguları** (çökme yok; hepsi önce kırmızı bir testle):
+- *Gündem kendini savunan rakibi de öneriyordu.* Meridyen, Firuze ve Veri Sanayi baskına yeni
+  hisseyle cevap verebiliyor; bugünkü bedel o zaman yetmiyor. Meridyen'e üç emrin üçü düştü.
+  Artık önerilmiyorlar; hisseleri Borsa'da hep açık.
+- *Kendi fabrikanın tahmini indirimi bilmiyordu.* Mağazaların malı zaten ucuza alıyorsa kendin
+  üretmek o kadar kazandırmıyor. Zincir kartının maliyeti ve marjı da indirimli artık. İndirim
+  yalnız rafın pazardan aldığında: fabrikaya giden hammadde tam fiyattan alınıyor, onu üretmenin
+  tahmini aynı kalıyor (Codex, #169).
+- *Kartın kârı öbür binalara etkisini bilmiyordu* (Codex, #169, dört bulgu). Kart şirketin kendi
+  defterini topluyordu. Oysa mağazaları seninkilerin müşterisini alıyor, otelleri odalarını boş
+  bırakıyor, fabrikası deftere yazılmayan mal veriyor. 50 binalık Nova Holding'e kart günde
+  43 B ₺ diyordu, satınca kaybedilen 16 B ₺ idi. Her etkiye ayrı formül yerine kart artık satışı
+  şehrin bir kopyasında yarın için oynuyor ve farkı söylüyor. 12 şehirde 32 devralmanın 128
+  ölçümünde 126'sı ertesi günün gerçeğinden %5'ten az saptı, ortanca sapma %0,1'in altında. Tek
+  büyük sapma (%75) ekonomik dönemin değiştiği günde. Üç gün oynamak 12 şehirde tek bir kararı
+  değiştirmedi. "Öbür binaların az harcar" satırı kalktı: kâr onu içeriyor. Fark binaların değil
+  şirketin günlük kârından: satışın kapattığı kredinin faizi de içinde, "kaç günlük kârı" kasaya
+  kalan parayla. Hesap gün bitene ya da oyuncu bir komut verene kadar bellekte; önce
+  fiyat, raf ve kira komutları onu yenilemiyordu.
+- *"Malını %0 ucuzlatıyor"* denebiliyordu; indirim tavandaysa kart ve haber bunu söylüyor.
+- *"Karar ver" başka bir kartın arkasında kalıyordu.* İstenen kart öne geçiyor.
+- Yönetim yükü satınca aynı gün hafifliyor; ertesi günü beklemiyor.
+
+**Bilerek bırakılanlar.** Önerilen rakip günden güne değişebiliyor. Hiç binası olmayan oyuncu
+katınca tam indirimi alıyor. Kart, karar kartı gibi, klavye odağını üstüne çekmiyor.
+
+**Doğrulama.** Birim testleri 1931/1931, 44'ü yeni; tip denetimi temiz; denge testinin tamamı
+geçiyor. Tarayıcı testi devralmanın bütün akışını oynuyor: çip, kart, "Sonra", kararı
+değiştirme, çift dokunuş, katma. Lig izi `81f07f6815d9cb0a`: birleşince lig sunucusu
+dağıtılmalı. Kayıt şeması aynı.
+
+### Tur 133 — Büyük yatırım: üç işten ikisi
+
+Kullanıcı "devam et" dedi; Faz 17'nin taslağında sıradaki iş buydu. Tur 131'e göre geç oyunda
+kurulan her yeni bina aynı kararın tekrarı. İstenen: az sayıda, birini seçmenin öbüründen vazgeçmek
+olduğu, şirketle büyüyen bir karar. Sürüm 1.25.0.
+
+**Kural.** Şirketin bu şehirde yarattığı değer zafer eşiğinin onda birine varınca bir hak açılıyor,
+dörtte birine varınca ikincisi. Üç iş var, iki hak: üçüncüsünden o şehirde vazgeçiliyor.
+
+| İş | Etkisi | Kime yarıyor |
+|---|---|---|
+| **Genel Merkez Kulesi** | Yönetim yükü kalkıyor | Çok binası olana |
+| **İnşaat Şirketi** | Bu şehirde her yeni bina %20 ucuz | Kurmayı sürdürene |
+| **Mağaza Yenileme** | Mağazalar %15 daha çok müşteriye bakıyor | Kurmayı yavaşlatana |
+
+İlk iş eşiğin %1,5'i (Dengeli'de 1,5 M ₺), ikincisi %3'ü. İnşaat 30 gün, etki bitince başlıyor,
+dönüşü yok (iki dokunuş). Bedelin %65'i defterde kalıyor, binalarınki gibi. Kazanılan hak geri
+gitmiyor ve süresi dolmuyor. Yalnız oyuncu; senaryo sürerken yok.
+
+**Kart** her iş için bedeli, bugün bitse günlük kârı nasıl değiştireceğini ve oyuncunun son 60 gündeki
+kurma hızı sürerse 200 günde ne getireceğini yazıyor. Yarınki kâr tek başına yanıltıyordu: inşaat
+şirketi orada hiç görünmüyor. İkinci rakamın ilk formülü de yanlış çıktı; ölçüm düzeltti: inşaat
+şirketinin kazancı şirketle büyüyor, mağaza yenilemeninki eriyor (yeni mağaza aynı müşteriyi zaten
+alacaktı). Hak Gündem'de bir çip, Şirket panelinde bir bölüm; yapılan iş genel merkezin çatısında
+görünüyor.
+
+**Ölçüm.** Aynı oyuncu dört ayrı biçimde oynuyor, 12 şehir (`pnpm late`). Zaferin büyük iş
+yapmayana göre kaç gün öne geldiği:
+
+| Oyuncu | İş yapmayan | Kule → İnşaat | İnşaat → Kule | Kule → Mağaza | Mağaza → Kule | İnşaat → Mağaza | Mağaza → İnşaat | **Karta bakan** |
+|---|---|---|---|---|---|---|---|---|
+| Beş günde bir bina | 570. gün | 40 | 45 | 35 | 35 | 40 | 32 | **45** |
+| Her bölgede bina | 558. gün | 50 | 45 | 46 | 35 | 31 | 21 | **47** |
+| Devralma önerisine uyan, katan (11 şehir) | 545. gün | 38 | 40 | 31 | 37 | 28 | 23 | **40** |
+| 200. günden sonra ayda bir bina | 636. gün | 19 | 25 | 46 | 49 | 46 | 43 | **46** |
+| Dördünün ortalaması | | 37 | 39 | 39 | 39 | 36 | 30 | **45** |
+
+Hiçbir sıra dördünde birden en iyi değil; karta bakan her birinde en iyi sıranın en çok dört gün
+gerisinde ve hiçbir şehirde iş yapmayandan geç kalmıyor. Yanlış ilk iş bedelli: kurmayı yavaşlatan
+oyuncu tek iş olarak kuleyi seçerse 12 şehrin altısında zafer gecikiyor. 12. devralma şehrinde
+(tohum 5) oyuncu her durumda Meridyen'in baskınıyla kaybediyor (Tur 132'deki not). Denge testinin
+yeni bölümü "Büyük yatırım: üç işten ikisi" bunu CI'da tutuyor; üç sarsıntıda da geçti.
+
+**Bağımsız incelemenin bulguları** (çökme yok; düzeltilenler önce kırmızı bir testle):
+- *Kart devralma bandının altında açılıyordu.* Devralma hakkı çoğu zaman aynı gün açıyor: önce
+  büyük yatırımın kartı gelip birkaç saniye sonra yerini devralınan şirketinkine bırakıyordu.
+  Artık bandı da bekliyor.
+- *Bir oyunda istenen kart başka bir kayıtta kendiliğinden açılıyordu.* İstek artık oyunun kimliğini
+  taşıyor.
+- *Biten senaryonun şehrinde hak hiç açılmıyordu*, oysa oyun orada serbest oyuna dönüyor. Artık
+  açılıyor.
+- *İki metin yanlıştı:* iki hakkı birden açık olana kart ikincisini beklemesini söylüyordu; kulesi
+  biten oyuncuya panel hâlâ yönetim yükünü anlatıyordu.
+- *Bekleyen şehir hak kazanmıyordu* (Codex, #170): eşik oyuncu başka şehirdeyken geçilir ve değer
+  dönmeden düşerse hak kayboluyordu.
+
+**Bilerek bırakılanlar.**
+- İnşaat şirketi, durgunluk indirimi ve Bakkal Çırağı bir araya gelince yeni bina defter değerinin
+  biraz altına kuruluyor: 45 M ₺'lik alış net değeri 1,8 M ₺ artırıyor (meclisin ruhsat indirimiyle
+  41,5 M ₺'de 5,4 M ₺). Tek seferlik, yıkınca %25 geri veriyor; döngü değil.
+- 1.24.0'da katılmış bir şirketin binaları kartın kurma hızına sayılıyor; en çok 60 gün.
+
+### Tur 134 — Rutin inşaatın devri: inşaat müdürü
+
+Kullanıcı "devam et" dedi; söz şuydu: sonucu değiştirmeyen küçük inşaat kararları oyuncunun koyduğu
+kuralla kendiliğinden yürüsün. Tur 131'e göre orta oyundan sonra kurulan kırk binanın hiçbiri tek
+başına sonucu değiştirmiyor, ama her biri üç dokunuş istiyor. Sürüm 1.26.0.
+
+**Kural.** Şirket otuz binaya varınca (yönetim yükünün başladığı yer) Gündem'de bir teklif çıkıyor;
+müdür kendiliğinden başlamıyor. Tutulunca her gün bir bölgeye bakıp en ucuz satılık parsele menünün
+en kazançlı mağazasını, konutunu ya da otelini kuruyor; ücreti yapı bedelinin %10'u. Oyuncu iki
+sayı söylüyor:
+
+| Kural | Seçenekler | Ne değiştiriyor |
+|---|---|---|
+| **Kasada kalsın** | Şirket değerinin %5 / **%10** / %25 / %50'si | Hız mı, eldeki nakit mi |
+| **En geç kaç günde dönsün** | 120 / **200** / 300 gün | Para bugün mü, büyüme mi |
+
+Üretim, depo, santral, Ar-Ge ve pazarlama, sanayi ve liman bölgeleri, oyuncunun boş arsaları ve
+ihaledeki parseller oyuncunun. Büyük kararların parası ayrılıyor: açık büyük yatırımın bedeli
+(Tur 133), süren devralma emrinin kalanı, öndeki ihale teklifi. Holdingin bekleyen şehrinde de
+çalışıyor, o şehrin kasasıyla. Yalnız oyuncu; senaryo sürerken yok. Şirket panelindeki bölüm kurala
+bugün uyan en kazançlı binayı, para yetmiyorsa onu ve son kurulanları yazıyor. Ayda bir özet haber.
+
+**Ölçüm.** Sekiz şehir, ikisi de büyük yatırımı kartla seçiyor; zaferin beş günde bir kendisi
+kurandan kaç gün önce geldiği:
+
+| Kural | Gün |
+|---|---|
+| Kasada %5 / %10 / %25 / %50 | 61 / 60 / 40 / **−34** |
+| En geç 120 / 200 / 300 gün | 9 / 60 / 44 |
+
+Dönüş süresi de gerçek bir karar. Dört şehirde net değer (M ₺), büyük yatırımsız:
+
+| Kural | 300. gün | 500. gün | 800. gün |
+|---|---|---|---|
+| 120 gün | 28 | 67 | 148 |
+| 200 gün | 27 | 84 | 224 |
+| 300 gün | 24 | 90 | 250 |
+
+Büyük yatırım yapmayan, beş günde bir kurana göre:
+
+| Oyuncu | Gün |
+|---|---|
+| 200. günden sonra ayda bir bina kuran | −46 |
+| Müdüre bırakan | **27** |
+| Her gün bütün bölgelere bakan, büyük yatırımlı | 110 |
+| Aynı oyuncu, otuz binada müdüre devreden | 82 |
+
+Yani müdür ara sıra bakan oyuncunun yerini tutuyor; her gün kendisi bakan devredince otuz gün
+kaybediyor. Büyük yatırımı hiç yapmayanda müdürün getirisi yarıdan aza iniyor: parası ayrılıp bekliyor.
+
+**Denenip bırakılanlar.**
+- *Tuzak seçenekler.* Yalnız kira ve otel kuran müdür 96 gün geç kazandırıyor, en hızlı döneni
+  seçen 6–97 gün; haftada bir kuran kazancın çoğunu eritiyor. Kuralda "ne kursun" ve "ne sıklıkla" yok.
+- *Kasada sabit tutar.* Otuz binaya erken varan küçük şirkette müdür, kasa o tutarı görene kadar
+  hiç kurmuyordu (30 gün geç). Pay şirket değerinden.
+- *Büyük yatırımın bedelini ayırmamak.* İlk iş 16–42 gün bekliyordu; ayırınca 1–5.
+- *Yönetim yükü.* Her yeni bina şirketin bütün bakım ve ücretine küçük bir pay ekliyor, menü bunu
+  göstermiyor; bekleyen şehirde müdürün elli binası günlük kârı düşürüyordu. Müdür artık getirisi bu
+  paydan az olan binayı kurmuyor.
+
+**Bağımsız incelemenin bulduğu, düzeltilenler.**
+- *Lig.* Müdürün komutu lig kodunun izinli komut listesinde yoktu: onu tutan her koşu "kodun yapısı
+  bozuk" diye reddedilirdi. Listede artık her komut türü açıkça var; eksik kalan derlenmiyor.
+- *Devralma emri.* Müdür emrin parasını harcıyordu: 39 emrin 11'i nakit bekledi, biri 60 günün
+  51'inde. Şimdi 4'ü, müdür yokken de 4'ü.
+- *Projeler.* Konut Sitesi ve Ofis Kampüsü 75 ve 100 günde yükseliyor; müdür geri dönüşlerine bu
+  süreyi katmıyor, 200 gün kuralında 322 günde döneni kuruyordu. Hesap artık menünün hesabı. Zafer
+  bununla 17 gün daha öne geldi (%10 pay, 43 → 60).
+- *Teklif* bekleyen şehre gitmiyor (yirmi günü görülmeden geçiyordu), senaryo sürerken ve oyun
+  bitince gündemde yok. İndirimli arsa balonu oyuncunun. Ligde kuralını değiştiren iki kez "tuttu"
+  sayılmıyor.
+
+Müdürün günlük hesabı 0,7–1,3 ms (bir günün onda biri). Denge testinin yeni bölümü "İnşaat müdürü:
+rutin inşaatın devri" dört sarsıntıda da geçti. Lig: kural günlüğe giriyor, binalar tekrarda
+kendiliğinden çıkıyor; liderin sayımı müdürü tutanda "elle kurduğu" diyor. Lig izi `350d3dd06e7e011a`.
+
+**Bilerek bırakılanlar.**
+- Büyük yatırımı hiç almak istemeyen oyuncunun müdürü bedelini ayırmayı sürdürüyor; panel bunu yazıyor.
+- Müdür lig koşusunun son gününe kadar kuruyor: son binalar koşu bitmeden dönmüyor, durdurmak oyuncunun işi.
+- Müdür bir şehirde açılıp kapanıyor; bekleyen şehirdekini durdurmak için o şehre geçmek gerekiyor.
+
+### Tur 135 — Değerlendirme ve Faz 17 raporu
+
+Fazın son turu: Tur 131'in tablosu bugünkü oyunla yeniden. Oyun ve sunucu aynı: sürüm 1.26.0, lig
+izi `350d3dd06e7e011a`. Kısa cevap: **kararların ağırlığı geldi, ama hepsi oyunun ortasında; son
+üçte birde hâlâ karar yok.**
+
+**Ölçüm** (`pnpm late`, Tur 131'in 12 şehri). Yeni oyuncu fazın üç aracını birden kullanıyor:
+Gündem'in önerdiği rakibi alıp kartın rakamına göre karara bağlıyor, büyük işleri kartla seçiyor,
+inşaatı müdüre bırakıyor.
+
+| Oyuncu | Zafer | Kaybedilen |
+|---|---|---|
+| Menüye uyan, beş günde bir bina (Tur 131'in tabanı; bugün de aynı) | 570. gün | 0/12 |
+| Üç aracı 385. günde kullanmaya başlayan | 520. gün | 0/12 |
+| **Üç aracı baştan kullanan** | **448. gün** | 0/12 |
+| … devralmadan | 471. gün | 0/12 |
+| … müdürsüz | 502. gün | 1/12 |
+| … büyük işsiz | 514. gün | 0/12 |
+
+Üç araç birlikte zaferi 122 gün öne çekiyor, 12 şehrin 12'sinde (70–149 gün). Fazdan önce geç oyunun
+en ağır hamlesi rakip hissesiydi: 32 gün.
+
+**Seçimin kendisi ne ediyor?** Üç aracı kullanan aynı oyuncu bir kararı ezbere verirse:
+
+| Karar | En iyi ezber | En kötü ezber |
+|---|---|---|
+| Büyük iş (altı sıra) | kule → inşaat: 1 gün erken | mağaza → inşaat: **40 gün geç** |
+| Müdürün kasası (%5–50) | %5: 1 gün erken | %50: **45 gün geç** |
+| Müdürün geri dönüşü (120–300 gün) | 200 (kart böyle açılıyor) | 120: 23 gün geç |
+| Devralınan şirket | hep katmak: aynı gün | hep satmak: 11 gün geç |
+
+Bu oyuncuda büyük iş ve devralma için iyi bir ezber var: çok bina kuruyor, kule ve katmak ona uyuyor. Başka türlü
+oynayanda sıra değişiyor (Tur 132 ve 133).
+
+**Ne zaman?** Koşu başına 5,5 büyük karar: ilk üçte birde 0,8, ortada 4,7, **sonda 0**. İlki 136., sonuncusu en geç
+320. günde. 300. günden sonra bir şeyi bırakmanın bedeli:
+
+| Bırakılan | Zafer |
+|---|---|
+| Devralma | 1 gün geç |
+| Büyük iş | aynı gün |
+| Müdür (beş günde bir elle) | 10 gün geç |
+| Bütün inşaat | 24 gün geç |
+| Hepsi | 28 gün geç |
+
+**Neden sonda karar yok?**
+- *Makine kurulmuş oluyor.* Koşunun üçte ikisinde şirket hedefin %30'unda; kalan %70'i son üçte birde
+  aynı şirket kazanıyor. Yeni bir yatırımın dönecek vakti yok (Tur 131).
+- *Para var, yeri yok.* Zafer günü şirket değerinin yarısı kasada.
+- *Alınacak rakip kalmıyor.* Yeni gelenler kurucu kilidinde; Meridyen baskına yeni hisseyle, sonra kendi
+  hissesini toplayarak cevap veriyor. Kasada bedelinin 1,2–3 katı varken verilen 26 emrin hiçbiri kontrolü almadı.
+- *Alınabilse de hızlandırmıyor.* Denendi: en değerli rakibin tamamına tek seferde %25 ve %50 primli teklif
+  (parası 9 ve 3 şehirde yetti) zaferi ortalama 10 ve 7 gün geciktiriyor.
+
+Son üçte bir en hızlı akışta 72 saniye, normal hızda 6,5 dakika. Uzun değil, ama sonucu belli.
+
+**Faz 17'nin raporu.**
+
+| | Tur 131 | Tur 135 |
+|---|---|---|
+| Araçları kullanan oyuncunun zaferi (12 şehir) | 570. gün | 448. gün |
+| Tek başına en ağır geç oyun aracı | rakip hissesi, 32 gün | büyük iş; yapmayan 66 gün geç |
+| Birim testi | 1887 | 2001 |
+| Denge testi (kontrol / bölüm) | 497 / 46 | 512 / 49 |
+| Tarayıcı testi (kontrol) | 924 | 947 |
+| Kurulumun yolu / ana parça (gzip) | 136,6 / 58,8 KB | 136,9 / 58,9 KB |
+| Lig izi | `40aa1c17a47b417d` | `350d3dd06e7e011a` |
+
+Ne geldi:
+- *Teşhis* (Tur 131): `pnpm late`.
+- *Devralma bir karar* (Tur 132, 1.24.0): yaşat, kat ya da sat; Gündem parasının yettiği rakibi söylüyor.
+- *Büyük yatırım* (Tur 133, 1.25.0): üç işten ikisi.
+- *Rutin inşaatın devri* (Tur 134, 1.26.0): inşaat müdürü.
+
+"Daha az ama ağırlığı olan kararlar" ölçütü:
+- *Daha az:* evet. Orta oyundan sonra elle kurulan kırk binanın yerini bir kural aldı.
+- *Ağırlığı olan:* evet, ortada. Büyük iş ve müdürün kuralı 40–45 gün, devralma 11 gün.
+- *Geç oyunda:* yarım. Kararlar son üçte birden ortaya kaydı; son 150 gün kendiliğinden geçiyor.
+
+Dersi: zafer gününü öne çekmek ile sona karar koymak ayrı işler. Fazın her turu birincisini ölçtü ve
+geliştirdi. Sona karar koyacak şey yeni bir yatırım değil; ya sonucu yeniden belirsiz yapan bir olay ya
+da sonu kısaltan bir kural.
+
+İnceleme: fazın dört PR'ında Codex altı bulgu verdi (#169'da beş, #170'te bir); bağımsız inceleme üç turda
+ligi, emirleri ve kartları kıran kusurları birleşmeden önce buldu. Birleşmeler açılıştan 18 dk, 2 sa 52 dk,
+1 sa 16 dk ve 39 dk sonra. Lig izi üç kez değişti, sunucu üç kez kullanıcının onayıyla dağıtıldı (27 Aralık).
+
+Araç: `pnpm late` artık araçlara geç başlayanı, son üçte birde birini bırakanı ve kararların hangi üçte bire
+düştüğünü de yazıyor; bir söz verilince (`pnpm late müdür`) yalnız adında o geçen planlar koşuyor.
+
+**Faz 18'in seçenekleri** (sıra kullanıcının):
+- *A · Son perde.* Şirket hedefin üçte birini geçince en güçlü rakip karşı hamleye geçiyor; kasada biriken para
+  orada işe yarıyor. Son bölüme bir ya da iki karar ve gerçek bir risk koyar. Önce ölçüm: bugün 12 koşunun
+  12'si kazanılıyor.
+- *B · Erken kapanış.* Hedefin yarısında ve açık ara öndeyken oyuncu şehri kapatabilsin: son 94 gün
+  beklenmez. Küçük iş, ama lig ve rozet kuralına dokunuyor.
+- *C · Lite'ın ilk ayı.* 4 Ocak'taki geçişten sonra, gerçek oyuncuların sayılarıyla.
+- *D · Yayın günü.* Steam ve mağaza hesapları gelince öne alınır.
+- *E · Teknik sağlık.* Ana parçanın bütçesi (58,9 / 60 KB), tarayıcı testinin süresi (39 dk).
+Varsayılan öneri: 4 Ocak'a kadar A, sonra C.
+
+**Doğrulama.** Yalnız ölçüm aracı, testi ve belgeler; `apps` ve paketlerin kaynağı ana dalla aynı. Birim
+testleri 2001/2001, 6'sı yeni; tip denetimi temiz.
+
+### Tur 136 — Son perde: kuşatma
+
+Kullanıcı Faz 18'in seçeneklerinden A'yı seçti ("Son perdeyle başla"). Tur 135'in tespiti: kararların
+hepsi oyunun ortasında, son üçte birde yok; zafer günü şirket değerinin yarısı kasada duruyor. Sona karar
+koyacak şey yeni bir yatırım değil, sonucu yeniden belirsiz yapan bir olay.
+
+**Kural.** Şirket zafer hedefinin üçte birine varınca en güçlü rakip banka kredisiyle oyuncunun hisselerini
+topluyor. Oyun duruyor, kart açılıyor: 20 gün hazırlık, sonra 60 gün alım. Rakip yarıyı geçerse şirket onun.
+
+- *Kalkan:* her gün gereken kadar kendi hisseni geri al, rakip %49'da kalsın. Bir dokunuş; parası büyük
+  yatırım, müdür ve Gündem'in devralma önerisinden önce geliyor.
+- *Karşı saldırı:* kuşatanı önce sen devral. Kuşatma sürerken hissesi %75 pahalı.
+- *Halka arz:* yeni hisse çıkar, rakibin toplaması gereken büyüsün. Bedeli kurucu payı.
+- *Dayanırsan:* rakip kredisini zararla kapatıyor (çektiğinin dörtte biri) ve 45 gün savunmasız kalıyor.
+
+Kart her yolun bedelini ve bugünkü gidişle nasıl biteceğini söylüyor. Şehir başına bir kez; senaryoda,
+Rahat'ta, zaferden sonra ve bitişine 80 günden az kalan ligde yok. Müttefik kuşatmıyor. Oyuncu başka
+şehirdeyken saat duruyor.
+
+**Ölçüm** (12 şehir; kuşatmasız aynı oyuna göre zaferin oynadığı gün).
+
+| Cevap | Dengeli, üç araçla | Dengeli, yalnız kuran | Acımasız, üç araçla |
+|---|---|---|---|
+| Hiçbiri | 12/12 kayıp | 12/12 kayıp | 12/12 kayıp |
+| Kalkan | 15 gün erken (4–31) | 28 gün erken | 31 gün erken |
+| Karşı saldırı | 20 gün erken, 1/12 kayıp | — | — |
+| Kart: saldırı sığıyorsa saldır, yoksa kalkan | 20 gün erken | 28 gün erken | 40 gün erken |
+| Halka arz | 4 gün erken | — | — |
+
+- *Risk gerçek:* karta hiç dokunmayan 12 şehrin 12'sini kaybediyor. Tur 135'te 12 koşunun 12'si kazanılıyordu.
+- *Kart doğru söylüyor:* cevapsız bırakanda kayıp günü 12 şehrin 12'sinde tutuyor; kalkanın sonu %49, tam;
+  saldırının tahmini Dengeli'de en çok 7, Acımasız'da en çok 3 gün sapıyor.
+- *Yolların hiçbiri öbürünü gereksiz kılmıyor:* hızlı olan riskli, emniyetli olan yavaş, bedava olan kurucu payını yiyor.
+- *Kazanan neden erken kazanıyor?* Dayanan, en güçlü rakibi 45 gün savunmasız buluyor. Son bölümün ödülü bu.
+  En çok kasası boşta duran yavaş oyuncuya yarıyor: 200. günden sonra ayda bir bina kuran, kalkanla dayanıp
+  rakibi alınca 590 yerine 506. günde kazanıyor.
+- *Son üçte birde artık karar var:* üç aracı kullanan oyuncunun büyük kararı son üçte birde koşu başına 2,9.
+
+**Denemede elenenler.** Primsiz saldırı zaferi 40 gün öne çekiyordu, düşünmeden seçiliyordu; iki kat fiyatla
+kalkanın gerisinde kaldı (12'de 4 kayıp). Eşiğin yarısında başlayan kuşatmada kasa dolu, kalkan bedavaydı.
+Paralı anlaşma (değerin %10'u) kalkanın hep gerisindeydi.
+
+**Rahat'ta kuşatma yok.** İlk hâlinde vardı. Baskınlar orada 320. günden sonra başladığı için kuşatmayı yalnız
+yavaş oyuncu görüyordu ve cevap vermeyen 12 yavaş oyuncunun 12'si şirketini kaybediyordu. Denge testinin
+"Rahat yavaş oyuncuyu affediyor" kontrolü yakaladı; sayı değil söz yanlıştı.
+
+**Denge testi.** Yeni bölüm "Kuşatma: son üçte birin kararı" (dört kontrol). Temel vekil artık karttaki kalkanı
+açıyor; karta bakmayan oyuncu ayrı bir vekil. Altı bölümde kuşatma kapalı, çünkü orada başka bir kural
+ölçülüyor: hedeflerin zorluk ayarı, devralma emrine karşı savunma, uzak şehrin talimatları, zorluk
+değiştiricileri, halka arzla savunma ve inşaat müdürü.
+
+**Bağımsız inceleme** dokuz bulgu getirdi; sekizi düzeltildi, sınamaları eski kodda kırmızı.
+
+- Kartın hesabı başka rakibe süren emri, kredinin taksitini, vadesi gelen tahvili ve temettüyü saymıyordu. Üç
+  gerçek şehirde kart "44 günde senin" derken oyun 68. günde bitiyordu; artık kayıp gününü söylüyor. Kuşatmaya
+  cevap verilmeden Gündem başka rakip de önermiyor (o emri oyunun kendisi verdiriyordu).
+- Başka şehre geçen oyuncunun saldırısı sürüyor, saati duran kuşatan ise bir şey alamıyordu: risksiz zafer.
+  Artık kuşatanla alışveriş de duruyor.
+- Büyük yatırım açık kalkanın parasını harcayabiliyordu; notlar tersini söylüyordu.
+- Aynı gün yarıyı geçen iki şirketten alan oyuncu; zafer günü kuşatma o gün bitiyor.
+- Borsa hazırlık günlerinde "talip yok" diyordu; eski kayda dönünce oyun kartsız duruyordu; kalkanın beş
+  günlük gideri kasada bıraktığı yazmıyordu.
+- PR incelemesi iki eksik daha buldu: saldırı aldığı hissenin temettüsünü saymıyordu (15,5 milyon kasayla "kaybediyorsun"
+  derken saldırı 41. günde kazandırıyordu) ve bugün elle alınan hisse bugünün tavanından düşmüyordu.
+- Bırakılan: hisselerinin altıda birini kuşatmadan önce çıkaran ya da toplayan şirket kuşatma görmüyor. Bedeli
+  cevabınkiyle aynı, açık değil; değişiklik notu koşulsuz söylüyor.
+
+Bilinen sonuç: kuşatmaya dayanan şehirde en güçlü rakip geride kalıyor. Üç şehirde sonraki 500 günde
+baskın yapacak büyüklüğe çıkmadı; yani ikinci şehre geçen oyuncunun kurucu şehri eskisinden güvende.
+
+### Tur 137 — Erken zafer
+
+Faz 18'in B seçeneği. Kuşatmayı atlatan oyuncunun sonucu belli, ama şehir bitmiyordu: sonraki haftalar
+yalnız sayının büyümesini beklemekti.
+
+**Kural.** Üç koşul aynı gün bir araya gelince oyuncu zaferi ilan etme hakkı kazanıyor: yaratılan değer
+hedefin yarısı, şirket en güçlü rakibin bir buçuk katı, süren kuşatma ya da konsorsiyum yok. İkinci şehirde
+holding kasasından gelen para iki koşula da sayılmıyor. Hak kalıcı; ilan için oyuncunun o gün birinci sırada
+olması ve bir saldırının sürmemesi yetiyor. İlan şehri kazanılmış sayıyor: zafer ekranı, kariyer, rozetler,
+ikinci şehir. Oyuncu oynamayı sürdürürse tam hedefte aynı kayıt tam zafere dönüyor. Yıldırım rozeti tam
+hedef istiyor. Senaryoda ve ligde yok.
+
+**Ekran.** Hedefler paneli koşulları hedefin üçte birinden sonra zafer basamağında yazıyor, hak gelince
+düğmeyi panelin başına alıyor. Gündemde bir çip var. Başka şehirdeyken gelen hak haberlere düşüyor.
+
+**Ölçü.** Dengeli, `pnpm late 1 2 3 5 7 11 13 17 19 23 29 42 ilan`; hak gelmeyen şehir 0 gün sayılıyor:
+
+| Oyuncu | Tam hedef | Hak gelince ilan |
+|---|---|---|
+| Üç aracı kullanan | 396–473. gün | 41 gün erken, 12/12 şehirde |
+| Yalnız bina kuran | 478–630. gün | 86 gün erken, 11/12 şehirde |
+
+- *Hak kazananın işi gerçekten bitmiş mi?* Üç zorlukta, altı oyuncu tipiyle 52 koşunun 46'sında hak geldi,
+  hiçbiri sonra kaybedilmedi. Kuşatmaya cevap vermeyen 4 koşunun hiçbirine gelmedi.
+- *Neden iki kat değil?* İlk deneme oydu. En uzun bekleyen oyuncu (yalnız kuran) hakkı 12 şehrin 5'inde
+  kazanıyordu; bir buçuk katla 11'inde.
+- *Neden kalıcı?* Oran haktan sonra eşiğin biraz altına inebiliyor (en düşüğü 1,40). Düğme gidip gelmesin.
+- *Kart neden gün söylemiyor?* Son 30 günün kârıyla yapılan tahmin gerçeğin 0,8–2,5 katı çıktı. Kart tam
+  hedefe kalan parayı yazıyor.
+
+**Denge testi.** "Kuşatma: son üçte birin kararı" bölümüne iki kontrol: hak kuşatmayı atlatana geliyor,
+atlatamayana gelmiyor; hakkı kazanan kaybetmiyor ve ilan en az 20 gün kazandırıyor.
+
+**Yol üstünde bulunan.** Bitmemiş bir holding senaryosunda arka planda bekleyen şehir de hakkı kazanıp
+haber verecekti (senaryo yalnız oynanan şehirde duruyor); testi var. Zafer ekranının Türkçesi rakip adına
+hep "'in" ekliyordu ("Atlas Yapı'in"); cümle eksiz yazıldı.
+
+**Bağımsız incelemenin düzelttirdikleri:**
+- İkinci şehirde bir günlüğüne kasadan gönderilen para rakiple oranı kurtarıyor, hak da kalıcı olduğu için
+  para geri çekilince ikinci sıradan zafer ilan edilebiliyordu.
+- Birinciliği kaybetmiş oyuncu da ilan edebiliyordu; haber ve zafer ekranı ise "birinci sıradasın" diyordu.
+- Tam zaferden sonra eski kaydı açmak kariyerdeki tam zaferi erken zafere çeviriyordu.
+- Üç koşul da tamamken kart susuyordu (hak gün sonunda geliyor), 49,996 milyon "50,00 M ₺ / 50,00 M ₺ (eksik)"
+  görünüyordu; kuşatmanın bittiği gün hak bir gün geç geliyordu; Steam'in başarım tablosu eskiydi.
+
+**Bilinen sonuçlar.** Zafer ilan edilince, tam zaferdeki gibi, yeni kuşatma ve konsorsiyum başlamıyor. Süren bir
+konsorsiyum başka şehre geçince dağılıyor (eski kural), yani ilana engel olan konsorsiyumdan böyle de kurtuluyor.
+
+**Ana dalın kırmızısı (27 Aralık).** Tur 136'dan sonraki tam tarayıcı koşusunda bir kontrol kaldı: "yeni sürümün
+kaydı olan slota elle kayıt yazılmıyor, nedenini söylüyor". Kayıt korunmuştu. Makine o koşuda baştan sona yarı
+yarıya yavaştı (5368 sn, önceki 3540), bildirim de testin beklediği 10 saniyeden geç geldi. Bölüm artık bildirimi
+ekrandan değil sekmenin günlüğünden okuyor ve bir dakika bekliyor. Tarayıcı 60 kat yavaşlatılınca eski kontrol
+kalıyor, yenisi geçiyor.
+
+Sonraki koşuda (`3f2bc35`) o kontrol geçti, bu kez lig sunucusu bölümünde bir tıklama 60 saniyede bitmedi. CI'da
+iki tür makine var: biri tam koşuyu yaklaşık 60, öbürü 85–90 dakikada bitiriyor (Tur 136'dan önceki `1f8c4c0` de
+85 dakika sürmüştü; yereldeki süre artmadı). Hesabını silen sayfa, otomatik kayıt yetişmişse 360. günün dolu
+şehriyle açılıyordu; yazılımsal grafikte o şehrin bir karesi 1,5–3 saniye. Sayfa artık her zaman yeni şehirle
+açılıyor: aynı yavaşlıkta eski hâli iki kontrolden kalıyor, yenisi 24 kontrolün hepsini geçiyor.
+
+**Lig sunucusunun haftalık görevi yanlış gündeydi (28 Aralık).** Pazartesi denetimi ikinci kez kırmızı: W52'nin
+bölüm değişimi yapılmamış (Tur 114'te W51 için de aynısıydı, neden bulunamamıştı). Görev pazara kuruluymuş:
+`wrangler.toml`'daki `5 0 * * 1`'de 1, Cloudflare'in takviminde pazar (1 = pazar … 7 = cumartesi). Pazar
+00.05'te içinde bulunulan hafta daha bitmemiş oluyor; görev bir önceki haftayı, altı gün geç kapatıyor.
+- *Zararı olmadı:* geçişi ilk hesaplı istek de yapıyor. Yalnız kimsenin gelmediği haftalarda gecikiyor.
+- *Düzeltme:* `5 0 * * MON`. Test, ifadeyi Cloudflare'in takvimiyle iki hafta oynatıp o sabahki denetimi koşuyor;
+  eski ifadeyle canlıdaki iletinin aynısını veriyor.
+- *Dağıtıldı* (28 Aralık, kullanıcının onayıyla): Cloudflare ifadeyi kabul etti, canlı denetim yeşil. İlk pazartesisi
+  4 Ocak. Yeni Lite'ın o günkü açılışı bu göreve bağlı değil, tarihe bakıyor.
+
+### Tur 138 — Teknik sağlık
+
+**Soru.** Tur 136 ve 137'nin kırmızıları neden birleşmeden sonra görüldü? Tarayıcı testinin bütünü tek makinede 60–90
+dakika sürüyordu; bu yüzden PR'da yalnız ilk 19 bölümün duman koşusu vardı, kalanı ana dalda koşuyordu.
+
+**138a · Test altı parçada, her PR'da.** `node tools/playtest.mjs --shard=K/6`; CI altısını ayrı makinelerde
+koşuyor. Depo herkese açık, ek makinenin ücreti yok.
+- *Neyin bölünebildiği ölçüldü:* dosya ayrıştırılıp bölümlerin paylaştığı adlar çıkarıldı. İlk 36 bölüm aynı sayfada
+  aynı şehri oynuyor (toplamın %15'i), bölünmüyor. Kalan 51 bölümün her biri kendi sayfasını açıyor.
+- *Paylaşım* (`tools/playtest-shards.mjs`): bölümler CI'daki sürelerine göre, ağırdan hafife, yükü en az olan
+  makineye. Altı parça 687–699 saniye; en ağır tek iş zaten 622 (ilk 36 bölüm).
+- *Hiçbir kontrol kaybolmuyor:* süresi yazılmamış yeni bölüm, adı değişmiş bölüm, eksik parça birim testinde kırmızı;
+  seçilip de koşmayan bölüm testin kendisinde kırmızı. Altı parçanın
+  toplamı ana daldaki tek koşuyla aynı: 963/963, bölüm bölüm aynı adlar, eksik 0, fazla 0.
+- *Yerelde:* her parçanın kapısı ayrı, yan yana koşuyorlar. Tek bölüm de adıyla koşuyor
+  (`node tools/playtest.mjs "Şehir kartı"`).
+
+**138b · Ana dosya.** 59,1 KB'tan **46,7 KB**'a (bütçe 60'tan 50'ye); kurulum ekranının bütün yolu 137,3'ten
+124,9 KB'a (bütçe 140'tan 130'a). Ana dosyanın içi kaynak haritasından modül modül ölçüldü.
+- *Kayıt okuyucusu* (~10 KB). Açılışın ilk işi "kayıt var mı" sorusu; cevabı veren dosya göçler yüzünden bütün bina
+  ve ürün tablolarını da getiriyordu. `packages/persistence` üçe ayrıldı: depo (`index.ts`), biçim (`format.ts`),
+  göçler ve doğrulama (`open.ts`). Sonuncusu yalnız açılacak bir kayıt varsa iniyor.
+- *Lig, zincir, rekabet ve rehber metinleri* (~3 KB, 221 anahtar): `appPlay.ts`, oyun ekranıyla.
+- *Bulunan hata, 1.28.0'da da vardı:* kaydı olan oyuncunun oyun dosyaları inmezse (kopan bağlantı) kurulum ekranı
+  açılıyordu. Orada kurulan yeni şirket duran kaydın üstüne yazıyordu; denemede "Eski Şirket, 50. gün" yerine "Yeni
+  Şirket, 0. gün" kaldı. Artık "Yenile" düğmesi geliyor, kayıt duruyor (1.28.1). Tarayıcı kontrolü eski derlemede kırmızı.
+- *Bulunan ikinci boşluk:* Almanca denetimi (`tools/i18n-check.mjs`) Tur 80'de ayrılan oyun içi sözlüklere hiç
+  bakmıyordu (962 anahtar). Şimdi bakıyor; hata çıkmadı.
+- *Hız:* telefon işlemcisi (4 kat yavaş) ve 1,6 Mbit/s ile kurulum ekranı 1639 ms yerine 1565 ms'de (yedişer açılış,
+  ortanca). Kazanç küçük; asıl fayda, bütçede yeniden yer olması.
+- *Yapılmadı:* Ayarlar ve Kariyer pencerelerini de geç indirmek ~4 KB daha kazandırırdı, ama ilk açılışlarında
+  oyuncuyu bekletirdi. Bütçede yer varken gerekmiyor.
+
+### Tur 139 — Küçük ekranın kusurları
+
+Kullanıcı "Düzelt" dedi (29 Aralık): 4 Ocak'taki geçişten önce bilinen dört küçük kusur. İkisi ana oyunun, ikisi yeni
+Lite'ın. Dördü de önce ölçüldü, kontrolü eski derlemede kırmızı görüldü.
+
+**Ana oyun (1.28.2).**
+- *Hava simgesi:* yeri portreye değil bütün yazı bloğuna göre veriliyordu. CEO'suz oyunda tarihin 12 pikselini
+  örtüyor, şehrin adı ve tarih iki satıra inince portreden kopuyordu. Artık her iki durumda da portrenin sağ alt
+  köşesinde; tarih de ikiye bölünmüyor. Üst çubuğun boyu değişmedi.
+- *Karar kartı:* boyu ekrana göre sabitti, kısa ekranda gündemin çiplerini cevap verilene dek örtüyordu (denenen
+  20 ekran ve yazı boyunun 10'unda). Gündem alt kenarını `--agenda-end`'e yazıyor, kart onun altında başlıyor,
+  sığmayan seçenekler içinde kayıyor. Kuşatma, konsorsiyum, devralma ve büyük yatırım kartları da aynı kuralda.
+
+**Yeni Lite.**
+- *Üst çubuk:* en büyük yazıya özgü sanılıyordu, değilmiş. İlk gün daha kimse satmazken payın yerinde bir cümle duruyor
+  ("Wem wird die Stadt gehören?"), o cümle para sütununu 75 yerine 234 piksele şişiriyordu. Almancada şehrin adı 320
+  piksellik telefonda normal yazıda da üç satırdı. Şimdi ilk günün çubuğu üç dilde, üç yazı boyunda, 320–412 pikselde
+  tek satır; en büyük yazıda 113–128 yerine 80–95 piksel, fark şehre kalıyor.
+- *Kaybolan son hamle:* telefon oyunu hamleden hemen sonra kapatırsa son hamle yedekten geliyor (Tur 130c). Ama oyun
+  yedeği en çok bir saniye bekliyor, sonra okumadığı yedeğin üstüne yazıyordu. Artık açılış yine beklemiyor; yedek
+  okunana kadar üstüne yazılmıyor, ilerideyse ve oyuncu o arada bir şey yapmadıysa ekran ona geçiyor. Yapmışsa
+  ekrandaki kalıyor. Ligle konuşma da o yanıttan sonra başlıyor: hesap da yedekten gelebiliyor.
+
+**CI.** Tarayıcı kurulumu her koşuda Ubuntu'nun paket sunucusuna gidiyordu; PR #178'de bir makinede 16 dakika sürdü
+(22,7 MB, 24 KB/sn; testin kendisi 9 dakika). Chrome'un kitaplıkları makinede zaten var. `tools/ci-browser.sh` yalnız
+Chromium'u indiriyor, açılmazsa paketleri yine kuruyor.
 
 ## 3. Ölçülen durum
 
@@ -15147,7 +15727,7 @@ mağazalar açıyordu. Tahmin düzelince bol nakitte de her tohumda önde
 | Denge testi | **496 kontrol, hepsi geçiyor** (46 bölüm, süreleriyle; Tur 107'den beri CI'da iki makinede, `Denge · 1/2` ve `Denge · 2/2`; Tur 76'da "Şehir türleri", Tur 77'de "Şehirler arası hat", Tur 78'de "Ticaretin fiyatı", Tur 79'da "Senaryolar V: ticaretle zafer", Tur 80'de "Hattın kendi etkisi: formun tahmini", Tur 92'de "Turizm", Tur 94'te "Senaryolar VI: turizm", Tur 97'de "Depo"; Tur 101'de "Sağlık: klinik ve hastane"; Tur 102'de "Salgın: şehrin sağlığı"; Tur 103'te "Senaryolar VII: sağlık"; Tur 108'de "Senaryolar VIII: kampanyanın finali"; Tur 99'da "Ar-Ge ve pazarlama" ve CI'da iki süreç, `pnpm balance --workers=2`; Tur 107'de mirasın 30 kontrolü ve iki makine, `--shard=K/2 --workers=4`; Tur 98a'da sarsıntı ayarı: `pnpm balance --jitter=1…6` bir mağazanın bedelini 500 ₺ oynatıyor, denetimler onda da geçmeli) |
 | Tarayıcı testi | **902 kontrol**, son tam koşu 902/902 (Tur 110, yerelde 35 dk; oyun Tur 109'la aynı; 902/902 Tur 109, yerelde 34 dk; Tur 109'da kampanyanın sonu; 897/897 Tur 108, yerelde 35 dk; Tur 108'de kampanyanın finali; 894/894 Tur 107, yerelde 40 dk; Tur 107'de taşınan miras; 891/891 Tur 106, yerelde 41 dk; Tur 106'da kampanyanın hikâyesi; 887/887 Tur 105, yerelde 40 dk; Tur 105'te kampanyanın bölümü; 877/877 Tur 104, yerelde 47 dk; Tur 103'te senaryo paketi IV'ün bölümü; 872/872 Tur 98a ek ve Tur 98b, yerelde 37–38 dk; Tur 92–97 arasında `main`'in tam koşusu kırmızıydı, nedenleri ve onarımı Tur 98a ek'te). Tur 80'de 860 kontrol (Tur 80'de 11 yeni, Tur 79'da 10, Tur 78'de 11, Tur 77'de 11, Tur 76'da 11, Tur 75'te 11; Tur 74'teki 790 lig sunucusu bölümünün yarıda kalan bir koşusundan sayılmıştı, bölüm 24 kontrol), son tam koşu 858/858 (Tur 80, ~72 dk; incelemenin iki yeni kontrolü son derlemeyle Faz 7'nin beş bölümünde, 54/54; Tur 79'da 848/849, kalan kontrol ek kuralı olan tam üç senaryo kartı bekliyordu, düzeltildi, bölüm tek başına 10/10; Tur 78'de 839/839; Tur 77'de 827/828, kalan kontrol kayıt biçimini sabit 7 bekliyordu, düzeltildi; Tur 76'da 817/817; Tur 75'te 805/806, yük altında düşen müzik kontrolü tek başına geçti; Tur 69'da 719/719), 0 konsol hatası (bu yavaş makinede ~59 dk, CI'da `main`'de ~64 dk); duman koşusu 132 (CI'da ~5 dk, rehber dahil) |
 | Lite | web/Android uçtan uca **39 kontrol**, yerel sunucuyla (`tools/lite-web-e2e.mjs`, CI'da her PR'da), 37 kare; TS modeli ve lig sunucusu 181 birim testi (`pnpm test`'te); Swift 35 test ve 5 senaryoluk eşitlik fikstürü (CI'ın macOS işi, `ios-lite/**` ve `packages/lite-model/**` değişince); iOS'un App Store derlemesi Xcode 26.3; Android hedef API 36 (Tur 81) |
-| CI | her PR'da tip + test + denge + paket + paket bütçesi (Tur 46; Tur 48'den beri hizmet çalışanı ve manifest de) + duman oynanışı; `main`'de tam oynanış (Tur 72'den beri 120 dk sınırı); masaüstüne dokunan PR'da Rust testleri, sürüm derlemesi ve gerçek pencerede 38 kontrol (Tur 66'da 17) |
+| CI | her PR'da tip + test + denge + paket + paket bütçesi (Tur 46; Tur 48'den beri hizmet çalışanı ve manifest de) + tam oynanış, altı makinede (Tur 138; öncesinde PR'da yalnız duman koşusu); masaüstüne dokunan PR'da Rust testleri, sürüm derlemesi ve gerçek pencerede 38 kontrol (Tur 66'da 17) |
 | Kapsam | 43 bina · 27 ürün · 9 kategori (Tur 101'den beri sağlık) · 8 rakip profili · 10 CEO · 22 olay (11 şehir + 11 sektör) · 4 kriz (Tur 102'den beri salgın) · 12 karar kartı · 70 rakip sözü · 4 mizaç · 48 ilişki sözü · 5 fırsat balonu · 8 görev türü · 4 mevsim · 6 hava · 9 moda ürünü · 17 şehir yapısı (6 siluet) · 6 şehir projesi · 17 senaryo, hepsi altı bölümlük kampanyada (51 yıldız, üç dilde hikâye, taşınan miras) · 4 ek kural · 7 yol (turizm ve sağlık dahil) · 4 şehir türü · şehirler arası hat (6'ya kadar; pazardan alan, rakipleri kopyalayan, formunda 30 günlük tahmin) · 36 rozet |
 
 ### Render (Tur 6 sonrası)
@@ -15481,8 +16061,10 @@ pnpm dayperf         # gün başına süre, senaryo şehirlerinde (en yavaş gü
 pnpm constraint      # kısıt deneyi — bağlayıcı kısıt hangisi?
 pnpm land            # abonman oranı — geometri varyantları
 pnpm longrun         # uzun oyun — 1440 gün, kartopu ve geç oyun frenleri
-pnpm playtest        # tarayıcı testi (build dahil), tam koşu ~20 dk
-pnpm playtest:smoke  # duman koşusu ~3,5 dk — PR'da CI bunu koşar
+pnpm playtest        # tarayıcı testi (build dahil), tek süreçte ~37 dk
+node tools/playtest.mjs --shard=1/6   # altıda biri (Tur 138); CI PR'da ve main'de altısını koşar
+node tools/playtest.mjs "Şehir kartı" # yalnız adında bu geçen bölümler
+pnpm playtest:smoke  # duman koşusu ~3,5 dk
 pnpm bundle:check    # açılış paketi bütçesi (build dahil): kurulumun yolu, ana parça, yazı tipleri, hizmet çalışanı, manifest
 node tools/build-single-file.mjs   # paylaşılan sayfa için tek HTML
 node tools/make-app-icons.mjs      # uygulama simgelerini SVG'den yeniden çiz (apps/web/public/)

@@ -1,4 +1,4 @@
-import type { BubbleKind, CardBoostTarget, CategoryId, CitySizeId, CityTypeId, CreditRating, DifficultyId, DistrictArchetypeId, LoanKind, ModifierId, MotionKind, NpcProfileDef, Pack, PathId, PathSource, ProjectId, QuestKind, RelationEventKind, RuleOverrides, UnionResponse, WagePolicy } from '@capital/content';
+import type { BubbleKind, CardBoostTarget, CategoryId, CitySizeId, CityTypeId, CreditRating, DifficultyId, DistrictArchetypeId, LoanKind, ModifierId, MotionKind, NpcProfileDef, Pack, PathId, PathSource, ProjectId, QuestKind, RelationEventKind, RuleOverrides, UnionResponse, WagePolicy, WorkId } from '@capital/content';
 import type { RngState } from './rng';
 
 /**
@@ -152,6 +152,10 @@ export interface BuildingInstance {
   tileId: number;
   districtId: number;
   companyId: string;
+  /** Oyuncunun kendi adıyla süren birimi (Tur 132): devralınan şirketin eski kimliği. */
+  unit?: string;
+  /** Devralınıp şirkete katıldı (Tur 133): oyuncunun kendi kurduğu bina değil. */
+  acquired?: true;
   /** Taban fiyata uygulanan çarpan. */
   priceMultiplier: number;
   /** Açıkken motor fiyatı kendi ayarlar (casual mod). */
@@ -304,6 +308,20 @@ export interface CompanyState {
   pruned?: PrunedBranch[];
   /** Devraldığı şirket sayısı (hedef merdiveni okur). */
   acquisitions?: number;
+  /**
+   * Oyuncu (Tur 132): kendi adıyla süren devralınmış şirketler, eski kimliğiyle.
+   * Binaları `BuildingInstance.unit` taşıyor; binası kalmayan kayıt okunmuyor
+   * (`takeoverUnits`).
+   */
+  units?: Record<string, CompanyUnit>;
+  /** Oyuncu (Tur 132): katılan şirketlerden gelen kalıcı alış indirimi, 0..`TAKEOVER.discountCap`. */
+  purchaseDiscount?: number;
+  /** Oyuncu (Tur 133): başlanan büyük işler, sırasıyla. */
+  works?: CompanyWork[];
+  /** Oyuncu (Tur 133): şimdiye kadar açılan büyük iş hakkı. Değer gerileyince geri alınmıyor. */
+  workRights?: number;
+  /** Oyuncu (Tur 134): inşaat müdürü ve kuralı; şirket ilk kez otuz binaya varınca teklif ediliyor. */
+  manager?: BuildManager;
   /** Kurucu kilidi: bu güne kadar hisseleri başkası alamaz (yeni gelen). */
   lockedUntilDay?: number;
   /**
@@ -360,6 +378,56 @@ export interface CompanyState {
   orders?: TakeoverOrder[];
   /** Rakibin oyuncuya karşı geri alıma başladığını en son haber yaptığı gün. */
   defenseNewsDay?: number;
+}
+
+/** Şirketin yaptığı büyük iş (Tur 133). */
+export interface CompanyWork {
+  id: WorkId;
+  startedDay: number;
+  /** Etkinin başladığı gün. */
+  readyDay: number;
+  /** Ödenen bedel; `BUILDING_BOOK_RATIO` kadarı defterde. */
+  cost: number;
+}
+
+/** Müdürün kurduğu bina (Tur 134). */
+export interface ManagerBuild {
+  day: number;
+  defId: string;
+  districtId: number;
+  tileId: number;
+  /** Arsa, yapı ve müdürün ücreti. */
+  cost: number;
+}
+
+/** İnşaat müdürü (Tur 134): oyuncunun kuralı ve müdürün defteri. */
+export interface BuildManager {
+  /** Teklifin geldiği gün. */
+  sinceDay: number;
+  /** Oyuncu bir kural seçti mi; seçince teklif gündemden kalkıyor. */
+  seen?: true;
+  on: boolean;
+  /** Bina en geç bu kadar günde kendini ödesin. */
+  payback: number;
+  /** Kasada kalacak para, şirketin net değerinin payı. */
+  keep: number;
+  /** Bugüne kadar kurduğu bina ve harcadığı. */
+  built: number;
+  spent: number;
+  /** Bu ay; ay başındaki özet haber okuyup sıfırlıyor. */
+  month: { built: number; spent: number };
+  /** Son kurdukları, en yenisi başta. */
+  recent: ManagerBuild[];
+}
+
+/** Devralınıp kendi adıyla süren şirketin künyesi (Tur 132). */
+export interface CompanyUnit {
+  name: string;
+  color: string;
+  /** Devralındığı gün. */
+  day: number;
+  /** Oyuncu "kendi adıyla sürsün" dedi; soru yeniden gelmiyor. */
+  decided?: true;
 }
 
 /**
@@ -678,6 +746,11 @@ export interface FeatureFlags {
    * çalışmıyor.
    */
   consortium?: boolean;
+  /**
+   * Son perde: en güçlü rakibin kuşatması (Tur 136). Yokluğu AÇIK;
+   * baskınlar ya da rakipler kapalıyken, laboratuvarda da başlamıyor.
+   */
+  siege?: boolean;
 }
 
 /** Masadaki karar kartı (Tur 37b). */
@@ -803,6 +876,31 @@ export interface CompletedProject {
   doneDay: number;
   sponsorId?: string;
   sponsorName?: string;
+}
+
+/** En güçlü rakibin kuşatması (Tur 136). Şehir başına bir kez; bitince kayıtta kalıyor. */
+export interface SiegeState {
+  rivalId: string;
+  /** Rakip oyundan çıksa da haber ve kart okunur kalsın. */
+  name: string;
+  formedDay: number;
+  /** İlk alımın günü. */
+  startsDay: number;
+  /** Kredinin günü: rakip buraya kadar kontrolü alamazsa çekiliyor. */
+  endsDay: number;
+  /** Bankanın rehinindeki hisseler; rakibin `shares` tablosunda da sayılı. */
+  shares: number;
+  /** Alımlara giden kredi (₺). */
+  loan: number;
+  /** Kalkan talimatı: her gün gereken kadar geri alım. */
+  shield?: true;
+  /** %40 uyarısında oyun durdu. */
+  warned?: true;
+  /** Oyuncu başka şehirde, bu şehir bugününü yaşıyor: kuşatanla alışveriş duruyor. */
+  away?: true;
+  /** Dayanan oyuncuya rakibin savunmasız kaldığı son gün (hariç). */
+  openUntil?: number;
+  over?: { day: number; how: 'held' | 'gone' | 'victory' };
 }
 
 /** Rakip kampanyası (Tur 37b): bir rakibin oyuncunun kategorisine süreli saldırısı. */
@@ -968,6 +1066,8 @@ export interface GameState {
   cityProjects?: CompletedProject[];
   /** Oyuncuya karşı kurulan rakip konsorsiyumu (Tur 37d-3). */
   consortium?: ConsortiumState;
+  /** En güçlü rakibin kuşatması (Tur 136). */
+  siege?: SiegeState;
   /** Dağılan konsorsiyumdan sonra yenisinin en erken günü. */
   nextConsortiumDay?: number;
   /**
@@ -1058,6 +1158,8 @@ export interface GameState {
   victory?: {
     day: number;
     kind: VictoryKind;
+    /** Erken ilan edilip sonra tam hedefe varılan zaferin ilan günü (Tur 137). */
+    declaredDay?: number;
     dismissed?: boolean;
     /** Zafer gününde şirketin yolu (Tur 61, `companyPath`); eski kayıtta yok. */
     path?: PathId;
@@ -1069,6 +1171,8 @@ export interface GameState {
     shares?: Record<PathSource, number>;
     acquisitions?: number;
   };
+  /** Zaferi ilan etme hakkının kazanıldığı gün (Tur 137, `systems/claim.ts`). */
+  claimDay?: number;
   /** Şehrin adı (Tur 22). Yalnızca holding kurulunca veriliyor. */
   cityName?: string;
   /**
@@ -1458,7 +1562,8 @@ export type ScenarioLostReason = 'takeover' | 'time' | 'rank' | 'project' | 'cit
 export type LoggedCommand = [number, GameCommand];
 
 /** Zafer yolu: değer + birincilik ya da bütün rakipleri devralmak. */
-export type VictoryKind = 'tycoon' | 'monopoly';
+/** `declared`: tam hedef beklenmeden ilan edildi (Tur 137). */
+export type VictoryKind = 'tycoon' | 'monopoly' | 'declared';
 
 /** UI'nin çekirdeğe gönderdiği tek yönlü niyet bildirimleri. */
 export type GameCommand =
@@ -1500,6 +1605,8 @@ export type GameCommand =
   /** Süren taşıma sözleşmesini cayma bedeliyle bitirir. */
   | { type: 'CANCEL_FREIGHT'; contractId: string }
   | { type: 'SET_FLAG'; flag: keyof FeatureFlags; value: boolean }
+  /** Kazanılan hakla zaferi tam hedeften önce ilan eder (Tur 137). */
+  | { type: 'DECLARE_VICTORY' }
   /** Zafer ekranını kapatıp serbest oyuna devam eder. */
   | { type: 'DISMISS_VICTORY' }
   /** Lig sonuç ekranını kapatır. */
@@ -1516,6 +1623,14 @@ export type GameCommand =
   | { type: 'RESPOND_UNION'; response: UnionResponse }
   /** Masadaki karar kartında bir seçenek (Tur 37b). */
   | { type: 'CHOOSE_CARD'; choiceId: string }
+  /** Devralınan şirket ne olacak (Tur 132): kendi adıyla sürsün, katılsın ya da parça parça satılsın. */
+  | { type: 'SETTLE_TAKEOVER'; unitId: string; choice: 'keep' | 'merge' | 'sell' }
+  /** Büyük işlerden birine başla (Tur 133). */
+  | { type: 'START_WORK'; workId: WorkId }
+  /** İnşaat müdürünün kuralı (Tur 134); `keep` net değerin payı. */
+  | { type: 'SET_MANAGER'; on: boolean; payback: number; keep: number }
+  /** Kuşatmada kalkan talimatı (Tur 136): açıkken her gün gereken kadar geri alım. */
+  | { type: 'SET_SHIELD'; on: boolean }
   /** Şehrin üstündeki fırsat balonunu yakala (Tur 37c). */
   | { type: 'CLAIM_BUBBLE' }
   /** Panodaki tamamlanmış görevin ödülünü al (Tur 37c). */

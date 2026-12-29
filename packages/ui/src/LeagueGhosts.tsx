@@ -6,6 +6,7 @@ import type { GhostMove, GhostMoveKind, LoggedCommand } from '@capital/core';
 import { codeOf, keyOf } from './leagueVerify';
 import type { LeagueEntry } from './useGame';
 import { t } from './i18n';
+import './i18n/playTr';
 import type { MessageKey } from './i18n';
 
 /**
@@ -282,6 +283,10 @@ const MOVE_TEXT: Record<GhostMoveKind, MessageKey> = {
   issue: 'app.league.move.issue',
   trade: 'app.league.move.trade',
   takeover: 'app.league.move.takeover',
+  settle: 'app.league.move.settle',
+  work: 'app.league.move.work',
+  manager: 'app.league.move.manager',
+  shield: 'app.league.move.shield',
   city: 'app.league.move.city',
   project: 'app.league.move.project',
   bid: 'app.league.move.bid',
@@ -394,7 +399,7 @@ function MovesBody({
           <dt>{t('app.league.moves.tallyTitle', { day: from })}</dt>
           <dd>
             <span>
-              {t('app.league.moves.tally', {
+              {t(leader.manager ? 'app.league.moves.tallyManager' : 'app.league.moves.tally', {
                 name,
                 built: leader.built,
                 land: leader.land,
@@ -403,7 +408,7 @@ function MovesBody({
             </span>
             {you && (
               <span>
-                {t('app.league.moves.tally', {
+                {t(you.manager ? 'app.league.moves.tallyManager' : 'app.league.moves.tally', {
                   name: t('app.league.moves.you'),
                   built: you.built,
                   land: you.land,

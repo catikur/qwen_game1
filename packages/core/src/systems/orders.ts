@@ -15,6 +15,7 @@ import {
 } from './equity';
 import type { CommandResult, CompanyState, GameState, TakeoverOrder } from '../types';
 import { difficultyOf } from './rules';
+import { askPrice, shieldClaim } from './siege';
 
 /**
  * Günlük alım tavanı ve devralma emri (Tur 20).
@@ -106,7 +107,7 @@ export function sharesToControl(state: GameState, buyerId: string, issuerId: str
   return Math.max(0, Math.floor(outstanding * CONTROL_THRESHOLD) + 1 - sharesHeld(state, buyerId, issuerId));
 }
 
-function cashReserve(company: CompanyState): number {
+export function cashReserve(company: CompanyState): number {
   const t = company.today;
   const daily = t.cogs + t.upkeep + t.wages + t.interest;
   return Math.max(ORDER_MIN_RESERVE, daily * ORDER_RESERVE_DAYS);
@@ -132,9 +133,20 @@ export function orderEstimate(state: GameState, buyerId: string, issuerId: strin
     need,
     cap,
     days: cap > 0 ? Math.ceil(need / cap) : Infinity,
-    cost: need * sharePrice(state, issuerId),
+    cost: need * askPrice(state, buyerId, issuerId),
     floatShort: need > freeFloat(state, issuerId),
   };
+}
+
+/**
+ * Açık emirlerin daha isteyeceği para (₺): kalan hisseler bugünkü fiyattan ve
+ * emrin dokunmadığı kasa; kuşatmada açık kalkanın bedeli de (Tur 136). İkisi
+ * de yoksa 0. İnşaat müdürü bunu ayırıyor (Tur 134).
+ */
+export function ordersClaim(state: GameState, company: CompanyState): number {
+  let cost = 0;
+  for (const { issuerId } of company.orders ?? []) if (state.companies[issuerId]) cost += orderEstimate(state, company.id, issuerId).cost;
+  return (cost > 0 ? cost + cashReserve(company) : 0) + (company.isPlayer ? shieldClaim(state) : 0);
 }
 
 export function findOrder(state: GameState, buyerId: string, issuerId: string): TakeoverOrder | undefined {
@@ -210,6 +222,8 @@ function executeOrder(state: GameState, buyer: CompanyState, order: TakeoverOrde
   const issuer = state.companies[order.issuerId];
   // Hedef yok: devralındı (bizce ya da başkasınca) — haberi devralma tick'i verdi.
   if (!issuer) return removeOrder(buyer, order.issuerId);
+  // Kuşatmanın saati uzaktaki şehirde duruyor (Tur 136): karşı saldırı da beklesin.
+  if (state.siege?.away && buyer.isPlayer && issuer.id === state.siege.rivalId) return;
   const need = sharesToControl(state, buyer.id, issuer.id);
   if (need <= 0) return;
 
@@ -241,9 +255,11 @@ function executeOrder(state: GameState, buyer: CompanyState, order: TakeoverOrde
     return;
   }
 
-  const price = sharePrice(state, issuer.id);
+  const price = askPrice(state, buyer.id, issuer.id);
   if (price <= 0) return;
-  const affordable = Math.floor(Math.max(0, buyer.cash - cashReserve(buyer)) / price);
+  // Kuşatmada para önce kalkana (Tur 136).
+  const claimed = cashReserve(buyer) + (buyer.isPlayer ? shieldClaim(state) : 0);
+  const affordable = Math.floor(Math.max(0, buyer.cash - claimed) / price);
   if (affordable <= 0) return waitForCash(state, buyer, order, issuer.name);
 
   const count = Math.min(capRemaining(state, buyer.id, issuer.id), need, affordable);

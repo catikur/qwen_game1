@@ -12,6 +12,8 @@ import { categoryRevenueRate } from './council';
 import { investmentCost as effectiveCost } from '../actions';
 import { dailyWealthTax, overheadMultiplier } from './economy';
 import { boostMultiplier } from './cards';
+import { purchaseMultiplier } from './takeover';
+import { outletCapacity } from './works';
 import { campaignPriceFactor } from './rivalry';
 import { settleInterest } from './credit';
 import type { BuildingDef, CategoryId, DistrictArchetypeId } from '@capital/content';
@@ -319,9 +321,10 @@ function companyFlow(
   state: GameState,
   companyId: string,
   goodId: string,
-): { produced: number; consumed: number } {
+): { produced: number; consumed: number; shelf: number } {
   let produced = 0;
   let consumed = 0;
+  let shelf = 0;
 
   for (const building of Object.values(state.buildings)) {
     if (building.companyId !== companyId) continue;
@@ -334,16 +337,18 @@ function companyFlow(
       if (GOOD_BY_ID[def.outputGoodId]?.inputGoodId === goodId) consumed += def.capacity;
     }
     if (def.role === 'outlet') {
-      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : def.capacity;
-      const shelf = building.stocked;
-      for (const stockedId of shelf) {
+      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : outletCapacity(state, companyId, def);
+      const { stocked } = building;
+      for (const stockedId of stocked) {
         if (GOOD_BY_ID[stockedId]?.inputGoodId !== goodId) continue;
-        consumed += building.soldByGood ? (building.soldByGood[stockedId] ?? 0) : draw / shelf.length;
+        const units = building.soldByGood ? (building.soldByGood[stockedId] ?? 0) : draw / stocked.length;
+        consumed += units;
+        shelf += units;
       }
     }
   }
 
-  return { produced, consumed };
+  return { produced, consumed, shelf };
 }
 
 /**
@@ -439,7 +444,11 @@ export function estimateInvestment(
     const internalUnits = Math.min(output, uncovered);
     const surplusUnits = output - internalUnits;
 
-    const revenue = internalUnits * spot + surplusUnits * spot * SURPLUS_HAIRCUT;
+    // Kendi üretmek pazarda ödeyeceğini kurtarıyor. Mağazaların payı alış indirimli
+    // (Tur 132); fabrikaların girdisi indirimsiz alınıyor (Codex #169).
+    const shelfShare = flow.consumed > 0 ? flow.shelf / flow.consumed : 0;
+    const saved = spot * (1 - shelfShare * (1 - purchaseMultiplier(state, companyId)));
+    const revenue = internalUnits * saved + surplusUnits * spot * SURPLUS_HAIRCUT;
     const cogs = output * inputCost;
     const dailyProfit = revenue - cogs - fixedCosts;
 
@@ -699,12 +708,13 @@ export function estimateInvestment(
   const first = capture(autoPriceMultiplier(unmetNow, outletsNow, qualityNow, premiumNow));
   // Kendi bölgesine ayrılan kapasite: boşluğu olan bölgede rakipler dolu,
   // mağaza oradaki payını boşluktan dolduruyor (pazar adımının ikinci geçişi).
-  const homeBudget = first.pull > 0 ? (def.capacity * first.homePull) / first.pull : 0;
+  const dailyCapacity = outletCapacity(state, companyId, def);
+  const homeBudget = first.pull > 0 ? (dailyCapacity * first.homePull) / first.pull : 0;
   const unmetAfter = first.homeDemand > 0 ? Math.max(0, unmetNow - homeBudget / first.homeDemand) : unmetNow;
   const priceMultiplier = autoPriceMultiplier(unmetAfter, outletsNow + 1, qualityNow, premiumNow);
   const { reachable, parts } = capture(priceMultiplier);
   const salePrice = category.basePrice * priceMultiplier;
-  const expectedUnits = Math.min(def.capacity, reachable);
+  const expectedUnits = Math.min(dailyCapacity, reachable);
   // Kapasite yetmiyorsa yeni şube her bölgeden orantılı olarak az alır.
   const capacityScale = reachable > 0 ? expectedUnits / reachable : 0;
   /*
@@ -733,7 +743,7 @@ export function estimateInvestment(
   // Birim maliyet zincirden geliyor. Yeni bina için depo indirimi
   // varsayılmaz — tahmin temkinli olsun.
   const goodId = shelf[0];
-  const unitCogs = goodId ? unitCogsFor(state, companyId, goodId, 0, 1) * boostMultiplier(state, companyId, 'cogs') : 0;
+  const unitCogs = goodId ? unitCogsFor(state, companyId, goodId, 0, 1) * boostMultiplier(state, companyId, 'cogs') * purchaseMultiplier(state, companyId) : 0;
 
   // Yürürlükteki meclis kararı tahmine de giriyor: vergi gelen kategoride
   // "60 günde döner" demek, oyuncuya yalan söylemek olurdu.
@@ -796,7 +806,7 @@ export function estimateInvestment(
   return {
     direct: true,
     expectedUnits,
-    utilisation: def.capacity > 0 ? expectedUnits / def.capacity : 0,
+    utilisation: dailyCapacity > 0 ? expectedUnits / dailyCapacity : 0,
     revenue,
     cogs,
     fixedCosts,
@@ -948,6 +958,8 @@ interface OutletDay {
   cogsBoost: number;
   /** Ürün başına birim maliyet, ilk satışta. */
   unitCogs: Map<string, number>;
+  /** Bugün satabileceği en çok birim; grev düşülmeden. */
+  capacity: number;
   /** Bölge başına kalan kapasite; bölge kimliği dizinin indisi. */
   budget: Float64Array;
   soldGoods: Record<string, number>;
@@ -1009,6 +1021,7 @@ function outletDay(
     project: 1,
     cogsBoost: 1,
     unitCogs: new Map(),
+    capacity: outletCapacity(state, building.companyId, def),
     budget: new Float64Array(state.districts.length),
     reaches: new Uint8Array(state.districts.length),
     soldGoods: {},
@@ -1028,7 +1041,7 @@ function outletDay(
   outlet.service = serviceFactor(state, building.companyId);
   outlet.boost = boostMultiplier(state, building.companyId, 'attraction', def.category);
   outlet.project = projectAttraction(state, building.companyId, building.districtId);
-  outlet.cogsBoost = boostMultiplier(state, building.companyId, 'cogs');
+  outlet.cogsBoost = boostMultiplier(state, building.companyId, 'cogs') * purchaseMultiplier(state, building.companyId);
   return outlet;
 }
 
@@ -1193,7 +1206,7 @@ function marketStep(state: GameState): void {
       }
 
       // Grevde mağaza kapasitesinin yalnızca çalışan kısmı satabilir.
-      const capacity = def.capacity * buildingStrikeFactor(state, building.companyId, def);
+      const capacity = outlet.capacity * buildingStrikeFactor(state, building.companyId, def);
       for (const { district } of reachable) {
         const pull = budget[district.id]!;
         if (pull > 0) budget[district.id] = capacity * (pull / total);
@@ -1349,7 +1362,7 @@ function marketStep(state: GameState): void {
           building.last.cogs += cogs;
           building.last.profit += revenue - cogs;
           building.last.capacityUsed =
-            def.capacity > 0 ? building.last.unitsSold / def.capacity : 0;
+            outlet.capacity > 0 ? building.last.unitsSold / outlet.capacity : 0;
 
           // Pay yalnızca outlet'in KENDİ bölgesindeki kategori satışından
           // hesaplanır. Eskiden her (bölge, ürün) turunda bir kesir

@@ -5,6 +5,7 @@ import { t } from './i18n';
 import type { MessageKey } from './i18n';
 import { starRow } from './stars';
 import { fileSlug } from './fileName';
+import { victoryTitle } from './victoryTitle';
 import './i18n/playTr';
 
 /**
@@ -90,8 +91,7 @@ function outcomeOf(state: GameState): { outcome: string; tone: CardTone } {
   }
   if (state.gameOver) return { outcome: t('hud.gameOver.title'), tone: 'loss' };
   if (state.victory) {
-    const title = t(state.victory.kind === 'monopoly' ? 'hud.victory.titleMonopoly' : 'hud.victory.titleNetWorth');
-    return { outcome: t('hud.card.victory', { title, day: state.victory.day }), tone: 'win' };
+    return { outcome: t('hud.card.victory', { title: victoryTitle(state.victory.kind), day: state.victory.day }), tone: 'win' };
   }
   return { outcome: t('hud.card.live'), tone: 'live' };
 }

@@ -1,5 +1,8 @@
-import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
-import { nextGoal, victoryChase } from './systems/goals';
+import { BUILDING_BY_ID, CARD_BY_ID, CATEGORIES, CREDIT, CRISIS_BY_ID, ERA_BY_ID, EVENT_BY_ID, GOOD_BY_ID, MANAGER_RULES, PROJECT_BY_ID, fillTemplate, localizeDecimal } from '@capital/content';
+import { claimStatus } from './systems/claim';
+import { nextGoal, takeoverTarget, victoryChase } from './systems/goals';
+import { takeoverUnits } from './systems/takeover';
+import { worksStatus } from './systems/works';
 import { leagueBoardKind } from './systems/leagueWeek';
 import { OFFER_LIFETIME_DAYS, contractProgress } from './systems/contracts';
 import { FREIGHT, freightStanding } from './systems/freight';
@@ -17,7 +20,9 @@ import { questsEnabled, questsReady } from './systems/opportunities';
 import { activeFad } from './systems/living';
 import { projectStandings, projectsEnabled } from './systems/projects';
 import { consortiumEnabled, consortiumStake } from './systems/consortium';
-import { scenarioDefOf, scenarioProgress } from './systems/scenario';
+import { besieges, siegePhase } from './systems/siege';
+import { siegeForecast } from './systems/siegeOutlook';
+import { scenarioActive, scenarioDefOf, scenarioProgress } from './systems/scenario';
 import { cityBySeed, lineDailyCost, lineProfitToday, tradeLines } from './systems/trade';
 import { formatMoney, monthName } from './selectors';
 import { tc } from './i18n';
@@ -40,6 +45,7 @@ import type { CrisisDef } from '@capital/content';
 export type AgendaKind =
   | 'raid'
   | 'consortium'
+  | 'siege'
   | 'order'
   | 'bank'
   | 'union'
@@ -64,6 +70,11 @@ export type AgendaKind =
   | 'fad'
   | 'project'
   | 'chase'
+  | 'claim'
+  | 'unit'
+  | 'target'
+  | 'work'
+  | 'manager'
   | 'goal';
 
 export interface AgendaItem {
@@ -123,7 +134,7 @@ export function agenda(state: GameState): AgendaItem[] {
         ...(buying ? { progress: Math.min(1, stake / 0.5) } : {}),
       });
     }
-    if (raider && fraction >= 0.1 && raider !== consortium?.leaderId) {
+    if (raider && fraction >= 0.1 && raider !== consortium?.leaderId && !besieges(state, raider)) {
       items.push({
         kind: 'raid',
         key: `raid:${raider}`,
@@ -133,6 +144,25 @@ export function agenda(state: GameState): AgendaItem[] {
         tone: 'bad',
       });
     }
+  }
+
+  // En güçlü rakibin kuşatması (Tur 136): bugünkü cevapla kaybediliyorsa acil.
+  const phase = siegePhase(state);
+  if (player && phase) {
+    const siege = state.siege!;
+    const stake = sharesHeld(state, siege.rivalId, player.id) / sharesOutstanding(state, player.id);
+    const open = phase === 'open';
+    const label = open ? 'core.agenda.siegeOpen' : phase === 'warning' ? 'core.agenda.siegeWarning' : 'core.agenda.siegeBuying';
+    items.push({
+      kind: 'siege',
+      key: `siege:${siege.formedDay}`,
+      urgency: open ? 2 : siegeForecast(state)?.lostIn == null ? 1 : 3,
+      daysLeft: (open ? siege.openUntil! : phase === 'warning' ? siege.startsDay : siege.endsDay) - day,
+      label: tc(label, { name: siege.name, percent: Math.round(stake * 100) }),
+      tone: open ? 'good' : 'bad',
+      companyId: siege.rivalId,
+      ...(phase === 'buying' ? { progress: Math.min(1, stake / 0.5) } : {}),
+    });
   }
 
   // Süren devralma emirleri (Tur 20): ilerleme çubuğu kontrol eşiğine göre,
@@ -584,6 +614,11 @@ export function agenda(state: GameState): AgendaItem[] {
     });
   }
 
+  // Zaferi ilan etme hakkı (Tur 137): süresi yok, ilan edilene kadar duruyor.
+  if (claimStatus(state)?.open) {
+    items.push({ kind: 'claim', key: 'claim', urgency: 2, daysLeft: null, label: tc('core.agenda.claim'), tone: 'good' });
+  }
+
   // Zaferin tek eksiği birincilik (Tur 118): önündeki rakip. Sıradaki hedef
   // de zaferse onun çipi yerine bu; aynı şeyi iki çip söylemesin.
   const chase = victoryChase(state);
@@ -597,6 +632,57 @@ export function agenda(state: GameState): AgendaItem[] {
       tone: 'neutral',
       progress: chase.progress,
       companyId: chase.leaderId,
+    });
+  }
+
+  // Devralınan şirket ne olacak (Tur 132): süresi yok, karar verilene kadar duruyor.
+  if (!state.gameOver) {
+    for (const unit of takeoverUnits(state)) {
+      if (unit.decided) continue;
+      items.push({
+        kind: 'unit',
+        key: `unit:${unit.id}:${unit.day}`,
+        urgency: 2,
+        daysLeft: null,
+        label: tc('core.agenda.unit', { name: unit.name }),
+        tone: 'good',
+        companyId: unit.id,
+      });
+    }
+  }
+
+  // Büyük yatırımın hakkı (Tur 133): süresi yok. Para yetmiyorsa bedelin ne kadarı hazır.
+  const work = worksStatus(state);
+  if (work.open && work.cost !== null) {
+    const cash = Math.max(0, state.companies[state.playerCompanyId]!.cash);
+    items.push({
+      kind: 'work',
+      key: `work:${work.works.length}`,
+      urgency: work.affordable ? 2 : 1,
+      daysLeft: null,
+      label: work.affordable ? tc('core.agenda.work', { count: work.left.length }) : tc('core.agenda.workCost', { cost: formatMoney(work.cost) }),
+      tone: 'good',
+      ...(work.affordable ? {} : { progress: cash / work.cost }),
+    });
+  }
+
+  // İnşaat müdürü teklifi (Tur 134): bir kural seçilince ya da yirmi gün sonra kalkıyor.
+  const manager = state.companies[state.playerCompanyId]?.manager;
+  if (manager && !manager.seen && !state.gameOver && !scenarioActive(state) && state.time.day - manager.sinceDay < MANAGER_RULES.offerDays) {
+    items.push({ kind: 'manager', key: 'manager', urgency: 1, daysLeft: null, label: tc('core.agenda.manager'), tone: 'good' });
+  }
+
+  // Boştaki nakitle alınabilecek rakip (Tur 132), zafer eşiğinden önce.
+  const target = takeoverTarget(state);
+  if (target) {
+    items.push({
+      kind: 'target',
+      key: `target:${target.companyId}`,
+      urgency: 1,
+      daysLeft: null,
+      label: tc('core.agenda.target', { name: target.name, cost: formatMoney(target.cost) }),
+      tone: 'good',
+      companyId: target.companyId,
     });
   }
 

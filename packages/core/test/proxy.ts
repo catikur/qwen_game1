@@ -12,7 +12,8 @@
  * iki ölçüm aynı soruya farklı cevap verdi. Artık vekil bir tane; deney
  * yalnızca seçeneklerle (tavan, günlük) ayrışıyor.
  */
-import { BUILDINGS, BUILDING_BY_ID, CRISIS_BY_ID, ENERGY, GOOD_BY_ID, NPC_PROFILES, REAL_ESTATE } from '@capital/content';
+import { BUILDINGS, BUILDING_BY_ID, CRISIS_BY_ID, ENERGY, GOOD_BY_ID, NPC_PROFILES, REAL_ESTATE, TAKEOVER } from '@capital/content';
+import type { WorkId } from '@capital/content';
 import {
   GameEngine,
   buildOptions,
@@ -43,6 +44,7 @@ import {
   rankedBuildOptions,
   RANKED_INDIRECT,
   isDistrictOpen,
+  zoningBlocker,
   orderEstimate,
   sharePrice,
   sharesHeld,
@@ -55,8 +57,17 @@ import {
   priceBoard,
   tradeLines,
   victoryChase,
+  takeoverOptions,
+  takeoverTarget,
+  takeoverUnits,
 } from '../src/index';
 import type { ChainMove, RankedBuildOption } from '../src/index';
+import { issueQuote } from '../src/systems/issuance';
+import { findOrder, ordersClaim } from '../src/systems/orders';
+import { shieldClaim, siegePhase, underSiege } from '../src/systems/siege';
+import { siegeOutlook } from '../src/systems/siegeOutlook';
+import { worksStatus } from '../src/systems/works';
+import { worksForecast } from '../src/systems/worksForecast';
 import type { GameState } from '../src/types';
 
 /*
@@ -249,8 +260,20 @@ export function expandOutletsVacantOnly(engine: GameEngine): void {
  * ekliyor HEM mağaza eksiltiyordu (42 ünite = 42 eksik mağaza) ve fark
  * −%1'e düştü. Gerçek oyuncu nakdi yetiyorsa ikisini de yapar; vekil de
  * öyle yapınca kollar arasında tek fark zincirin KENDİSİ kalıyor.
+ *
+ * Kuşatma kartını (Tur 136) da görüyor: kalkanı açıyor, kalkanın parası
+ * kasanın yarısını tutuyorsa o hafta bina kurmuyor. Karta hiç bakmayan
+ * oyuncu `carelessStrategy`.
  */
 export function playerStrategy(engine: GameEngine): void {
+  const state = engine.getState();
+  if (underSiege(state) && !state.siege!.shield) engine.dispatch({ type: 'SET_SHIELD', on: true });
+  if (shieldClaim(state) > getPlayer(state).cash / 2) return;
+  carelessStrategy(engine);
+}
+
+/** `playerStrategy`, kuşatmaya cevap vermeden: kuruyor, tehlikeye bakmıyor. */
+export function carelessStrategy(engine: GameEngine): void {
   followChainAdvice(engine);
   expandOutlets(engine);
 }
@@ -329,6 +352,67 @@ export function placeFocusIfAdvised(engine: GameEngine): string | null {
   return engine.dispatch({ type: 'BUILD', tileId: choice.tileId, defId: choice.defId }).ok ? choice.defId : null;
 }
 
+/** Menünün bir bölgedeki seçimi (Tur 131): en ucuz parsel ve oradaki en kazançlı bina. */
+export interface MenuPick {
+  tileId: number;
+  defId: string;
+  /** Menünün tahmini: parselin günlük kârı. */
+  dailyProfit: number;
+  /** Arsa + inşaat. */
+  cost: number;
+  buyout: boolean;
+}
+
+/**
+ * Menünün bugünkü seçimleri (Tur 131): her açık bölgenin en ucuz
+ * parselinde, oyuncunun nakdinin yarısıyla kurabildiği, doğrudan kazanan
+ * binaların en kazançlısı; bölge başına bir, kâra göre sıralı. Temel
+ * vekilden (`expandOutlets`) farkı elemesi: hastane, otel ve proje de var,
+ * dört bölgeye değil hepsine bakıyor. Üretim zincir kartının işi; dolaylı
+ * binalar (depo, Ar-Ge, pazarlama) `advisorStrategy`de, tahminleri pahalı.
+ */
+export function menuPicks(state: GameState): MenuPick[] {
+  const player = getPlayer(state);
+  const budget = player.cash * 0.5;
+  const cheapest = new Map<number, { tileId: number; price: number; buyout: boolean }>();
+  for (const tile of state.map.tiles) {
+    if (tile.kind !== 'plot' || tile.ownerId || tile.buildingId || !isDistrictOpen(state, tile.districtId)) continue;
+    const price = tilePrice(state, tile.id, player.id);
+    if (price <= 0) continue;
+    const seen = cheapest.get(tile.districtId);
+    if (!seen || price < seen.price) cheapest.set(tile.districtId, { tileId: tile.id, price, buyout: tile.structureId !== null });
+  }
+  const options = buildOptions(state).filter((option) => option.unlocked && option.def.role !== 'extract' && option.def.role !== 'process');
+  const picks: MenuPick[] = [];
+  for (const [districtId, plot] of cheapest) {
+    let best: MenuPick | null = null;
+    for (const option of options) {
+      const cost = plot.price + option.cost;
+      if (cost > budget || zoningBlocker(state, districtId, option.def.id) !== null) continue;
+      const estimate = estimateInvestment(state, districtId, option.def.id, player.id, plot.tileId);
+      if (!estimate?.direct || estimate.dailyProfit <= 0 || cost / estimate.dailyProfit > 300) continue;
+      if (!best || estimate.dailyProfit > best.dailyProfit) {
+        best = { tileId: plot.tileId, defId: option.def.id, dailyProfit: estimate.dailyProfit, cost, buyout: plot.buyout };
+      }
+    }
+    if (best) picks.push(best);
+  }
+  return picks.sort((a, b) => b.dailyProfit - a.dailyProfit);
+}
+
+/** Menüye uyan oyuncu (Tur 131): zincir kartı, sonra menünün en iyi `limit` seçimi. */
+export function menuStrategy(engine: GameEngine, limit = 1): void {
+  followChainAdvice(engine);
+  const player = getPlayer(engine.getState());
+  let built = 0;
+  for (const pick of menuPicks(engine.getState())) {
+    if (built >= limit) break;
+    if (pick.cost > player.cash * 0.5) continue;
+    if (!engine.dispatch({ type: pick.buyout ? 'BUYOUT_TILE' : 'BUY_TILE', tileId: pick.tileId }).ok) continue;
+    if (engine.dispatch({ type: 'BUILD', tileId: pick.tileId, defId: pick.defId }).ok) built++;
+  }
+}
+
 /** Deponun kurulduğu en az kapsanmamış mağaza (Tur 97). */
 export const DEPOT_MIN_OUTLETS = 4;
 
@@ -393,6 +477,41 @@ export function defendAgainstRaids(engine: GameEngine): void {
   // Günlük tavan (Tur 20): rakibin geri alımıyla aynı kural.
   const count = Math.min(need, capRemaining(state, player.id, player.id), freeFloat(state, player.id), Math.floor((player.cash * 0.4) / price));
   if (count > 0) engine.dispatch({ type: 'BUY_SHARES', companyId: player.id, count });
+}
+
+/**
+ * Kuşatmaya cevap (Tur 136): `warnings` karta bakmadan eski uyarılara uyuyor
+ * (%20'de geri alım); `card` kartın hesabı rakibi rahat rahat aldırıyorsa
+ * saldırıyor, yoksa kalkanı açıyor.
+ */
+export type SiegeAnswer = 'none' | 'warnings' | 'shield' | 'attack' | 'issue' | 'both' | 'card';
+
+/** Kuşatmanın günü. `true`: para hisseye ayrıldı, o gün bina yok. Dayanan oyuncu pencerede rakibi alıyor. */
+export function answerSiege(engine: GameEngine, answer: SiegeAnswer): boolean {
+  const state = engine.getState();
+  const phase = siegePhase(state);
+  if (phase === null || answer === 'none') return false;
+  const siege = state.siege!;
+  const player = getPlayer(state);
+  const order = (): void => {
+    if (!findOrder(state, player.id, siege.rivalId)) engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: siege.rivalId });
+  };
+  if (phase === 'open') order();
+  else if (answer === 'warnings') {
+    if (state.time.day % 3 === 0) defendAgainstRaids(engine);
+  } else if (answer === 'issue') {
+    const quote = issueQuote(state, player.id);
+    if (state.time.day === siege.formedDay && quote.ok) engine.dispatch({ type: 'ISSUE_SHARES', count: quote.maxShares });
+  } else {
+    let attack = answer !== 'shield';
+    if (answer === 'card' && !findOrder(state, player.id, siege.rivalId)) {
+      const { takenIn, stake } = siegeOutlook(state)!.attack.forecast;
+      attack = !siege.shield && takenIn !== null && stake <= 0.45;
+    }
+    if (attack) order();
+    if (!siege.shield && (answer === 'both' || !attack)) engine.dispatch({ type: 'SET_SHIELD', on: true });
+  }
+  return ordersClaim(state, player) > 0;
 }
 
 /**
@@ -745,6 +864,66 @@ export function takeoverStrategy(engine: GameEngine): void {
     if (estimate.need > 0 && !estimate.floatShort && (!best || estimate.cost < best.cost)) best = { id: company.id, cost: estimate.cost };
   }
   if (best && best.cost < player.cash * 0.9) engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: best.id });
+}
+
+/** Gündemin devralma önerisine uyuyor (Tur 132): gösterilen rakibe hemen emir. */
+export function followTakeoverAdvice(engine: GameEngine): void {
+  const target = takeoverTarget(engine.getState());
+  if (target) engine.dispatch({ type: 'PLACE_TAKEOVER_ORDER', companyId: target.companyId });
+}
+
+export type SettlePolicy = 'keep' | 'merge' | 'sell' | 'estimate';
+
+/** Zafere kalan yol: `estimate` günlük kârı bu kadar gün sayıyor. */
+const SETTLE_HORIZON = 200;
+
+/** Karar bekleyen birimler (Tur 132): hep aynı seçim ya da ekrandaki tahmine göre. */
+export function settleUnits(engine: GameEngine, policy: SettlePolicy): void {
+  const state = engine.getState();
+  for (const unit of takeoverUnits(state)) {
+    if (unit.decided) continue;
+    const { keep, merge, sell } = takeoverOptions(state, unit.id)!;
+    let choice = policy === 'estimate' ? 'keep' : policy;
+    if (policy === 'estimate') {
+      const book = merge.cost / TAKEOVER.mergeCostRatio;
+      const values = { keep: book + keep.profit * SETTLE_HORIZON, merge: book - merge.cost + merge.profit * SETTLE_HORIZON, sell: sell.cash + sell.loans };
+      choice = (Object.keys(values) as Array<keyof typeof values>).sort((a, b) => values[b] - values[a])[0]!;
+    }
+    if (choice === 'merge' && !merge.affordable) continue;
+    engine.dispatch({ type: 'SETTLE_TAKEOVER', unitId: unit.id, choice });
+  }
+}
+
+/** Büyük iş (Tur 133): bu sırayla (liste bitince yenisi yok) ya da kartın getirisi en yükseği. */
+export type WorksPolicy = readonly WorkId[] | 'forecast';
+
+/** Hak açık ve para yetiyorsa büyük işe başlıyor. */
+export function investInWorks(engine: GameEngine, policy: WorksPolicy): void {
+  const state = engine.getState();
+  const { open, affordable, left, works } = worksStatus(state);
+  if (!open || !affordable) return;
+  const pick =
+    policy === 'forecast' ? worksForecast(state).options.sort((a, b) => b.horizon - a.horizon)[0]!.id : policy[works.length];
+  if (pick && left.includes(pick)) engine.dispatch({ type: 'START_WORK', workId: pick });
+}
+
+/** Müdürün kuralı (Tur 134). */
+export interface ManagerRule {
+  payback: number;
+  keep: number;
+}
+
+/** İnşaat müdürü (Tur 134): teklif gelince bu kuralla tutuyor. Müdür işbaşındaysa `true`. */
+export function hireManager(engine: GameEngine, rule: ManagerRule): boolean {
+  const manager = getPlayer(engine.getState()).manager;
+  if (!manager) return false;
+  return manager.on || engine.dispatch({ type: 'SET_MANAGER', on: true, ...rule }).ok;
+}
+
+/** Müdür işbaşındaysa bırakıyor (Tur 135); kuralı duruyor. */
+export function dismissManager(engine: GameEngine): void {
+  const manager = getPlayer(engine.getState()).manager;
+  if (manager?.on) engine.dispatch({ type: 'SET_MANAGER', on: false, payback: manager.payback, keep: manager.keep });
 }
 
 /**

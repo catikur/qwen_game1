@@ -19,6 +19,8 @@ let fixture: string | null = null;
 function passiveLeader(): GameEngine {
   if (!fixture) {
     const engine = new GameEngine(createNewGame({ seed: 1 }));
+    // Pasif lideri önce kuşatma (Tur 136) alıyor; burada konsorsiyumun kendisi sınanıyor.
+    engine.getState().flags.siege = false;
     for (let day = 1; day <= 700 && !engine.getState().consortium; day++) {
       if (day <= 400 && day % 5 === 0) playerStrategy(engine);
       engine.runDay();

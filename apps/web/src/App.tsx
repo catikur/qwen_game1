@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import type { GameEngine, GameState, LeagueBoardKind } from '@capital/core';
 import type { CitySizeId, CityTypeId, DifficultyId, ModifierId, ScenarioDef } from '@capital/content';
 import { AUTOSAVE_SLOT, loadGame } from '@capital/persistence';
-import type { LoadProblem } from '@capital/persistence';
+import type { LoadOutcome, LoadProblem } from '@capital/persistence';
 import { NewGameScreen, bootLoadNotice, isCampaignRun, markCampaignRun, t, useLocale } from '@capital/ui';
 
 type GameModule = typeof import('./GameRoot');
@@ -50,28 +50,42 @@ export function App(): ReactElement {
     void module.then((loaded) => {
       if (!cancelled) setGame(loaded);
     }, () => undefined);
-    void loadGame(AUTOSAVE_SLOT).then(async (outcome) => {
+    void (async () => {
+      /*
+       * Kayıt var ama oyunun dosyaları inmedi (kopan bağlantı, yayından sonra
+       * eski sayfa): kurulum değil, yenile düğmesi. Kurulum açılıyordu; orada
+       * kurulan yeni şirket duran kaydın üstüne yazıyordu (Tur 138). Kayıt
+       * yoksa kurulum açılıyor, dosyalar başlatırken yeniden isteniyor.
+       */
+      let outcome: LoadOutcome;
+      let loaded: GameModule | null = null;
+      try {
+        outcome = await loadGame(AUTOSAVE_SLOT);
+        if (outcome.ok) loaded = await module;
+      } catch {
+        if (!cancelled) setFailed(true);
+        return;
+      }
       if (cancelled) return;
-      if (!outcome.ok) {
-        setBootProblem({ problem: outcome.problem, ...(outcome.version !== undefined ? { version: outcome.version } : {}) });
+      if (!outcome.ok || !loaded) {
+        if (!outcome.ok) setBootProblem({ problem: outcome.problem, ...(outcome.version !== undefined ? { version: outcome.version } : {}) });
         setPhase('menu');
         return;
       }
-      const loaded = await module;
-      if (cancelled) return;
-      setEngine(new loaded.GameEngine(outcome.state));
+      try {
+        setEngine(new loaded.GameEngine(outcome.state));
+      } catch {
+        // Motorun kaldıramadığı kayıt açılışı durdurmuyor: kurulum açılıyor.
+        setPhase('menu');
+        return;
+      }
       setBootMessage(
         outcome.migratedFrom
           ? t('app.boot.migrated', { version: outcome.migratedFrom })
           : t('app.boot.resumed'),
       );
       setPhase('playing');
-    }).catch(() => {
-      // Depolama tamamen kapalıysa ya da oyun parçası inmediyse açılış menüye
-      // düşer, oyun boot olmayı bırakmaz — kayıt okumak oyuna girmenin ön
-      // koşulu değil. Parça yine inmezse başlatırken söylenir.
-      if (!cancelled) setPhase('menu');
-    });
+    })();
     return () => {
       cancelled = true;
     };

@@ -1120,8 +1120,50 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
 - **Tur 130d'ye hazırlık.** Lig sunucusunun belgesi kendi klasöründe (`packages/lite-league/README.md`).
 - **Tur 130b · Geçiş günü ve Faz 16 raporu.** `/lite/` yeni oyun, `/lite2/` oraya yönleniyor.
   - Paket yayından önce denetleniyor; eski Lite'a geri dönüş 90 gün açık.
-  - Faz 17'nin seçenekleri DURUM'da (Tur 130b).
+  - Fazın raporu DURUM'da (Tur 130b).
 - Sırada: 130d eski Lite'ın kodu.
+
+## Faz 17: Ana oyunda geç oyun
+
+Son üçte birde kurulan bina oyunun sonucunu değiştirmiyor (Tur 131). Amaç, geç oyunda daha
+az ama ağırlığı olan kararlar.
+
+- **Tur 131 · Teşhis.** `pnpm late`: 60 gün bina kurmamak zaferi 60. günde 57, 180. günde 29,
+  300. günde 9 gün geciktiriyor, 420. günde geciktirmiyor. Rakibin hissesi 32 gün öne çekiyor.
+- **Tur 132 · Devralma bir karar.** Devralınan şirket kendi adıyla sürüyor, şirkete katılıyor
+  ya da parça parça satılıyor; Gündem parasının yettiği rakibi eşikten önce söylüyor. Karta
+  bakan oyuncu 24 gün erken kazanıyor; en iyi ezber şehirlerin yarısında katmak, yarısında satmak.
+- **Tur 133 · Büyük yatırım.** Büyüyen şirket üç işten ikisini yapıyor: Genel Merkez Kulesi,
+  İnşaat Şirketi, Mağaza Yenileme. Hangisinin iyi olduğu oyuncunun nasıl oynadığına bağlı; karta
+  bakan 40–47 gün erken kazanıyor, tek bir sıra her oyuncuda en iyi değil.
+- **Tur 134 · Rutin inşaatın devri.** Otuz binadan sonra inşaat müdürü oyuncunun kuralıyla kuruyor:
+  kasada kalacak pay ve en geç geri dönüş. İnşaatı ona bırakan, ayda bir bina kurandan %17–20 erken
+  kazanıyor; her gün kendisi bakan yine önde.
+- **Tur 135 · Değerlendirme ve Faz 17 raporu.** Üç aracı kullanan oyuncu 570 yerine 448. günde
+  kazanıyor. Koşu başına 5,5 büyük kararın hepsi ilk 320 günde; son üçte birde karar yok.
+
+## Faz 18: Son bölüm
+
+Kullanıcı A ile başlattı (27 Aralık 2026: "Son perdeyle başla"). Gerekçeler `docs/DURUM.md`'de,
+Tur 135'in sonunda.
+
+- **Tur 136 · Son perde: kuşatma.** Şirket zafer hedefinin üçte birine varınca en güçlü rakip banka
+  kredisiyle hisselerini topluyor. Kalkan, karşı saldırı ya da halka arz; kart her yolun bedelini ve
+  sonunu söylüyor. Cevap vermeyen 12 şehrin 12'sini kaybediyor, kartın hesabına bakan 20 gün erken
+  kazanıyor. Rahat'ta yok.
+- **Tur 137 · Erken zafer.** Hedefin yarısına varan, en güçlü rakibinin bir buçuk katı değerde olan ve
+  şirketine ortak saldırı sürmeyen oyuncu zaferi tam hedefi beklemeden ilan edebiliyor. Yalnız bina
+  kuran oyuncu 86 gün, üç aracı kullanan 41 gün erken bitiriyor; hakkı kazanan hiçbir koşu sonra
+  kaybedilmedi. İsteyen oynamayı sürdürüp tam hedefe varıyor. Senaryoda ve ligde yok.
+- **Tur 138 · Teknik sağlık** — #177, #178. Tarayıcı testinin bütünü her PR'da, altı makinede; ana dosya
+  59,1'den 46,7 KB'a. Oyun dosyaları inmeyince duran kaydın üstüne yazılması düzeldi.
+- **Tur 139 · Küçük ekranın kusurları.** Karar kartı gündemi, hava simgesi tarihi örtmüyor; yeni Lite'ta
+  ilk günün üst çubuğu taşmıyor, yavaş telefonda son hamle kaybolmuyor.
+
+Kalan seçenekler, sırası kullanıcının:
+
+- **C · Lite'ın ilk ayı:** 4 Ocak'taki geçişten sonra.
+- **D · Yayın günü:** Steam ve mağaza hesapları gelince.
 
 ## Her fazda sürecek işler
 
@@ -1165,6 +1207,9 @@ yazılan.
 | **Lite 2'nin iPhone sürümü** | Tur 122'den önce | **tek kod, Android gibi** (kullanıcı, Tur 121: "Belgeyi onayla"; belge §3.2). Öbürleri: ayrı Swift sürümü, oyun motoru |
 | **Lite 2'nin yönü** | Faz 16 | **"Şehri sen kur", önce oynanabilir bir denemeyle** (kullanıcı, Tur 120: "Önerilerle devam et"): üç karttan biri, arsa, komşuluk. Deneme oynandı, devam (kullanıcı: "İkinci şehri istedim"). Öbürleri: listeyi derinleştir, birleştir ve büyüt |
 | **Faz 16: Faz 15'ten sonra ne?** | sıra | **Lite'ın yeniden tasarımı** (kullanıcı, Tur 119'dan sonra: "eğlencesi az kaldı ve çok predictable … binalar zincirler hem de oynanış ve grafikler olarak genel bir değişiklik"). Sonraya kalanlar: geç oyunun çeşitliliği (Tur 119'un önerisi), yayın günü (hesaplar gelince öne alınır), yeni sektör, teknik sağlık |
+| **Rahat'ta kuşatma olsun mu? (Tur 136)** | zorluk | **hayır** (varsayılan, ölçümle): kuşatmayı orada yalnız yavaş oyuncu görüyordu ve cevap vermeyen 12'sinin 12'si şirketini kaybediyordu; Rahat'ın sözü onu affetmek. Kullanıcı isterse değişir (`DifficultyDef.siege`) |
+| **Faz 18: Faz 17'den sonra ne?** | sıra | **Son perde** (kullanıcı, 27 Aralık 2026: "Son perdeyle başla"): en güçlü rakibin kuşatması. Öbür seçenekler Faz 18'in altında |
+| **Faz 17: Faz 16'dan sonra ne?** | sıra | **Ana oyunda geç oyun** (kullanıcı, 26 Aralık 2026: "Ana oyuna başla"). Lite'ın ilk ayı geçişten (4 Ocak) sonra başlayabildiği için ana oyun öne geçti |
 | **Faz 14'ün turları** | Faz 14 | **110 yayının bugünü · 111 web'in vitrini · 112 Steam'e hazırlık · 113 Lite'ın ilk oyuncuları · 114 değerlendirme** (taslak, Tur 109; kullanıcı Tur 110'dan önce değiştirebilir). Hesap açan, ücret ödeyen ve mağazaya gönderen adımlar kullanıcıda |
 | **Faz 11–14: Faz 10'dan sonra ne?** | sıra | **zincirin ölü kolları → sağlık → kampanya → yayın** (kullanıcı, Tur 95'ten sonra: "4 ile başla, sonra 5'in sağlık kısmı, sonra 6, ondan sonra A") |
 | **Faz 10'un sektörü** | Faz 10 | **Turizm ve konaklama** (varsayılan, Tur 91'in ölçümü: geç oyunda yeni iş, kendi kâr kaynağı, mevsim, şehir türü ve yeme-içmeyle bağ). Öbür adaylar: sağlık, finans; kullanıcı değiştirebilir |

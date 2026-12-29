@@ -61,6 +61,15 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.goals.tycoonTitle': 'You own the city',
   'core.goals.tycoonBody': "You've passed the {target} goal and you're ahead of every rival.",
 
+  // claim.ts — zaferin erken ilanı (Tur 137)
+  'core.claim.earnedTitle': 'You can declare victory',
+  'core.claim.earnedBody': 'You are past half of the victory target and worth at least one and a half times as much as your strongest rival, {rival}. Finish the city today or play on for the full target; the right does not expire. See the Goals panel.',
+  'core.claim.none': 'You have not earned the right to declare victory yet.',
+  'core.claim.threat': 'You cannot declare victory while your company is under a joint attack.',
+  'core.claim.behind': 'You must be in first place to declare victory; {rival} is ahead of you right now.',
+  'core.claim.declaredTitle': 'You declared victory',
+  'core.claim.declaredBody': 'You are the city\'s number one. The full target is {left} away; play on and you can still reach it.',
+
   // contracts.ts — contract refusal reasons, titles and news
   'core.contracts.noOffer': 'No offer on the table.',
   'core.contracts.alreadyActive': 'You already have an active contract.',
@@ -230,6 +239,18 @@ export const worldPlay: Record<keyof typeof trWorldPlay, string> = {
   'core.projects.youLeadBody': 'Stay ahead until the window closes and {project} will carry your name.',
   'core.projects.rivalLeadTitle': '{name} took the lead on {project}',
   'core.projects.rivalLeadBody': 'If it stays ahead until the window closes, {project} will carry its name and its stores in the district will grow stronger.',
+  'core.siege.declaredTitle': '{name} is coming for your company',
+  'core.siege.declaredBody': '{name} will buy up your shares with a bank loan. Buying starts in {days|# day|# days} and lasts {length|# day|# days}; past half, the company is theirs. Pick your answer on the siege card.',
+  'core.siege.buyingTitle': '{name} has started buying your shares',
+  'core.siege.buyingBody': 'Its loan falls due in {days|# day|# days}. If it does not hold half of your shares by then, it pulls out.',
+  'core.siege.heldTitle': 'You held out: {name} is pulling back',
+  'core.siege.heldBody': 'The bank released the pledged shares to the market and {name} lost {fine}. For {days|# day|# days} it has no money to defend itself, and its shares are back at the old price.',
+  'core.siege.closedTitle': '{name} has recovered',
+  'core.siege.closedBody': '{name} can defend its shares again.',
+  'core.siege.overTitle': 'The {name} siege is over',
+  'core.siege.overGone': '{name} is no longer an independent company. The shares pledged to the bank are back on the market.',
+  'core.siege.overVictory': 'You are number one in the city, and {name} has pulled out. The shares pledged to the bank are back on the market.',
+  'core.siege.none': 'You are not under siege right now.',
   'core.consortium.formedTitle': 'Consortium led by {leader}: you are the target',
   'core.consortium.formedBody':
     '{members} have joined forces. Shareholders are getting restless: idle cash sits in your treasury ({share} of net worth) and investment has stood still for {idle|# day|# days}. In {days|# day|# days} they start buying your shares together. Defence: go back to investing ({builds} new buildings), buy back shares or bring in investors with a share issue.',

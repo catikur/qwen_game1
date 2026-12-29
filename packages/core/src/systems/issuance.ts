@@ -3,8 +3,10 @@ import type { NpcProfileDef } from '@capital/content';
 import { tc } from '../i18n';
 import '../i18n/gameTr';
 import { pushNews } from '../news';
+import { rivalProfile } from '../profiles';
 import { formatMoney } from '../selectors';
 import { bookValue, confidence, ownerFraction, sharePrice, sharesHeld, sharesOutstanding } from './equity';
+import { besieges } from './siege';
 import { grossAssets } from './credit';
 import type { CommandResult, GameState } from '../types';
 
@@ -51,6 +53,16 @@ export function largestOutsideStake(state: GameState, companyId: string): number
 }
 
 /** Bir ihracın koşulları. Arayüz ve rakipler aynı fonksiyonu okuyor. */
+/** Bir ihraçta çıkarılabilecek en çok hisse: ihraç tavanı ve kurucu payı tabanı. */
+function issueRoom(state: GameState, companyId: string): number {
+  const outstanding = sharesOutstanding(state, companyId);
+  const investors = state.companies[companyId]?.investorShares ?? 0;
+  // Kurucu payı tabanı: (yatırımcı + N) / (S + N) ≤ 1 − taban.
+  const floor = ISSUANCE.minFounderShare;
+  const byFounder = Math.floor(((1 - floor) * outstanding - investors) / floor);
+  return Math.max(0, Math.min(Math.floor(outstanding * ISSUANCE.maxPerIssue), byFounder));
+}
+
 export function issueQuote(state: GameState, companyId: string): IssueQuote {
   const company = state.companies[companyId];
   const price = company ? sharePrice(state, companyId) * (1 - ISSUANCE.discount) : 0;
@@ -88,13 +100,8 @@ export function issueQuote(state: GameState, companyId: string): IssueQuote {
   ) {
     return closed(tc('core.issuance.cooldown', { days: ISSUANCE.cooldownDays - (state.time.day - company.lastIssueDay) }));
   }
-  const outstanding = sharesOutstanding(state, companyId);
-  const investors = company.investorShares ?? 0;
-  // Kurucu payı tabanı: (yatırımcı + N) / (S + N) ≤ 1 − taban.
-  const floor = ISSUANCE.minFounderShare;
-  const byFounder = Math.floor(((1 - floor) * outstanding - investors) / floor);
-  const maxShares = Math.max(0, Math.min(Math.floor(outstanding * ISSUANCE.maxPerIssue), byFounder));
-  if (maxShares < ISSUANCE.minShares) return closed(tc('core.issuance.founderFloor', { percent: Math.round(floor * 100) }));
+  const maxShares = issueRoom(state, companyId);
+  if (maxShares < ISSUANCE.minShares) return closed(tc('core.issuance.founderFloor', { percent: Math.round(ISSUANCE.minFounderShare * 100) }));
   if (price <= 0) return closed(tc('core.issuance.noPrice'));
   return { ok: true, price, maxShares, ipo, ...(defense ? { defense: true } : {}) };
 }
@@ -169,7 +176,7 @@ export function npcIssue(state: GameState, profile: NpcProfileDef): void {
   const doctrine = NPC_ISSUANCE[profile.trait].growth;
   if (!doctrine) return;
   const company = state.companies[profile.id];
-  if (!company) return;
+  if (!company || besieges(state, company.id)) return;
   if (confidence(state, company.id) < doctrine.minConfidence) return;
   if (company.cash >= doctrine.cashTight * grossAssets(company)) return;
   for (const other of Object.values(state.companies)) {
@@ -183,6 +190,25 @@ export function npcIssue(state: GameState, profile: NpcProfileDef): void {
 }
 
 /**
+ * Bu rakip bir baskına yeni hisse çıkararak cevap verebilir mi (Tur 132).
+ *
+ * Verebiliyorsa bugünkü bedel yanıltıyor: kontrol için gereken hisse iki
+ * katına yaklaşıyor ve emir çoğu kez düşüyor. Gündem böyle bir rakibi
+ * "alınabilir" diye göstermiyor.
+ */
+export function defendsByIssue(state: GameState, companyId: string): boolean {
+  const profile = rivalProfile(state, state.companies[companyId]?.profileId);
+  return (
+    issuanceEnabled(state) &&
+    !besieges(state, companyId) &&
+    profile !== undefined &&
+    NPC_ISSUANCE[profile.trait].defenseAt !== null &&
+    bookValue(state, companyId) >= ISSUANCE.minBook &&
+    issueRoom(state, companyId) >= ISSUANCE.minShares
+  );
+}
+
+/**
  * Baskına karşı ihraç — doktrini olan rakip, payı eşiği geçen bir
  * baskıncı gördüğünde mümkün olan en büyük ihracı yapar. Günlük; soğuma
  * ve kurucu payı tabanı aynı kurallar.
@@ -192,7 +218,7 @@ export function npcDefensiveIssue(state: GameState, profile: NpcProfileDef): voi
   const threshold = NPC_ISSUANCE[profile.trait].defenseAt;
   if (threshold === null) return;
   const company = state.companies[profile.id];
-  if (!company) return;
+  if (!company || besieges(state, company.id)) return;
   const outstanding = sharesOutstanding(state, company.id);
   let threat = 0;
   for (const other of Object.values(state.companies)) {

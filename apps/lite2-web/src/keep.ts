@@ -44,18 +44,30 @@ function ahead(text: string | null, own: string | null): boolean {
  * Yanıt `false` ise yedeğin ne tuttuğu bilinmiyor: okunana kadar, sonraki
  * açılışlarda da üstüne yazılmamalı. O arada başlanan oyunda yedektekinden az
  * şehir satılmışsa yedek geri geliyor. İlk anahtar oyunun kaydı.
+ *
+ * Kayıt yerindeyse oyun yedeği en çok bir saniye bekliyor. Yavaş telefonda
+ * yanıt sonra geliyor (`late`): ilerideyse ve oyuncu o arada bir şey
+ * yapmadıysa kayıt artık yedekteki (true). `Keeper` bunu bekleyip yazıyor,
+ * yoksa okunmamış son hamlelerin üstüne yazardı.
  */
-export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[], wait = 4000): Promise<boolean> {
+export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[], wait = 4000, late?: (taken: Promise<boolean>) => void): Promise<boolean> {
   try {
     const own = keys.map((key) => shelf.getItem(key));
     const put = (found: (string | null)[]): void =>
       found.forEach((text, i) => (text === null ? shelf.removeItem(keys[i]!) : shelf.setItem(keys[i]!, text)));
     const wiped = own.every((text) => text === null);
     const intact = !wiped && shelf.getItem(UNREAD) === null;
-    const timeout = new Promise<null>((done) => setTimeout(() => done(null), intact ? Math.min(wait, 1000) : wait));
-    const found = await Promise.race([Promise.all(keys.map((key) => vault.get(key))), timeout]).catch(() => null);
+    const answer = Promise.all(keys.map((key) => vault.get(key))).catch(() => null);
+    const within = (ms: number): Promise<(string | null)[] | null | undefined> => Promise.race([answer, new Promise<undefined>((done) => setTimeout(() => done(undefined), ms))]);
+    const found = await within(intact ? Math.min(wait, 1000) : wait);
     if (intact) {
-      if (found && ahead(found[0]!, own[0]!)) put(found);
+      const take = (list: typeof found): boolean => {
+        const newer = !!list && ahead(list[0]!, own[0]!) && keys.every((key, i) => shelf.getItem(key) === own[i]);
+        if (newer) put(list);
+        return newer;
+      };
+      if (found === undefined) late?.(within(wait * 4).then(take).catch(() => false));
+      else take(found);
       return true;
     }
     if (!found) {
@@ -77,13 +89,17 @@ export async function restore(shelf: Shelf, vault: Vault, keys: readonly string[
  */
 export class Keeper {
   readonly #kept = new Map<string, string | null>();
-  #last: Promise<void> = Promise.resolve();
+  #last: Promise<void>;
 
+  /** `after`: ilk yazma bundan sonra. */
   constructor(
     private readonly shelf: Shelf,
     private readonly vault: Vault,
     private readonly keys: readonly string[],
-  ) {}
+    after: Promise<unknown> = Promise.resolve(),
+  ) {
+    this.#last = after.then(() => undefined);
+  }
 
   save(): Promise<void> {
     return (this.#last = this.#last.then(() => this.#save()));

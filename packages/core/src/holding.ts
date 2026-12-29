@@ -9,15 +9,19 @@ import { holdingFoundedAt, holdingFounderSize, holdingFounderType, holdingNetWor
 import { recomputeNetWorth } from './systems/city';
 import { buybackToLock, freeFloat, sharePrice, sharesHeld, sharesOutstanding } from './systems/equity';
 import { runGoalTick } from './systems/goals';
+import { runClaimTick } from './systems/claim';
 import { respondUnion } from './systems/labor';
 import { settleCardAway } from './systems/cards';
 import { runQuestTick, settleBubbleAway } from './systems/opportunities';
 import { settleConsortiumAway } from './systems/consortium';
+import { underSiege } from './systems/siege';
+import { holdSiegeAway, pauseSiegeAway } from './systems/siegeDay';
 import { addTally, cityTally, noteRaidStage } from './systems/feats';
 import { capRemaining, playerBuy } from './systems/orders';
 import { createNewGame } from './worldgen';
 import { scenarioActive, shiftScenario } from './systems/scenario';
 import { dropCityLines } from './systems/trade';
+import { runWorkRightsTick } from './systems/works';
 import type { CityDirective, CommandResult, DormantCity, GameState, HoldingState, RemotePayout } from './types';
 
 /**
@@ -440,8 +444,11 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
     return;
   }
   const name = s.cityName ?? '';
-  const wonBefore = Boolean(s.victory);
+  // Erken ilan edilmiş zafer (Tur 137) uzakta da tam zafere dönüyor: o da haber.
+  const wonBefore = s.victory?.kind;
+  const claimedBefore = s.claimDay;
 
+  pauseSiegeAway(s);
   simulateCityDay(s);
 
   const player = s.companies[s.playerCompanyId];
@@ -454,6 +461,8 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   settleBubbleAway(s);
   // Konsorsiyum oynanan şehrin tehdidi: uzaktaki şehir zaten pasif (Tur 37d-3).
   settleConsortiumAway(s);
+  // Kuşatmanın saati oyuncuyu bekliyor (Tur 136).
+  holdSiegeAway(s);
 
   // Savunma talimatı (Tur 32): kâr payından önce — şehrin korunması önce geliyor.
   city.lastDefense = player && !s.gameOver && cityDirective(s).defend ? localDefense(s) : undefined;
@@ -470,8 +479,12 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   city.lastDividend = dividend;
 
   recomputeNetWorth(s);
+  // Büyük yatırımın hakkı burada da kazanılıyor (Codex, #170): oyuncu dönmeden değer düşerse kaybolmasın.
+  runWorkRightsTick(s);
   runQuestTick(s);
   runGoalTick(s);
+  // Senaryo oynanan şehirde duruyor; onun kendi hedefi var.
+  if (!scenarioActive(active)) runClaimTick(s);
   city.trend = cityTrend(s);
 
   // Haberler oynanan şehre: uzaktaki şehrin haber akışını kimse okumuyor.
@@ -495,8 +508,11 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
   city.raidStage = raid.stage;
   // Kariyer (Tur 41): uzaktaki şehirde de borsa yaşıyor, püskürtülen baskın sayılıyor (Codex #70).
   noteRaidStage(s, raid.stage);
-  if (!wonBefore && s.victory) {
+  if (s.victory && s.victory.kind !== wonBefore) {
     pushNews(active, 'good', tc('core.holding.remoteVictoryTitle', { city: name }), tc('core.holding.remoteVictoryBody', { city: name }));
+  }
+  if (s.claimDay !== claimedBefore) {
+    pushNews(active, 'good', tc('core.holding.remoteClaimTitle', { city: name }), tc('core.holding.remoteClaimBody', { city: name }));
   }
 }
 
@@ -509,7 +525,10 @@ function liveAway(active: GameState, holding: HoldingState, city: DormantCity): 
  */
 function localDefense(s: GameState): { shares: number; cost: number } | undefined {
   const player = s.companies[s.playerCompanyId]!;
-  if (raidStatus(s).fraction < HOLDING.defendAt) return undefined;
+  const { fraction, holderId } = raidStatus(s);
+  if (fraction < HOLDING.defendAt) return undefined;
+  // Süren kuşatma oyuncuyu bekliyor (Tur 136): cevabı kuşatma kartında, bedava kilit değil.
+  if (underSiege(s) && holderId === s.siege!.rivalId) return undefined;
   const need = buybackToLock(s, player.id);
   if (need === 0) return undefined;
   const price = sharePrice(s, player.id);

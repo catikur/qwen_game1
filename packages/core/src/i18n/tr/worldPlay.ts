@@ -63,6 +63,15 @@ export const worldPlay = {
   'core.goals.tycoonTitle': 'Şehrin sahibi sensin',
   'core.goals.tycoonBody': '{target} hedefini aştın ve bütün rakiplerin önündesin.',
 
+  // claim.ts — zaferin erken ilanı (Tur 137)
+  'core.claim.earnedTitle': 'Zaferi ilan edebilirsin',
+  'core.claim.earnedBody': 'Zafer hedefinin yarısını geçtin ve en güçlü rakibinin ({rival}) en az bir buçuk katı değerindesin. Şehri bugün bitirebilir ya da tam hedefe oynayabilirsin; hakkın kaybolmaz. Hedefler panelinde.',
+  'core.claim.none': 'Zaferi ilan etme hakkın henüz yok.',
+  'core.claim.threat': 'Şirketine ortak bir saldırı sürerken zafer ilan edilmiyor.',
+  'core.claim.behind': 'Zaferi ilan etmek için birinci sırada olmalısın; şu an {rival} önünde.',
+  'core.claim.declaredTitle': 'Zaferi ilan ettin',
+  'core.claim.declaredBody': 'Şehrin bir numarası sensin. Tam hedefe {left} kaldı; oynamayı sürdürürsen hâlâ varabilirsin.',
+
   // contracts.ts — sözleşme ret sebepleri, başlıkları ve haberleri
   'core.contracts.noOffer': 'Masada teklif yok.',
   'core.contracts.alreadyActive': 'Zaten aktif bir sözleşmen var.',
@@ -229,6 +238,18 @@ export const worldPlay = {
   'core.projects.youLeadBody': 'Pencere kapanana kadar önde kalırsan {project} senin adını taşıyacak.',
   'core.projects.rivalLeadTitle': '{name}, {project} katkısında öne geçti',
   'core.projects.rivalLeadBody': 'Pencere kapanana kadar önde kalırsa {project} onun adını taşıyacak ve bölgedeki mağazaları güçlenecek.',
+  'core.siege.declaredTitle': '{name} seni devralmaya geliyor',
+  'core.siege.declaredBody': '{name} banka kredisiyle hisselerini toplayacak. Alım {days} gün sonra başlıyor ve {length} gün sürüyor; yarıyı geçerse şirket onun. Cevabını kuşatma kartından seç.',
+  'core.siege.buyingTitle': '{name} hisselerini toplamaya başladı',
+  'core.siege.buyingBody': 'Kredisi {days} gün sonra kapanıyor. O güne kadar hisselerinin yarısını alamazsa çekilecek.',
+  'core.siege.heldTitle': 'Dayandın: {name} çekiliyor',
+  'core.siege.heldBody': 'Banka rehindeki hisselerini piyasaya bıraktı, {name} {fine} zarar etti. {days} gün boyunca kendini savunacak parası yok; hissesi yine eski fiyatında.',
+  'core.siege.closedTitle': '{name} toparlandı',
+  'core.siege.closedBody': '{name} hisselerini artık yeniden savunabiliyor.',
+  'core.siege.overTitle': '{name} kuşatması bitti',
+  'core.siege.overGone': '{name} artık bağımsız bir şirket değil. Bankanın rehinindeki hisselerin piyasaya döndü.',
+  'core.siege.overVictory': 'Şehrin bir numarası sensin; {name} çekildi. Bankanın rehinindeki hisselerin piyasaya döndü.',
+  'core.siege.none': 'Şu an kuşatma altında değilsin.',
   'core.consortium.formedTitle': '{leader} önderliğinde konsorsiyum: hedef sensin',
   'core.consortium.formedBody':
     '{members} güç birliği yaptı. Kasanda atıl duran para (net değerin {share}\'i) ve {idle} gündür duran yatırım hissedarlarını huzursuz ediyor. {days} gün sonra hisseni birlikte toplamaya başlayacaklar. Savunma: yatırıma dön ({builds} yeni bina), hisse geri al ya da halka arzla yatırımcı getir.',

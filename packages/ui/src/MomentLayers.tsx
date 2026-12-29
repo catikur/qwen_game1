@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { ReactElement } from 'react';
 import { PLAYER_ACCENT } from '@capital/content';
 import { formatMoney } from '@capital/core';
@@ -8,6 +8,7 @@ import { useReducedMotion, useSettings } from './settings';
 import { MONEY_TAGS, momentsBetween, moneyTagsOf, snapshotOf } from './moments';
 import type { Moment, MomentSnapshot, MoneyTag } from './moments';
 import { t } from './i18n';
+import { victoryTitle } from './victoryTitle';
 import './i18n/playTr';
 
 /**
@@ -228,6 +229,26 @@ export function CashDelta({ value, source }: { value: number; source: GameState 
   );
 }
 
+let takeoverBanner = false;
+const bannerListeners = new Set<() => void>();
+const readTakeoverBanner = (): boolean => takeoverBanner;
+
+export function setTakeoverBanner(open: boolean): void {
+  if (takeoverBanner === open) return;
+  takeoverBanner = open;
+  for (const listener of bannerListeners) listener();
+}
+
+function subscribeBanner(listener: () => void): () => void {
+  bannerListeners.add(listener);
+  return () => bannerListeners.delete(listener);
+}
+
+/** Devralma bandı ekranda mı (Tur 132): devralınan şirketin kartı onu bekliyor. */
+export function useTakeoverBanner(): boolean {
+  return useSyncExternalStore(subscribeBanner, readTakeoverBanner, readTakeoverBanner);
+}
+
 /**
  * Büyük anların bandı: devralma ve zafer. Ekranın üstünde, birkaç
  * saniye; ekran okuyucuya da söyleniyor.
@@ -267,6 +288,12 @@ export function MomentBanner(): ReactElement | null {
     return () => window.clearTimeout(timer);
   }, [shown]);
 
+  const takeover = shown?.moment.kind === 'takeover' && !state.gameOver;
+  useEffect(() => {
+    setTakeoverBanner(takeover);
+    return () => setTakeoverBanner(false);
+  }, [takeover]);
+
   if (!shown || state.gameOver) return null;
   const { moment } = shown;
   if (moment.kind === 'takeover') {
@@ -288,7 +315,7 @@ export function MomentBanner(): ReactElement | null {
   return (
     <div key={shown.id} className="moment-banner moment-victory" role="status" aria-live="polite" data-moment="victory">
       <span className="moment-eyebrow">{t('hud.moment.victoryEyebrow')}</span>
-      <strong className="moment-title">{moment.victory === 'monopoly' ? t('hud.victory.titleMonopoly') : t('hud.victory.titleNetWorth')}</strong>
+      <strong className="moment-title">{victoryTitle(moment.victory)}</strong>
       <span className="moment-detail">{t('hud.moment.victoryDetail')}</span>
     </div>
   );

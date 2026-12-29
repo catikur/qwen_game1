@@ -8,6 +8,7 @@ import { stanceOf } from './relations';
 import { buyShares, controlReachable, freeFloat, sharePrice, sharesHeld, sharesOutstanding, TOTAL_SHARES } from './equity';
 import type { CompanyState, ConsortiumState, GameState } from '../types';
 import { difficultyOf } from './rules';
+import { siegePhase } from './siege';
 
 /**
  * Rakip konsorsiyumu (Tur 37d-3) — içerik ve gerekçe `@capital/content`
@@ -78,6 +79,8 @@ function names(state: GameState, ids: readonly string[]): string {
 
 function tryForm(state: GameState): void {
   const day = state.time.day;
+  // Kuşatma ve açtığı pencere sürerken ikinci bir ortak baskın yok (Tur 136).
+  if (siegePhase(state) !== null) return;
   if (state.victory || day < CONSORTIUM.earliestDay || day < (state.nextConsortiumDay ?? 0)) return;
   const player = state.companies[state.playerCompanyId]!;
   if (player.lockedUntilDay !== undefined && day < player.lockedUntilDay) return;

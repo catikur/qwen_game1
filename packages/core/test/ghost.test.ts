@@ -60,9 +60,9 @@ describe('hayaletin hamleleri (Tur 54)', () => {
   });
 
   test('sayım o gün dahil: bina, arsa, kredi', () => {
-    assert.deepEqual(ghostTally(LOG, 17), { built: 2, land: 1, loans: 1, borrowed: 400_000, moves: 4 });
-    assert.deepEqual(ghostTally(LOG, 18), { built: 3, land: 2, loans: 1, borrowed: 400_000, moves: 6 });
-    assert.deepEqual(ghostTally(LOG, 360), { built: 4, land: 2, loans: 2, borrowed: 650_000, moves: 9 });
+    assert.deepEqual(ghostTally(LOG, 17), { built: 2, land: 1, loans: 1, borrowed: 400_000, manager: false, moves: 4 });
+    assert.deepEqual(ghostTally(LOG, 18), { built: 3, land: 2, loans: 1, borrowed: 400_000, manager: false, moves: 6 });
+    assert.deepEqual(ghostTally(LOG, 360), { built: 4, land: 2, loans: 2, borrowed: 650_000, manager: false, moves: 9 });
   });
 
   test('gerçek bir günün koşusu: koddan çözülen günlük oyuncunun kendi sayımıyla aynı', () => {

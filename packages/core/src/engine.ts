@@ -5,19 +5,25 @@ import { stepLeadership } from './leadership';
 import type { LeadershipMemory } from './leadership';
 import { companyRanking, formatMoney } from './selectors';
 import { runGoalTick } from './systems/goals';
+import { declareVictory, runClaimTick } from './systems/claim';
 import { isLoggable, leagueActive, runLeagueTick } from './systems/league';
 import { claimLegacy, runScenarioTick, scenarioActive, scenarioScreenPending } from './systems/scenario';
 import { lobby } from './systems/council';
 import { respondUnion, setWagePolicy } from './systems/labor';
 import { chooseCard } from './systems/cards';
+import { settleTakeover } from './systems/takeover';
+import { forgetDayAfter } from './systems/dayAfter';
 import { claimBubble, claimQuest, evaluateCommandQuests, runQuestTick } from './systems/opportunities';
 import { contributeToProject } from './systems/projects';
+import { runWorkRightsTick, startWork } from './systems/works';
+import { runManagerOffer, setManager } from './systems/manager';
 import { QUOTE_COOLDOWN_DAYS, rivalQuote, withQuote } from './systems/rivalry';
 import { repayLoan, takeLoan } from './systems/credit';
 import { issueShares } from './systems/issuance';
 import { cancelTakeoverOrder, placeTakeoverOrder, playerBuy } from './systems/orders';
 import { recomputeNetWorth } from './systems/city';
 import { runConsortiumTick } from './systems/consortium';
+import { runSiegeTick, setShield } from './systems/siegeDay';
 import { acceptContract, declineContract } from './systems/contracts';
 import { acceptFreight, cancelFreight, declineFreight } from './systems/freight';
 import { lockFuel } from './systems/energy';
@@ -193,6 +199,7 @@ export class GameEngine {
     const day = this.state.time.day;
     const result = this.apply(command);
     if (result.ok) {
+      forgetDayAfter();
       // Görev eylemin hemen ardından (panonun son gününde de) tamamlanıyor;
       // aktarım uzak şehre gittiyse o şehrin panosu da.
       evaluateCommandQuests(this.state);
@@ -395,6 +402,18 @@ export class GameEngine {
       case 'CHOOSE_CARD':
         return chooseCard(state, command.choiceId);
 
+      case 'SETTLE_TAKEOVER':
+        return settleTakeover(state, playerId, command.unitId, command.choice);
+
+      case 'START_WORK':
+        return startWork(state, playerId, command.workId);
+
+      case 'SET_MANAGER':
+        return setManager(state, playerId, command);
+
+      case 'SET_SHIELD':
+        return setShield(state, command.on);
+
       case 'CLAIM_BUBBLE':
         return claimBubble(state);
 
@@ -412,6 +431,9 @@ export class GameEngine {
 
       case 'ISSUE_SHARES':
         return issueShares(state, playerId, command.count);
+
+      case 'DECLARE_VICTORY':
+        return declareVictory(state);
 
       case 'DISMISS_VICTORY':
         if (!state.victory) return { ok: false, reason: tc('core.engine.noVictory') };
@@ -516,12 +538,22 @@ export class GameEngine {
     // Hattın gün içinde pazardan aldığı (grev) satırına, bütün şehirler yaşadıktan sonra (Codex #108).
     settleTradeFallbacks(state);
     recomputeNetWorth(state);
+    // Büyük yatırımın hakkı (Tur 133) günün net değeriyle.
+    runWorkRightsTick(state);
+    // İnşaat müdürünün teklifi (Tur 134) yalnız oynanan şehirde.
+    runManagerOffer(state);
     // Görev panosu günün net değeriyle (Tur 37c, Codex #63).
     runQuestTick(state);
     // Rakip konsorsiyumu yalnız oynanan şehirde, günün net değeriyle (Tur 37d-3).
     runConsortiumTick(state);
     this.checkMilestones();
     runGoalTick(state);
+    // En güçlü rakibin kuşatması (Tur 136): o da oynanan şehirde. Hedeften SONRA:
+    // zafer günü kuşatma o gün bitsin, rakip son bir alımla şirketi kapmasın.
+    runSiegeTick(state);
+    // Zaferi erken ilan etme hakkı (Tur 137), ikisinden de sonra: tam zafer aynı
+    // gün geldiyse gerek yok, kuşatma o gün bittiyse hak da o gün.
+    runClaimTick(state);
     // Holding hedeflerinin son basamağı: üç şehirde zafer (Tur 32).
     checkHoldingComplete(state);
     this.checkOvertaking();

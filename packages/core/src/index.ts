@@ -95,7 +95,7 @@ export {
   TOTAL_SHARES,
 } from './systems/equity';
 export { districtPressure } from './systems/citygrowth';
-export { goalLadder, nextGoal, victoryChase, victoryNetWorth, victoryReached } from './systems/goals';
+export { createdValue, goalLadder, nextGoal, takeoverTarget, victoryChase, victoryNetWorth, victoryReached } from './systems/goals';
 export { cityGoodScale, cityTypeOf, referencePrice, rivalRoster } from './systems/cityType';
 export { categoryRevenueRate, interestOf, motionSupport, permitMultiplier } from './systems/council';
 export type { SupportBreakdown } from './systems/council';
@@ -129,11 +129,27 @@ export { issueNetWorthEffect, issueQuote, issuanceEnabled } from './systems/issu
 export type { IssueQuote } from './systems/issuance';
 export { capRemaining, dailyBuyCap, findOrder, orderEstimate, sharesToControl } from './systems/orders';
 export type { OrderEstimate } from './systems/orders';
+export { discountLabel, purchaseMultiplier, takeoverUnits } from './systems/takeover';
+export { takeoverOptions } from './systems/takeoverOptions';
+export type { TakeoverOptions } from './systems/takeoverOptions';
+export type { TakeoverUnit } from './systems/takeover';
+export { askPrice, siegePhase, underSiege } from './systems/siege';
+export type { SiegePhase } from './systems/siege';
+export { siegeOutlook } from './systems/siegeOutlook';
+export type { SiegeForecast, SiegeOutlook } from './systems/siegeOutlook';
+export { workDone, worksStatus } from './systems/works';
+export { claimStatus } from './systems/claim';
+export type { ClaimStatus } from './systems/claim';
+export type { WorksStatus } from './systems/works';
+export { worksForecast } from './systems/worksForecast';
+export { managerPreview, managerStatus } from './systems/manager';
+export type { ManagerPick, ManagerPreview, ManagerRule, ManagerStatus } from './systems/manager';
+export type { WorkOption, WorksForecast } from './systems/worksForecast';
 export { indirectEstimate } from './systems/indirect';
 export { PROJECTION_DAYS, projectBuilding } from './projection';
 export type { Projection } from './projection';
 export type { IndirectEstimate } from './systems/indirect';
-export type { GoalStatus, VictoryChase } from './systems/goals';
+export type { GoalStatus, TakeoverTarget, VictoryChase } from './systems/goals';
 export { collectEventModifiers } from './systems/events';
 export {
   activeCrisis,

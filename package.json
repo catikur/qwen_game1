@@ -1,7 +1,7 @@
 {
   "name": "capital-game",
   "private": true,
-  "version": "1.23.0",
+  "version": "1.28.2",
   "type": "module",
   "packageManager": "pnpm@10.33.0",
   "scripts": {
@@ -20,6 +20,7 @@
     "census": "node tools/run-node-script.mjs packages/core/test/census.ts",
     "sidelines": "node tools/run-node-script.mjs packages/core/test/sidelines.ts",
     "deadweight": "node tools/run-node-script.mjs packages/core/test/deadweight.ts",
+    "late": "node tools/run-node-script.mjs packages/core/test/late.ts",
     "dayperf": "node tools/run-node-script.mjs packages/core/test/dayperf.ts",
     "constraint": "node tools/run-node-script.mjs packages/core/test/constraint.ts",
     "land": "node tools/run-node-script.mjs packages/core/test/land-experiment.ts",

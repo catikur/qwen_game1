@@ -14,8 +14,10 @@ export function careerRunResult(run: CareerRun): string {
     return t('hud.career.result.playing', { day: run.day });
   }
   if (run.league === 'finished') return t(run.leagueKind === 'day' ? 'hud.career.result.dailyFinished' : 'hud.career.result.leagueFinished');
-  const firstWin = run.wins.reduce<number | null>((best, win) => (best === null || win.day < best ? win.day : best), null);
-  if (firstWin !== null) return t('hud.career.result.victory', { day: firstWin });
+  // İlk tam zafer; hiç yoksa ilk erken zafer (Tur 137).
+  const full = run.wins.filter((win) => !win.declared);
+  const days = (full.length > 0 ? full : run.wins).map((win) => win.day);
+  if (days.length > 0) return t(full.length > 0 ? 'hud.career.result.victory' : 'hud.career.result.early', { day: Math.min(...days) });
   // Zaferi yalnız kapatılan şehirde kalan holding: günü bilinmiyor (Codex #70).
   if (run.closedWins > 0) return t('hud.career.result.victoryNoDay');
   if (run.lost) return t('hud.career.result.lost', { day: run.day });

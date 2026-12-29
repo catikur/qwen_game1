@@ -13,11 +13,13 @@ import { STRUCTURE_BY_ID } from '@capital/content';
 import { buildCost } from './actions';
 import { isDistrictOpen, tilePrice } from './systems/city';
 import { estimateInvestment } from './systems/market';
-import { distributionRelief } from './systems/supply';
+import { distributionRelief, unitCogsFor } from './systems/supply';
 import { cityUpkeepScale, referencePrice } from './systems/cityType';
 import { scopedMemo, withBuildingIndex } from './systems/buildingIndex';
 import { wageFor } from './systems/labor';
 import { overheadMultiplier } from './systems/economy';
+import { purchaseMultiplier } from './systems/takeover';
+import { outletCapacity } from './systems/works';
 import { tc } from './i18n';
 import './i18n/gameTr';
 import type { BuildingInstance, GameState } from './types';
@@ -227,7 +229,7 @@ function companyFlows(state: GameState, companyId: string): Map<string, GoodFlow
     }
     if (def.role === 'outlet' && building.stocked.length > 0) {
       // Ürün başına gerçek satış (Tur 21; motorun üretim adımıyla aynı kural).
-      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : def.capacity;
+      const draw = building.last.unitsSold > 0 ? building.last.unitsSold : outletCapacity(state, building.companyId, def);
       for (const stockedId of building.stocked) {
         const input = GOOD_BY_ID[stockedId]?.inputGoodId;
         if (!input) continue;
@@ -459,7 +461,12 @@ function bestMove(
     const newRatio = Math.min(1, (flow.produced + def.capacity) / flow.consumed);
     const newLinkCost = newRatio * newOwnCost + (1 - newRatio) * spot;
 
-    const delta = (company.unitCost[link.id] ?? spot) - newLinkCost;
+    // Rafa giden halkanın pazardan alınan kısmı toplu alım indirimliydi (Tur 132):
+    // kendin üretmek o kısımda indirim kadar az kurtarıyor. Fabrikanın girdisi indirimsiz.
+    const toShelf = chain.some((good) => good.tier === 'consumer' && good.inputGoodId === link.id);
+    const rebate = toShelf ? (1 - purchaseMultiplier(state, companyId)) * spot : 0;
+    const external = 1 - (company.supplyRatio[link.id] ?? 0);
+    const delta = (company.unitCost[link.id] ?? spot) - newLinkCost - rebate * (external - (1 - newRatio));
     const projectedUnit = Math.max(0.01, currentUnitCost - delta);
     const projectedMargin = salePrice > 0 ? (salePrice - projectedUnit) / salePrice : 0;
 
@@ -666,7 +673,10 @@ function chainCardsFor(state: GameState, companyId: string, brake: boolean): Cha
       detail: tc('core.chain.retailDetail', { price: money(salePrice), units: Math.round(units) }),
     });
 
-    const unitCost = (company.unitCost[goodId] ?? 0) - good.retailCost + retailPaid;
+    // Toplu alım indirimi (Tur 132) rafın pazarda ödediğinde: dışarıdan alınan girdi ve
+    // perakende işleme. Kendi üretimin maliyeti fabrikanın defterinde, indirimsiz.
+    const rebate = (1 - purchaseMultiplier(state, companyId)) * unitCogsFor(state, companyId, goodId, averageRelief, 1);
+    const unitCost = (company.unitCost[goodId] ?? 0) - good.retailCost + retailPaid - rebate;
     const margin = salePrice > 0 ? (salePrice - unitCost) / salePrice : 0;
 
     cards.push({

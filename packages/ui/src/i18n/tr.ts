@@ -1,4 +1,5 @@
 import { app } from './tr/app';
+import { appPlay } from './tr/appPlay';
 import { finance } from './tr/finance';
 import { trade } from './tr/trade';
 import { hud } from './tr/hud';
@@ -9,6 +10,7 @@ import { panelsPlay } from './tr/panelsPlay';
 /**
  * Türkçe sözlük: grup modüllerinin birleşimi. Her modül anahtarlarını kendi
  * önekiyle yazar (`panels.`, `hud.`, `finance.`, `trade.`, `app.`), çakışma olmaz.
- * `panelsPlay` ve `hudPlay` aynı öneklerin oyunun içindeki anahtarları (Tur 80).
+ * `panelsPlay`, `hudPlay` (Tur 80) ve `appPlay` (Tur 138) aynı öneklerin oyunun
+ * içindeki anahtarları.
  */
-export const tr = { ...panels, ...panelsPlay, ...hud, ...hudPlay, ...finance, ...trade, ...app } as const;
+export const tr = { ...panels, ...panelsPlay, ...hud, ...hudPlay, ...finance, ...trade, ...app, ...appPlay } as const;

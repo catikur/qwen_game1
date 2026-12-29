@@ -13,11 +13,12 @@ import {
   rankLeague,
   replayRun,
   runFromState,
+  siegeProbe,
   simFingerprint,
   verifyRun,
 } from '../src/league';
 import type { LeagueRun, RunVerdict } from '../src/league';
-import { BUBBLE_TIMING, BUILDING_BY_ID, CONSORTIUM, CRISES, ENERGY, FAD, MODIFIER_RULES, PROJECTS, PROJECT_BY_ID, PROJECT_TIMING, REAL_ESTATE, RELATION, TEMPERAMENTS, loadLocale, setLocale } from '@capital/content';
+import { BUBBLE_TIMING, BUILDING_BY_ID, CONSORTIUM, CRISES, ENERGY, FAD, MODIFIER_RULES, PROJECTS, PROJECT_BY_ID, PROJECT_TIMING, REAL_ESTATE, RELATION, SIEGE, TEMPERAMENTS, loadLocale, setLocale } from '@capital/content';
 import { FREIGHT } from '../src/systems/freight';
 import { hasFuelPlant } from '../src/systems/energy';
 import { LEAGUE_DAILY_DAYS, LEAGUE_DAYS, LEAGUE_RULE_ROTATION, leagueBoardKind, leagueDayId, leagueLength, leagueRule, leagueSeed, leagueWeekId } from '../src/systems/league';
@@ -95,7 +96,8 @@ describe('koşu doğrulaması', () => {
   });
 
   test('konsoldan eklenen nakit tekrarda bulunamıyor', async () => {
-    const run = runFromState(playLeague({ cheatAt: 90 }))!;
+    // Kuşatmanın (Tur 136) artık sığmadığı günden sonra: şişen şirket onu çağırıp koşuyu kaybetmesin.
+    const run = runFromState(playLeague({ cheatAt: 300 }))!;
     const result = await replayRun(run);
     assert.equal(result.ok, false);
     assert.ok(result.score < run.score);
@@ -186,6 +188,24 @@ describe('lig güvenliği', () => {
       metro.electronics = electronics;
       consortium.memberBudget = memberBudget;
       projects.buildDays = buildDays;
+    }
+    assert.equal(computeSimFingerprint(), base);
+  });
+
+  test('iz kuşatmayı da taşıyor: ilan, alım, üç cevap ve pencere (Tur 136)', () => {
+    const engine = new GameEngine(createLeagueGame('2026-W40', 'Kuşatılan AŞ', null));
+    for (let day = 0; day < 60; day++) engine.runDay();
+    const parts = siegeProbe(engine.getState());
+    const ends = Object.fromEntries(parts.filter((part) => part.startsWith('probe-siege')).map((part) => part.split(':')).map(([, answer, end]) => [answer, end]));
+    assert.deepEqual(ends, { none: 'lost', shield: 'held', attack: 'gone', issue: 'held' });
+    const base = computeSimFingerprint();
+    const rules = SIEGE as unknown as { fine: number };
+    const { fine } = rules;
+    try {
+      rules.fine = fine + 0.05;
+      assert.notEqual(computeSimFingerprint(), base, 'rakibin zararı izi değiştirmiyor');
+    } finally {
+      rules.fine = fine;
     }
     assert.equal(computeSimFingerprint(), base);
   });

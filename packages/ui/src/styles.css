@@ -511,6 +511,11 @@ button.icon {
   font-size: calc(12px * var(--text-scale));
 }
 
+/* "03 Oca / 2026" diye ikiye bölünmesin. */
+.brand-date {
+  white-space: nowrap;
+}
+
 /* Tur 62: tarihin yanında mevsim ve hava. */
 .brand-weather {
   display: inline-flex;
@@ -1625,7 +1630,8 @@ button.icon {
     gap: 6px;
   }
 
-  .brand-ceo svg {
+  .brand-ceo svg,
+  .brand-mark {
     width: 22px;
     height: 22px;
   }
@@ -1656,8 +1662,9 @@ button.icon {
 
   .brand-weather {
     position: absolute;
-    left: 13px;
-    top: 12px;
+    left: 11px;
+    /* Portre blokta dikey ortalı: ad ve tarih iki satıra inince de köşesinde (Tur 139). */
+    top: calc(50% + 1px);
     margin: 0;
     width: 15px;
     height: 15px;
@@ -3219,6 +3226,21 @@ button.icon {
   gap: 8px;
 }
 
+.bourse-unit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.bourse-unit-facts {
+  flex: 1;
+  min-width: 150px;
+  font-size: calc(12.5px * var(--text-scale));
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .bourse-head {
   display: flex;
   align-items: baseline;
@@ -3601,7 +3623,15 @@ button.icon {
   bottom: 18px;
   transform: translateX(-50%);
   width: min(580px, calc(100vw - 20px));
-  max-height: calc(100vh - 150px);
+  /*
+   * Gündemin altında başlıyor (Tur 139): kısa ekranda çipleri örtüyordu.
+   * `--agenda-end` şeridin alt kenarı (`ActiveEvents`); sığmayan içerik
+   * kartın içinde kayıyor. `dvh`: iPhone'da `vh` adres çubuğunun altını da
+   * sayıyor, kart o kadar yukarı taşıyordu.
+   */
+  --card-screen: 100vh;
+  --card-foot: 26px;
+  max-height: max(160px, calc(var(--card-screen) - var(--card-foot) - var(--agenda-end, 124px)));
   overflow-y: auto;
   /* HUD'un (≤30) üstünde, panel penceresinin (40) ve rehberin (45) altında. */
   z-index: 35;
@@ -3616,6 +3646,12 @@ button.icon {
   gap: 8px;
   pointer-events: auto;
   animation: decision-in 0.22s ease-out;
+}
+
+@supports (height: 100dvh) {
+  .decision-card {
+    --card-screen: 100dvh;
+  }
 }
 
 @keyframes decision-in {
@@ -3634,6 +3670,14 @@ button.icon {
 .card-face svg {
   display: block;
   border-radius: 12px;
+}
+
+.takeover-swatch {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
 }
 
 .card-heading {
@@ -3706,6 +3750,12 @@ button.icon {
   border-color: var(--select-ring);
 }
 
+/* Dönüşü olmayan seçenek ikinci dokunuşu bekliyor (Tur 132). */
+.card-choice.armed,
+.card-choice.armed:hover {
+  border-color: var(--warn);
+}
+
 .card-choice-label {
   font-size: calc(14px * var(--text-scale));
   font-weight: 800;
@@ -3767,6 +3817,59 @@ button.icon {
   margin: 0;
   font-size: calc(11.5px * var(--text-scale));
   color: var(--muted);
+}
+
+/* Kuşatma (Tur 136): bugünkü pay dolu, bu gidişin sonu soluk; çizgi kontrolün eşiği. */
+.siege-card {
+  border-color: color-mix(in srgb, var(--bad) 70%, transparent);
+}
+
+.siege-card[data-siege='open'] {
+  border-color: color-mix(in srgb, var(--good) 70%, transparent);
+}
+
+.siege-card .card-eyebrow {
+  color: var(--bad);
+}
+
+.siege-card[data-siege='open'] .card-eyebrow {
+  color: var(--good);
+}
+
+.siege-gauge {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.siege-gauge .bourse-bar {
+  height: 10px;
+}
+
+.siege-gauge .bourse-bar-fill {
+  background: var(--bad);
+}
+
+.siege-bar-end {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--bad) 35%, transparent);
+}
+
+.siege-gauge-text {
+  font-size: calc(12.5px * var(--text-scale));
+  font-variant-numeric: tabular-nums;
+}
+
+/* Süren talimat: seçili kalıyor. */
+.card-choice.running,
+.card-choice.running:hover {
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 10%, var(--tile));
+}
+
+.card-choice.running .card-odds {
+  color: var(--good);
 }
 
 /* Gündemde küçültülmüş kart: sıcak kenar; kampanya: kriz gibi kırmızı kenar. */
@@ -4159,7 +4262,7 @@ button.icon {
   /* Rıhtımın üstünde; seçenekler alt alta. */
   .decision-card {
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-    max-height: calc(100vh - 210px);
+    --card-foot: calc(78px + env(safe-area-inset-bottom, 0px));
     padding: 10px 12px;
   }
 
@@ -4469,6 +4572,15 @@ button.icon {
   color: var(--bad);
 }
 
+/* Dayanan oyuncunun penceresi tehdit değil fırsat (Tur 136). */
+.siege-open-chip {
+  border-color: var(--good);
+}
+
+.siege-open-chip .agenda-label {
+  color: var(--good);
+}
+
 /* En acil hâl kırmızı parlak hap, beyaz yazı (gece de). */
 .raid-chip.urgency-3 {
   background: var(--gloss-red);
@@ -4476,7 +4588,7 @@ button.icon {
   border-color: transparent;
 }
 
-.raid-chip.urgency-3 .agenda-label {
+.raid-chip.urgency-3 :is(.agenda-label, .agenda-days) {
   color: #ffffff;
 }
 
@@ -5758,6 +5870,35 @@ button.icon {
 
 .chase-hint p {
   margin: 0;
+}
+
+/* Erken zafer (Tur 137): hakkın kartı ve koşulları. */
+.claim-card {
+  margin-top: 0;
+}
+
+.claim-needs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.claim-needs li {
+  display: grid;
+  grid-template-columns: 1.2em 1fr;
+  gap: 6px;
+}
+
+.claim-needs li[data-met='yes'] > span:first-child {
+  color: var(--good);
+  font-weight: 700;
+}
+
+.claim-needs em {
+  font-style: normal;
+  color: var(--muted);
 }
 
 .chase-chip,
@@ -8479,4 +8620,101 @@ button.small {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Şirket paneli: inşaat müdürü (Tur 134). */
+.manager-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.manager-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 0;
+}
+
+.manager-section p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.manager-on {
+  color: var(--good);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 800;
+}
+
+.manager-label {
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+.manager-keep {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.manager-recent {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.manager-recent button {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  text-align: left;
+}
+
+.manager-cost {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* Şirket paneli: büyük işler (Tur 133). */
+.work-list {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.work-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--tile);
+}
+
+.work-list .muted {
+  grid-column: 1 / -1;
+  font-size: calc(12px * var(--text-scale));
+}
+
+.work-name {
+  font-weight: 800;
+}
+
+.work-state {
+  color: var(--warn);
+  font-size: calc(12px * var(--text-scale));
+  font-weight: 800;
+}
+
+.work-state.ready {
+  color: var(--good);
 }

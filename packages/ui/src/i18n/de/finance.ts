@@ -8,7 +8,7 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.stat.portfolio': 'Portfoliowert',
   'finance.market.stat.netWorth': 'Unternehmenswert',
   'finance.market.controlRule':
-    'Überschreite {threshold}\u00a0% der Aktien eines Unternehmens, und du übernimmst es: Alle seine Gebäude und Grundstücke gehören dann dir. Auch ein Minderheitsanteil zahlt sich aus — ein Unternehmen schüttet ein Viertel seines Gewinns an seine Aktionäre aus.',
+    'Überschreite {threshold}\u00a0% der Aktien eines Unternehmens, und du übernimmst es: Alle seine Gebäude und Grundstücke gehören dann dir. Du kannst das Unternehmen unter eigenem Namen weiterführen, eingliedern oder stückweise verkaufen. Auch ein Minderheitsanteil zahlt sich aus — ein Unternehmen schüttet ein Viertel seines Gewinns an seine Aktionäre aus.',
 
   'finance.market.defense.title': 'Deine Aktien',
   'finance.market.defense.summary': '{float} im Streubesitz · {treasury} im Eigenbestand · {price}/Aktie',
@@ -49,6 +49,13 @@ export const finance: Record<keyof typeof trFinance, string> = {
   'finance.market.listing.stakeControlled': ' · du hast die Kontrolle',
   'finance.market.listing.stakeToControl': ' · noch {count|# Aktie|# Aktien} bis zur Kontrolle ({cost})',
   'finance.market.listing.chase': 'Dieses Unternehmen musst du für den Sieg überholen',
+  'finance.market.listing.target': 'Dein Bargeld und der Gewinn während des Auftrags reichen, um dieses Unternehmen zu übernehmen',
+  'finance.market.listing.siege': 'Während der Belagerung kostet dich seine Aktie {premium} mehr; verkaufen kannst du zum heutigen Kurs.',
+  'finance.market.siege.open': 'Belagerungskarte öffnen',
+  'finance.market.units.title': 'Deine Unternehmen',
+  'finance.market.units.facts': '{buildings|# Gebäude|# Gebäude} · {profit} am Tag',
+  'finance.market.units.decide': 'Entscheiden',
+  'finance.market.units.change': 'Ändern',
   'finance.market.listing.holding': 'Du hältst {count|# Aktie|# Aktien} · Wert {value}',
 
   'finance.market.order.block.controlled': 'Du hast die Kontrolle.',

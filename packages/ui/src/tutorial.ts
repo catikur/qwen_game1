@@ -3,6 +3,7 @@ import { isDistrictOpen } from '@capital/core';
 import type { GameState } from '@capital/core';
 import type { ViewState } from './useGame';
 import type { MessageKey } from './i18n';
+import './i18n/playTr';
 import { tutorialKey, tutorialProgress } from './tutorialStore';
 
 /**
