@@ -2,7 +2,7 @@
  * Telefon paketinde kaydın yedeği. iPhone yer açarken web deposunu
  * silebiliyor; yedek uygulamanın kendi deposunda (`shell.ts`) duruyor.
  */
-/** Oyunun kaydı ve ligin hesabı. Bugünkü Lite'ınkilerden (`cf-lite-…`) ayrı: iki oyun geçişe kadar yan yana. */
+/** Oyunun kaydı ve ligin hesabı. Eski Lite'ınkilerden (`lite.…`) ayrı: onlar geçişte okunuyor, silinmiyor (old.ts). */
 export const SAVE = 'cf-lite2';
 export const ACCOUNT = 'cf-lite2-account';
 

@@ -244,6 +244,8 @@ const savedAs = (save, settings) => {
 /** Ekrandaki ölçü kusurları; boşsa temiz. */
 const flaws = (page) =>
   page.evaluate(async () => {
+    // Yedek yazı tipi daha geniş olabiliyor: ölçü oyunun kendi yazı tipiyle.
+    await document.fonts.ready;
     // Paneller kayarak geliyor: yerleri oturunca ölçülüyor.
     await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
     const out = [];
@@ -553,6 +555,25 @@ const translated = (code, size, text) => async (scene) => {
     await page.waitForSelector(`[data-tab="${id}"][aria-selected="true"]`);
     await look(`sekme-${id}`);
   }
+  // Şehir kartına gelen kural ve rakip şansa bağlı: hepsi sırayla, en dar ekranda ve en
+  // büyük yazıyla (yazı ekranın boyuyla da büyüyor, bu yüzden uzun ekran).
+  await page.setViewportSize({ width: 320, height: 740 });
+  await reopen(page, 'dolu', { text: 2, lang: code });
+  await page.waitForSelector('.choice.town');
+  const townLines = JSON.parse(readFileSync(join(temp, 'kartlar.json'), 'utf8'))[code];
+  wrong.push(...(await page.evaluate(async (lines) => {
+    await document.fonts.ready;
+    const line = document.querySelector('.choice.town span:has(> b)');
+    const strong = line.querySelector('b');
+    const rest = line.lastChild;
+    return lines.flatMap(([bold, note]) => {
+      strong.textContent = bold;
+      rest.textContent = ` ${note}`;
+      return line.scrollWidth > line.clientWidth ? [`şehir kartı: ${line.scrollWidth - line.clientWidth} piksel taşıyor: "${bold}"`] : [];
+    });
+  }, townLines)));
+  stops += 1;
+  await page.setViewportSize({ width: size[0], height: size[1] });
   await reopen(page, 'buyuksehir', settings);
   await look('buyuksehir');
   await reopen(page, 'uc-sehir', settings);

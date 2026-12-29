@@ -56,8 +56,8 @@ girilmediğini iş akışının günlüğü söylüyor.
 
 | Kanal | Bugün | Depoda hazır | Eksik |
 |---|---|---|---|
-| Tarayıcı (Pages) | Yayında, 1.20.0. Lite'ın web sürümü `/lite/`'te (0.7.0) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
-| Lig sunucusu | Ayakta, 28 Aralık'ta dağıtıldı: simülasyon izi ana dalla aynı (`3f45c67d2801111f`), iki Lite modeli aynı, hata yok | Dağıtım tek düğme (§4) | Haftalık görev pazartesi yerine pazara kuruluydu; 28 Aralık'ta düzeltilip dağıtıldı. İlk pazartesisi 4 Ocak (geçiş ilk kimlikli istekte de yapılıyor, veri doğru) |
+| Tarayıcı (Pages) | Yayında, 1.20.0. CapitalForge Lite `/lite/`'te (0.8.0, Tur 130b'den beri yeni oyun) | Her birleşmede kendiliğinden çıkıyor. Tur 111'den beri tanıtım sayfası üç dilde: `/tanitim/` (Türkçe), `/tanitim/en/`, `/tanitim/de/`, her dilin paylaşım önizlemesiyle; oyunun kendi sayfası da önizleniyor | Steam ve mağaza bağlantıları açılınca `apps/web/vitrin/content.mjs` → `STORE_LINKS`'e yazılacak (bugün "Yakında") |
+| Lig sunucusu | Ayakta, 28 Aralık'ta dağıtıldı: simülasyon izi ana dalla aynı (`3f45c67d2801111f`), iki Lite modeli aynı, hata yok; yeni lig 4 Ocak'ta açılıyor (`opens`) | Dağıtım tek düğme (§4) | Haftalık görev pazartesi yerine pazara kuruluydu; 28 Aralık'ta düzeltilip dağıtıldı. İlk pazartesisi 4 Ocak (geçiş ilk kimlikli istekte de yapılıyor, veri doğru) |
 | Masaüstü ve Steam | Yayında değil. GitHub'da sürüm ve etiket yok, Steamworks'te uygulama kimliği yok | Paketler ve üç Steam deposu CI'da. Tur 74'ten (1.0.0) beri ilk kez Tur 110'da 1.20.0 ile koştu; Steam depoları kırıktı, düzeltildi (aşağıda). Tur 114'te yeniden koştu: üç depo tar'la, yükleme işinin içerik denetimi temiz, ~12 dk. 36 başarımın tablosu ve simgeleri güncel. Mağaza metni üç dilde, Tur 110'dan beri oyunun sayılarıyla testli. Mağaza görselleri, sekiz ekran karesi ve tanıtım videosunun taslağı Tur 112'de bugünkü oyunla. SteamPipe yüklemesi CI'da (Actions → Masaüstü → "Steam'e yükle") | Uygulama ve depo kimlikleri (`docs/steam/steampipe/kimlik.json`), yükleme hesabının iki sırrı. Videonun sesi ve kurgusu. macOS imzasız (Apple sırları girilmemiş). Linux ve Steam Deck denenmedi |
 | Lite · iPhone | Mağazada değil. "Lite gönderim" hiç çalıştırılmadı | Tur 130c'den beri yeni oyun (`apps/lite2-app`, 0.8.0): mağaza metni, sürüm ve test notu, gizlilik ve yaş yanıtları üç dilde, sayıları modele testle bağlı. 6,9" iPhone ve 13" iPad görselleri CI'da. Cihaz derlemesi her değişiklikte, imzasız | App Store Connect kaydı ve üç sır (§9) |
 | Lite · Android | Mağazada değil | Aynı oyun ve metin; Play telefonu ve öne çıkan görsel üç dilde. AAB'nin imzası ve Play'in iç test kanalına yükleme CI'da | Play Console kaydı, ilk paketin elle yüklenmesi ve beş sır (§9) |
@@ -241,19 +241,18 @@ sınamıyor.
     birleşmeden hemen sonra dağıt (ya da `LITE_LEAGUE_AUTODEPLOY=true`).
   - Modelin sürümü `version.ts`'te bir artıyor; `version.test.ts` izi
     denetliyor ve ne yapılacağını adım adım söylüyor.
-- **Lite 2'nin ligi (Tur 128) iki anahtarla açılıyor, ikisi de geçiş gününe (Tur 130b)
-  kadar kapalı:**
+- **Yeni Lite'ın ligi (Tur 128) iki anahtarla açılıyor:**
   - Sunucuda `packages/lite-league/wrangler.toml` → `LITE2_LEAGUE`. `"0"`: kapalı,
     `/v2/…` uçları 503 `closed` dönüyor. Bir pazartesi (`"2027-01-04"`): o gün
     00:00 UTC'ye kadar kapalı, sonra kendiliğinden açık. Sağlıktaki `opens` alanı
     günü, `city` alanı açık mı (1) kapalı mı (0) olduğunu söylüyor. Pazartesi olmayan ya da okunamayan
     değer kapalı sayılıyor.
-  - Oyunda derlemenin `VITE_LITE2_LEAGUE` değişkeni: sunucunun adresi. Boşken
-    (Pages'te bugün) Lig sekmesi yok, sunucuya istek gitmiyor, ligin dosyası
-    pakete girmiyor.
+  - Oyunda derlemenin `VITE_LITE2_LEAGUE` değişkeni: sunucunun adresi. Pages'te
+    `packages/lite-league/address.txt`'ten geliyor. Boşken (yerel derleme) Lig sekmesi
+    yok, sunucuya istek gitmiyor, ligin dosyası pakete girmiyor.
   - **Geçişin sırası** (gün seçildi: 4 Ocak 2027 Pazartesi):
-    1. Önceki hafta: günü `LITE2_LEAGUE`'e yaz (yazıldı), birleştir, sunucuyu **onayla** dağıt
-       (Actions → Lite lig sunucusu). Şema yeni `city_…` tablolarını kendisi
+    1. Önceki hafta: günü `LITE2_LEAGUE`'e yaz, birleştir, sunucuyu **onayla** dağıt
+       (Actions → Lite lig sunucusu; 26 Aralık'ta yapıldı). Şema yeni `city_…` tablolarını kendisi
        ekliyor. `GET /v1/health`'te `opens` günü göstermeli, `city` 0 olmalı.
     2. O pazartesi 00:00 UTC: sunucu açılıyor. Eski ligin son haftası kapanıyor,
        bölümler son kez ondan değişiyor.
@@ -422,7 +421,7 @@ beri giden paket yeni oyun: `apps/lite2-app`, canlı lige bağlı yapımla.
      salt okunur sorgu. Silme isteği oyundaki **Lig → Hesap ve cihazlar** ya da
      `delete-account.html`'in yolu; kimliğin ilk 8 hanesi de orada. Sayfalar
      (gizlilik, destek, hesap silme) `apps/lite2-web/public`'te, bağları yalnız
-     ligli yapımın menüsünde. Bugünkü Lite'ta aynı yol **Ayarlar → Sorun bildir**.
+     ligli yapımın menüsünde. Eski Lite'ta aynı yol **Ayarlar → Sorun bildir**.
 6. Lite modeline dokunan sürümde sıra §4'teki gibi: önce sunucu, sonra
    web ve Android, en son iOS.
 7. Telefonda denemek için, mağazasız: **Actions → Lite 2 paketleri** → son koşu →

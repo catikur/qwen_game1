@@ -20,9 +20,12 @@ kapanırken otomatik kayıt. Derleme ve veri yolları:
 [`docs/MASAUSTU.md`](docs/MASAUSTU.md). Steam (başarımlar, depolar, mağaza
 sayfası, yükleme adımları): [`docs/STEAM.md`](docs/STEAM.md).
 
-**iOS: CapitalForge Lite.** Aynı felsefenin idle mobil sürümü (SwiftUI). Mac'te
-`./ios-lite/xcode.sh` ile Xcode projesini oluştur, iPhone'da çalıştır:
-[`ios-lite/README.md`](ios-lite/README.md).
+**CapitalForge Lite.** Üç karttan birini seçip arsaya kurduğun, şehir şehir
+büyüyen küçük oyun: <https://catikur.github.io/qwen_game1/lite/>. Tarayıcı
+sürümü `apps/lite2-web`, iPhone ve Android paketi aynı koddan `apps/lite2-app`;
+tasarımı [`docs/LITE-2-TASARIMI.md`](docs/LITE-2-TASARIMI.md). Önceki Lite
+(`apps/lite-web`, `apps/lite-android`, `ios-lite/`) yayında değil, geri dönüş
+için duruyor.
 
 Türkçe, İngilizce ve Almanca: dil seçici yeni oyun ekranında ve
 Ayarlar'da; bir bağlantıyı başka dilde paylaşmak için adresin sonuna

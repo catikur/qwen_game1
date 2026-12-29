@@ -1118,7 +1118,10 @@ edilebilir; binalar, zincirler, oynanış ve grafik birlikte değişmeli.
 - **Tur 130b, ilk parça · Geçişin provası.** Canlıya dokunmadan.
   - `/lite2/`'nin yönlendirmesi, yayının paket denetimi, iki tarayıcı sahnesi (taşınma, geri dönüş).
 - **Tur 130d'ye hazırlık.** Lig sunucusunun belgesi kendi klasöründe (`packages/lite-league/README.md`).
-- Sırada (belgenin §9'u): 130b geçiş günü ve Faz 16 raporu, 130d eski Lite'ın kodu.
+- **Tur 130b · Geçiş günü ve Faz 16 raporu.** `/lite/` yeni oyun, `/lite2/` oraya yönleniyor.
+  - Paket yayından önce denetleniyor; eski Lite'a geri dönüş 90 gün açık.
+  - Fazın raporu DURUM'da (Tur 130b).
+- Sırada: 130d eski Lite'ın kodu.
 
 ## Faz 17: Ana oyunda geç oyun
 

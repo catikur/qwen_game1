@@ -481,7 +481,8 @@ Yarına yarayan plan (el ilanı, keşif, toptan) son gece tuzak olurdu.
   iki oyunun puanı aynı tabloya girmez. `/lite2/`'de biriken holding geçişte korunur.
 - Geçiş bir pazartesiye (UTC hafta dönümü) denk gelir: eski ligin son haftası
   kapanır, bölümler işler, yeni hafta yeni oyunla başlar.
-- Geçişte `/lite/` yeni oyunu açar. Hesap, ad, bölüm ve özel ligler sürer.
+- Geçişte `/lite/` yeni oyunu açar, `/lite2/` oraya yönlenir. Hesap, ad, bölüm ve
+  özel ligler sürer. Oyunun adı CapitalForge Lite; "Lite 2" yalnız yapım adı.
 - **Eski yıldızlar** profilde "ilk holding" rozeti olarak durur ve bir kez başlangıç
   sermayesi verir; yeni yıldız tablosuna girmez. Eski oyunda iki günde 146 yıldız
   toplanabiliyordu, yenide bir şehir en çok üç veriyor: toplansalar tablo hiç

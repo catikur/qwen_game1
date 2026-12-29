@@ -1,7 +1,7 @@
 /** Gizlilik, destek ve hesap silme sayfaları: üç dil, doğru adres, sunucunun gerçek süreleri, oyundaki düğmelerin gerçek adları. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { LANGS, TEXTS, type Lang } from '../src/text';
 
@@ -102,5 +102,25 @@ test('sayfalar düğmelerin oyundaki adlarını söylüyor', () => {
     has('privacy', tabs.league, league.account, league.erase, menu, report.open);
     has('support', tabs.league, league.account, league.moveGo, league.claimLabel, league.bring, league.erase, menu, report.open);
     has('delete-account', tabs.league, league.account, league.erase, menu, league.id('…').replace(/\W*…$/, ''));
+  }
+});
+
+test('oyunun sayfası: adı CapitalForge Lite, aramalarda çıkıyor, açıklaması var', () => {
+  const page = read('apps/lite2-web/index.html');
+  assert.match(page, /<title>Şehri sen kur · CapitalForge Lite<\/title>/);
+  assert.doesNotMatch(page, /noindex/);
+  const [, text = ''] = /<meta name="description" content="([^"]+)"/.exec(page) ?? [];
+  assert.ok(text.length >= 50 && text.length <= 160, `açıklama ${text.length} harf`);
+  const now = JSON.parse(read(`${PUBLIC}/manifest.webmanifest`)) as { name: string; short_name: string };
+  const before = JSON.parse(read('apps/lite-web/public/manifest.webmanifest')) as typeof now;
+  assert.deepEqual([now.name, now.short_name], [before.name, before.short_name], 'ana ekrandaki ad aynı kalıyor');
+});
+
+test('oyuncu yapım adını ("Lite 2") hiçbir yerde görmüyor', () => {
+  const files = ['index.html', 'moved/index.html', ...['src', 'src/text', 'src/league', 'public'].flatMap((dir) => readdirSync(join(root, 'apps/lite2-web', dir)).map((name) => `${dir}/${name}`))].filter((path) => /\.(html|tsx?|webmanifest)$/.test(path));
+  assert.ok(files.length > 40, `${files.length} dosya`);
+  for (const path of files) {
+    const shown = read(`apps/lite2-web/${path}`).replace(/<!--[\s\S]*?-->|\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '');
+    assert.doesNotMatch(shown, /Lite 2/, path);
   }
 });

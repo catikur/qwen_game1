@@ -42,7 +42,7 @@ const disk = {
   },
 };
 const session = new Session(disk, () => crypto.getRandomValues(new Uint32Array(1))[0]!, Date.now);
-/** Eski oyunun oyuncusu; ligsiz yapımda (geçişe kadar `/lite2/`) hesabı ve yıldızları yerinde bekliyor. */
+/** Eski oyunun oyuncusu; ligsiz yapımda hesabı ve yıldızları yerinde bekliyor. */
 const old = __LITE2_LEAGUE__ ? meetOld(session) : null;
 /** Sayfaları ligle birlikte görünüyor: anlattıkları hesap ligsiz yapımda yok. */
 const help = __LITE2_LEAGUE__ ? { version: __LITE2_VERSION__, shell } : null;
@@ -50,7 +50,7 @@ const help = __LITE2_LEAGUE__ ? { version: __LITE2_VERSION__, shell } : null;
 function speak(): void {
   setLang(session.settings.lang ?? deviceLang());
   document.documentElement.lang = lang();
-  document.title = `${tr.title} · CapitalForge Lite 2`;
+  document.title = `${tr.title} · CapitalForge Lite`;
 }
 speak();
 session.subscribe(speak);
@@ -104,7 +104,7 @@ if (__LITE2_SHELL__ && shell) {
   const look = (): unknown => requestAnimationFrame(document.querySelector('.splash') || !document.querySelector('.play, .sheet') ? look : () => console.info(`lite2:hazır ${lang()}`));
   look();
 }
-// Lig ayrı parça; adres verilmemiş yapımda (Pages, geçişe kadar) hiç yok: sekme de istek de.
+// Lig ayrı parça; adres verilmemiş yapımda (yerel deneme) hiç yok: sekme de istek de.
 if (__LITE2_LEAGUE__) {
   const load = (): void =>
     void import('./league').then(({ start }) => draw(start(__LITE2_LEAGUE__, session, shell?.platform))).catch(() => addEventListener('online', load, { once: true }));

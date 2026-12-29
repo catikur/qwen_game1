@@ -1,6 +1,6 @@
 {
-  "name": "Şehri sen kur · CapitalForge Lite 2",
-  "short_name": "Lite 2",
+  "name": "CapitalForge Lite",
+  "short_name": "CapitalForge",
   "description": "Arsa seç, dükkân kur, zinciri tamamla: birkaç günde bir şehir kurup sat.",
   "start_url": "./",
   "scope": "./",
