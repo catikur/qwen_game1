@@ -1152,12 +1152,15 @@ Tur 135'in sonunda.
   şirketine ortak saldırı sürmeyen oyuncu zaferi tam hedefi beklemeden ilan edebiliyor. Yalnız bina
   kuran oyuncu 86 gün, üç aracı kullanan 41 gün erken bitiriyor; hakkı kazanan hiçbir koşu sonra
   kaybedilmedi. İsteyen oynamayı sürdürüp tam hedefe varıyor. Senaryoda ve ligde yok.
+- **Tur 138 · Teknik sağlık** — #177, #178. Tarayıcı testinin bütünü her PR'da, altı makinede; ana dosya
+  59,1'den 46,7 KB'a. Oyun dosyaları inmeyince duran kaydın üstüne yazılması düzeldi.
+- **Tur 139 · Küçük ekranın kusurları.** Karar kartı gündemi, hava simgesi tarihi örtmüyor; yeni Lite'ta
+  ilk günün üst çubuğu taşmıyor, yavaş telefonda son hamle kaybolmuyor.
 
 Kalan seçenekler, sırası kullanıcının:
 
 - **C · Lite'ın ilk ayı:** 4 Ocak'taki geçişten sonra.
 - **D · Yayın günü:** Steam ve mağaza hesapları gelince.
-- **E · Teknik sağlık:** ana parçanın bütçesi, tarayıcı testinin süresi.
 
 ## Her fazda sürecek işler
 

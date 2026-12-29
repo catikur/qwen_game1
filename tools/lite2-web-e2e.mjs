@@ -261,6 +261,13 @@ const flaws = (page) =>
     }
     for (const el of all('.bar *, .chips p, .card *, .panel h2, .panel p, .panel li, .panel button, .small *, .buttons button, .sheet h1, .sheet button, .choice *, .lesson, .ask *, .fund *, .tabs button, .atlas *, .hint, .part, .league p, .league h3, .ranks em, .fold summary, .fold li, .line p, .line button, .wrong, .links a'))
       if (!(el instanceof SVGElement) && !el.matches('.face, .face *, i, i *, .ask p') && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.push(`yazı kutusundan taşıyor: ${name(el)}`);
+    // Şehrin adı ve gün uzun yazıda ikiye inebiliyor; üç satır, sütununu başkasının daralttığı demek.
+    for (const el of all('.when > span')) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+      if (lines > 2) out.push(`${lines} satır (${innerWidth}×${innerHeight}): ${name(el)}`);
+    }
     for (const card of all('.card')) {
       const [tag, tone] = ['.tag', '.tone'].map((one) => card.querySelector(one)?.getBoundingClientRect());
       if (tag && tone && tag.right > tone.left - 2) out.push(`etiket rengin üstünde: ${name(card)}`);
@@ -384,11 +391,11 @@ async function passThrough(page) {
 async function nativePhone(scene, { platform, permission = 'prompt', grant = true, size = [390, 844] }) {
   const context = await scene.context(size);
   const log = [];
-  const phone = { context, permission, grant, vault: new Map(), scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
+  const phone = { context, permission, grant, vault: new Map(), slow: 0, scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
   const answer = {
     // Yavaş telefon gibi: menü açıldığında yanıt daha gelmemiş.
     'App.getInfo': () => new Promise((done) => setTimeout(done, 300, { name: 'CapitalForge Lite', id: 'com.catikur.capitalforgelite', version: '0.8.0', build: '3017' })),
-    'Preferences.get': ({ key }) => ({ value: phone.vault.get(key) ?? null }),
+    'Preferences.get': ({ key }) => new Promise((done) => setTimeout(done, phone.slow, { value: phone.vault.get(key) ?? null })),
     'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
     'Preferences.remove': ({ key }) => void phone.vault.delete(key),
     'LocalNotifications.checkPermissions': () => ({ display: phone.permission }),
@@ -494,6 +501,12 @@ const translated = (code, size, text) => async (scene) => {
     stops += 1;
     if (shot) await scene.shot(page, tag);
   };
+  // İlk gün, daha kimse satmazken: üst çubukta payın yerinde bir cümle duruyor.
+  for (const [at, big] of [[[320, 568], 0], [[360, 800], text], [size, text]]) {
+    await page.setViewportSize({ width: at[0], height: at[1] });
+    await page.evaluate((value) => (document.documentElement.dataset.text = value), String(big));
+    await look(`ilk-gun-${at[0]}`);
+  }
   /** Dolu ve özel arsaların bilgisi. */
   const lots = async (save) => {
     await reopen(page, save, settings);
@@ -1998,6 +2011,16 @@ const SCENES = {
     await page.reload();
     await opened(page);
     scene.check(JSON.parse(await saved(page)).settings.sound === 0, 'kaçan son yazı yedekten geldi');
+
+    // Aynısı, yedeği iki saniyede okuyan telefonda: oyun beklemeden açılıyor, yedek arkasından geliyor.
+    phone.slow = 2000;
+    await page.evaluate(([key, text]) => (localStorage.setItem(key, text), sessionStorage.removeItem('gec')), [KEY, late]);
+    await page.reload();
+    await opened(page);
+    const first = JSON.parse(await saved(page)).settings.sound;
+    await until(page, (key) => JSON.parse(localStorage.getItem(key)).settings.sound === 0, KEY);
+    await tap(page.locator('.sheet .foot button').first());
+    scene.check(first !== 0 && (await page.locator('[data-choice="sound"] button').first().getAttribute('aria-pressed')) === 'true', 'yavaş telefonda da: oyun açıldı, son yazı yedekten geldi, ekran da onu gösteriyor');
     await own.stop();
     league.stop();
   },

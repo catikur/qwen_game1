@@ -12349,6 +12349,87 @@ async function sharedCity(browser) {
     check('Değerlendirme: Faz 7 sonu konsolu kirletmiyor', zErrors.length === 0, zErrors.slice(0, 2).join(' | '));
   }
 
+  // ---------- Telefonda üst çubuk ve karar kartı (Tur 139) ----------
+  if (part('Telefonda üst çubuk ve karar kartı')) {
+    const barContext = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    await barContext.addInitScript(veteran, TUTORIAL_KEY);
+    const bp = await barContext.newPage();
+    const barErrors = [];
+    bp.on('console', (msg) => {
+      if (msg.type() === 'error') barErrors.push(msg.text());
+    });
+    bp.on('pageerror', (e) => barErrors.push('pageerror: ' + e.message));
+    await bp.goto(`${ORIGIN}/`);
+    await bp.waitForSelector('.newgame', { timeout: 20000 });
+    await bp.locator('[data-newgame-start]').click();
+    await bp.waitForSelector('.topbar .brand-weather', { timeout: 30000 });
+    /** Hava rozeti: tarihin yazısına kaç piksel biniyor, portrenin sağ alt köşesinde mi. */
+    const badge = () => bp.evaluate(() => {
+      const box = document.querySelector('.brand-weather').getBoundingClientRect();
+      const over = [...document.querySelectorAll('.brand-date, .brand-city, .brand-city-type')].flatMap((el) => [...el.getClientRects()]).map((r) => {
+        const x = Math.min(r.right, box.right) - Math.max(r.left, box.left);
+        const y = Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top);
+        return x > 0 && y > 0 ? x : 0;
+      });
+      const face = (document.querySelector('.brand-ceo svg') ?? document.querySelector('.brand-mark')).getBoundingClientRect();
+      const x = box.left + box.width / 2 - (face.left + face.width / 2);
+      const y = box.top + box.height / 2 - (face.top + face.height / 2);
+      const date = document.querySelector('.brand-date');
+      return { over: Math.round(Math.max(0, ...over) * 10) / 10, corner: x > 4 && x < 14 && y > 4 && y < 14, at: `${x.toFixed(1)},${y.toFixed(1)}`, dateLines: date.getClientRects().length };
+    });
+    /** Durumu değiştirip arayüzü tazeliyor. */
+    const refresh = (change, arg) => bp.evaluate(([source, value]) => {
+      const state = window.__capital.getState();
+      new Function('s', 'value', source)(state, value);
+      window.__capital.engine.replaceState(state);
+      return new Promise((done) => setTimeout(done, 400));
+    }, [change, arg]);
+    const scale = (value) => bp.evaluate((v) => document.documentElement.style.setProperty('--text-scale', String(v)), value);
+
+    const withFace = await badge();
+    await refresh('s.companies[s.playerCompanyId].ceoId = null;');
+    const noFace = await badge();
+    check('Telefonda hava rozeti tarihin üstüne binmiyor: CEO\'lu ve CEO\'suz oyunda', withFace.over === 0 && noFace.over === 0,
+      JSON.stringify({ withFace, noFace }));
+    await refresh('s.companies[s.playerCompanyId].ceoId = value; s.cityName = "Marmaris"; s.cityType = "port"; s.holding = { dormant: [] };', 'muteahhit');
+    await bp.setViewportSize({ width: 320, height: 568 });
+    await scale(1.3);
+    await bp.waitForTimeout(300);
+    const wrapped = await badge();
+    await bp.locator('.topbar').screenshot({ path: `${OUT}/phone-bar-wrapped.png` });
+    check('Şehir adı ve tarih iki satıra inince rozet portrenin köşesinde kalıyor, tarih bölünmüyor',
+      wrapped.over === 0 && wrapped.corner && wrapped.dateLines === 1, JSON.stringify(wrapped));
+    await refresh('delete s.cityName; delete s.cityType; delete s.holding;');
+
+    // Karar kartı kısa ekranda gündemin altında başlıyor; sığmayanı kendi içinde kayıyor.
+    await refresh(`s.card = { defId: 'inspection', offeredDay: s.time.day, deadlineDay: s.time.day + 12, amount: 100000, category: 'dining' };`);
+    const desk = [];
+    for (const [width, height, text] of [[375, 553, 1], [375, 553, 1.3], [320, 568, 1.15], [390, 664, 1.3], [667, 375, 1], [1280, 600, 1.3]]) {
+      await bp.setViewportSize({ width, height });
+      await scale(text);
+      await bp.waitForTimeout(450);
+      desk.push(await bp.evaluate(([size]) => {
+        const card = document.querySelector('.decision-card');
+        const chips = [...document.querySelectorAll('.agenda .event-chip')].filter((el) => el.getBoundingClientRect().width > 0);
+        const covered = chips.filter((el) => {
+          const r = el.getBoundingClientRect();
+          return [r.top + 2, r.bottom - 2].some((y) => !el.contains(document.elementFromPoint(r.left + r.width / 2, y)));
+        }).length;
+        const box = card.getBoundingClientRect();
+        card.scrollTop = card.scrollHeight;
+        const last = [...card.querySelectorAll('.card-choice')].at(-1).getBoundingClientRect();
+        const reach = Boolean(document.elementFromPoint(last.left + last.width / 2, last.bottom - 6)?.closest('.card-choice'));
+        card.scrollTop = 0;
+        return { size, chips: chips.length, covered, height: Math.round(box.height), reach };
+      }, [`${width}×${height} ${text}`]));
+      if (width === 375 && text === 1) await bp.screenshot({ path: `${OUT}/phone-card-short.png` });
+    }
+    check('Kısa ekranda karar kartı gündemin çiplerini örtmüyor', desk.every((d) => d.chips > 0 && d.covered === 0), JSON.stringify(desk));
+    check('Kısalan kart kullanılabiliyor: en az 160 px, son seçeneğe kaydırılıyor', desk.every((d) => d.height >= 160 && d.reach), JSON.stringify(desk));
+    check('Üst çubuk ve kart akışında konsol temiz', barErrors.length === 0, barErrors.slice(0, 2).join(' | '));
+    await barContext.close();
+  }
+
   if (part('Mobil')) {
     for (const deviceName of ['iPhone 13', 'Pixel 7']) {
       const mobileContext = await browser.newContext({ ...devices[deviceName] });

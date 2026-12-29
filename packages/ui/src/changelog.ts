@@ -25,6 +25,24 @@ export function changelogNotes(entry: ChangelogEntry, locale: string): string[] 
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.28.2',
+    date: '2026-12-29',
+    notes: {
+      tr: [
+        'Karar kartı kısa ekranda artık gündemin altında başlıyor, onu örtmüyor. Sığmayan seçenekler kartın içinde kayıyor.',
+        'Telefonda hava simgesi tarihin üstüne binmiyor; şehrin adı uzun olunca da CEO\'nun portresinin köşesinde kalıyor.',
+      ],
+      en: [
+        'On short screens the decision card now starts below the agenda instead of covering it. Choices that do not fit scroll inside the card.',
+        'On phones the weather icon no longer sits on top of the date, and with a long city name it stays at the corner of the CEO portrait.',
+      ],
+      de: [
+        'Auf niedrigen Bildschirmen beginnt die Entscheidungskarte jetzt unter der Agenda, statt sie zu verdecken. Was nicht passt, lässt sich in der Karte scrollen.',
+        'Auf dem Handy liegt das Wettersymbol nicht mehr über dem Datum; auch bei langen Stadtnamen bleibt es an der Ecke des CEO-Porträts.',
+      ],
+    },
+  },
+  {
     version: '1.28.1',
     date: '2026-12-28',
     notes: {

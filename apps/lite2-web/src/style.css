@@ -79,7 +79,8 @@ svg { display: block; }
 .moment { width: 1.35rem; height: 1.35rem; }
 .round { width: 44px; height: 44px; border-radius: 15px; background: var(--fill); display: grid; place-items: center; }
 .icon { width: 1.35rem; height: 1.35rem; flex: none; }
-.share { grid-column: 1 / -1; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: .8rem; font-weight: 800; color: var(--soft); padding-right: 6px; }
+/* Genişliği çubuktan alıyor: ilk günün uzun cümlesi para sütununu şişirip şehrin adını üç satıra bölüyordu. */
+.share { grid-column: 1 / -1; width: 0; min-width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; font-size: .8rem; font-weight: 800; color: var(--soft); padding-right: 6px; }
 .share i { height: 8px; border-radius: 8px; background: var(--theirs); overflow: hidden; display: block; }
 .share b { display: block; height: 100%; background: var(--mine); border-right: 2px solid #fff; transition: width .7s; }
 .share b.even { opacity: .45; }

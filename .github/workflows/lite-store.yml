@@ -31,10 +31,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright ve Chromium
-        run: |
-          npm install -g playwright@1.56.1
-          npx -y playwright@1.56.1 install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+        run: bash tools/ci-browser.sh
       - name: Kareler
         run: node tools/lite2-web-e2e.mjs --only=magaza
       - name: Başlıklı görseller

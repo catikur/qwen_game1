@@ -880,6 +880,26 @@ function ContractChip(): ReactElement | null {
  */
 const AGENDA_VISIBLE_NARROW = 3;
 
+/**
+ * Şeridin alt kenarı `--agenda-end`'de: karar kartları onun altında başlıyor
+ * (styles.css, Tur 139). Yeri üst barın boyuna da bağlı. `offsetTop`, çünkü
+ * telefonda HUD kaydırılınca şerit ekrandan çıkıyor ama kart yerinde.
+ */
+function trackAgendaEnd(strip: HTMLElement | null): (() => void) | undefined {
+  if (!strip) return undefined;
+  const root = document.documentElement;
+  const measure = (): void => root.style.setProperty('--agenda-end', `${strip.offsetTop + strip.offsetHeight}px`);
+  measure();
+  const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+  observer?.observe(strip);
+  const bar = strip.parentElement?.querySelector('.topbar');
+  if (bar) observer?.observe(bar);
+  return () => {
+    observer?.disconnect();
+    root.style.removeProperty('--agenda-end');
+  };
+}
+
 export function ActiveEvents(): ReactElement | null {
   const state = useGameState();
   const { view, setView, focusOn } = useGame();
@@ -1388,7 +1408,7 @@ export function ActiveEvents(): ReactElement | null {
   });
 
   return (
-    <div className="active-events agenda" aria-label={t('hud.agenda.label')}>
+    <div ref={trackAgendaEnd} className="active-events agenda" aria-label={t('hud.agenda.label')}>
       {chips}
       {extra > 0 && (
         <button
