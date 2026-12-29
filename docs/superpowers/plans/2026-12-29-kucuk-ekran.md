@@ -23,6 +23,6 @@
 - [x] Ana oyun: `tools/playtest.mjs`'e "Telefonda üst çubuk ve karar kartı" bölümü (kırmızı), `styles.css`, `hud.tsx`.
 - [x] Yeni Lite, çubuk: `tools/lite2-web-e2e.mjs` ilk günü üç boyda ölçüyor (kırmızı), `style.css`'te `.share`.
 - [x] Yeni Lite, yedek: `keep.test.ts` (kırmızı), `keep.ts`'te `restore(…, late)` ve `Keeper(…, after)`, `main.tsx`;
-      tarayıcıda iki saniyelik yedekle.
+      tarayıcıda geç yanıtlayan yedekle.
 - [x] CI: `tools/ci-browser.sh`, dört işte.
 - [x] 1.28.2, değişiklik notu üç dilde, belgeler.

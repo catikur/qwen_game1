@@ -391,11 +391,14 @@ async function passThrough(page) {
 async function nativePhone(scene, { platform, permission = 'prompt', grant = true, size = [390, 844] }) {
   const context = await scene.context(size);
   const log = [];
-  const phone = { context, permission, grant, vault: new Map(), slow: 0, scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
+  const phone = { context, permission, grant, vault: new Map(), hold: null, scheduled: [], shown: [1], calls: (name) => log.filter((call) => call.name === name) };
   const answer = {
     // Yavaş telefon gibi: menü açıldığında yanıt daha gelmemiş.
     'App.getInfo': () => new Promise((done) => setTimeout(done, 300, { name: 'CapitalForge Lite', id: 'com.catikur.capitalforgelite', version: '0.8.0', build: '3017' })),
-    'Preferences.get': ({ key }) => new Promise((done) => setTimeout(done, phone.slow, { value: phone.vault.get(key) ?? null })),
+    'Preferences.get': async ({ key }) => {
+      await phone.hold;
+      return { value: phone.vault.get(key) ?? null };
+    },
     'Preferences.set': ({ key, value }) => void phone.vault.set(key, value),
     'Preferences.remove': ({ key }) => void phone.vault.delete(key),
     'LocalNotifications.checkPermissions': () => ({ display: phone.permission }),
@@ -2012,15 +2015,18 @@ const SCENES = {
     await opened(page);
     scene.check(JSON.parse(await saved(page)).settings.sound === 0, 'kaçan son yazı yedekten geldi');
 
-    // Aynısı, yedeği iki saniyede okuyan telefonda: oyun beklemeden açılıyor, yedek arkasından geliyor.
-    phone.slow = 2000;
+    // Aynısı, yedeği geç okuyan telefonda: oyun beklemeden açılıyor, yedek arkasından geliyor.
+    let answer;
+    phone.hold = new Promise((done) => (answer = done));
     await page.evaluate(([key, text]) => (localStorage.setItem(key, text), sessionStorage.removeItem('gec')), [KEY, late]);
     await page.reload();
-    await opened(page);
-    const first = JSON.parse(await saved(page)).settings.sound;
+    await page.waitForSelector('.play, .sheet', { state: 'attached' });
+    scene.check(JSON.parse(await saved(page)).settings.sound !== 0, 'yedek yanıtlamadan oyun açılıyor');
+    answer();
     await until(page, (key) => JSON.parse(localStorage.getItem(key)).settings.sound === 0, KEY);
+    await opened(page);
     await tap(page.locator('.sheet .foot button').first());
-    scene.check(first !== 0 && (await page.locator('[data-choice="sound"] button').first().getAttribute('aria-pressed')) === 'true', 'yavaş telefonda da: oyun açıldı, son yazı yedekten geldi, ekran da onu gösteriyor');
+    scene.check((await page.locator('[data-choice="sound"] button').first().getAttribute('aria-pressed')) === 'true', 'geç gelen yanıt: son yazı yedekten geldi, ekran da onu gösteriyor');
     await own.stop();
     league.stop();
   },

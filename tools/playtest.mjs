@@ -12377,13 +12377,20 @@ async function sharedCity(browser) {
       const date = document.querySelector('.brand-date');
       return { over: Math.round(Math.max(0, ...over) * 10) / 10, corner: x > 4 && x < 14 && y > 4 && y < 14, at: `${x.toFixed(1)},${y.toFixed(1)}`, dateLines: date.getClientRects().length };
     });
+    /** Yerleşim oturdu: saatle değil kareyle (ölçü bir sonraki karede yazılıyor), kartın girişi de bitti. */
+    const settle = () => bp.evaluate(async () => {
+      for (let n = 0; n < 4; n++) await new Promise((done) => requestAnimationFrame(done));
+      await Promise.allSettled((document.querySelector('.decision-card')?.getAnimations() ?? []).map((one) => one.finished));
+    });
     /** Durumu değiştirip arayüzü tazeliyor. */
-    const refresh = (change, arg) => bp.evaluate(([source, value]) => {
-      const state = window.__capital.getState();
-      new Function('s', 'value', source)(state, value);
-      window.__capital.engine.replaceState(state);
-      return new Promise((done) => setTimeout(done, 400));
-    }, [change, arg]);
+    const refresh = async (change, arg) => {
+      await bp.evaluate(([source, value]) => {
+        const state = window.__capital.getState();
+        new Function('s', 'value', source)(state, value);
+        window.__capital.engine.replaceState(state);
+      }, [change, arg]);
+      await settle();
+    };
     const scale = (value) => bp.evaluate((v) => document.documentElement.style.setProperty('--text-scale', String(v)), value);
 
     const withFace = await badge();
@@ -12394,7 +12401,7 @@ async function sharedCity(browser) {
     await refresh('s.companies[s.playerCompanyId].ceoId = value; s.cityName = "Marmaris"; s.cityType = "port"; s.holding = { dormant: [] };', 'muteahhit');
     await bp.setViewportSize({ width: 320, height: 568 });
     await scale(1.3);
-    await bp.waitForTimeout(300);
+    await settle();
     const wrapped = await badge();
     await bp.locator('.topbar').screenshot({ path: `${OUT}/phone-bar-wrapped.png` });
     check('Şehir adı ve tarih iki satıra inince rozet portrenin köşesinde kalıyor, tarih bölünmüyor',
@@ -12407,7 +12414,7 @@ async function sharedCity(browser) {
     for (const [width, height, text] of [[375, 553, 1], [375, 553, 1.3], [320, 568, 1.15], [390, 664, 1.3], [667, 375, 1], [1280, 600, 1.3]]) {
       await bp.setViewportSize({ width, height });
       await scale(text);
-      await bp.waitForTimeout(450);
+      await settle();
       desk.push(await bp.evaluate(([size]) => {
         const card = document.querySelector('.decision-card');
         const chips = [...document.querySelectorAll('.agenda .event-chip')].filter((el) => el.getBoundingClientRect().width > 0);
