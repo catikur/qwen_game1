@@ -1,6 +1,6 @@
 [package]
 name = "capitalforge"
-version = "1.28.1"
+version = "1.28.2"
 description = "CapitalForge: şehir ve şirket kurma oyunu, masaüstü sürümü"
 authors = ["Conforcus <info@conforcus.com>"]
 edition = "2021"

@@ -46,6 +46,7 @@ müdürü, şema aynı; lig izi `350d3dd06e7e011a`, sunucu 27 Aralık'ta dağıt
 1.27.0 (Tur 136: kuşatma, şema aynı; lig izi `3f45c67d2801111f`, sunucu 27 Aralık'ta dağıtıldı).
 1.28.0 (Tur 137: erken zafer, şema aynı; lig izi aynı, dağıtım gerekmiyor).
 1.28.1 (Tur 138: inmeyen dosyada duran kayıt korunuyor, daha hafif açılış; şema ve lig izi aynı).
+1.28.2 (Tur 139: karar kartı gündemin altında, hava simgesi portrenin köşesinde; şema ve lig izi aynı).
 
 ## Bugün: kanalların durumu (Tur 110, Tur 114'te yeniden ölçüldü)
 

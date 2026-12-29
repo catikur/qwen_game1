@@ -68,6 +68,7 @@ export const SECONDS = {
   'Kampanya: bölümler, kilit, sıradaki': 63,
   'Kampanya: son senaryo, kampanya tamam ve final': 25,
   'Değerlendirme: Faz 7 sonu': 189,
+  'Telefonda üst çubuk ve karar kartı': 20,
   'Mobil': 200,
 };
 

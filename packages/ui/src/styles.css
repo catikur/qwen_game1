@@ -511,6 +511,11 @@ button.icon {
   font-size: calc(12px * var(--text-scale));
 }
 
+/* "03 Oca / 2026" diye ikiye bölünmesin. */
+.brand-date {
+  white-space: nowrap;
+}
+
 /* Tur 62: tarihin yanında mevsim ve hava. */
 .brand-weather {
   display: inline-flex;
@@ -1625,7 +1630,8 @@ button.icon {
     gap: 6px;
   }
 
-  .brand-ceo svg {
+  .brand-ceo svg,
+  .brand-mark {
     width: 22px;
     height: 22px;
   }
@@ -1656,8 +1662,9 @@ button.icon {
 
   .brand-weather {
     position: absolute;
-    left: 13px;
-    top: 12px;
+    left: 11px;
+    /* Portre blokta dikey ortalı: ad ve tarih iki satıra inince de köşesinde (Tur 139). */
+    top: calc(50% + 1px);
     margin: 0;
     width: 15px;
     height: 15px;
@@ -3616,7 +3623,15 @@ button.icon {
   bottom: 18px;
   transform: translateX(-50%);
   width: min(580px, calc(100vw - 20px));
-  max-height: calc(100vh - 150px);
+  /*
+   * Gündemin altında başlıyor (Tur 139): kısa ekranda çipleri örtüyordu.
+   * `--agenda-end` şeridin alt kenarı (`ActiveEvents`); sığmayan içerik
+   * kartın içinde kayıyor. `dvh`: iPhone'da `vh` adres çubuğunun altını da
+   * sayıyor, kart o kadar yukarı taşıyordu.
+   */
+  --card-screen: 100vh;
+  --card-foot: 26px;
+  max-height: max(160px, calc(var(--card-screen) - var(--card-foot) - var(--agenda-end, 124px)));
   overflow-y: auto;
   /* HUD'un (≤30) üstünde, panel penceresinin (40) ve rehberin (45) altında. */
   z-index: 35;
@@ -3631,6 +3646,12 @@ button.icon {
   gap: 8px;
   pointer-events: auto;
   animation: decision-in 0.22s ease-out;
+}
+
+@supports (height: 100dvh) {
+  .decision-card {
+    --card-screen: 100dvh;
+  }
 }
 
 @keyframes decision-in {
@@ -4241,7 +4262,7 @@ button.icon {
   /* Rıhtımın üstünde; seçenekler alt alta. */
   .decision-card {
     bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-    max-height: calc(100vh - 210px);
+    --card-foot: calc(78px + env(safe-area-inset-bottom, 0px));
     padding: 10px 12px;
   }
 

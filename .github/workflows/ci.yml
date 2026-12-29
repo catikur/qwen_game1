@@ -100,10 +100,7 @@ jobs:
           name: web-dist
           path: apps/web/dist
       - name: Playwright ve Chromium
-        run: |
-          npm install -g playwright@1.56.1
-          npx -y playwright@1.56.1 install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+        run: bash tools/ci-browser.sh
       - name: Oynanış testi
         env:
           SHOTS: ${{ runner.temp }}/shots
@@ -131,10 +128,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright ve Chromium
-        run: |
-          npm install -g playwright@1.56.1
-          npx -y playwright@1.56.1 install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+        run: bash tools/ci-browser.sh
       # Yerel lig sunucusu (bellekte SQLite) + web sürümü: hesap, eşitleme,
       # lig, cihaz taşıma, hile; ardından senaryo kareleri.
       - name: Uçtan uca test
@@ -162,10 +156,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Playwright ve Chromium
-        run: |
-          npm install -g playwright@1.56.1
-          npx -y playwright@1.56.1 install --with-deps chromium
-          echo "PLAYWRIGHT_MODULE=$(npm root -g)/playwright" >> "$GITHUB_ENV"
+        run: bash tools/ci-browser.sh
       # Üç ekran boyunda dokunarak bir şehir baştan sona; ölçüler, çevrimdışı
       # açılış, iki sekme, klavye, çizim yükü.
       - name: Uçtan uca test
