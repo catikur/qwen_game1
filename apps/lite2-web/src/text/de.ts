@@ -87,14 +87,14 @@ const rule: Text['rule'] = {
   openmarket: { name: 'Offener Markt', note: 'Mehrere gleiche Läden nehmen sich nur halb so viel Kundschaft weg.' },
   housing: { name: 'Wohnungsbau', note: 'Häuser schicken doppelt so viel Kundschaft.' },
   seaside: { name: 'Uferpromenade', note: `Jeder Laden am Ufer verdient ${add(EFFECT.seaside)}.` },
-  workshops: { name: 'Industrieförderung', note: `Felder und Fabriken verdienen selbst ${times(RULE_EFFECT.workshops)}.` },
+  workshops: { name: 'Industrie\u00ADförderung', note: `Felder und Fabriken verdienen selbst ${times(RULE_EFFECT.workshops)}.` },
   terrace: { name: 'Einkaufsstraße', note: `Jedes deiner Gebäude neben einem Laden bringt ihm ${add(EFFECT.terrace)}.` },
   fair: { name: 'Jahrmarkt', note: `Eine Extrakarte ziehen ist ${pct(1 - RULE_EFFECT.fair)} billiger.` },
   earlynews: { name: 'Frühausgabe', note: 'Die Nachricht wartet nicht bis Mittag, sie wird schon am Morgen wahr.' },
 };
 
 const rival: Text['rival'] = {
-  kemal: { name: 'Kemal Doruk', job: 'Bauunternehmen', note: 'Schnappt sich den Marktplatz und die Bauplätze neben deinen Gebäuden.' },
+  kemal: { name: 'Kemal Doruk', job: 'Bau\u00ADunternehmen', note: 'Schnappt sich den Marktplatz und die Bauplätze neben deinen Gebäuden.' },
   deniz: { name: 'Deniz Yalın', job: 'Marketing', note: `Baut neben deine Läden und wirbt Kundschaft ab: ${add(EFFECT.denizBoard)}.` },
   aras: { name: 'Aras Tunç', job: 'Betriebstechnik', note: 'Kopiert deinen größten Laden, deine Kundschaft teilt sich.' },
   selin: { name: 'Selin Aktaş', job: 'Lehre im Krämerladen', note: `Baut billig und viel. Gebäude nebeneinander bringen sich gegenseitig ${add(RIVAL.pair)}.` },

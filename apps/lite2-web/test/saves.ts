@@ -9,7 +9,7 @@
 import { writeFileSync } from 'node:fs';
 import { BUILDINGS, CITY_SIZES, FAMILY_IDS, MASTER_IDS, OPENING_IDS, SPECIAL_IDS, UNIQUE, apply, canPlace, cardPrice, cityOf, idlePlan, lookOf, newGame, newHolding, own, preview, silence, specPreview, specReady, stockWorth, supplyOf, result, tileIncome, type BuildingId, type City, type Game, type Holding, type Move, type Setup, type Sold } from '@capital/lite2-model';
 import { Session } from '../src/session';
-import { LANG_NAMES, TEXTS } from '../src/text';
+import { LANGS, LANG_NAMES, TEXTS } from '../src/text';
 
 const dir = process.argv[2]!;
 let text: string | null = null;
@@ -17,6 +17,12 @@ const now = Date.now();
 const session = new Session({ read: () => text, write: (next) => ((text = next), true) }, () => 7, () => now);
 /** Çevrilmeyen adlar: Türkçe kalmış yazı ararken sayılmıyor. */
 writeFileSync(`${dir}/adlar.json`, JSON.stringify([...TEXTS.tr.city, ...Object.values(LANG_NAMES), ...Object.values(TEXTS.tr.rival).map((rival) => rival.name)]));
+/** Şehir kartında görülebilen bütün kurallar ve rakipler: [kalın yazı, gerisi]. Karta hangisinin geldiği şansa bağlı. */
+const townLines = LANGS.map((code) => {
+  const { rule, rival } = TEXTS[code];
+  return [code, [...Object.values(rule).map(({ name, note }) => [`${name}:`, note]), ...Object.values(rival).map(({ name, job, note }) => [`${name}, ${job}.`, note])]];
+});
+writeFileSync(`${dir}/kartlar.json`, JSON.stringify(Object.fromEntries(townLines)));
 const save = (name: string): void => writeFileSync(`${dir}/${name}.json`, text!);
 
 function best(g: Game): Move {

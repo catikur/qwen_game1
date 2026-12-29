@@ -14985,6 +14985,8 @@ turlarda hazırdı; bu tur yalnız yayının paketini değiştirdi.
 - **Yayından önce denetim.** Pages'in iş akışı artık `tools/pages-check.mjs`'i çalıştırıyor:
   yanlış paket yayından önce, PR'da da düşüyor.
 - **Metin.** Tanıtım sayfası yeni oyunu anlatıyor.
+- **İki uzun Almanca kelime.** En büyük yazıda 320 piksellik telefonda "Industrieförderung" 24, "Bauunternehmen" 10
+  piksel taşıyordu; artık bölünüyorlar. Karta hangi kuralın geldiği şansa bağlı olduğundan test hepsini deniyor.
 
 **İnceleme.** Bağımsız inceleme geçişi gerçek yapımlarla oynattı, kritik ya da önemli kusur
 bulmadı. Küçüklerin yedisi düzeldi: denetim ligin adresi boşken ve kökten yol isteyen pakette
